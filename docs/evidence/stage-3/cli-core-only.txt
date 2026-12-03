@@ -1,0 +1,29 @@
+# fresh run 2026-12-03T22:54:31Z against the working-tree capture.mjs; fixtures built by hand in <scratchpad>/s3fix by an earlier verifier (git init at each root; stub packages whose chromium.launch() appends launched.txt beside index.js, then throws 'stub' on newContext). Old launched.txt markers deleted before this run.
+# pnpm/: apps/web/node_modules/@playwright/test linked into node_modules/.pnpm, its playwright and playwright-core linked beside it (versions: core 9.9.1, playwright 9.9.2, test 9.9.3)
+# npm/: package.json workspaces [apps/*]; only playwright in apps/web/node_modules; playwright-core hoisted to <root>/node_modules
+$ cd <scratchpad>/s3fix/pnpm && JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/empty-cache node capture.mjs where --project apps/web
+playwright: project — playwright-core@9.9.1 (via @playwright/test)
+  module:   <scratchpad>/s3fix/pnpm/node_modules/.pnpm/playwright-core@1.0.0/node_modules/playwright-core/index.js
+  browsers: the project's own (PLAYWRIGHT_BROWSERS_PATH, else Playwright's default cache)
+exit 0
+$ ... node capture.mjs shot http://127.0.0.1:9/ --name x --out <scratchpad>/s3fix/out --project apps/web  (tail)
+  390 dark: shot failed: stub
+  1280 light: shot failed: stub
+  1280 dark: shot failed: stub
+exit 1
+$ find <scratchpad>/s3fix/pnpm -name launched.txt   (only playwright-core's marker should exist)
+<scratchpad>/s3fix/pnpm/node_modules/.pnpm/playwright-core@1.0.0/node_modules/playwright-core/launched.txt
+
+$ cd <scratchpad>/s3fix/npm && JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/empty-cache node capture.mjs where --project apps/web
+playwright: project — playwright-core@9.9.1 (via playwright)
+  module:   <scratchpad>/s3fix/npm/node_modules/playwright-core/index.js
+  browsers: the project's own (PLAYWRIGHT_BROWSERS_PATH, else Playwright's default cache)
+exit 0
+$ ... node capture.mjs shot http://127.0.0.1:9/ --name x --out <scratchpad>/s3fix/out --project apps/web  (tail)
+  390 dark: shot failed: stub
+  1280 light: shot failed: stub
+  1280 dark: shot failed: stub
+exit 1
+$ find <scratchpad>/s3fix/npm -name launched.txt   (only playwright-core's marker should exist)
+<scratchpad>/s3fix/npm/node_modules/playwright-core/launched.txt
+

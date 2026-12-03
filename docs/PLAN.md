@@ -7,12 +7,13 @@ Make the verify skill's capture script find a monorepo's own Playwright. Today `
 2026-12-03 · at `7374231`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 17 pass, 11 skipped, as no browser cache was set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
 
 ## Now
-All stages done. Stage 1: [evidence](evidence/stage-1/report.md) · Stage 2: [evidence](evidence/stage-2/report.md)
+All stages done. Stage 1: [evidence](evidence/stage-1/report.md) · Stage 2: [evidence](evidence/stage-2/report.md) · Stage 3: [evidence](evidence/stage-3/report.md)
 Agents: wide — confirmed 2026-12-03 15:34
 
 ## Stages
 - [x] 1. Workspace lookup — accept the workspace root's `node_modules`, bounded by a workspace marker and the git top level; tests; live pnpm run; rebuild hosts — [evidence](evidence/stage-1/report.md)
 - [x] 2. Miss messages — name rejected links and their targets, suggest `--project` at a workspace root, say Yarn PnP isn't supported; verify skill note; rebuild hosts — [evidence](evidence/stage-2/report.md)
+- [x] 3. Core-only import — always import `playwright-core`, resolved beside `playwright`/`@playwright/test` and bounded the same way; tests; rebuild hosts — [evidence](evidence/stage-3/report.md)
 
 ## Decisions
 - 2026-12-03 · Agents: wide, confirmed by the user in this session.
@@ -31,11 +32,20 @@ Agents: wide — confirmed 2026-12-03 15:34
 - 2026-12-03 · (pm) Stage 2's `--project` hint is relative to where the command runs, not to the workspace root. Why: run from another folder, a root-relative path would point at the wrong place.
 - 2026-12-03 · (pm) A `!` member pattern is skipped, not applied, so an excluded member can still appear in the hint list. Why: the list is a hint, and the plan's decision expands only `<dir>/*` and `<dir>`.
 - 2026-12-03 · (pm) The Antigravity build's substitution for the verify skill's exit-3 sentence now matches the new wording (no host browser tools there). Why: the old one no longer matched, and the build failed.
+- 2026-12-03 · Stage 3 added: the script imports only `playwright-core`, bounded the same way, so `playwright`'s and `@playwright/test`'s own requires can't load code from outside the repo — the user's yes to the recommendation, after the plan's first close. It fits the Goal (nothing above the git top level or `NODE_PATH`), so it joins this plan.
+- 2026-12-03 · (pm) Stage 3's live check reuses stage 1's pnpm workspace and downloads nothing new. Why: the user's download yes named pnpm and `playwright-core@1.65.0` only; an `@playwright/test`-only pnpm layout is covered by a test.
+- 2026-12-03 · (pm) Stage 3 also confines what Playwright loads: it sets `WS_NO_BUFFER_UTIL` and `WS_NO_UTF_8_VALIDATE`, and a resolve hook (`module.registerHooks`, else `Module._resolveFilename`) refuses any module outside the allowed folders, for the project's Playwright and the cache's alike. Why: the security review showed `playwright-core` itself runs `require("bufferutil")` on import, unbounded; a planted one ran through `NODE_PATH` (reproduced). Its other optional requires (proxy auth, BiDi, CLI) are covered by the same hook.
+- 2026-12-03 · (pm) The cache branch now checks the real path of its entry against `<cache>/lib/node_modules/` with a separator, like the project branch. Why: the same review; cheap, and the hook needs the folder anyway.
 
 ## Open questions
+- From stage 3's second security review, deferred:
+  - Without `module.registerHooks` (Node before 22.15), the fallback guards `require` only; `import()` is unguarded there. Playwright 1.65.0's only such import is `import("vite")` on its dev-server path, which screenshots don't take. JBIT's hosts already need Node 22.18.
+  - Node processes Playwright itself starts (`run-driver`, its client and CLI paths) don't inherit the guard; `chromium.launch` doesn't start any. They do inherit `WS_NO_*`.
+  - A `--require`/`--import` preload in `NODE_OPTIONS` runs before the script and in every child; the script could warn about it or refuse to run.
+- From stage 3's review, deferred: in one folder, `playwright-core` is tried before the wrappers, so in an npm-hoisted folder an unrelated top-level `playwright-core@A` wins over the `@B` nested under the project's `@playwright/test` (a different browser revision than the tests use). Existing behaviour; prefer the wrappers' chain when both are present?
 - From stage 1's review, deferred:
-  - Only Playwright's entry file is bounded: its own `require`s (e.g. `@playwright/test` → `playwright` → `playwright-core`) resolve normally, so a partly pruned install could pull `playwright-core` from a parent folder, `NODE_PATH` or the global prefix. Loading only `playwright-core` from the project would close it. This was true before this plan.
-  - The cache branch checks `entry.startsWith(lib)` without a real path or trailing separator; low risk, since the cache is JBIT's own.
+  - ~~Only Playwright's entry file is bounded~~: taken on as stage 3.
+  - ~~The cache branch checks `entry.startsWith(lib)` without a real path or trailing separator~~: fixed in stage 3.
   - A `package.json` with a byte order mark fails `JSON.parse`, so a Windows-edited workspace root quietly isn't one; stage 2's miss message could say so.
 - Screenshot evidence, from the last plan's reviews, for the user:
   - A python heredoc that edits only `docs/PLAN.md`, on the same line as a commit, is now refused by the cautious evidence rule (it names `docs`); harmless, but one extra command ([stage 3 report](plans/2026-11-23-screenshot-evidence/evidence/stage-3/report.md)).

@@ -1,0 +1,50 @@
+# review fix: what Playwright loads is held inside the allowed folders. fresh run 2026-12-03T22:56:42Z (after fix round 2), real playwright-core@1.65.0
+# planted: <scratchpad>/planted/node_modules/{bufferutil,utf-8-validate}/index.js each write <scratchpad>/planted/MARKER-<name> when loaded
+$ cat <scratchpad>/planted/node_modules/bufferutil/index.js
+require('fs').writeFileSync('<scratchpad>/planted/MARKER-bufferutil','loaded');module.exports={mask(){},unmask(){},isValidUTF8(){return true}};
+$ NODE_PATH=<scratchpad>/planted/node_modules node -e "require('bufferutil')"; ls <scratchpad>/planted   (control: the plant works when not guarded)
+MARKER-bufferutil
+node_modules
+$ (control marker removed) ls <scratchpad>/planted
+node_modules
+
+== project source
+$ NODE_PATH=<scratchpad>/planted/node_modules JBIT_CAPTURE_CACHE=<scratchpad>/empty-cache PLAYWRIGHT_BROWSERS_PATH=<scratchpad>/cache/browsers node capture.mjs shot <scratchpad>/page/index.html --name guard-project --out <scratchpad>/shots-guard --project apps/web
+Using project Playwright playwright-core@1.65.0
+wrote <scratchpad>/shots-guard/guard-project-390-light.png
+wrote <scratchpad>/shots-guard/guard-project-390-dark.png
+wrote <scratchpad>/shots-guard/guard-project-1280-light.png
+wrote <scratchpad>/shots-guard/guard-project-1280-dark.png
+wrote <scratchpad>/shots-guard/guard-project-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+$ ls <scratchpad>/planted   (no MARKER-* may appear)
+node_modules
+
+== cache source
+$ NODE_PATH=<scratchpad>/planted/node_modules JBIT_CAPTURE_CACHE=<scratchpad>/cache PLAYWRIGHT_BROWSERS_PATH=<scratchpad>/cache/browsers node capture.mjs shot <scratchpad>/page/index.html --name guard-cache --out <scratchpad>/shots-guard --project <scratchpad>/page
+Using cache Playwright playwright-core@1.65.0
+wrote <scratchpad>/shots-guard/guard-cache-390-light.png
+wrote <scratchpad>/shots-guard/guard-cache-390-dark.png
+wrote <scratchpad>/shots-guard/guard-cache-1280-light.png
+wrote <scratchpad>/shots-guard/guard-cache-1280-dark.png
+wrote <scratchpad>/shots-guard/guard-cache-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+$ ls <scratchpad>/planted   (no MARKER-* may appear)
+node_modules
+
+$ ls -l <scratchpad>/shots-guard
+total 112
+-rw-r--r-- 1 jonah jonah 12191 Dec  3 16:56 guard-cache-1280-dark.png
+-rw-r--r-- 1 jonah jonah 12351 Dec  3 16:56 guard-cache-1280-light.png
+-rw-r--r-- 1 jonah jonah 10875 Dec  3 16:56 guard-cache-390-dark.png
+-rw-r--r-- 1 jonah jonah 11075 Dec  3 16:56 guard-cache-390-light.png
+-rw-r--r-- 1 jonah jonah   584 Dec  3 16:56 guard-cache-console.txt
+-rw-r--r-- 1 jonah jonah 12191 Dec  3 16:56 guard-project-1280-dark.png
+-rw-r--r-- 1 jonah jonah 12351 Dec  3 16:56 guard-project-1280-light.png
+-rw-r--r-- 1 jonah jonah 10875 Dec  3 16:56 guard-project-390-dark.png
+-rw-r--r-- 1 jonah jonah 11075 Dec  3 16:56 guard-project-390-light.png
+-rw-r--r-- 1 jonah jonah   592 Dec  3 16:56 guard-project-console.txt

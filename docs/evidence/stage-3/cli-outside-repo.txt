@@ -1,0 +1,57 @@
+# fresh run 2026-12-03T22:54:31Z; each repo (git init) has node_modules/@playwright/test and node_modules/playwright but no playwright-core inside the repo; a planted playwright-core sits outside:
+#  out-above: <scratchpad>/s3fix/out-above/node_modules/playwright-core (above the git top)
+#  out-np:    <scratchpad>/s3fix/elsewhere/node_modules/playwright-core via NODE_PATH
+#  out-store: repo/node_modules/playwright-core -> <scratchpad>/s3fix/store/playwright-core
+# stub caches: <scratchpad>/s3fix/cache-{a,b,c}/lib/node_modules/playwright-core (9.9.0)
+== out-above
+$ NODE_PATH=<unset> JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/empty-cache node capture.mjs where --project <scratchpad>/s3fix/out-above/repo
+No Playwright found: nothing was captured or compared.
+  project: no usable playwright-core, playwright or @playwright/test in <scratchpad>/s3fix/out-above/repo/node_modules (skipped below)
+  skipped: <scratchpad>/s3fix/out-above/repo/node_modules/playwright -> <scratchpad>/s3fix/out-above/node_modules/playwright-core/index.js: playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules
+  skipped: <scratchpad>/s3fix/out-above/repo/node_modules/@playwright/test -> <scratchpad>/s3fix/out-above/node_modules/playwright-core/index.js: playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules
+  cache:   none at <scratchpad>/s3fix/empty-cache
+exit 3
+$ NODE_PATH=<unset> JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/cache-a node capture.mjs where, then shot http://127.0.0.1:9/ --name x --out <scratchpad>/s3fix/out --project <scratchpad>/s3fix/out-above/repo  (tail)
+playwright: cache — playwright-core@9.9.0
+  390 dark: shot failed: stub
+  1280 light: shot failed: stub
+  1280 dark: shot failed: stub
+exit 1
+$ find markers (planted must have none; the cache's must exist)
+<scratchpad>/s3fix/cache-a/lib/node_modules/playwright-core/launched.txt
+
+== out-np
+$ NODE_PATH=<scratchpad>/s3fix/elsewhere/node_modules JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/empty-cache node capture.mjs where --project <scratchpad>/s3fix/out-np/repo
+No Playwright found: nothing was captured or compared.
+  project: no usable playwright-core, playwright or @playwright/test in <scratchpad>/s3fix/out-np/repo/node_modules (skipped below)
+  skipped: <scratchpad>/s3fix/out-np/repo/node_modules/playwright -> <scratchpad>/s3fix/elsewhere/node_modules/playwright-core/index.js: playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules
+  skipped: <scratchpad>/s3fix/out-np/repo/node_modules/@playwright/test -> <scratchpad>/s3fix/elsewhere/node_modules/playwright-core/index.js: playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules
+  cache:   none at <scratchpad>/s3fix/empty-cache
+exit 3
+$ NODE_PATH=<scratchpad>/s3fix/elsewhere/node_modules JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/cache-b node capture.mjs where, then shot http://127.0.0.1:9/ --name x --out <scratchpad>/s3fix/out --project <scratchpad>/s3fix/out-np/repo  (tail)
+playwright: cache — playwright-core@9.9.0
+  390 dark: shot failed: stub
+  1280 light: shot failed: stub
+  1280 dark: shot failed: stub
+exit 1
+$ find markers (planted must have none; the cache's must exist)
+<scratchpad>/s3fix/cache-b/lib/node_modules/playwright-core/launched.txt
+
+== out-store
+$ NODE_PATH=<unset> JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/empty-cache node capture.mjs where --project <scratchpad>/s3fix/out-store/repo
+No Playwright found: nothing was captured or compared.
+  project: no usable playwright-core, playwright or @playwright/test in <scratchpad>/s3fix/out-store/repo/node_modules (skipped below)
+  skipped: <scratchpad>/s3fix/out-store/repo/node_modules/playwright-core -> <scratchpad>/s3fix/store/playwright-core: the target is outside the project's and workspace root's node_modules (a global store?)
+  skipped: <scratchpad>/s3fix/out-store/repo/node_modules/playwright -> <scratchpad>/s3fix/store/playwright-core/index.js: playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules
+  skipped: <scratchpad>/s3fix/out-store/repo/node_modules/@playwright/test -> <scratchpad>/s3fix/store/playwright-core/index.js: playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules
+  cache:   none at <scratchpad>/s3fix/empty-cache
+exit 3
+$ NODE_PATH=<unset> JBIT_CAPTURE_CACHE=<scratchpad>/s3fix/cache-c node capture.mjs where, then shot http://127.0.0.1:9/ --name x --out <scratchpad>/s3fix/out --project <scratchpad>/s3fix/out-store/repo  (tail)
+playwright: cache — playwright-core@9.9.0
+  390 dark: shot failed: stub
+  1280 light: shot failed: stub
+  1280 dark: shot failed: stub
+exit 1
+$ find markers (planted must have none; the cache's must exist)
+<scratchpad>/s3fix/cache-c/lib/node_modules/playwright-core/launched.txt
+

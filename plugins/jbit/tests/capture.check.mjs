@@ -93,10 +93,28 @@ test('lookup: the project\'s playwright-core comes before the cache', async () =
   assert.ok(r.out.includes(join(realpathSync(project), 'node_modules', 'playwright-core')), r.out)
 })
 
-test('lookup: the project\'s playwright package counts too', async () => {
-  const r = await run(['where', '--project', stubProject('playwright')], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
+test('core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)', async () => {
+  const root = monorepo({ pkg: { workspaces: ['apps/*'] } })
+  const pw = join(root, 'apps', 'web', 'node_modules', 'playwright')
+  stubPackage(pw, 'playwright')
+  const core = join(root, 'node_modules', 'playwright-core')
+  stubPackage(core, 'playwright-core')
+  const r = await whereWeb(root)
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /playwright: project — playwright@/)
+  assert.match(r.out, /playwright: project — playwright-core@0\.0\.0-stub \(via playwright\)/, r.out)
+  const shot = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--project', join('apps', 'web')], { cwd: root, env: { JBIT_CAPTURE_CACHE: emptyCache() } })
+  assert.ok(launched(core), shot.out)
+  assert.ok(!launched(pw), 'playwright itself is never imported')
+})
+
+test('core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright', async () => {
+  const project = stubProject('playwright')
+  const core = join(project, 'node_modules', 'playwright', 'node_modules', 'playwright-core')
+  stubPackage(core, 'playwright-core')
+  const r = await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
+  assert.equal(r.code, 0, r.out)
+  assert.match(r.out, /playwright: project — playwright-core@0\.0\.0-stub \(via playwright\)/, r.out)
+  assert.ok(r.out.includes(join(realpathSync(core), 'index.js')), r.out)
 })
 
 test('lookup: with none in the project, a complete cache install is used, with its own browsers path', async () => {
@@ -197,10 +215,10 @@ test('lookup: only the project\'s own node_modules counts, not a parent folder\'
   assert.match(r.out, /playwright: cache/)
 })
 
-test('lookup: @playwright/test in the project counts (pnpm projects)', async () => {
+test('lookup: @playwright/test alone, without playwright-core beside it, is not used', async () => {
   const r = await run(['where', '--project', stubProject('@playwright/test')], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
   assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /playwright: project — @playwright\/test@/)
+  assert.match(r.out, /playwright: cache/, r.out)
 })
 
 test('lookup: a pnpm-style symlinked package under the project\'s node_modules counts', async () => {
@@ -398,10 +416,120 @@ test('lookup: the project can be the workspace root itself', async () => {
 test('lookup: the app\'s own Playwright wins over the workspace root\'s', async () => {
   const root = monorepo({ pnpm: true })
   stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
-  stubPackage(join(root, 'apps', 'web', 'node_modules', 'playwright'), 'playwright')
+  stubPackage(join(root, 'apps', 'web', 'node_modules', 'playwright-core'), 'playwright-core')
   const r = await whereWeb(root)
-  assert.match(r.out, /playwright: project — playwright@/, r.out)
-  assert.ok(r.out.includes(join(realpathSync(root), 'apps', 'web', 'node_modules', 'playwright')), r.out)
+  assert.match(r.out, /playwright: project — playwright-core@/, r.out)
+  assert.ok(r.out.includes(join(realpathSync(root), 'apps', 'web', 'node_modules', 'playwright-core')), r.out)
+})
+
+/** A pnpm virtual store entry: <root>/node_modules/.pnpm/<key>/node_modules/<name>, with links to its deps beside it. */
+function pnpmEntry(root, name, deps = []) {
+  const key = `${name.replace('/', '+')}@1.0.0`
+  const at = join(root, 'node_modules', '.pnpm', key, 'node_modules', name)
+  stubPackage(at, name)
+  for (const d of deps) {
+    const link = join(root, 'node_modules', '.pnpm', key, 'node_modules', d)
+    mkdirSync(dirname(link), { recursive: true })
+    symlinkSync(join(root, 'node_modules', '.pnpm', `${d.replace('/', '+')}@1.0.0`, 'node_modules', d), link, 'dir')
+  }
+  return at
+}
+
+const launched = pkg => existsSync(join(pkg, 'launched.txt'))
+
+test('core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in <root>/node_modules/.pnpm', async () => {
+  const root = monorepo({ pnpm: true })
+  const core = pnpmEntry(root, 'playwright-core')
+  const pw = pnpmEntry(root, 'playwright', ['playwright-core'])
+  const test_ = pnpmEntry(root, '@playwright/test', ['playwright'])
+  mkdirSync(join(root, 'apps', 'web', 'node_modules', '@playwright'), { recursive: true })
+  symlinkSync(test_, join(root, 'apps', 'web', 'node_modules', '@playwright', 'test'), 'dir')
+  const r = await whereWeb(root)
+  assert.equal(r.code, 0, r.out)
+  assert.match(r.out, /playwright: project — playwright-core@0\.0\.0-stub \(via @playwright\/test\)/, r.out)
+  assert.ok(r.out.includes(`module:   ${join(realpathSync(core), 'index.js')}`), r.out)
+  const shot = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--project', join('apps', 'web')], { cwd: root, env: { JBIT_CAPTURE_CACHE: emptyCache() } })
+  assert.ok(launched(core), shot.out)
+  assert.ok(!launched(pw) && !launched(test_), 'the wrappers are never imported')
+})
+
+test('core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js', async () => {
+  const project = stubProject('playwright')
+  mkdirSync(join(project, '.git'))
+  writeFileSync(join(project, 'node_modules', 'playwright-core.js'), 'module.exports = {}\n')
+  const r = await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: emptyCache() } })
+  assert.equal(r.code, 3, r.out)
+  assert.match(r.out, /project: no usable playwright-core, playwright or @playwright\/test in .* \(skipped below\)/, r.out)
+  assert.match(r.out, /playwright-core wasn't found beside it: playwright-core resolves to a file that isn't inside a playwright-core package/, r.out)
+})
+
+test('core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)', async () => {
+  for (const where of ['above the git top', 'NODE_PATH']) {
+    const outer = dir('outer')
+    const repo = join(outer, 'repo')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    const core = join(repo, 'node_modules', 'playwright-core')
+    stubPackage(core, 'playwright-core')
+    // like ws inside playwright-core: optional bare requires at load time, the first one switched off by WS_NO_BUFFER_UTIL
+    writeFileSync(join(core, 'index.js'), `if (!process.env.WS_NO_BUFFER_UTIL) { try { require('bufferutil') } catch {} }
+let extra = 'refused'; try { require('jbit-planted-extra'); extra = 'loaded' } catch {}
+require('fs').writeFileSync(require('path').join(__dirname, 'extra.txt'), extra)
+module.exports.ready = import('jbit-planted-esm').then(() => 'loaded', () => 'refused')
+  .then(r => require('fs').writeFileSync(require('path').join(__dirname, 'esm.txt'), r))
+\n` + readFileSync(join(core, 'index.js'), 'utf8').replace('module.exports = {', 'Object.assign(module.exports, {').replace(/\} \} \}\n$/, '} } })\n'))
+    const plantedIn = where === 'NODE_PATH' ? join(dir('elsewhere'), 'node_modules') : join(outer, 'node_modules')
+    const planted = ['bufferutil', 'jbit-planted-extra', 'jbit-planted-esm']
+    for (const name of planted) {
+      mkdirSync(join(plantedIn, name), { recursive: true })
+      writeFileSync(join(plantedIn, name, 'index.js'), `require('fs').writeFileSync(require('path').join(__dirname, 'LOADED'), 'x')\n`)
+    }
+    // the second run takes away module.registerHooks, as on Node before 22.15, so the require fallback guards
+    for (const hooks of ['registerHooks', 'fallback']) {
+      for (const f of ['extra.txt', 'esm.txt', 'launched.txt']) rmSync(join(core, f), { force: true })
+      const env = { JBIT_CAPTURE_CACHE: emptyCache(), ...(where === 'NODE_PATH' ? { NODE_PATH: plantedIn } : {}) }
+      if (hooks === 'fallback') env.NODE_OPTIONS = "--import=data:text/javascript,import%20M%20from%20'node:module';delete%20M.registerHooks"
+      const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--project', repo], { env })
+      assert.ok(launched(core), `${where}, ${hooks}: ${r.out}`)
+      for (const name of planted.slice(0, hooks === 'fallback' ? 2 : 3)) assert.ok(!existsSync(join(plantedIn, name, 'LOADED')), `${where}, ${hooks}: ${name} ran`)
+      assert.equal(readFileSync(join(core, 'extra.txt'), 'utf8'), 'refused', `${where}, ${hooks}`)
+      // import() is guarded only where registerHooks exists (the fallback hooks require alone)
+      if (hooks === 'registerHooks') assert.equal(readFileSync(join(core, 'esm.txt'), 'utf8'), 'refused', where)
+    }
+  }
+})
+
+test('core only: a playwright-core reachable only from outside the repo is never loaded', async () => {
+  for (const where of ['above the git top', 'NODE_PATH', 'a store link outside']) {
+    const outer = dir('outer')
+    const repo = join(outer, 'repo')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    stubPackage(join(repo, 'node_modules', '@playwright', 'test'), '@playwright/test')
+    stubPackage(join(repo, 'node_modules', 'playwright'), 'playwright')
+    const env = {}
+    let planted
+    if (where === 'above the git top') {
+      planted = join(outer, 'node_modules', 'playwright-core')
+      stubPackage(planted, 'playwright-core')
+    } else if (where === 'NODE_PATH') {
+      const elsewhere = dir('elsewhere')
+      planted = join(elsewhere, 'node_modules', 'playwright-core')
+      stubPackage(planted, 'playwright-core')
+      env.NODE_PATH = join(elsewhere, 'node_modules')
+    } else {
+      planted = join(dir('store'), 'playwright-core')
+      stubPackage(planted, 'playwright-core')
+      symlinkSync(planted, join(repo, 'node_modules', 'playwright-core'), 'dir')
+    }
+    const r = await run(['where', '--project', repo], { env: { JBIT_CAPTURE_CACHE: stubCache(), ...env } })
+    assert.match(r.out, /playwright: cache/, `${where}: ${r.out}`)
+    const miss = await run(['where', '--project', repo], { env: { JBIT_CAPTURE_CACHE: emptyCache(), ...env } })
+    assert.equal(miss.code, 3, `${where}: ${miss.out}`)
+    assert.match(miss.out, /playwright-core wasn't found beside it: playwright-core resolves outside the project's and workspace root's node_modules/, `${where}: ${miss.out}`)
+    const cache = stubCache()
+    await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--project', repo], { env: { JBIT_CAPTURE_CACHE: cache, ...env } })
+    assert.ok(!launched(planted), `${where}: the planted playwright-core was launched`)
+    assert.ok(launched(join(cache, 'lib', 'node_modules', 'playwright-core')), `${where}: the cache was used`)
+  }
 })
 
 test('lookup: with no .git anywhere above, a workspace marker does not widen the lookup', { skip: gitAbove(tmp) ? `${gitAbove(tmp)} above the temp folder has a .git` : false }, async () => {

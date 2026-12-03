@@ -3,11 +3,11 @@
 // folders of screenshots. Node built-ins only. Playwright is found at run time (the project's own, else a JBIT cache)
 // and loaded by dynamic import of a resolved absolute path, never by bare package name, so host builds can copy this file.
 // Run `node capture.mjs --help` for usage.
-import { createRequire } from 'node:module'
+import Module, { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, realpathSync, writeFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -135,6 +135,56 @@ function packageRoot(file, name) {
   return dirname(file)
 }
 
+/** Like packageRoot, but null unless a package.json named `name` holds the file. */
+function namedRoot(file, name) {
+  const root = packageRoot(file, name)
+  try { return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).name === name ? root : null } catch { return null }
+}
+
+/**
+ * Hold everything Playwright loads inside `allowed` (real folder paths ending in a separator): its own optional requires
+ * (ws's bufferutil and utf-8-validate, proxy and CLI extras) would otherwise resolve up every parent node_modules,
+ * NODE_PATH and the global prefix. ws's two are switched off; anything else that resolves outside is refused, as a
+ * module that can't be found, which optional requires already handle. Node builtins pass.
+ */
+let confinedTo = null
+function confine(allowed) {
+  process.env.WS_NO_BUFFER_UTIL = '1'
+  process.env.WS_NO_UTF_8_VALIDATE = '1'
+  const first = !confinedTo
+  confinedTo = allowed
+  if (!first) return
+  const check = file => {
+    let real
+    try { real = realpathSync(file) } catch { real = file }
+    if (confinedTo.some(a => real.startsWith(a))) return
+    const err = new Error(`capture.mjs refused to load ${real}: Playwright may only load files inside ${confinedTo.map(a => a.slice(0, -1)).join(' or ')}`)
+    err.code = 'MODULE_NOT_FOUND'
+    throw err
+  }
+  if (typeof Module.registerHooks === 'function') {
+    Module.registerHooks({ resolve(specifier, context, next) {
+      const r = next(specifier, context)
+      if (r.url?.startsWith('file:')) check(fileURLToPath(r.url))
+      return r
+    } })
+  } else {
+    const original = Module._resolveFilename
+    Module._resolveFilename = function (...args) {
+      const file = original.apply(this, args)
+      if (isAbsolute(file)) check(file)
+      return file
+    }
+  }
+}
+
+/** Import the Playwright findPlaywright chose, confined to the folders it came from. */
+async function importPlaywright(found) {
+  confine(found.allowed)
+  const mod = await import(pathToFileURL(found.entry).href)
+  return mod.chromium ? mod : mod.default
+}
+
 function version(root) {
   try { return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version } catch { return 'unknown' }
 }
@@ -235,8 +285,29 @@ export function findPlaywright(projectDir, cache = cacheDir(), { owned = ownedBy
         rejected.push({ path, target: entry, reason: 'its entry file resolves outside the package' })
         continue
       }
-      const root = packageRoot(entry, name)
-      return { source: 'project', name, entry, root, version: version(root) }
+      // playwright and @playwright/test only wrap playwright-core, and their own requires would resolve unbounded (up every
+      // parent node_modules, NODE_PATH, the global prefix). So follow their chain to playwright-core hop by hop, each hop
+      // held inside the allowed folders, and import that: playwright-core has no dependencies and loads only its own files.
+      let at = entry
+      let core = name === 'playwright-core' ? entry : null
+      for (const dep of name === '@playwright/test' ? ['playwright', 'playwright-core'] : name === 'playwright' ? ['playwright-core'] : []) {
+        let next
+        try { next = realpathSync(createRequire(at).resolve(dep)) } catch { next = null }
+        const depRoot = next && namedRoot(next, dep)
+        const why = !next ? `${dep} can't be resolved from it`
+          : !inside(next) ? `${dep} resolves outside the project's and workspace root's node_modules`
+          : !depRoot || !inside(depRoot + sep) ? `${dep} resolves to a file that isn't inside a ${dep} package`
+          : null
+        if (why) {
+          rejected.push({ path, target: next ?? pkg.slice(0, -1), reason: `playwright-core wasn't found beside it: ${why}` })
+          break
+        }
+        at = next
+        if (dep === 'playwright-core') core = next
+      }
+      if (!core) continue
+      const root = packageRoot(core, 'playwright-core')
+      return { source: 'project', name: 'playwright-core', via: name === 'playwright-core' ? undefined : name, entry: core, root, version: version(root), allowed: folders.map(f => join(f, 'node_modules') + sep) }
     }
   }
   const lib = join(cache, 'lib')
@@ -245,8 +316,12 @@ export function findPlaywright(projectDir, cache = cacheDir(), { owned = ownedBy
   const hasLib = existsSync(join(root, 'package.json'))
   const hasShell = existsSync(browsers) && readdirSync(browsers).some(n => n.startsWith('chromium_headless_shell-'))
   if (hasLib && hasShell) {
-    const entry = createRequire(join(lib, '__jbit_capture__.js')).resolve(PACKAGE)
-    if (entry.startsWith(lib)) return { source: 'cache', name: PACKAGE, entry, root: packageRoot(entry, PACKAGE), version: version(root), browsers }
+    let nm, entry
+    try {
+      nm = realpathSync(join(lib, 'node_modules')) + sep
+      entry = realpathSync(createRequire(join(lib, '__jbit_capture__.js')).resolve(PACKAGE))
+    } catch { entry = null }
+    if (entry?.startsWith(nm)) return { source: 'cache', name: PACKAGE, entry, root: packageRoot(entry, PACKAGE), version: version(root), browsers, allowed: [nm] }
   }
   return {
     source: null, projectDir: resolve(projectDir), workspace: ws && ws !== base ? ws : null, cache, hasLib, hasShell,
@@ -309,7 +384,7 @@ function missingMessage(found) {
   const where = join(found.projectDir, 'node_modules') + (found.workspace ? ` or the workspace root's ${join(found.workspace, 'node_modules')}` : '')
   const lines = [
     'No Playwright found: nothing was captured or compared.',
-    `  project: no playwright-core, playwright or @playwright/test in ${where}`,
+    `  project: no ${found.rejected?.length ? 'usable ' : ''}playwright-core, playwright or @playwright/test in ${where}${found.rejected?.length ? ' (skipped below)' : ''}`,
   ]
   for (const r of found.rejected ?? []) lines.push(`  skipped: ${r.path} -> ${r.target}: ${r.reason}`)
   for (const p of found.notMine ?? []) lines.push(`  skipped: ${p}, as another user owns it`)
@@ -332,7 +407,7 @@ function missingMessage(found) {
 
 function describe(found) {
   if (!found.source) return missingMessage(found)
-  const lines = [`playwright: ${found.source} — ${found.name}@${found.version}`, `  module:   ${found.entry}`]
+  const lines = [`playwright: ${found.source} — ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`, `  module:   ${found.entry}`]
   if (found.browsers) lines.push(`  browsers: ${found.browsers}`)
   else lines.push(`  browsers: the project's own (PLAYWRIGHT_BROWSERS_PATH, else Playwright's default cache)`)
   return lines.join('\n')
@@ -342,8 +417,7 @@ async function loadPlaywright(projectDir) {
   const found = findPlaywright(projectDir)
   if (!found.source) throw new Exit(EXIT.noPlaywright, missingMessage(found))
   if (found.browsers) process.env.PLAYWRIGHT_BROWSERS_PATH = found.browsers
-  const mod = await import(pathToFileURL(found.entry).href)
-  const pw = mod.chromium ? mod : mod.default
+  const pw = await importPlaywright(found)
   if (!pw?.chromium) throw new Exit(EXIT.launch, `${found.entry} has no chromium export`)
   return { pw, found }
 }
@@ -430,7 +504,7 @@ async function shot(opts) {
   mkdirSync(out, { recursive: true })
 
   const { browser, found } = await launch(opts.project ?? process.cwd())
-  console.log(`Using ${found.source} Playwright ${found.name}@${found.version}`)
+  console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
   const log = []
   const problems = []
   const written = []
@@ -613,14 +687,14 @@ async function install() {
   const cli = join(lib, 'node_modules', PACKAGE, 'cli.js')
   if (!existsSync(cli)) throw new Exit(EXIT.install, `npm finished but ${cli} is missing`)
   console.log(`Installing the Chromium headless shell into ${browsers}`)
-  const b = await run(process.execPath, [cli, 'install', '--only-shell', 'chromium'], { PLAYWRIGHT_BROWSERS_PATH: browsers })
+  // ws's optional bufferutil and utf-8-validate would resolve unbounded in this child, which confine() can't reach
+  const b = await run(process.execPath, [cli, 'install', '--only-shell', 'chromium'], { PLAYWRIGHT_BROWSERS_PATH: browsers, WS_NO_BUFFER_UTIL: '1', WS_NO_UTF_8_VALIDATE: '1' })
   if (b.code !== 0) throw new Exit(EXIT.install, `the Chromium headless shell install failed${b.error ? `: ${b.error.message}` : ` (exit ${b.code})`}`)
   // the launch check runs against the cache, whatever the project holds
   const found = findPlaywright(join(cache, 'no-project'), cache)
   if (found.source !== 'cache') throw new Exit(EXIT.install, `install finished but the cache at ${cache} is incomplete`)
   process.env.PLAYWRIGHT_BROWSERS_PATH = browsers
-  const mod = await import(pathToFileURL(found.entry).href)
-  const pw = mod.chromium ? mod : mod.default
+  const pw = await importPlaywright(found)
   let browser
   try { browser = await pw.chromium.launch({ headless: true }) } catch (err) {
     const msg = String(err?.message ?? err)

@@ -175,7 +175,7 @@ test('mapTool: unreadable input never means allow, and unknown tools carrying a 
 })
 
 // the live tool list agy offered the model in the stage-1 spike (`init.tools`)
-const LIVE_TOOLS = JSON.parse(/"tools":(\[[^\]]*\])/.exec(readFileSync(join(HERE, '../../docs/evidence/stage-1/hooks-deny/07-deny-write_file.txt'), 'utf8'))[1])
+const LIVE_TOOLS = JSON.parse(/"tools":(\[[^\]]*\])/.exec(readFileSync(join(HERE, '../../docs/plans/2026-11-25-antigravity-host/evidence/stage-1/hooks-deny/07-deny-write_file.txt'), 'utf8'))[1])
 
 test('every tool in agy\'s live list is mapped, read-only or explicitly allowed; any other tool is denied', () => {
   const root = temp()

@@ -10,21 +10,23 @@ Make the verify skill's capture script find a monorepo's own Playwright. Today `
 Stage 1 of 2 · Workspace lookup
 Risk: user input (project files decide which code the script loads and runs)
 Checks:
-- [ ] In a pnpm-style workspace (package `node_modules/playwright-core` linked into `<root>/node_modules/.pnpm/`), `where --project apps/web` reports `playwright: project` (proof: test)
-- [ ] In an npm/Yarn-style workspace with Playwright only in `<root>/node_modules/` (marker: `package.json` `workspaces` as an array, and as an object with `packages`), `where --project apps/web` reports `playwright: project` (proof: test)
-- [ ] Still the cache, not the project: a parent folder with no marker, a parent `package.json` without `workspaces`, a marker above the git top level, a link into a store outside both `node_modules` folders, `NODE_PATH`, and a folder with no `.git` anywhere above it (proof: test)
-- [ ] A `.git` file (worktree or submodule) counts as the git top level, the same as a `.git` folder (proof: test)
-- [ ] A real pnpm workspace in the scratchpad (pnpm via npx, `playwright-core@1.65.0` in `apps/web`): `where --project apps/web` reports `project` with a module under `<root>/node_modules/.pnpm/`, and `shot` of a local page writes its PNGs (proof: run, a test can't install a real pnpm layout)
-- [ ] The host packages are rebuilt and their copies of `capture.mjs` match the plugin's; the suite, docs check, host tests with capture checks run against a scratchpad cache (no skips), parity and validate are green (proof: test)
+- [x] In a pnpm-style workspace (package `node_modules/playwright-core` linked into `<root>/node_modules/.pnpm/`), `where --project apps/web` reports `playwright: project` (proof: test)
+- [x] In an npm/Yarn-style workspace with Playwright only in `<root>/node_modules/` (marker: `package.json` `workspaces` as an array, and as an object with `packages`), `where --project apps/web` reports `playwright: project` (proof: test)
+- [x] Still the cache, not the project: a parent folder with no marker, a parent `package.json` without `workspaces`, a marker above the git top level, a link into a store outside both `node_modules` folders, `NODE_PATH`, and a folder with no `.git` anywhere above it (proof: test)
+- [x] A `.git` file (worktree or submodule) counts as the git top level, the same as a `.git` folder (proof: test)
+- [x] A real pnpm workspace in the scratchpad (pnpm via npx, `playwright-core@1.65.0` in `apps/web`): `where --project apps/web` reports `project` with a module under `<root>/node_modules/.pnpm/`, and `shot` of a local page writes its PNGs (proof: run, a test can't install a real pnpm layout)
+- [x] The host packages are rebuilt and their copies of `capture.mjs` match the plugin's; the suite, docs check, host tests with capture checks run against a scratchpad cache (no skips), parity and validate are green (proof: test)
 Open: none
-Agents: wide — confirmed 2026-12-03 15:30
+Mode: autopilot — unattended
+Agents: wide — confirmed 2026-12-03 15:34
 
 ## Stages
-- [ ] 1. Workspace lookup — accept the workspace root's `node_modules`, bounded by a workspace marker and the git top level; tests; live pnpm run; rebuild hosts
+- [x] 1. Workspace lookup — accept the workspace root's `node_modules`, bounded by a workspace marker and the git top level; tests; live pnpm run; rebuild hosts — [evidence](evidence/stage-1/report.md)
 - [ ] 2. Miss messages — name rejected links and their targets, suggest `--project` at a workspace root, say Yarn PnP isn't supported; verify skill note; rebuild hosts
 
 ## Decisions
 - 2026-12-03 · Agents: wide, confirmed by the user in this session.
+- 2026-12-03 · Agents: wide, named by the user in their autopilot command ("Jbit Autopilot Wide"); re-stamped 15:34.
 - 2026-12-03 · The live check may download pnpm (via npx) and `playwright-core@1.65.0` into the session scratchpad, never the repo — the user's yes, 2026-12-03.
 - 2026-12-03 · (pm) Scale: two stages, one plan; no charter. Why: one function and its messages.
 - 2026-12-03 · (pm) The workspace root is the nearest folder from the project upward that holds `pnpm-workspace.yaml`, or a `package.json` whose `workspaces` is an array or an object with a `packages` array; `lerna.json` and `nx.json` don't count. The search stops at the git top level, the nearest folder holding a `.git` file or folder. Why: these are the markers that change where `node_modules` live ([research](research/js-workspace-layouts-2026-12.md)).
@@ -33,8 +35,15 @@ Agents: wide — confirmed 2026-12-03 15:30
 - 2026-12-03 · (pm) Global stores stay rejected: pnpm `enableGlobalVirtualStore`, a `virtualStoreDir` outside the root, Bun's global store. Stage 2 names the rejected target. Why: code outside the repo is what the boundary keeps out ([research](research/js-workspace-layouts-2026-12.md)).
 - 2026-12-03 · (pm) At a workspace root, the script never picks a member package's Playwright itself; stage 2's message lists members that have one (from simple `<dir>/*` and `<dir>` patterns only) and suggests `--project`. Why: members can pin different versions, and full glob expansion of `**` and `!` isn't worth it for a hint ([research](research/js-workspace-layouts-2026-12.md)).
 - 2026-12-03 · (pm) Risk: stage 1 changes which project code the script runs, so it gets the security pass; stage 2 changes only messages and skill text (UI only).
+- 2026-12-03 · (unattended) From stage 1's security review: a `.git` or workspace marker counts only when the current user owns it (POSIX), and a `node_modules` that is itself a link isn't trusted. Why: a planted `/tmp/.git` or a linked `node_modules` would otherwise widen the code the script runs beyond the repo.
+- 2026-12-03 · (unattended) `workspaces: []` isn't a marker, and the walk starts from the project's real path. Why: the research note requires a non-empty array, and the rest of the lookup already compares real paths.
+- 2026-12-03 · (pm) Stage 1 fixes `hosts/antigravity/hook.test.mjs`'s path to evidence the last archive moved. Why: check 6 needs the host tests green, and they had failed since `4c5fcaa`.
 
 ## Open questions
+- From stage 1's review, deferred:
+  - Only Playwright's entry file is bounded: its own `require`s (e.g. `@playwright/test` → `playwright` → `playwright-core`) resolve normally, so a partly pruned install could pull `playwright-core` from a parent folder, `NODE_PATH` or the global prefix. Loading only `playwright-core` from the project would close it. This was true before this plan.
+  - The cache branch checks `entry.startsWith(lib)` without a real path or trailing separator; low risk, since the cache is JBIT's own.
+  - A `package.json` with a byte order mark fails `JSON.parse`, so a Windows-edited workspace root quietly isn't one; stage 2's miss message could say so.
 - Screenshot evidence, from the last plan's reviews, for the user:
   - A python heredoc that edits only `docs/PLAN.md`, on the same line as a commit, is now refused by the cautious evidence rule (it names `docs`); harmless, but one extra command ([stage 3 report](plans/2026-11-23-screenshot-evidence/evidence/stage-3/report.md)).
   - The plan-file same-line rule applies only under autopilot; outside it, a check after the commit catches a stage closed that way. Extending it is a scope call.

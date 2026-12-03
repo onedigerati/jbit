@@ -7,11 +7,11 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { chmodSync, cpSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { findPlaywright, cacheDir, checkUrl } from '../skills/verify/scripts/capture.mjs'
+import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl } from '../skills/verify/scripts/capture.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(plugin, '..', '..')
@@ -90,7 +90,7 @@ test('lookup: the project\'s playwright-core comes before the cache', async () =
   const r = await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
   assert.equal(r.code, 0, r.out)
   assert.match(r.out, /playwright: project — playwright-core@0\.0\.0-stub/)
-  assert.ok(r.out.includes(join(project, 'node_modules', 'playwright-core')), r.out)
+  assert.ok(r.out.includes(join(realpathSync(project), 'node_modules', 'playwright-core')), r.out)
 })
 
 test('lookup: the project\'s playwright package counts too', async () => {
@@ -210,6 +210,205 @@ test('lookup: a pnpm-style symlinked package under the project\'s node_modules c
   symlinkSync(store, join(project, 'node_modules', 'playwright-core'), 'dir')
   const r = await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
   assert.match(r.out, /playwright: project/, r.out)
+})
+
+/** The nearest folder at or above `d` with a .git entry, else null. */
+const gitAbove = d => { for (;;) { if (existsSync(join(d, '.git'))) return d; if (d === dirname(d)) return null; d = dirname(d) } }
+/** A repo with an app at apps/web: `git` is 'dir', 'file' (as in worktrees and submodules) or none; `pkg` is the root package.json. */
+function monorepo({ git = 'dir', pnpm = false, pkg, at = dir('repo') } = {}) {
+  mkdirSync(join(at, 'apps', 'web'), { recursive: true })
+  if (git === 'dir') mkdirSync(join(at, '.git'))
+  if (git === 'file') writeFileSync(join(at, '.git'), 'gitdir: ../.git/worktrees/x\n')
+  if (pnpm) writeFileSync(join(at, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n")
+  if (pkg !== undefined) writeFileSync(join(at, 'package.json'), typeof pkg === 'string' ? pkg : JSON.stringify({ name: 'root', private: true, ...pkg }))
+  writeFileSync(join(at, 'apps', 'web', 'package.json'), JSON.stringify({ name: 'web' }))
+  return at
+}
+const whereWeb = (root, env = {}) => run(['where', '--project', join('apps', 'web')], { cwd: root, env: { JBIT_CAPTURE_CACHE: stubCache(), ...env } })
+
+test('lookup: pnpm workspace, the app\'s link into <root>/node_modules/.pnpm counts, reported by its real path', async () => {
+  const root = monorepo({ pnpm: true })
+  const store = join(root, 'node_modules', '.pnpm', 'playwright-core@1.0.0', 'node_modules', 'playwright-core')
+  stubPackage(store, 'playwright-core')
+  mkdirSync(join(root, 'apps', 'web', 'node_modules'))
+  symlinkSync(store, join(root, 'apps', 'web', 'node_modules', 'playwright-core'), 'dir')
+  const r = await whereWeb(root)
+  assert.equal(r.code, 0, r.out)
+  assert.match(r.out, /playwright: project — playwright-core@/)
+  assert.ok(r.out.includes(`module:   ${join(realpathSync(root), 'node_modules', '.pnpm')}`), r.out)
+})
+
+for (const [kind, workspaces] of [['an array', ['apps/*']], ['{ packages: [...] }', { packages: ['apps/*'] }]]) {
+  test(`lookup: npm/Yarn workspace (${kind}), Playwright only in <root>/node_modules counts`, async () => {
+    const root = monorepo({ pkg: { workspaces } })
+    stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+    const r = await whereWeb(root)
+    assert.equal(r.code, 0, r.out)
+    assert.match(r.out, /playwright: project — playwright-core@/)
+  })
+}
+
+test('lookup: a .git file counts as the git top level, the same as a .git folder', async () => {
+  const root = monorepo({ git: 'file', pkg: { workspaces: ['apps/*'] } })
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  assert.equal(workspaceRoot(join(root, 'apps', 'web')), root)
+  assert.match((await whereWeb(root)).out, /playwright: project/)
+  // and it bounds the walk: a marker above a .git file is not looked at
+  const outer = monorepo({ git: 'none', pnpm: true })
+  stubPackage(join(outer, 'node_modules', 'playwright-core'), 'playwright-core')
+  const inner = monorepo({ git: 'file', at: join(outer, 'inner') })
+  assert.equal(workspaceRoot(join(inner, 'apps', 'web')), null)
+  assert.match((await whereWeb(inner)).out, /playwright: cache/)
+})
+
+test('lookup: a parent folder with no workspace marker does not count', async () => {
+  for (const pkg of [undefined, {}, { workspaces: 'apps/*' }, { workspaces: [] }, { workspaces: { packages: [] } }, { workspaces: { nohoist: [] } }, '{ not json']) {
+    const root = monorepo({ pkg })
+    stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+    const r = await whereWeb(root)
+    assert.match(r.out, /playwright: cache/, `${JSON.stringify(pkg)}: ${r.out}`)
+  }
+})
+
+test('lookup: lerna.json and nx.json are not workspace markers', async () => {
+  const root = monorepo()
+  for (const m of ['lerna.json', 'nx.json']) writeFileSync(join(root, m), '{}')
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  assert.match((await whereWeb(root)).out, /playwright: cache/)
+})
+
+test('lookup: a workspace marker above the git top level does not count', async () => {
+  const outer = monorepo({ git: 'none', pkg: { workspaces: ['inner'] } })
+  stubPackage(join(outer, 'node_modules', 'playwright-core'), 'playwright-core')
+  const inner = monorepo({ at: join(outer, 'inner') })
+  assert.equal(workspaceRoot(join(inner, 'apps', 'web')), null)
+  assert.match((await whereWeb(inner)).out, /playwright: cache/)
+})
+
+test('lookup: a link into a store outside both node_modules folders does not count', async () => {
+  const root = monorepo({ pnpm: true })
+  const store = join(dir('global-store'), 'playwright-core')
+  stubPackage(store, 'playwright-core')
+  for (const d of [join(root, 'apps', 'web', 'node_modules'), join(root, 'node_modules')]) {
+    mkdirSync(d, { recursive: true })
+    symlinkSync(store, join(d, 'playwright-core'), 'dir')
+  }
+  const r = await whereWeb(root)
+  assert.match(r.out, /playwright: cache/, r.out)
+  assert.ok(!r.out.includes(store), r.out)
+})
+
+test('lookup: in a workspace, NODE_PATH does not count, even pointing inside the root\'s node_modules', async () => {
+  const root = monorepo({ pnpm: true })
+  mkdirSync(join(root, 'apps', 'web', 'node_modules'))
+  // pnpm's hidden hoist folder: a lookup that honoured NODE_PATH would find a package whose real path is inside the root
+  const hoisted = join(root, 'node_modules', '.pnpm', 'node_modules')
+  stubPackage(join(hoisted, 'playwright-core'), 'playwright-core')
+  for (const NODE_PATH of [hoisted, join(stubProject(), 'node_modules')]) {
+    const r = await whereWeb(root, { NODE_PATH })
+    assert.match(r.out, /playwright: cache/, `${NODE_PATH}: ${r.out}`)
+  }
+})
+
+test('lookup: a pnpm-workspace.yaml folder is not a marker', async () => {
+  const root = monorepo()
+  mkdirSync(join(root, 'pnpm-workspace.yaml'))
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  assert.match((await whereWeb(root)).out, /playwright: cache/)
+})
+
+test('lookup: markers count only when the current user owns them', () => {
+  const cache = stubCache()
+  // a foreign .git doesn't bound the walk: an outer .git we own sets the top, so the outer marker counts
+  const outer = monorepo({ pkg: { workspaces: ['inner/apps/*'] } })
+  stubPackage(join(outer, 'node_modules', 'playwright-core'), 'playwright-core')
+  const inner = monorepo({ at: join(outer, 'inner') })
+  const web = join(inner, 'apps', 'web')
+  const foreignGit = { owned: p => p !== join(inner, '.git') }
+  assert.equal(workspaceRoot(web), null, 'an owned inner .git bounds the walk')
+  assert.equal(workspaceRoot(web, foreignGit), outer)
+  assert.equal(findPlaywright(web, cache, foreignGit).source, 'project')
+  // with no .git we own above, there's no top and no workspace
+  const lone = monorepo({ pkg: { workspaces: ['apps/*'] } })
+  stubPackage(join(lone, 'node_modules', 'playwright-core'), 'playwright-core')
+  const loneWeb = join(lone, 'apps', 'web')
+  assert.equal(findPlaywright(loneWeb, cache).source, 'project')
+  const noGit = { owned: p => !p.endsWith(`${join('', '.git')}`) }
+  if (!gitAbove(tmp)) assert.equal(findPlaywright(loneWeb, cache, noGit).source, 'cache')
+  // a foreign marker isn't a root
+  for (const m of ['package.json', 'pnpm-workspace.yaml']) {
+    const root = monorepo({ pnpm: m === 'pnpm-workspace.yaml', pkg: m === 'package.json' ? { workspaces: ['apps/*'] } : undefined })
+    stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+    const rweb = join(root, 'apps', 'web')
+    assert.equal(findPlaywright(rweb, cache).source, 'project', m)
+    assert.equal(findPlaywright(rweb, cache, { owned: p => p !== join(root, m) }).source, 'cache', m)
+  }
+  assert.equal(ownedByMe('/x', { uid: process.getuid?.() ?? 0 }), true)
+  if (process.getuid) assert.equal(ownedByMe('/x', { uid: process.getuid() + 1 }), false)
+})
+
+test('lookup: a node_modules that is itself a link does not count (project or workspace root)', async () => {
+  const project = dir('linked-nm')
+  const real = dir('nm-target')
+  stubPackage(join(real, 'playwright-core'), 'playwright-core')
+  symlinkSync(real, join(project, 'node_modules'), 'dir')
+  assert.match((await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: stubCache() } })).out, /playwright: cache/)
+  const root = monorepo({ pnpm: true })
+  const target = dir('nm-target')
+  stubPackage(join(target, 'playwright-core'), 'playwright-core')
+  symlinkSync(target, join(root, 'node_modules'), 'dir')
+  assert.match((await whereWeb(root)).out, /playwright: cache/)
+})
+
+test('lookup: a sibling folder sharing the node_modules prefix does not count', async () => {
+  const project = dir('prefix')
+  stubPackage(join(project, 'node_modules-evil', 'playwright-core'), 'playwright-core')
+  mkdirSync(join(project, 'node_modules'))
+  symlinkSync(join(project, 'node_modules-evil', 'playwright-core'), join(project, 'node_modules', 'playwright-core'), 'dir')
+  assert.match((await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: stubCache() } })).out, /playwright: cache/)
+})
+
+test('lookup: a package whose main points outside it does not count', async () => {
+  const project = stubProject()
+  const pkg = join(project, 'node_modules', 'playwright-core')
+  mkdirSync(join(project, 'outside'))
+  writeFileSync(join(project, 'outside', 'index.js'), 'module.exports = {}\n')
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'playwright-core', version: '0.0.0-stub', main: '../../outside/index.js' }))
+  const r = await run(['where', '--project', project], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
+  assert.match(r.out, /playwright: cache/, r.out)
+})
+
+test('lookup: a project reached through a link from outside the repo still finds the workspace', async () => {
+  const root = monorepo({ pnpm: true })
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  const link = join(dir('outside'), 'web')
+  symlinkSync(join(root, 'apps', 'web'), link, 'dir')
+  const r = await run(['where', '--project', link], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
+  assert.match(r.out, /playwright: project/, r.out)
+})
+
+test('lookup: the project can be the workspace root itself', async () => {
+  const root = monorepo({ pkg: { workspaces: ['apps/*'] } })
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  assert.equal(workspaceRoot(root), realpathSync(root))
+  const r = await run(['where', '--project', root], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
+  assert.match(r.out, /playwright: project/, r.out)
+})
+
+test('lookup: the app\'s own Playwright wins over the workspace root\'s', async () => {
+  const root = monorepo({ pnpm: true })
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  stubPackage(join(root, 'apps', 'web', 'node_modules', 'playwright'), 'playwright')
+  const r = await whereWeb(root)
+  assert.match(r.out, /playwright: project — playwright@/, r.out)
+  assert.ok(r.out.includes(join(realpathSync(root), 'apps', 'web', 'node_modules', 'playwright')), r.out)
+})
+
+test('lookup: with no .git anywhere above, a workspace marker does not widen the lookup', { skip: gitAbove(tmp) ? `${gitAbove(tmp)} above the temp folder has a .git` : false }, async () => {
+  const root = monorepo({ git: 'none', pnpm: true, pkg: { workspaces: ['apps/*'] } })
+  stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
+  assert.equal(workspaceRoot(join(root, 'apps', 'web')), null)
+  assert.match((await whereWeb(root)).out, /playwright: cache/)
 })
 
 test('runs when reached through a symlink', async () => {

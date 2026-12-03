@@ -5,7 +5,7 @@
 // Run `node capture.mjs --help` for usage.
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, realpathSync, writeFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -139,20 +139,80 @@ function version(root) {
   try { return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version } catch { return 'unknown' }
 }
 
+/**
+ * Whether a lookup marker (`.git`, pnpm-workspace.yaml, package.json) counts: on POSIX only when the current user owns
+ * it, so a file someone else planted in a shared folder can't widen the lookup. Tests pass their own `owned`.
+ */
+export function ownedByMe(path, stat) {
+  return typeof process.getuid !== 'function' || stat.uid === process.getuid()
+}
+
+function marker(path, owned) {
+  let stat
+  try { stat = lstatSync(path) } catch { return null }
+  return owned(path, stat) ? stat : null
+}
+
+/** The nearest folder at or above `start` holding a `.git` file (worktrees, submodules) or folder we own, else null. */
+function gitTop(start, owned) {
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (marker(join(dir, '.git'), owned)) return dir
+    if (dir === dirname(dir)) return null
+  }
+}
+
+const nonEmpty = a => Array.isArray(a) && a.length > 0
+
+/** A workspace root holds a pnpm-workspace.yaml file, or a package.json whose `workspaces` is a non-empty array or { packages: [...] }. */
+function isWorkspaceRoot(dir, owned) {
+  if (marker(join(dir, 'pnpm-workspace.yaml'), owned)?.isFile()) return true
+  const pj = join(dir, 'package.json')
+  if (!marker(pj, owned)?.isFile()) return false
+  try {
+    const ws = JSON.parse(readFileSync(pj, 'utf8')).workspaces
+    return nonEmpty(ws) || (!!ws && typeof ws === 'object' && nonEmpty(ws.packages))
+  } catch { return false }
+}
+
+function realOrResolved(dir) {
+  try { return realpathSync(dir) } catch { return resolve(dir) }
+}
+
+/** The nearest workspace root from the project's real path up to and including its git top level; null with no `.git` above. */
+export function workspaceRoot(projectDir, { owned = ownedByMe } = {}) {
+  const start = realOrResolved(projectDir)
+  const top = gitTop(start, owned)
+  if (!top) return null
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (isWorkspaceRoot(dir, owned)) return dir
+    if (dir === top || dir === dirname(dir)) return null
+  }
+}
+
 /** Which Playwright would be used: { source: 'project'|'cache', entry, root, name, version, browsers? } or a miss. */
-export function findPlaywright(projectDir, cache = cacheDir()) {
-  const req = createRequire(join(resolve(projectDir), '__jbit_capture__.js'))
-  // only the project's own node_modules: not a parent folder's, NODE_PATH or a global folder (pnpm links resolve inside it)
-  let own
-  try { own = realpathSync(join(resolve(projectDir), 'node_modules')) + sep } catch { own = null }
-  for (const name of own ? ['playwright-core', 'playwright', '@playwright/test'] : []) {
-    let entry
-    try { entry = req.resolve(name) } catch { continue }
-    let real
-    try { real = realpathSync(entry) } catch { continue }
-    if (!real.startsWith(own)) continue
-    const root = packageRoot(entry, name)
-    return { source: 'project', name, entry, root, version: version(root) }
+export function findPlaywright(projectDir, cache = cacheDir(), { owned = ownedByMe } = {}) {
+  // Project code runs only from the project's own node_modules or its workspace root's (bounded by the git top level;
+  // see workspaceRoot), both taken from real paths. A node_modules that is itself a link doesn't count. The package must
+  // sit at <folder>/node_modules/<name>, its real path must stay inside one of those two node_modules (pnpm links into
+  // <root>/node_modules/.pnpm pass; a store elsewhere doesn't), and resolving from <folder> must land inside that
+  // package — never a parent folder's node_modules, NODE_PATH or a global folder. The entry is reported by real path.
+  const base = realOrResolved(projectDir)
+  const ws = workspaceRoot(base, { owned })
+  const folders = (ws && ws !== base ? [base, ws] : [base]).filter(f => {
+    try { return realpathSync(join(f, 'node_modules')) === join(f, 'node_modules') } catch { return false }
+  })
+  const inside = p => folders.some(f => p.startsWith(join(f, 'node_modules') + sep))
+  for (const from of folders) {
+    const req = createRequire(join(from, '__jbit_capture__.js'))
+    for (const name of ['playwright-core', 'playwright', '@playwright/test']) {
+      let pkg, entry
+      try { pkg = realpathSync(join(from, 'node_modules', name)) + sep } catch { continue }
+      if (!inside(pkg)) continue
+      try { entry = realpathSync(req.resolve(name)) } catch { continue }
+      if (!entry.startsWith(pkg)) continue
+      const root = packageRoot(entry, name)
+      return { source: 'project', name, entry, root, version: version(root) }
+    }
   }
   const lib = join(cache, 'lib')
   const root = join(lib, 'node_modules', PACKAGE)

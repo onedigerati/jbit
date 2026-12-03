@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { chmodSync, cpSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl } from '../skills/verify/scripts/capture.mjs'
 
@@ -409,6 +409,124 @@ test('lookup: with no .git anywhere above, a workspace marker does not widen the
   stubPackage(join(root, 'node_modules', 'playwright-core'), 'playwright-core')
   assert.equal(workspaceRoot(join(root, 'apps', 'web')), null)
   assert.match((await whereWeb(root)).out, /playwright: cache/)
+})
+
+// ---------- miss messages: what was skipped and why
+
+const emptyCache = () => join(tmp, `empty-cache-${++n}`)
+const whereMiss = (project, cwd = tmp) => run(['where', '--project', project], { cwd, env: { JBIT_CAPTURE_CACHE: emptyCache() } })
+
+test('miss: a link into a global store is named with its real target and why', async () => {
+  const root = monorepo({ pnpm: true })
+  const store = join(realpathSync(dir('pnpm-global')), 'links', 'playwright-core@1.0.0', 'node_modules', 'playwright-core')
+  stubPackage(store, 'playwright-core')
+  mkdirSync(join(root, 'node_modules'))
+  symlinkSync(store, join(root, 'node_modules', 'playwright-core'), 'dir')
+  const r = await whereMiss(join('apps', 'web'), root)
+  assert.equal(r.code, 3, r.out)
+  const real = realpathSync(root)
+  assert.ok(r.out.includes(`or the workspace root's ${join(real, 'node_modules')}`), r.out)
+  assert.ok(r.out.includes(`skipped: ${join(real, 'node_modules', 'playwright-core')} -> ${store}: the target is outside`), r.out)
+  assert.match(r.out, /a global store/)
+  assert.match(r.out, /needs the user's yes/)
+  assert.match(r.out, /Nothing was downloaded/)
+})
+
+test('miss: a linked node_modules is named with its target and why', async () => {
+  const project = realpathSync(dir('linked-nm'))
+  const real = realpathSync(dir('nm-target'))
+  stubPackage(join(real, 'playwright'), 'playwright')
+  symlinkSync(real, join(project, 'node_modules'), 'dir')
+  const r = await whereMiss(project)
+  assert.equal(r.code, 3, r.out)
+  assert.ok(r.out.includes(`skipped: ${join(project, 'node_modules', 'playwright')} -> ${join(real, 'playwright')}: its node_modules is a link (to ${real})`), r.out)
+})
+
+test('miss: an entry that resolves outside its package is named with the entry and why', async () => {
+  const project = realpathSync(stubProject('@playwright/test'))
+  const pkg = join(project, 'node_modules', '@playwright', 'test')
+  mkdirSync(join(project, 'outside'))
+  writeFileSync(join(project, 'outside', 'index.js'), 'module.exports = {}\n')
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@playwright/test', version: '0.0.0-stub', main: '../../../outside/index.js' }))
+  const r = await whereMiss(project)
+  assert.equal(r.code, 3, r.out)
+  assert.ok(r.out.includes(`skipped: ${pkg} -> ${join(project, 'outside', 'index.js')}: its entry file resolves outside the package`), r.out)
+})
+
+test('miss: a marker another user owns is named as skipped', () => {
+  const root = monorepo({ pnpm: true })
+  const web = join(root, 'apps', 'web')
+  const found = findPlaywright(web, emptyCache(), { owned: p => p !== join(root, 'pnpm-workspace.yaml') })
+  assert.equal(found.source, null)
+  assert.deepEqual(found.notMine, [join(realpathSync(root), 'pnpm-workspace.yaml')])
+})
+
+/** A workspace root with members apps/web, apps/api, apps/admin, tools and deep/x/y; `marker` is 'pnpm' or 'package.json'. */
+function rootWithMembers(marker) {
+  const patterns = ['apps/*', 'tools', 'deep/**', '!apps/admin']
+  const root = monorepo(marker === 'pnpm' ? {} : { pkg: { workspaces: { packages: patterns } } })
+  if (marker === 'pnpm') writeFileSync(join(root, 'pnpm-workspace.yaml'), `# members\npackages:\n${patterns.map((p, i) => i % 2 ? `  - "${p}"` : `  - '${p}'`).join('\n')}\n\ncatalog:\n  - nope\n`)
+  for (const m of ['apps/web', 'apps/admin', 'tools', 'deep/x/y']) stubPackage(join(root, m, 'node_modules', 'playwright-core'), 'playwright-core')
+  mkdirSync(join(root, 'apps', 'api'))
+  return root
+}
+
+test('miss at a workspace root: members with their own Playwright are listed with a --project hint; ** and ! are skipped', async () => {
+  for (const marker of ['pnpm', 'package.json']) {
+    const root = rootWithMembers(marker)
+    const r = await whereMiss('.', root)
+    assert.equal(r.code, 3, `${marker}: ${r.out}`)
+    assert.match(r.out, /members with their own Playwright: apps\/admin, apps\/web, tools \(/, marker)
+    assert.match(r.out, /run with --project apps\/admin\n/, marker)
+    // run from elsewhere, the hint is relative to where the command runs
+    const far = await whereMiss(root)
+    assert.ok(far.out.includes(`run with --project ${relative(tmp, join(root, 'apps', 'admin'))}\n`), `${marker}: ${far.out}`)
+    assert.ok(!r.out.includes('deep/x/y'), `${marker}: ${r.out}`)
+    assert.ok(!r.out.includes("workspace root's"), `${marker}: the root's own node_modules is the project's`)
+    assert.match(r.out, /Nothing was downloaded/)
+  }
+})
+
+test('miss at a workspace root: apps/web is suggested first when it is the first member with Playwright', async () => {
+  const root = monorepo({ pnpm: true })
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n  - tools\n  - '**/pkgs'\n")
+  stubPackage(join(root, 'apps', 'web', 'node_modules', '@playwright', 'test'), '@playwright/test')
+  mkdirSync(join(root, 'tools', 'node_modules', 'playwright'), { recursive: true })
+  const r = await whereMiss('.', root)
+  assert.equal(r.code, 3, r.out)
+  assert.match(r.out, /members with their own Playwright: apps\/web, tools \(/)
+  assert.match(r.out, /run with --project apps\/web\n/)
+})
+
+test('at a workspace root, a member\'s Playwright is never chosen or loaded', async () => {
+  const root = rootWithMembers('pnpm')
+  const found = findPlaywright(root, emptyCache())
+  assert.equal(found.source, null)
+  assert.deepEqual(found.members, ['apps/admin', 'apps/web', 'tools'])
+  const r = await run(['where', '--project', root], { env: { JBIT_CAPTURE_CACHE: stubCache() } })
+  assert.match(r.out, /playwright: cache/, r.out)
+  const shot = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--project', root], { env: { JBIT_CAPTURE_CACHE: emptyCache() } })
+  assert.equal(shot.code, 3, shot.out)
+  for (const m of ['apps/web', 'apps/admin', 'tools']) assert.ok(!existsSync(join(root, m, 'node_modules', 'playwright-core', 'launched.txt')), m)
+})
+
+test('miss at a workspace root: the member list is capped at 10', () => {
+  const root = monorepo({ pkg: { workspaces: ['pkgs/*'] } })
+  for (let i = 0; i < 12; i++) mkdirSync(join(root, 'pkgs', `p${String(i).padStart(2, '0')}`, 'node_modules', 'playwright'), { recursive: true })
+  assert.equal(findPlaywright(root, emptyCache()).members.length, 10)
+})
+
+test('miss: Yarn Plug\'n\'Play in the project or the workspace root is named as unsupported', async () => {
+  for (const [at, file] of [['project', '.pnp.cjs'], ['root', '.pnp.loader.mjs']]) {
+    const root = monorepo({ pkg: { workspaces: ['apps/*'], packageManager: 'yarn@4.5.0' } })
+    writeFileSync(join(at === 'root' ? root : join(root, 'apps', 'web'), file), '')
+    const r = await whereMiss(join('apps', 'web'), root)
+    assert.equal(r.code, 3, r.out)
+    assert.match(r.out, /Plug'n'Play .* isn't supported/, `${at}: ${r.out}`)
+    assert.ok(r.out.includes(file), r.out)
+    assert.match(r.out, /nodeLinker: node-modules/)
+    assert.match(r.out, /JBIT cache/)
+  }
 })
 
 test('runs when reached through a symlink', async () => {

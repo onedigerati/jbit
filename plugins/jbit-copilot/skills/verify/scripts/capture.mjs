@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, realpathSync, writeFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -189,6 +189,8 @@ export function workspaceRoot(projectDir, { owned = ownedByMe } = {}) {
   }
 }
 
+const NAMES = ['playwright-core', 'playwright', '@playwright/test']
+
 /** Which Playwright would be used: { source: 'project'|'cache', entry, root, name, version, browsers? } or a miss. */
 export function findPlaywright(projectDir, cache = cacheDir(), { owned = ownedByMe } = {}) {
   // Project code runs only from the project's own node_modules or its workspace root's (bounded by the git top level;
@@ -196,20 +198,43 @@ export function findPlaywright(projectDir, cache = cacheDir(), { owned = ownedBy
   // sit at <folder>/node_modules/<name>, its real path must stay inside one of those two node_modules (pnpm links into
   // <root>/node_modules/.pnpm pass; a store elsewhere doesn't), and resolving from <folder> must land inside that
   // package — never a parent folder's node_modules, NODE_PATH or a global folder. The entry is reported by real path.
+  // A miss also says what was skipped and why; finding that out resolves or loads nothing more.
+  const notMine = new Set()
+  const track = (p, stat) => { const ok = owned(p, stat); if (!ok) notMine.add(p); return ok }
   const base = realOrResolved(projectDir)
-  const ws = workspaceRoot(base, { owned })
-  const folders = (ws && ws !== base ? [base, ws] : [base]).filter(f => {
-    try { return realpathSync(join(f, 'node_modules')) === join(f, 'node_modules') } catch { return false }
+  const ws = workspaceRoot(base, { owned: track })
+  const candidates = ws && ws !== base ? [base, ws] : [base]
+  const rejected = []
+  const folders = candidates.filter(f => {
+    const nm = join(f, 'node_modules')
+    let real
+    try { real = realpathSync(nm) } catch { return false }
+    if (real === nm) return true
+    for (const name of NAMES) {
+      const path = join(nm, name)
+      if (existsSync(path)) rejected.push({ path, target: realOrResolved(path), reason: `its node_modules is a link (to ${real})` })
+    }
+    return false
   })
   const inside = p => folders.some(f => p.startsWith(join(f, 'node_modules') + sep))
   for (const from of folders) {
     const req = createRequire(join(from, '__jbit_capture__.js'))
-    for (const name of ['playwright-core', 'playwright', '@playwright/test']) {
+    for (const name of NAMES) {
+      const path = join(from, 'node_modules', name)
       let pkg, entry
-      try { pkg = realpathSync(join(from, 'node_modules', name)) + sep } catch { continue }
-      if (!inside(pkg)) continue
-      try { entry = realpathSync(req.resolve(name)) } catch { continue }
-      if (!entry.startsWith(pkg)) continue
+      try { pkg = realpathSync(path) + sep } catch { continue }
+      if (!inside(pkg)) {
+        rejected.push({ path, target: pkg.slice(0, -1), reason: "the target is outside the project's and workspace root's node_modules (a global store?)" })
+        continue
+      }
+      try { entry = realpathSync(req.resolve(name)) } catch {
+        rejected.push({ path, target: pkg.slice(0, -1), reason: "its entry file can't be resolved" })
+        continue
+      }
+      if (!entry.startsWith(pkg)) {
+        rejected.push({ path, target: entry, reason: 'its entry file resolves outside the package' })
+        continue
+      }
       const root = packageRoot(entry, name)
       return { source: 'project', name, entry, root, version: version(root) }
     }
@@ -223,21 +248,86 @@ export function findPlaywright(projectDir, cache = cacheDir(), { owned = ownedBy
     const entry = createRequire(join(lib, '__jbit_capture__.js')).resolve(PACKAGE)
     if (entry.startsWith(lib)) return { source: 'cache', name: PACKAGE, entry, root: packageRoot(entry, PACKAGE), version: version(root), browsers }
   }
-  return { source: null, projectDir: resolve(projectDir), cache, hasLib, hasShell }
+  return {
+    source: null, projectDir: resolve(projectDir), workspace: ws && ws !== base ? ws : null, cache, hasLib, hasShell,
+    rejected, notMine: [...notMine],
+    pnp: candidates.flatMap(f => ['.pnp.cjs', '.pnp.loader.mjs'].map(n => join(f, n))).filter(p => existsSync(p)),
+    members: ws && ws === base ? membersWithPlaywright(ws) : [],
+  }
+}
+
+const MAX_MEMBERS = 10
+
+/** Member patterns from pnpm-workspace.yaml's `packages:` list (a plain line parse, no YAML library), else package.json `workspaces`. */
+function memberPatterns(root) {
+  try {
+    const lines = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8').split(/\r?\n/)
+    const start = lines.findIndex(l => /^packages\s*:\s*(#.*)?$/.test(l))
+    if (start >= 0) {
+      const out = []
+      for (const l of lines.slice(start + 1)) {
+        if (/^\s*(#.*)?$/.test(l)) continue
+        const m = /^\s*-\s*(['"]?)([^'"#]*?)\1\s*(#.*)?$/.exec(l)
+        if (!m) break
+        out.push(m[2])
+      }
+      return out
+    }
+  } catch { /* no pnpm-workspace.yaml: try package.json */ }
+  try {
+    const ws = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).workspaces
+    const list = Array.isArray(ws) ? ws : ws?.packages
+    return Array.isArray(list) ? list.filter(p => typeof p === 'string') : []
+  } catch { return [] }
+}
+
+/**
+ * Members (relative paths) matched by a plain `<dir>` or `<dir>/*` pattern whose own node_modules holds a Playwright
+ * package folder, at most MAX_MEMBERS. Existence only: nothing is resolved or loaded. Patterns with `**`, `!` or other
+ * glob characters, absolute paths and `..` are skipped.
+ */
+function membersWithPlaywright(root) {
+  const found = []
+  const add = rel => {
+    if (found.length < MAX_MEMBERS && !found.includes(rel) && NAMES.some(n => existsSync(join(root, rel, 'node_modules', n)))) found.push(rel)
+  }
+  for (const raw of memberPatterns(root)) {
+    const p = raw.trim().replace(/^\.\//, '').replace(/\/+$/, '')
+    const star = p.endsWith('/*')
+    const dir = star ? p.slice(0, -2) : p
+    if (!dir || /[*?[\]{}!]/.test(dir) || dir.startsWith('/') || dir.split('/').includes('..')) continue
+    if (!star) { add(dir); continue }
+    let entries
+    try { entries = readdirSync(join(root, dir), { withFileTypes: true }) } catch { continue }
+    for (const name of entries.filter(e => e.isDirectory() && e.name !== 'node_modules').map(e => e.name).sort()) add(`${dir}/${name}`)
+  }
+  return found
 }
 
 function missingMessage(found) {
   const partial = found.hasLib || found.hasShell ? ` (incomplete: ${found.hasLib ? '' : `no ${PACKAGE}`}${!found.hasLib && !found.hasShell ? ', ' : ''}${found.hasShell ? '' : 'no Chromium headless shell'})` : ''
-  return [
+  const where = join(found.projectDir, 'node_modules') + (found.workspace ? ` or the workspace root's ${join(found.workspace, 'node_modules')}` : '')
+  const lines = [
     'No Playwright found: nothing was captured or compared.',
-    `  project: no playwright-core, playwright or @playwright/test in ${join(found.projectDir, 'node_modules')}`,
+    `  project: no playwright-core, playwright or @playwright/test in ${where}`,
+  ]
+  for (const r of found.rejected ?? []) lines.push(`  skipped: ${r.path} -> ${r.target}: ${r.reason}`)
+  for (const p of found.notMine ?? []) lines.push(`  skipped: ${p}, as another user owns it`)
+  if (found.pnp?.length) lines.push(`  Yarn Plug'n'Play (${found.pnp.join(', ')}) isn't supported: set \`nodeLinker: node-modules\` in .yarnrc.yml and reinstall, or use the JBIT cache.`)
+  if (found.members?.length) {
+    lines.push(`  members with their own Playwright: ${found.members.join(', ')} (a member's Playwright is never chosen from the workspace root)`)
+    const hint = relative(process.cwd(), join(found.projectDir, found.members[0])) || '.'
+    lines.push(`  to use one, run with --project ${/^[\w./-]+$/.test(hint) ? hint : sq(hint)}`)
+  }
+  lines.push(
     `  cache:   none at ${found.cache}${partial}`,
     `To take screenshots, \`install\` would download ${PACKAGE}@${PIN} and the Chromium headless shell`,
     `(${DOWNLOAD}) into ${found.cache} — nothing goes into the project.`,
     "That download needs the user's yes. Once they agree, run:",
     `  node ${sq(SELF)} install`,
     'Nothing was downloaded.',
-  ].join('\n')
+  )
+  return lines.join('\n')
 }
 
 function describe(found) {

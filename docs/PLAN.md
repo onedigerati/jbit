@@ -7,22 +7,12 @@ Make the verify skill's capture script find a monorepo's own Playwright. Today `
 2026-12-03 · at `7374231`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 17 pass, 11 skipped, as no browser cache was set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 1 of 2 · Workspace lookup
-Risk: user input (project files decide which code the script loads and runs)
-Checks:
-- [x] In a pnpm-style workspace (package `node_modules/playwright-core` linked into `<root>/node_modules/.pnpm/`), `where --project apps/web` reports `playwright: project` (proof: test)
-- [x] In an npm/Yarn-style workspace with Playwright only in `<root>/node_modules/` (marker: `package.json` `workspaces` as an array, and as an object with `packages`), `where --project apps/web` reports `playwright: project` (proof: test)
-- [x] Still the cache, not the project: a parent folder with no marker, a parent `package.json` without `workspaces`, a marker above the git top level, a link into a store outside both `node_modules` folders, `NODE_PATH`, and a folder with no `.git` anywhere above it (proof: test)
-- [x] A `.git` file (worktree or submodule) counts as the git top level, the same as a `.git` folder (proof: test)
-- [x] A real pnpm workspace in the scratchpad (pnpm via npx, `playwright-core@1.65.0` in `apps/web`): `where --project apps/web` reports `project` with a module under `<root>/node_modules/.pnpm/`, and `shot` of a local page writes its PNGs (proof: run, a test can't install a real pnpm layout)
-- [x] The host packages are rebuilt and their copies of `capture.mjs` match the plugin's; the suite, docs check, host tests with capture checks run against a scratchpad cache (no skips), parity and validate are green (proof: test)
-Open: none
-Mode: autopilot — unattended
+All stages done. Stage 1: [evidence](evidence/stage-1/report.md) · Stage 2: [evidence](evidence/stage-2/report.md)
 Agents: wide — confirmed 2026-12-03 15:34
 
 ## Stages
 - [x] 1. Workspace lookup — accept the workspace root's `node_modules`, bounded by a workspace marker and the git top level; tests; live pnpm run; rebuild hosts — [evidence](evidence/stage-1/report.md)
-- [ ] 2. Miss messages — name rejected links and their targets, suggest `--project` at a workspace root, say Yarn PnP isn't supported; verify skill note; rebuild hosts
+- [x] 2. Miss messages — name rejected links and their targets, suggest `--project` at a workspace root, say Yarn PnP isn't supported; verify skill note; rebuild hosts — [evidence](evidence/stage-2/report.md)
 
 ## Decisions
 - 2026-12-03 · Agents: wide, confirmed by the user in this session.
@@ -38,6 +28,9 @@ Agents: wide — confirmed 2026-12-03 15:34
 - 2026-12-03 · (unattended) From stage 1's security review: a `.git` or workspace marker counts only when the current user owns it (POSIX), and a `node_modules` that is itself a link isn't trusted. Why: a planted `/tmp/.git` or a linked `node_modules` would otherwise widen the code the script runs beyond the repo.
 - 2026-12-03 · (unattended) `workspaces: []` isn't a marker, and the walk starts from the project's real path. Why: the research note requires a non-empty array, and the rest of the lookup already compares real paths.
 - 2026-12-03 · (pm) Stage 1 fixes `hosts/antigravity/hook.test.mjs`'s path to evidence the last archive moved. Why: check 6 needs the host tests green, and they had failed since `4c5fcaa`.
+- 2026-12-03 · (pm) Stage 2's `--project` hint is relative to where the command runs, not to the workspace root. Why: run from another folder, a root-relative path would point at the wrong place.
+- 2026-12-03 · (pm) A `!` member pattern is skipped, not applied, so an excluded member can still appear in the hint list. Why: the list is a hint, and the plan's decision expands only `<dir>/*` and `<dir>`.
+- 2026-12-03 · (pm) The Antigravity build's substitution for the verify skill's exit-3 sentence now matches the new wording (no host browser tools there). Why: the old one no longer matched, and the build failed.
 
 ## Open questions
 - From stage 1's review, deferred:

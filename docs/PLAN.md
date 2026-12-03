@@ -36,6 +36,7 @@ Agents: wide — confirmed 2026-12-03 15:34
 - 2026-12-03 · (pm) Stage 3's live check reuses stage 1's pnpm workspace and downloads nothing new. Why: the user's download yes named pnpm and `playwright-core@1.65.0` only; an `@playwright/test`-only pnpm layout is covered by a test.
 - 2026-12-03 · (pm) Stage 3 also confines what Playwright loads: it sets `WS_NO_BUFFER_UTIL` and `WS_NO_UTF_8_VALIDATE`, and a resolve hook (`module.registerHooks`, else `Module._resolveFilename`) refuses any module outside the allowed folders, for the project's Playwright and the cache's alike. Why: the security review showed `playwright-core` itself runs `require("bufferutil")` on import, unbounded; a planted one ran through `NODE_PATH` (reproduced). Its other optional requires (proxy auth, BiDi, CLI) are covered by the same hook.
 - 2026-12-03 · (pm) The cache branch now checks the real path of its entry against `<cache>/lib/node_modules/` with a separator, like the project branch. Why: the same review; cheap, and the hook needs the folder anyway.
+- 2026-12-03 · Released as 2.1.0 and pushed to `origin/main` (the marketplaces read the repo): the user's choice of version and their "push and publish". The plugin, the three host packages and their marketplace files, and the field guide say 2.1.0.
 
 ## Open questions
 - From stage 3's second security review, deferred:

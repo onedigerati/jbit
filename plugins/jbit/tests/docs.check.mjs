@@ -934,6 +934,8 @@ test('fail-first: plan marks risky-logic checks and stage builds their test with
   for (const phrase of [
     'A `fail-first` check\'s test is written with the code, by the builder, and asserts the specific behavior (values at the boundary, the guarded case) so a planted defect fails it: `jbit:verify` will plant defects.',
   ]) assert.ok(skill('stage').includes(phrase), `stage doesn't say: ${phrase}`)
+})
+
 test('fail-first: README and field guide describe it', () => {
   const s = readmes.plugin
   const evidence = s.slice(s.indexOf('### Evidence'), s.indexOf('### Development'))

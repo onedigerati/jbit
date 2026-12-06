@@ -33,7 +33,25 @@ For each check in the plan's `## Now`, use the proof it names:
 - **Look at every screenshot.** Read each image, and write one line per image in the report on what it shows (step 5). A screenshot nobody looked at proves nothing.
 - **API or service**: real requests (`curl`, a short script) for the success path and at least one bad input.
 - **CLI**: run it with realistic arguments and with a wrong one.
-- **Library or logic**: the tests are the proof; confirm a test covers the check, and that it fails when the behavior is broken (break it briefly if in doubt).
+- **Library or logic**: the tests are the proof; confirm a test covers the check, and that it fails when the behavior is broken (break it briefly if in doubt). A check marked `fail-first` must show it, as below.
+
+**Fail-first checks.** A check whose proof reads `(proof: test, fail-first)` is proven only once its test has been seen failing on a planted defect and passing again once the defect is reverted, plus a short mutation pass. `<check>` is a short slug of the check (`refund-total`). Never touch the test. Never leave a planted defect behind: if a run fails or is cut short, revert before anything else.
+
+- **Before.** Record `git status --short`. If the file you'll plant in has uncommitted changes, save its `git diff -- <file>` too, so you can put it back exactly.
+- **Red run.** Plant one defect in the code under test, never in the test, by editing one line. Run the check's test command. Save `red-<check>.txt`: the command on the first line, then the planted edit as a short diff, then the failing output, and `exit <code>` on the last line. The exit must be non-zero; a zero exit means the test doesn't catch the defect, and the check's row is a fail.
+- **Revert.** Undo only your edit, in that one file: `git checkout -- <file>` when it was clean before, otherwise reverse the edit and check `git diff -- <file>` matches the saved diff. Never `git checkout .`, `git restore .`, `git stash` or a reset over the user's uncommitted work. Rerun the test to green, run `git status --short`, and confirm it matches the before. Save the passing run and both status outputs as `green-<check>.txt`, command first.
+- **Mutation pass.** Then plant 3–5 defects, one at a time, each on a different decision (a comparison, a guard, an arithmetic step, a return), covering at least three of these operators and always one removed guard and one boundary:
+  1. boundary: `<`↔`<=`, `==`↔`!=`;
+  2. negated condition, or `&&`↔`||`;
+  3. removed guard, check call or statement;
+  4. replaced return value: `true`/`false`, empty, 0, the input unchanged, a silent no-op instead of a throw;
+  5. arithmetic or off-by-one: `+`↔`-`, ±1, inclusive↔exclusive;
+  6. domain swap: wrong state, field, unit or rounding, a regex anchor.
+
+  Skip logging, timing and capacity hints. Before planting a removed guard, check the test inputs include the value the guard exists for (negative, fraction, zero, limit, empty); without it the mutant survives for that reason alone. Plant, run and revert each like the red run, with `git status --short` matching the before after each.
+- **Mutation file.** `mutation-<check>.txt`, command first, one row per defect: operator, `file:line`, the edit, and the result: `killed` by <test name>, or `survived`. A survivor gets one verdict with its reason: `gap` (the input that exposes it), `equivalent` (why no input can tell it apart) or `unproductive` (why nothing depends on it). A `gap` fails the check until a test kills it; a survivor with no verdict or reason counts as a `gap`.
+- **A project's mutation tool.** Use one only when the project declares it in a manifest, lockfile or config file (`@stryker-mutator/core` in `package.json`, `[tool.mutmut]` in `pyproject.toml`, `org.pitest` in `pom.xml`, `.cargo/mutants.toml`, `.gremlins.yaml`); a binary only on PATH doesn't count. Never install one. Scope it to the stage's changed files and cap it at about 10 minutes (`timeout 600`); at the cap, or if it won't run, fall back to hand-planting. Prefer its copy mode. A tool that edits files in place (Cosmic Ray, go-mutesting, cargo-mutants `--in-place`, StrykerJS `inPlace: true`) runs only on a clean tree, with `git status --short` compared before and after; on a dirty tree, hand-plant instead. If the status differs after, restore the changed files, say so in the row, and don't trust the result. Its survivors get the same verdicts, its summary line and rows go in `mutation-<check>.txt`, and its sandbox folders are never committed.
+- **Row.** The check's report row links `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt`, with the count killed. It passes only when the red run exited non-zero, the revert is green with `git status` as it was, and no survivor is a `gap`.
 
 **At the plan's last stage, re-run the earlier stages' hand-proven checks.** When the stage being verified is the last one in `## Stages`, also re-run every earlier stage's check that wasn't proven by a test (a CLI run, a request, a screenshot, a command); the suite run in step 1 already covered the tests. `## Now` holds only the current stage, so find them in each earlier stage's `docs/evidence/stage-<k>/report.md`: its rows, and the files they link, show what was run. For a stage with no report, use its line in `## Stages`. Run each the way it was proven then. One that passed then and fails now is a regression: report it as fail, never drop it or put it down to an earlier stage.
 
@@ -48,6 +66,7 @@ Whenever a plan stage is verified, write its evidence, including when the user a
 `<n>` is the number of the stage being verified: the one in `## Now`, unless asked about another. Save the proof for each check in `docs/evidence/stage-<n>/` as you go:
 
 - Command output that proves a check (test run, CLI run, request and response) as a text file, one per proof, named for what it shows: `tests.txt`, `cli-sample.txt`, `curl-bad-input.txt`. Put the command on the first line.
+- For each `fail-first` check, `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt` (step 3).
 - Screenshots, named by the script, and Playwright traces and videos.
 - A UI stage's "before" shots, which `jbit:stage` takes before building, sit in `before/` with the same names as the after shots. Run `compare docs/evidence/stage-<n>/before docs/evidence/stage-<n>` to show what changed: a change there is expected, not a fail. Its exit 1 is expected too; read its per-file lines. A new screen has no before shot and a removed one has no after shot: say so in the report, not as a fail.
 
@@ -83,6 +102,7 @@ Verified <date> on <short commit>, plus uncommitted changes if any
 |---|---|---|
 | <check, as written in Now> | pass | [cli-sample.txt](cli-sample.txt) |
 | <check> | fail | [tests.txt](tests.txt): `sums amounts in cents` expected 139, got 138 |
+| <check> (proof: test, fail-first) | pass | [red-refund-total.txt](red-refund-total.txt) · [green-refund-total.txt](green-refund-total.txt) · [mutation-refund-total.txt](mutation-refund-total.txt): 4 of 4 killed |
 | <check> | pass | [empty-cart-390-dark.png](empty-cart-390-dark.png) (local), described below |
 
 Project checks: type check pass · lint pass · tests 12/12 ([tests.txt](tests.txt)) · build pass

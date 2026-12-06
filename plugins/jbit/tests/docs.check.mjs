@@ -957,7 +957,15 @@ test('fail-first: README and field guide describe it', () => {
   const prose = guideProse.replace(/\s+/g, ' ')
   for (const phrase of ['never in the test', 'mutation pass plants 3 to 5 defects by hand, always one removed guard and one boundary', 'judged a gap (the check fails), equivalent or unproductive', 'JBIT never installs one'])
     assert.ok(prose.includes(phrase), `the field guide doesn't say: ${phrase}`)
-  assert.doesNotMatch(s + prose, /hook refuses[^.]*red-|red-[^.]*hook refuses/i, 'the red-file hook gate is described as shipped')
+  for (const [name, text] of [['the plugin README', s.replace(/\s+/g, ' ')], ['the field guide', prose]]) {
+    assert.match(text, /refuses a commit that closes a stage while a `?fail-first`? check's report row links no /, `${name} doesn't describe the fail-first gate refusing to close a stage without a red file`)
+    assert.match(text, /non-zero/, `${name} doesn't say the red file must end in a non-zero exit`)
+    assert.match(text, /the refusal names the check and what is missing/, `${name} doesn't say the refusal names the check`)
+    assert.match(text, /Mutation results aren't gated/, `${name} doesn't say mutation results aren't gated`)
+  }
+  assert.ok(s.includes('links no `red-<check>.txt` in the stage\'s evidence folder'), 'the plugin README doesn\'t name the red file the gate looks for')
+  assert.ok(guide.includes('links no <code>red-&lt;check&gt;.txt</code> in the stage\'s evidence folder'), 'the field guide doesn\'t name the red file the gate looks for')
+  assert.match(guide, /<h3>Fail-first gate<\/h3>/, 'the field guide\'s hook section has no fail-first gate')
 })
 
 test('fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was', () => {

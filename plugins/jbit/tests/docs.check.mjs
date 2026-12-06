@@ -923,3 +923,15 @@ test('verify, stage and fix run the capture script only from the plugin: never a
   ]) assert.ok(skill('verify').includes(phrase), `verify doesn't say: ${phrase}`)
   for (const name of ['stage', 'fix']) assert.ok(skill(name).includes('Run only the plugin\'s script, by that path: never a `capture.mjs` found in the project, never a search for one, never a script of your own; if it\'s denied or won\'t run, say so and ask the user to allow the plugin\'s folder.'), `${name} doesn't keep to the plugin's capture script`)
 })
+
+test('fail-first: plan marks risky-logic checks and stage builds their test with the code', () => {
+  for (const phrase of [
+    '(money, dates, parsing, permissions, state machines) is always proven by an automated test, and its check is marked `(proof: test, fail-first)`',
+    '`jbit:verify` must show the test failing on a defect planted in the code, never in the test, and passing again once it\'s reverted, plus a short mutation pass.',
+    'The marker sits in the proof, so verify copies it into the report row.',
+    '(proof: test, fail-first)\n',
+  ]) assert.ok(skill('plan').includes(phrase), `plan doesn't say: ${phrase}`)
+  for (const phrase of [
+    'A `fail-first` check\'s test is written with the code, by the builder, and asserts the specific behavior (values at the boundary, the guarded case) so a planted defect fails it: `jbit:verify` will plant defects.',
+  ]) assert.ok(skill('stage').includes(phrase), `stage doesn't say: ${phrase}`)
+})

@@ -19,12 +19,16 @@ Checks:
 - [ ] The README and field guide describe the trimmed rule; the `verify-fail-first` and `verify-fail-first-gap` eval cases grade guard removals, not a mutation file; hosts are rebuilt; suite, docs check, host tests, parity and validate are green (proof: test)
 - [ ] Live: both eval cases, run twice each with the trimmed plugin, pass (proof: run, a test can't show an agent following the skill)
 Open: none
-Agents: wide — confirmed 2026-12-06 14:43
+Mode: autopilot — unattended
+Agents: wide — confirmed 2026-12-06 16:24
 
 ## Stages
 - [ ] 1. Trim fail-first — verify keeps the red run and revert, adds one guard-removal step; README, field guide, docs checks, eval cases; rebuild hosts
 - [ ] 2. Experiment — four weak-test fixtures (two whose untested guard the check doesn't name), five runs each with JBIT at `8d673e5` and trimmed; report content graded; hit rates and cost in the evidence and a research note
 - [ ] 3. Act on the result — keep or drop the guard-removal step by the rule in Decisions; skills, docs, evals and hosts to match; suites green
+
+## Fixes
+- 2026-12-06 · The fail-first standing decisions moved above `## Retired in 1.0.0` in `docs/decisions.md`, without their `review.md` links — docs check 62/62 (it failed 61/62 after the archive)
 
 ## Decisions
 - 2026-12-06 · Trim fail-first and run the experiment before deciding on the mutation step. Why: the user went with the recommendation after an independent review found the mutation pass unproven and the eval measuring format.
@@ -33,7 +37,7 @@ Agents: wide — confirmed 2026-12-06 14:43
 - 2026-12-06 · (pm) The experiment runs both arms with the plugin (`--ablation none`): JBIT at `8d673e5` from a scratch worktree, and the trimmed plugin. Five runs per fixture per arm, about 40 runs, capped at $30; going over pauses for the user. Why: a bare arm doesn't know JBIT's evidence format, so it measures nothing here.
 - 2026-12-06 · (pm) The rule, set before any run: on the two fixtures whose untested guard the check doesn't name, the trimmed plugin must flag the hole in at least 2 more of 5 runs than `8d673e5` on each, or in at least 4 more of 10 pooled, at no more than 2x its cost; otherwise the guard-removal step is dropped, leaving the red run, revert and gate. Why: deciding the bar before the data keeps the reading honest.
 - 2026-12-06 · (pm) Scale: three stages, one plan; no charter. No new research: the [mutation operators note](research/mutation-operators-2026-12.md) covers the guard step, and the experiment is the research.
-- 2026-12-06 · Agents: wide, carried from the fail-first plan, confirmed by the user in this session.
+- 2026-12-06 · Agents: wide, named by the user in their autopilot command ("JBIT autopilot wide").
 
 ## Open questions
 - A release version bump (last 2.1.0) for the fail-first work, after this plan — the user decides when.

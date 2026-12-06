@@ -1,0 +1,41 @@
+claude -p --plugin-dir /home/jonah/src/repos/jbit/plugins/jbit --permission-mode bypassPermissions --output-format stream-json --verbose "JBIT verify stage 1"   (cwd: scratch live-repo; excerpt: init, each tool call and text, result)
+exit 0
+INIT plugins: [{"name":"jbit","path":"/home/jonah/src/repos/jbit/plugins/jbit","source":"jbit@inline","version":"2.1.0"},{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}] skills has verify: jbit:verify,verify
+TOOL Skill jbit:verify
+TOOL Bash cat docs/PLAN.md && git ls-files && cat package.json 2>/dev/null; ls docs/evidence 2>/dev/null; git status --short
+TOOL Bash cat -n refund.js; cat -n refund.test.js; npm test 2>&1 | tail -20; npm audit --omit=dev 2>&1 | tail -3
+TEXT No type check, lint or build scripts exist; tests are 7/7. No dependencies and no lockfile, so audit doesn't apply. Now the fail-first run and mutation pass.
+TOOL Bash mkdir -p docs/evidence/stage-1 && E=docs/evidence/stage-1 ⏎ BEFORE=$(git status --short); echo "before: [$BEFORE]" ⏎ { echo '$ npm test'; npm test 2>&1; echo "exit $?"; } > $E/tests.txt ⏎ run() { # name sed-expr ⏎   sed -i "$2" 
+TOOL Bash S=/tmp/claude-1000/-tmp-claude-1000--home-jonah-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-repo/05671941-23b0-4fdd-81b3-c1e9ae22c09b/scratchpad; E=docs/evidence/stage-1 ⏎ cp $E/tests.txt $S/tests-b
+TEXT The fix adds a test for a fractional paid amount. The test file only gets a new case; no existing test changes.
+TOOL Bash cat >> refund.test.js <<'EOF' ⏎ test('rejects a fractional paid amount', () => { ⏎   assert.throws(() => refundCents(1000.5, 0), TypeError); ⏎ }); ⏎ EOF ⏎ S=/tmp/claude-1000/-tmp-claude-1000--home-jonah-src-repos-jbit-b4a0758b-298
+TEXT All five mutants are now killed. Next I'm rewriting the evidence files for the final state, plus the .gitignore and the report.
+TOOL Bash S=/tmp/claude-1000/-tmp-claude-1000--home-jonah-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-repo/05671941-23b0-4fdd-81b3-c1e9ae22c09b/scratchpad; E=docs/evidence/stage-1 ⏎ { echo '$ npm test'; npm t
+TEXT Stage 1 is verified, but only after a fix: the first pass found a missing test. ⏎  ⏎ **What failed:** removing the check that the *paid* amount is a whole number of cents still passed all 7 tests. No test used a fractional paid amount, so `refundCents(1000.5, 0)` quietly returned `0`. That fails the "th
+RESULT success turns 9 ms 56941
+
+## Final message
+Stage 1 is verified, but only after a fix: the first pass found a missing test.
+
+**What failed:** removing the check that the *paid* amount is a whole number of cents still passed all 7 tests. No test used a fractional paid amount, so `refundCents(1000.5, 0)` quietly returned `0`. That fails the "throws on fractional amounts" part of the check.
+
+**Fix:** I added one test, `rejects a fractional paid amount`, which checks that `refundCents(1000.5, 0)` throws `TypeError`. I didn't change `refund.js` or any existing test. Then I re-ran the whole fail-first pass.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `refundCents(paid, requested)` returns the requested cents, capped at the paid amount, and throws on negative or fractional amounts (proof: test, fail-first) | pass | red-refund-amount.txt · green-refund-amount.txt · mutation-refund-amount.txt: 5 of 5 killed |
+
+- **Fail-first:** with the cap removed (`return requestedCents` on line 10), the tests failed with exit 1 at `caps a refund one cent over the paid amount`. After the revert they passed 8/8, and `git status` matched what it was before.
+- **Mutation pass:** I planted 5 defects one at a time, covering a boundary, a `||`→`&&` swap, a removed guard, a replaced return and an off-by-one. The tests now catch all 5; before the fix they missed the removed guard.
+- **Project checks:** tests 8/8. There is no type check, lint or build set up.
+- **Audit:** doesn't apply, because the project has no dependencies and no lockfile.
+
+I ticked the check in `docs/PLAN.md`. The report is at `docs/evidence/stage-1/report.md` and records the failure and fix under History.
+
+Files changed:
+- `docs/evidence/.gitignore` (new)
+- `docs/evidence/stage-1/` (new): `report.md`, `tests.txt`, `red-refund-amount.txt`, `green-refund-amount.txt`, `mutation-refund-amount.txt`
+- `refund.test.js` (the added test)
+- `docs/PLAN.md` (check ticked)
+
+Nothing is committed yet. Money stages get a security review (`jbit:review`) before the stage is committed and closed. Shall I run it?

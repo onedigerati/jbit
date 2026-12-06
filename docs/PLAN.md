@@ -11,28 +11,20 @@ Add a fail-first rule for risky-logic checks, borrowed from the 100x-engineer-sk
 2026-12-06 · at `6736e8a`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 1 of 3 · Fail-first skills
-Risk: skill text only, none of the listed kinds; but verify will now edit the project's code for a moment, so the stage gets a review anyway
+Stage 2 of 3 · Fail-first gate
+Risk: user input (the hook parses plan and report text)
 Checks:
-- [ ] `jbit:plan` marks each check on money, dates, parsing, permissions or state-machine logic `(proof: test, fail-first)`, and `jbit:stage` builds that test with the code (proof: test, docs check on the skill text)
-- [ ] For each `fail-first` check, `jbit:verify`:
-  - plants one defect in the code under test, never in the test;
-  - saves `red-<check>.txt` holding the command first, then the planted edit, the failing output, and `exit <code>` last;
-  - reverts the defect and shows the test passing again and `git status` as it was.
-  (proof: test, docs check)
-- [ ] Verify's mutation pass:
-  - 3–5 defects per `fail-first` check, from the six operators in [mutation-operators-2026-12.md](research/mutation-operators-2026-12.md), always one removed guard and one boundary;
-  - one row each in `mutation-<check>.txt`;
-  - a survivor is marked `gap` (fails the check), `equivalent` or `unproductive`, with its reason;
-  - a mutation tool is used only when the project declares one, and is never installed. A tool that edits files in place runs only on a clean tree, with `git status` compared before and after.
-  (proof: test, docs check)
-- [ ] Live: headless Claude Code with the plugin verifies a scratch repo's money-logic stage. It writes a red file ending in a non-zero exit and a mutation file, and leaves the code as it was (proof: run, a test can't show an agent following the skill)
-- [ ] The README and field guide describe `fail-first` checks; hosts are rebuilt; suite, docs check, host tests, parity and validate are green (proof: test)
+- [ ] On Claude Code, the commit hook refuses a commit that closes a stage while a `fail-first` check's report row links no `red-*.txt` in the stage folder, or links one whose last line isn't `exit <non-zero>`, and allows it once the row links a red file that ends that way (proof: test, fail-first)
+- [ ] The refusal names the check and what is missing (no red file linked, file missing, or no non-zero exit last), and rows without `fail-first` are judged as before (proof: test)
+- [ ] Copilot, Codex and Antigravity refuse and allow the same cases: parity scenarios (proof: test)
+- [ ] Live: headless Claude Code with the plugin is refused closing a scratch stage whose `fail-first` row links no red file, and allowed once verify has written one (proof: run, a test can't show the host applying the hook)
+- [ ] The README and field guide describe the gate; hosts are rebuilt; suite, docs check, host tests, parity and validate are green (proof: test)
 Open: none
-Agents: wide — confirmed 2026-12-06 14:38
+Mode: autopilot
+Agents: wide — confirmed 2026-12-06 14:43
 
 ## Stages
-- [ ] 1. Fail-first skills — plan marks, stage builds, verify plants, reverts and runs the mutation pass; README, field guide; rebuild hosts
+- [x] 1. Fail-first skills — plan marks, stage builds, verify plants, reverts and runs the mutation pass; README, field guide; rebuild hosts
 - [ ] 2. Fail-first gate — the commit hook refuses to close a stage while a `fail-first` check's report row links no red file in the stage folder ending in a non-zero exit; tests; parity on Copilot, Codex and Antigravity; live refusal through Claude Code
 - [ ] 3. Fail-first evals — eval cases: verify plants, records and reverts; a `gap` survivor is reported as fail; run with and without the plugin
 
@@ -40,6 +32,7 @@ Agents: wide — confirmed 2026-12-06 14:38
 - 2026-12-06 · Enforced in the skills and by a hook gate, not by skill text alone. Why: the user's pick; it matches how JBIT enforces evidence today.
 - 2026-12-06 · The mutation pass is hand-planted. A project's own mutation tool may be used when the project declares one, and is never installed without the user's yes. JBIT ships no mutation script. Why: the user's pick; it works in any stack and adds no new script to secure and port.
 - 2026-12-06 · Agents: wide, confirmed by the user in this session.
+- 2026-12-06 · Agents: wide, re-confirmed by the user's own message starting autopilot ("Just build it: Autopilot, Wide, Outward.").
 - 2026-12-06 · (pm) Scale: three stages, one plan; no charter. Why: two skills, one gate, one eval.
 - 2026-12-06 · (pm) Only fail-first is in scope. Hash-based staleness, a judge from another vendor and a screen-size matrix wait for later plans. Why: the user went with the recommendation to start with fail-first.
 - 2026-12-06 · (pm) Fail-first covers what the plan skill already calls logic that "can be quietly wrong" (money, dates, parsing, permissions), plus state machines, which `jbit:stage` already lists with them. Why: one list, already in the skills.
@@ -47,9 +40,16 @@ Agents: wide — confirmed 2026-12-06 14:38
 - 2026-12-06 · (pm) The gate requires the red file only. Mutation results live in the row and its file, and a `gap` survivor makes the row fail through verify. Why: a mutation count is a judgement call that a hook can't check fairly ([research](research/mutation-operators-2026-12.md)).
 - 2026-12-06 · (pm) 3–5 planted defects per check, each on a different decision and covering at least three operators: a boundary, a negated condition, a removed guard, a replaced return value, an arithmetic or off-by-one change, or a domain swap. Before planting a removed guard, check that the test inputs include the value the guard exists for. Why: the Google and PIT evidence, and the survivors in the 100x outside test ([research](research/mutation-operators-2026-12.md)).
 - 2026-12-06 · (pm) A project's mutation tool counts only when its manifest, lockfile or config declares it. The run is scoped to the changed files and capped at about 10 minutes, and falls back to hand-planting at the cap. `mutant` (Ruby) needs the user's word on its licence. Why: [research](research/mutation-tools-2026-12.md).
+- 2026-12-06 · (pm) Verify also saves `green-<check>.txt` (the passing rerun and both `git status` outputs) beside the red and mutation files. Why: the check asks verify to show the revert, and a file makes that showing reviewable; the gate still needs only the red file.
+- 2026-12-06 · (pm) Stage 2's gate parses report and red-file text, so its own check is `fail-first`. Why: it is parsing logic that can be quietly wrong, the very kind this plan marks.
+- 2026-12-06 · (pm) Stage 1 review fixes taken in the stage: verify reverts from a saved copy checked with `cmp`, compares `git status` outside `docs/evidence`, counts red only on an assertion failure, and may add a test to fix a `gap` (never while a defect is planted). Why: the old revert failed on uncommitted code, the usual case at verify time ([review](evidence/stage-1/review.md)).
 - 2026-12-06 · (pm) Risk: stage 1 is skill text; stage 2 is `user input` (the hook parses plan and report text). Both get `jbit:review`, stage 2 with the security pass. Why: stage 1 changes what agents do to the user's code.
 
 ## Open questions
+- From stage 1 ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)), deferred:
+  - The second live run planted 6 defects where the skill says 3–5, and saved no per-mutant output behind its "killed" rows; stage 3's evals can check the count.
+  - A session that dies with a defect still planted leaves it there; the saved copy makes recovery possible, but `jbit:resume` doesn't look for one.
+  - Neither live run met an `equivalent` or `unproductive` survivor, or a declared mutation tool.
 - From stage 3's second security review, deferred:
   - Without `module.registerHooks` (Node before 22.15), the fallback guards `require` only; `import()` is unguarded there. Playwright 1.65.0's only such import is `import("vite")` on its dev-server path, which screenshots don't take. JBIT's hosts already need Node 22.18.
   - Node processes Playwright itself starts (`run-driver`, its client and CLI paths) don't inherit the guard; `chromium.launch` doesn't start any. They do inherit `WS_NO_*`.

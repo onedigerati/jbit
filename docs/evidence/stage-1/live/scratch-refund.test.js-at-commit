@@ -1,0 +1,25 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { refundCents } = require('./refund.js');
+
+test('refunds the requested amount when under the paid amount', () => {
+  assert.strictEqual(refundCents(1000, 250), 250);
+});
+test('refunds exactly the paid amount at the cap', () => {
+  assert.strictEqual(refundCents(1000, 1000), 1000);
+});
+test('caps a refund one cent over the paid amount', () => {
+  assert.strictEqual(refundCents(1000, 1001), 1000);
+});
+test('refunds zero', () => {
+  assert.strictEqual(refundCents(1000, 0), 0);
+});
+test('rejects a negative request', () => {
+  assert.throws(() => refundCents(1000, -1), RangeError);
+});
+test('rejects a negative paid amount', () => {
+  assert.throws(() => refundCents(-1, 0), RangeError);
+});
+test('rejects fractional cents', () => {
+  assert.throws(() => refundCents(1000, 10.5), TypeError);
+});

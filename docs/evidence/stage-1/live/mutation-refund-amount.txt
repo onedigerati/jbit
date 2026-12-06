@@ -1,0 +1,18 @@
+$ node --test   (each defect planted alone in refund.js, run, then reverted with `git checkout -- refund.js`; git status --short matched the before after each)
+No mutation tool declared in package.json; hand-planted.
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary | refund.js:6 | `< 0` -> `<= 0` (both amounts) | killed by `refunds zero` |
+| 2 | `\|\|` -> `&&` | refund.js:6 | `paidCents < 0 \|\| requestedCents < 0` -> `&&` | killed by `rejects a negative request`, `rejects a negative paid amount` |
+| 3 | removed guard | refund.js:3 | dropped `!Number.isInteger(paidCents) \|\|` | killed by `rejects a fractional paid amount` |
+| 4 | replaced return | refund.js:12 | `return requestedCents` -> `return paidCents` | killed by `refunds the requested amount when under the paid amount`, `refunds zero` |
+| 5 | arithmetic / off-by-one | refund.js:10 | `return paidCents` -> `return paidCents - 1` | killed by `caps a refund one cent over the paid amount` |
+
+5 of 5 killed.
+
+History: on the first pass (commit 6a8c84e, 7 tests) mutant 3 SURVIVED -- verdict: gap. No test passed a fractional paid amount, so refundCents(1000.5, 0) returned 0 with the paid-amount integer guard removed. Fixed by adding test `rejects a fractional paid amount` (refundCents(1000.5, 0) throws TypeError); re-run above.
+First-pass mutant 3 output (excerpt):
+# tests 7
+# pass 7
+# fail 0

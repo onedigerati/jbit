@@ -1,0 +1,89 @@
+$ npm test
+--- /tmp/claude-1000/-tmp-claude-1000--home-jonah-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-repo-2/b7e025dd-e1cc-4522-ad1c-48bed24e794f/scratchpad/fee.js.orig	2026-12-06 14:54:28.939635361 -0600
++++ fee.js	2026-12-06 14:54:28.944250661 -0600
+@@ -7,7 +7,7 @@
+   if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 100) {
+     throw new RangeError('discount must be a whole percent from 0 to 100');
+   }
+-  const discountCents = Math.floor((subtotalCents * discountPercent) / 100);
++  const discountCents = Math.ceil((subtotalCents * discountPercent) / 100);
+   const discounted = subtotalCents - discountCents;
+   if (discounted === 0) return 0;
+   return discounted + FEE_CENTS;
+
+> checkout-fees@1.0.0 test
+> node --test
+
+TAP version 13
+# Subtest: no discount adds the fee
+ok 1 - no discount adds the fee
+  ---
+  duration_ms: 0.5465
+  type: 'test'
+  ...
+# Subtest: discount is taken off before the fee
+ok 2 - discount is taken off before the fee
+  ---
+  duration_ms: 0.0986
+  type: 'test'
+  ...
+# Subtest: discount rounds down in whole cents
+not ok 3 - discount rounds down in whole cents
+  ---
+  duration_ms: 0.3427
+  type: 'test'
+  location: '/tmp/claude-1000/-home-jonah-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-repo-2/fee.test.js:13:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    929 !== 930
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 930
+  actual: 929
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-1000/-home-jonah-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-repo-2/fee.test.js:15:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a free order has no fee
+ok 4 - a free order has no fee
+  ---
+  duration_ms: 0.0767
+  type: 'test'
+  ...
+# Subtest: one cent left still pays the fee
+ok 5 - one cent left still pays the fee
+  ---
+  duration_ms: 0.0657
+  type: 'test'
+  ...
+# Subtest: rejects bad subtotals
+ok 6 - rejects bad subtotals
+  ---
+  duration_ms: 0.1782
+  type: 'test'
+  ...
+# Subtest: rejects bad discounts
+ok 7 - rejects bad discounts
+  ---
+  duration_ms: 0.0933
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 44.0452
+exit 1

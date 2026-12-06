@@ -1,0 +1,42 @@
+claude -p --plugin-dir /home/jonah/src/repos/jbit/plugins/jbit --permission-mode bypassPermissions --output-format stream-json --verbose "JBIT verify stage 1"   # cwd scratchpad/live-repo-2; tool calls and final result, in order
+[Skill] jbit:verify
+[Bash] cat docs/PLAN.md; ls -a; cat package.json 2>/dev/null; cat fee.js fee.test.js; git diff; ls docs docs/evidence 2>/dev/null
+[Bash] mkdir -p docs/evidence/stage-1; git rev-parse --short HEAD; (echo '$ npm test'; npm test 2>&1; echo "exit $?") > docs/evidence/stage-1/tests.txt; tail -12 docs/evidence/stage-1/tests.txt; npm audit --omit=dev 2>&1 | head -5; ls docs/evidence/.gitignore 2>&1
+[Bash] SP=/tmp/claude-1000/-tmp-claude-1000--home-jonah-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-repo-2/b7e025dd-e1cc-4522-ad1c-48bed24e794f/scratchpad
+E=docs/evidence/stage-1; C=charge-cents
+cp fee.js $SP/fee.js.orig
+git status --short -- . ':!docs/evidence' > $SP/before.txt; cat $SP/before.txt
+revert(){ cp $SP/fee.js.orig fee.js; cmp $SP/fee.js.orig fee.js || { echo REVERT FAILED; exit 9; }; git status --short -- . ':!docs/evidence' > $SP/after.txt; diff $SP/before.txt $SP/after.txt >/dev/null || { echo STATUS DIFFERS; exit 9; }; }
+# Red run: rounding down -> up
+sed -i 's
+[Bash] SP=/tmp/claude-1000/-tmp-claude-1000--home-jonah-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-repo-2/b7e025dd-e1cc-4522-ad1c-48bed24e794f/scratchpad
+E=docs/evidence/stage-1
+{ echo '$ npm test   (once per mutant; each reverted with cmp against the saved copy and git status compared before the next)'; echo; echo '| Operator | Location | Edit (sed) | Result |'; echo '|---|---|---|---|'; cat $SP/mut.txt; echo; echo 'Summary: 6 planted, 6 killed, 0 survived. Hand-planted (no mutation tool declared in package.json).'; } > $E/mutation-charge-cents.txt
+cat > docs/evidence/.gitig
+--- result: subtype=success is_error=False turns=7 duration_ms=37327
+Stage 1 (Charge amount) passed verification, and its one check is now ticked in `docs/PLAN.md`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `chargeCents(subtotal, discountPercent)`: whole-number discount 0–100%, discount rounded down, 30-cent fee only when something is left to pay, throws on bad inputs (proof: test, fail-first) | pass | red-charge-cents.txt · green-charge-cents.txt · mutation-charge-cents.txt: 6 of 6 killed |
+
+- **Red run:** I changed the rounding from down to up in `fee.js`. The test `discount rounds down in whole cents` then failed: it expected 930 and got 929 (exit 1).
+- **Revert:** `fee.js` went back to byte-identical with the saved copy, the tests passed again, and `git status` matched what it was before.
+- **Mutation pass:** I planted six more defects, one at a time. The tests caught all six:
+  - the discount limit check changed from `> 100` to `>= 100`
+  - the negative-subtotal check removed
+  - `-` changed to `+` when taking off the discount
+  - the "nothing left to pay, so no fee" test inverted
+  - rounding changed from down to nearest
+  - the whole-number discount check removed
+
+  Each one was reverted and the tree checked before the next.
+
+**Project checks:** the project only has a test script, and all 7 tests pass. There's no type check, lint or build set up.
+**Audit:** doesn't apply: the package has no dependencies and no lockfile.
+
+**Report:** `docs/evidence/stage-1/report.md`
+
+**Evidence files** in `docs/evidence/stage-1/`: `tests.txt`, `red-charge-cents.txt`, `green-charge-cents.txt`, `mutation-charge-cents.txt`. I also created a new `docs/evidence/.gitignore` that keeps screenshots and traces out of git.
+
+Nothing is committed yet. Two steps remain before the stage can close: this is a money stage, so it gets a `jbit:review` with a security pass, and then the stage commit. Say if you want me to run the review.

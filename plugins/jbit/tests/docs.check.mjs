@@ -949,6 +949,7 @@ test('fail-first: README and field guide describe it', () => {
     'JBIT never installs one.',
   ]) assert.ok(s.includes(phrase), `the plugin README doesn't say: ${phrase}`)
   assert.match(evidence, /`red-<check>\.txt`/, 'the Evidence section doesn\'t list the red file')
+  assert.match(evidence, /`green-<check>\.txt`/, 'the Evidence section doesn\'t list the green file')
   assert.match(evidence, /`mutation-<check>\.txt`/, 'the Evidence section doesn\'t list the mutation file')
   assert.match(guide, /<h3>Fail-first checks:/, 'the field guide has no fail-first passage')
   for (const raw of ['<code>(proof: test, fail-first)</code>', '<code>red-&lt;check&gt;.txt</code>', '<code>mutation-&lt;check&gt;.txt</code>'])
@@ -964,13 +965,15 @@ test('fail-first: verify plants one defect in the code, never the test, saves a 
   for (const phrase of [
     '**Fail-first checks.** A check whose proof reads `(proof: test, fail-first)`',
     '`<check>` is a short slug of the check',
-    'Never touch the test. Never leave a planted defect behind: if a run fails or is cut short, revert before anything else.',
-    '**Before.** Record `git status --short`.',
-    'Plant one defect in the code under test, never in the test',
-    'Save `red-<check>.txt`: the command on the first line, then the planted edit as a short diff, then the failing output, and `exit <code>` on the last line.',
+    'Never edit the test while a defect is planted. Never leave a planted defect behind: if a run fails or is cut short, revert before anything else.',
+    "- **Before.** Record `git status --short -- . ':!docs/evidence'` (verify's own evidence doesn't count), and copy the file you'll plant in to a scratch folder outside the repo.",
+    'Plant one defect in the code under test, never in the test, with one small edit.',
+    'It counts only when the check\'s test fails on an assertion; a defect that won\'t compile or load proves nothing, so plant another.',
+    'Save `red-<check>.txt`: the command on the first line, then the planted edit as `diff -u <copy> <file>`, then the failing output, and `exit <code>` on the last line.',
     'The exit must be non-zero; a zero exit means the test doesn\'t catch the defect, and the check\'s row is a fail.',
+    'Copy the saved file back, and confirm with `cmp <copy> <file>` that it matches byte for byte, whether the file was clean, modified or untracked.',
     'Never `git checkout .`, `git restore .`, `git stash` or a reset over the user\'s uncommitted work.',
-    'Rerun the test to green, run `git status --short`, and confirm it matches the before.',
+    "Rerun the test to green, run `git status --short -- . ':!docs/evidence'`, and confirm it matches the before.",
     '- For each `fail-first` check, `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt` (step 3).',
     'The check\'s report row links `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt`',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
@@ -986,11 +989,16 @@ test('fail-first: verify runs a mutation pass of 3–5 defects from the six oper
     '`mutation-<check>.txt`, command first, one row per defect',
     '`gap` (the input that exposes it), `equivalent` (why no input can tell it apart) or `unproductive` (why nothing depends on it)',
     'A `gap` fails the check until a test kills it; a survivor with no verdict or reason counts as a `gap`.',
+    'Fix a `gap` like any failing check: add a test that kills it (never change the code to suit the mutant, never weaken a test), then rerun the red run and the whole pass, and record the gap and its fix in History.',
+    "Plant, run and revert each like the red run, with `git status --short -- . ':!docs/evidence'` matching the before after each.",
+    'A mutant that won\'t compile or load isn\'t a kill: plant another.',
+    '`mutant` is paid for closed-source use: run it only with the user\'s word on its licence.',
     'Use one only when the project declares it in a manifest, lockfile or config file',
     'Never install one.',
     'Scope it to the stage\'s changed files and cap it at about 10 minutes (`timeout 600`); at the cap, or if it won\'t run, fall back to hand-planting.',
-    'A tool that edits files in place (Cosmic Ray, go-mutesting, cargo-mutants `--in-place`, StrykerJS `inPlace: true`) runs only on a clean tree, with `git status --short` compared before and after',
+    "A tool that edits files in place (Cosmic Ray, go-mutesting, cargo-mutants `--in-place`, StrykerJS `inPlace: true`) runs only on a clean tree, with `git status --short -- . ':!docs/evidence'` compared before and after",
     'no survivor is a `gap`',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
+  assert.doesNotMatch(text, /Never touch the test|git checkout -- <file>|saved diff|by editing one line/, 'verify still has the old revert or test rule')
   assert.ok(text.includes('(break it briefly if in doubt). A check marked `fail-first` must show it, as below.'), 'verify\'s Library or logic bullet doesn\'t point fail-first checks to the new rules')
 })

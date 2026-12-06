@@ -1,0 +1,44 @@
+node --test --test-name-pattern="fail-first: verify plants" plugins/jbit/tests/docs.check.mjs
+# planted: removed one asserted sentence from plugins/jbit/skills/verify/SKILL.md
+--- plant-copy-verify-red	2026-12-06 14:55:58.839233843 -0600
++++ plugins/jbit/skills/verify/SKILL.md	2026-12-06 14:55:58.853076742 -0600
+@@ -38,7 +38,7 @@
+ **Fail-first checks.** A check whose proof reads `(proof: test, fail-first)` is proven only once its test has been seen failing on a planted defect and passing again once the defect is reverted, plus a short mutation pass. `<check>` is a short slug of the check (`refund-total`). Never edit the test while a defect is planted. Never leave a planted defect behind: if a run fails or is cut short, revert before anything else.
+ 
+ - **Before.** Record `git status --short -- . ':!docs/evidence'` (verify's own evidence doesn't count), and copy the file you'll plant in to a scratch folder outside the repo.
+-- **Red run.** Plant one defect in the code under test, never in the test, with one small edit. Run the check's test command. It counts only when the check's test fails on an assertion; a defect that won't compile or load proves nothing, so plant another. Save `red-<check>.txt`: the command on the first line, then the planted edit as `diff -u <copy> <file>`, then the failing output, and `exit <code>` on the last line. The exit must be non-zero; a zero exit means the test doesn't catch the defect, and the check's row is a fail.
++- **Red run.** Plant one defect in the code under test, never in the test, with one small edit. Run the check's test command.  Save `red-<check>.txt`: the command on the first line, then the planted edit as `diff -u <copy> <file>`, then the failing output, and `exit <code>` on the last line. The exit must be non-zero; a zero exit means the test doesn't catch the defect, and the check's row is a fail.
+ - **Revert.** Copy the saved file back, and confirm with `cmp <copy> <file>` that it matches byte for byte, whether the file was clean, modified or untracked. Never `git checkout .`, `git restore .`, `git stash` or a reset over the user's uncommitted work. Rerun the test to green, run `git status --short -- . ':!docs/evidence'`, and confirm it matches the before. Save the passing run and both status outputs as `green-<check>.txt`, command first.
+ - **Mutation pass.** Then plant 3–5 defects, one at a time, each on a different decision (a comparison, a guard, an arithmetic step, a return), covering at least three of these operators and always one removed guard and one boundary:
+   1. boundary: `<`↔`<=`, `==`↔`!=`;
+TAP version 13
+# Subtest: fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was
+not ok 1 - fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was
+  ---
+  duration_ms: 1.0748
+  type: 'test'
+  location: '/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:963:1'
+  failureType: 'testCodeFailure'
+  error: "verify doesn't say: It counts only when the check's test fails on an assertion; a defect that won't compile or load proves nothing, so plant another."
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:979:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37.889797
+exit 1

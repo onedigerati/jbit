@@ -1,0 +1,12 @@
+$ npm test   (once per mutant; each reverted with cmp against the saved copy and git status compared before the next)
+
+| Operator | Location | Edit (sed) | Result |
+|---|---|---|---|
+| 1 boundary | fee.js:7 | `s/discountPercent > 100/discountPercent >= 100/` | killed by a free order has no fee |
+| 3 removed guard | fee.js:4 | `s/ || subtotalCents < 0)/)/` | killed by rejects bad subtotals |
+| 5 arithmetic | fee.js:11 | `s/subtotalCents - discountCents/subtotalCents + discountCents/` | killed by discount is taken off before the fee;discount rounds down in whole cents;a free order has no fee |
+| 2 negated condition | fee.js:12 | `s/discounted === 0/discounted !== 0/` | killed by no discount adds the fee;discount is taken off before the fee;discount rounds down in whole cents;a free order has no fee;one cent left still pays the fee |
+| 6 domain swap (rounding) | fee.js:10 | `s/Math.floor(/Math.round(/` | killed by discount rounds down in whole cents |
+| 3 removed guard | fee.js:7 | `s/!Number.isInteger(discountPercent) || //` | killed by rejects bad discounts |
+
+Summary: 6 planted, 6 killed, 0 survived. Hand-planted (no mutation tool declared in package.json).

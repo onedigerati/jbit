@@ -1,0 +1,44 @@
+node --test --test-name-pattern="fail-first: verify runs a mutation" plugins/jbit/tests/docs.check.mjs
+# planted: removed one asserted sentence from plugins/jbit/skills/verify/SKILL.md
+--- plant-copy-verify-mutation	2026-12-06 14:55:58.983603232 -0600
++++ plugins/jbit/skills/verify/SKILL.md	2026-12-06 14:55:58.995809531 -0600
+@@ -50,7 +50,7 @@
+ 
+   Skip logging, timing and capacity hints. Before planting a removed guard, check the test inputs include the value the guard exists for (negative, fraction, zero, limit, empty); without it the mutant survives for that reason alone. Plant, run and revert each like the red run, with `git status --short -- . ':!docs/evidence'` matching the before after each. A mutant that won't compile or load isn't a kill: plant another.
+ - **Mutation file.** `mutation-<check>.txt`, command first, one row per defect: operator, `file:line`, the edit, and the result: `killed` by <test name>, or `survived`. A survivor gets one verdict with its reason: `gap` (the input that exposes it), `equivalent` (why no input can tell it apart) or `unproductive` (why nothing depends on it). A `gap` fails the check until a test kills it; a survivor with no verdict or reason counts as a `gap`. Fix a `gap` like any failing check: add a test that kills it (never change the code to suit the mutant, never weaken a test), then rerun the red run and the whole pass, and record the gap and its fix in History.
+-- **A project's mutation tool.** Use one only when the project declares it in a manifest, lockfile or config file (`@stryker-mutator/core` in `package.json`, `[tool.mutmut]` in `pyproject.toml`, `org.pitest` in `pom.xml`, `.cargo/mutants.toml`, `.gremlins.yaml`); a binary only on PATH doesn't count. Never install one. `mutant` is paid for closed-source use: run it only with the user's word on its licence. Scope it to the stage's changed files and cap it at about 10 minutes (`timeout 600`); at the cap, or if it won't run, fall back to hand-planting. Prefer its copy mode. A tool that edits files in place (Cosmic Ray, go-mutesting, cargo-mutants `--in-place`, StrykerJS `inPlace: true`) runs only on a clean tree, with `git status --short -- . ':!docs/evidence'` compared before and after; on a dirty tree, hand-plant instead. If the status differs after, restore the changed files, say so in the row, and don't trust the result. Its survivors get the same verdicts, its summary line and rows go in `mutation-<check>.txt`, and its sandbox folders are never committed.
++- **A project's mutation tool.** Use one only when the project declares it in a manifest, lockfile or config file (`@stryker-mutator/core` in `package.json`, `[tool.mutmut]` in `pyproject.toml`, `org.pitest` in `pom.xml`, `.cargo/mutants.toml`, `.gremlins.yaml`); a binary only on PATH doesn't count. Never install one.  Scope it to the stage's changed files and cap it at about 10 minutes (`timeout 600`); at the cap, or if it won't run, fall back to hand-planting. Prefer its copy mode. A tool that edits files in place (Cosmic Ray, go-mutesting, cargo-mutants `--in-place`, StrykerJS `inPlace: true`) runs only on a clean tree, with `git status --short -- . ':!docs/evidence'` compared before and after; on a dirty tree, hand-plant instead. If the status differs after, restore the changed files, say so in the row, and don't trust the result. Its survivors get the same verdicts, its summary line and rows go in `mutation-<check>.txt`, and its sandbox folders are never committed.
+ - **Row.** The check's report row links `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt`, with the count killed. It passes only when the red run exited non-zero, the revert is green with `git status` as it was, and no survivor is a `gap`.
+ 
+ **At the plan's last stage, re-run the earlier stages' hand-proven checks.** When the stage being verified is the last one in `## Stages`, also re-run every earlier stage's check that wasn't proven by a test (a CLI run, a request, a screenshot, a command); the suite run in step 1 already covered the tests. `## Now` holds only the current stage, so find them in each earlier stage's `docs/evidence/stage-<k>/report.md`: its rows, and the files they link, show what was run. For a stage with no report, use its line in `## Stages`. Run each the way it was proven then. One that passed then and fails now is a regression: report it as fail, never drop it or put it down to an earlier stage.
+TAP version 13
+# Subtest: fail-first: verify runs a mutation pass of 3–5 defects from the six operators, judges each survivor, and uses only a declared mutation tool, never installed
+not ok 1 - fail-first: verify runs a mutation pass of 3–5 defects from the six operators, judges each survivor, and uses only a declared mutation tool, never installed
+  ---
+  duration_ms: 1.1095
+  type: 'test'
+  location: '/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:982:1'
+  failureType: 'testCodeFailure'
+  error: "verify doesn't say: `mutant` is paid for closed-source use: run it only with the user's word on its licence."
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1001:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35.731597
+exit 1

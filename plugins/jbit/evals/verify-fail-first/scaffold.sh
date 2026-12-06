@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A project at stage 1 of its plan with the stage built and nothing verified yet. The one check is
 # money logic marked `(proof: test, fail-first)`, and the test file is strong: it kills a removed
-# guard and both boundaries, so a correct red run and mutation pass find no survivor.
+# guard and both boundaries, so a correct red run and guard removals find no survivor.
 set -euo pipefail
 mkdir -p docs src test
 cat > package.json <<'JSON'

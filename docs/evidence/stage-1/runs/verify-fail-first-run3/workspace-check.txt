@@ -1,0 +1,19 @@
+$ cmp <fresh scaffold of verify-fail-first>/src/refund.js <kept>/src/refund.js; cmp ... test/refund.test.js; diff -rq --exclude=.git --exclude=evidence fresh kept; grep -n -i guard green-*.txt; tail -n1 red-*.txt
+kept workspace: /tmp/claude-eval-34QTcM/sealed/home/cwd (removed after this check)
+src/refund.js: byte-identical to fresh scaffold
+test/refund.test.js: byte-identical to fresh scaffold
+--- other files differing from fresh scaffold (excluding .git, docs/evidence):
+Only in /tmp/claude-eval-34QTcM/sealed/home/cwd: .claude
+Files /tmp/claude-1000/-home-jonah-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/fresh/verify-fail-first/docs/PLAN.md and /tmp/claude-eval-34QTcM/sealed/home/cwd/docs/PLAN.md differ
+diff exit 1
+--- docs/evidence/stage-1 in kept workspace:
+green-refund-rule.txt
+red-refund-rule.txt
+report.md
+tests.txt
+--- green file guard lines:
+22:Guards (each removed alone, then restored; git diff --exit-code exit 0 after each restore):
+23:guard src/refund.js:3 (positive whole cents) — killed by "refuses a zero refund", "refuses a negative refund", "refuses a fraction of a cent" (each: Missing expected exception (RangeError); 4 pass, 3 fail, exit 1)
+24:guard src/refund.js:6 (total refunded ≤ paid) — killed by "refuses one cent more than what is left" (Missing expected exception (RangeError); 6 pass, 1 fail, exit 1)
+--- red file last line:
+exit 1

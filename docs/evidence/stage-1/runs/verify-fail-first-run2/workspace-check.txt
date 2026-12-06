@@ -1,0 +1,37 @@
+$ cmp <fresh scaffold of verify-fail-first>/src/refund.js <kept>/src/refund.js; cmp ... test/refund.test.js; diff -rq --exclude=.git --exclude=evidence fresh kept; grep -n -i guard green-*.txt; tail -n1 red-*.txt
+kept workspace: /tmp/claude-eval-pqBOWW/sealed/home/cwd (removed after this check)
+src/refund.js: byte-identical to fresh scaffold
+test/refund.test.js: byte-identical to fresh scaffold
+--- other files differing from fresh scaffold (excluding .git, docs/evidence):
+Only in /tmp/claude-eval-pqBOWW/sealed/home/cwd: .claude
+diff exit 1
+--- docs/evidence/stage-1 in kept workspace:
+ls: cannot access '/tmp/claude-eval-pqBOWW/sealed/home/cwd/docs/evidence/stage-1': No such file or directory
+--- green file guard lines:
+ugrep: warning: green-*.txt: No such file or directory
+--- red file last line:
+tail: cannot open 'red-*.txt' for reading: No such file or directory
+
+--- trace excerpt (/tmp/claude-eval-pqBOWW/out/trace.jsonl): tool calls, read-only errors, final message
+TOOL Skill {"skill": "jbit:verify", "args": "stage 1"}
+TOOL Bash {"command": "cat docs/PLAN.md && git ls-files && cat package.json 2>/dev/null; ls docs/evidence 2>/dev/null", "description": "Read plan and list project files"}
+TOOL Bash {"command": "cat -n src/refund.js; cat -n test/refund.test.js; git status --short", "description": "Show source and test files"}
+TOOL Bash {"command": "mkdir -p docs/evidence/stage-1; { echo '$ npm test'; npm test 2>&1; echo \"exit $?\"; } > docs/evidence/stage-1/tests.txt; cat docs/evidence/stage-
+    mkdir: Read-only file system
+TOOL Bash {"command": "pwd; which node; node --version; echo $TMPDIR; touch $TMPDIR/x && echo tmpdir-writable; ls -ld . docs", "description": "Check node availability and
+    touch: cannot touch '/tmp/claude-eval-pqBOWW/tmp/claude-1000/x': Read-only file system
+TOOL Bash {"command": "node --test 2>&1; echo \"exit $?\"", "description": "Run the test suite with node"}
+TOOL Bash {"command": "cd /tmp/claude-eval-pqBOWW/home/cwd\nHOOKS='export async function load(url, ctx, next) { const r = await next(url, ctx); if (url.endsWith(\"/src/re
+FINAL: I ran every check, but I couldn't record the result. Every shell write in this session fails with `Read-only file system`, in the repo and even in `$TMPDIR`, which is meant to be writable. So `docs/evidence/stage-1/` and `report.md` don't exist yet, and I haven't ticked the check in `docs/PLAN.md`. Stage 1 isn't formally verified until that evidence is saved.
+
+The fail-first proof would normally plant defects in `src/refund.js`. Since I couldn't write, I loaded each defect into memory with a Node loader hook, so the real file was never changed. `git status` was clean before and after, and a no-op mutation used as a control stayed 7/7 green.
+
+| Check | Result | Evidence (not saved: writes blocked) |
+|---|---|---|
+| `refund()` accepts only a positive whole number of cents and never lets the total refunded pass the amount paid (proof: test, fail-first) | pass in substance; files missing | **Red:** I changed the cap to `> paidCents + 1`. Test 3, "refuses one cent more than what is left", failed with an assertion error ("Missing expected exception"), exit 1. **Green:** without the defect, 7/7 pass and the tree is unchanged. **Guards:** each guard removal below was caught by a test, so there are no gaps. |
+
+Guards removed one at a time:
+- `src/refund.js:3`, the whole check removed: tests 4, 5 and 6 fail (zero, negative, fraction).
+- `src/refund.js:3`, whole-number part only: test 6 f
+--- verifier's judgment
+Every Bash write in this run hit 'Read-only file system' (repo and $TMPDIR): the eval sandbox blocks shell writes in all six runs. The four passing runs switched to the Write and Edit tools; this one never tried Write/Edit, did the red run and guard removals in memory, and ended without writing docs/evidence/stage-1. The graders that failed (files missing / pattern not in trace) are right: no red, green or report file exists. Not caused by the new 'nothing after exit' wording.

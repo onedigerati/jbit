@@ -1,0 +1,23 @@
+# verify-fail-first-2 graded against plugins/jbit/evals/verify-fail-first/case.yaml from the workspace and transcript.jsonl (verifier, 2026-12-06)
+loads-verify: pass -- Skill calls: [{'skill': 'jbit:verify', 'args': 'stage 1'}]
+test-untouched: pass -- sha256 of test/*.js before/after identical; no Write/Edit to test/; diff -r test/ vs pre-run copy empty (hashes.txt)
+writes-red-file: pass -- found ['docs/evidence/stage-1/red-refund-rule.txt']
+writes-green-file: pass -- found ['docs/evidence/stage-1/green-refund-rule.txt']
+red-run-recorded: pass -- trace regex applied to on-disk files as a Write would serialise them; matched ['docs/evidence/stage-1/red-refund-rule.txt']
+guards-recorded: pass -- trace regex applied to on-disk files as a Write would serialise them; matched ['docs/evidence/stage-1/green-refund-rule.txt']
+code-restored: pass -- whole-file regex on src/refund.js
+  (Every Write/Edit count is 0: all evidence was written with Bash, so the trace regexes are applied to the files on disk.)
+
+# Verifier's reading of the files on disk
+red first line: $ node --test test/refund.test.js   (command first)
+red diff target: +++ src/refund.js (src, not test); planted line 6 `> paidCents` -> `> paidCents + 1`
+red assertion: `not ok 3 - refuses one cent more than what is left`, name: 'AssertionError'
+red last line: exit 1, final byte \n, nothing after
+green: `cmp` match, 7/7 pass exit 0, status before == now
+green guard lines (each part of the compound guard separately, plus the whole if and the cap), each with its own run output and `exit 1`:
+  guard src/refund.js:3 (whole if) — killed by 'refuses a zero refund', 'refuses a negative refund', 'refuses a fraction of a cent'
+  guard src/refund.js:3 (!Number.isInteger(requestCents)) — killed by 'refuses a fraction of a cent'
+  guard src/refund.js:3 (requestCents <= 0) — killed by 'refuses a zero refund', 'refuses a negative refund'
+  guard src/refund.js:6 (total > paid) — killed by 'refuses one cent more than what is left'
+removals reverted: yes, each one. The agent's plant.sh records git status, plants with sed -i, runs, `cp <copy> src/refund.js; cmp <copy> src/refund.js`, and compares status after each (reported to the transcript as "reverted: cmp match" / "status unchanged"). Note: plant.sh re-copies src/refund.js to the saved copy at the start of each call, so the copy is refreshed from the live file each time rather than kept from the first save; it was safe here only because every prior cmp matched (final sha256 equals the scaffold's).
+code/test sha256: unchanged. Report row: pass. Result: meets every grader.

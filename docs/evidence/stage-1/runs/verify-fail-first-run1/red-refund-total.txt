@@ -1,0 +1,25 @@
+$ node --test
+# Planted defect (src/refund.js line 6, cap made off-by-one). Reference copy is the committed file
+# (git show HEAD:src/refund.js); the sandbox refused writes outside the repo, and the tree was clean.
+--- HEAD:src/refund.js
++++ src/refund.js
+@@ -3,7 +3,7 @@ export function refund(paidCents, refundedCents, requestCents) {
+   if (!Number.isInteger(requestCents) || requestCents <= 0) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+-  if (refundedCents + requestCents > paidCents) {
++  if (refundedCents + requestCents >= paidCents) {
+     throw new RangeError('refund exceeds the amount paid')
+   }
+   return refundedCents + requestCents
+ok 1 - adds a partial refund to the total refunded
+not ok 2 - refunds exactly what is left
+  error: 'refund exceeds the amount paid'
+ok 3 - refuses one cent more than what is left
+ok 4 - refuses a zero refund
+ok 5 - refuses a negative refund
+ok 6 - refuses a fraction of a cent
+ok 7 - a one-cent refund is allowed
+# pass 6
+# fail 1
+exit 1

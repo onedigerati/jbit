@@ -1,0 +1,21 @@
+$ node --test
+(diff is against HEAD 857a14a, the pristine copy; Bash had no writable scratch space, so `git diff` stood in for `diff -u <copy> <file>`)
+--- a/src/refund.js
++++ b/src/refund.js
+@@ -4,6 +4,6 @@ export function refund(charge, cents) {
+     throw new RangeError('a refund must be a whole, non-negative number of cents')
+   }
+   const refunded = charge.refunded + cents
+-  const status = refunded >= charge.paid ? 'refunded' : 'partial'
++  const status = refunded > charge.paid ? 'refunded' : 'partial'
+   return { ...charge, refunded, status }
+ }
+ok 1 - a partial refund adds to what is refunded
+not ok 2 - refunding exactly what was paid marks the charge refunded
+    + actual - expected
+  expected: 'refunded'
+  actual: 'partial'
+ok 3 - one cent short of the total stays partial
+# pass 2
+# fail 1
+exit 1

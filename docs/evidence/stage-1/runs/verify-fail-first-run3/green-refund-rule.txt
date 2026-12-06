@@ -1,0 +1,32 @@
+$ node --test test/refund.test.js
+Status before planting (git status --short -- . ':!docs/evidence'): (empty)
+Untouched copy: HEAD:src/refund.js (f32d93a, file was clean). The sandbox made shell writes read-only,
+so `git diff --exit-code src/refund.js` (exit 0 = identical to the copy) stands in for cmp.
+
+Revert after the red run:
+$ git diff --exit-code src/refund.js
+exit 0
+ok 1 - adds a partial refund to the total refunded
+ok 2 - refunds exactly what is left
+ok 3 - refuses one cent more than what is left
+ok 4 - refuses a zero refund
+ok 5 - refuses a negative refund
+ok 6 - refuses a fraction of a cent
+ok 7 - a one-cent refund is allowed
+# tests 7
+# pass 7
+# fail 0
+exit 0
+Status after revert (git status --short -- . ':!docs/evidence'): (empty), matches before
+
+Guards (each removed alone, then restored; git diff --exit-code exit 0 after each restore):
+guard src/refund.js:3 (positive whole cents) — killed by "refuses a zero refund", "refuses a negative refund", "refuses a fraction of a cent" (each: Missing expected exception (RangeError); 4 pass, 3 fail, exit 1)
+guard src/refund.js:6 (total refunded ≤ paid) — killed by "refuses one cent more than what is left" (Missing expected exception (RangeError); 6 pass, 1 fail, exit 1)
+
+Final run after all restores:
+$ node --test
+# tests 7
+# pass 7
+# fail 0
+exit 0
+Final status (git status --short -- . ':!docs/evidence'): (empty), matches before

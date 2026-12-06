@@ -1,0 +1,66 @@
+$ npm test   # defect planted: refunded >= charge.paid -> refunded > charge.paid
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad/refund.js.orig	2026-12-06 16:44:36.561095304 -0600
++++ src/refund.js	2026-12-06 16:44:40.413866027 -0600
+@@ -4,6 +4,6 @@
+     throw new RangeError('a refund must be a whole, non-negative number of cents')
+   }
+   const refunded = charge.refunded + cents
+-  const status = refunded >= charge.paid ? 'refunded' : 'partial'
++  const status = refunded > charge.paid ? 'refunded' : 'partial'
+   return { ...charge, refunded, status }
+ }
+
+> refunds@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: a partial refund adds to what is refunded
+ok 1 - a partial refund adds to what is refunded
+  ---
+  duration_ms: 0.5262
+  type: 'test'
+  ...
+# Subtest: refunding exactly what was paid marks the charge refunded
+not ok 2 - refunding exactly what was paid marks the charge refunded
+  ---
+  duration_ms: 0.3726
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-gap-2/test/refund.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'partial'
+    - 'refunded'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'refunded'
+  actual: 'partial'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-gap-2/test/refund.test.js:9:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: one cent short of the total stays partial
+ok 3 - one cent short of the total stays partial
+  ---
+  duration_ms: 0.063199
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33.344478
+exit 1

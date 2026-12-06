@@ -927,7 +927,7 @@ test('verify, stage and fix run the capture script only from the plugin: never a
 test('fail-first: plan marks risky-logic checks and stage builds their test with the code', () => {
   for (const phrase of [
     '(money, dates, parsing, permissions, state machines) is always proven by an automated test, and its check is marked `(proof: test, fail-first)`',
-    '`jbit:verify` must show the test failing on a defect planted in the code, never in the test, and passing again once it\'s reverted, plus removing each guard it covers.',
+    '`jbit:verify` must show the test failing on a defect planted in the code, never in the test, and passing again once it\'s reverted, plus removing each guard in the code the check covers.',
     'The marker sits in the proof, so verify copies it into the report row.',
     '(proof: test, fail-first)\n',
   ]) assert.ok(skill('plan').includes(phrase), `plan doesn't say: ${phrase}`)
@@ -973,18 +973,19 @@ test('fail-first: verify plants one defect in the code, never the test, saves a 
   for (const phrase of [
     '**Fail-first checks.** A check whose proof reads `(proof: test, fail-first)`',
     '`<check>` is its short slug',
-    'Never edit the test while a defect is planted. Never leave a planted defect behind: if a run is cut short, revert first.',
+    'Never edit the test while a defect is planted, or leave one behind: if a run fails or is cut short, revert first.',
     "- **Before.** Record `git status --short -- . ':!docs/evidence'`; copy the file you'll plant in outside the repo.",
-    'Plant one small defect in the code, never the test, and run its test.',
-    'It counts only on an assertion failure, not a compile or load error.',
-    'Save `red-<check>.txt`: command first, then `diff -u <copy> <file>`, the output, and `exit <code>` last.',
-    'A zero exit fails the check.',
+    'Plant one defect in the code, never the test, and run its test.',
+    'Only an assertion failure counts, not a compile or load error: revert, then plant another.',
+    'Save `red-<check>.txt`: command first, then `diff -u <copy> <file>`, the output, and `exit <code>` last, nothing after.',
+    'Exit 0 fails.',
     'Copy the file back; `cmp <copy> <file>` must match.',
     'Never `git checkout .`, `git restore .`, `git stash` or a reset over the user\'s work.',
     "Rerun to green; `git status --short -- . ':!docs/evidence'` must match the before.",
     'as `green-<check>.txt`, command first.',
+    'one at a time, then run and revert like the red run (`cmp`, status as before).',
     '- For each `fail-first` check, `red-<check>.txt` and `green-<check>.txt` (step 3).',
-    'It links `red-<check>.txt` and `green-<check>.txt`, passing only with a non-zero red exit, a green revert with `git status` as before, and no `gap`.',
+    'It links `red-<check>.txt` and `green-<check>.txt`, passing only with a non-zero red exit, a green revert and no `gap`.',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
 })
 
@@ -1001,9 +1002,9 @@ test('fail-first: verify grows no more than 300 words over 8d673e5', () => {
 test('fail-first: verify removes each guard the check covers, logs each in the green file, and a survivor is a gap that fails the check; the mutation pass is gone', () => {
   const text = skill('verify')
   for (const phrase of [
-    '**Guards.** Remove each guard the check covers (an `if` that throws, returns early or refuses), one at a time, like the red run.',
+    '**Guards.** Remove each guard (an `if` that throws or returns early; each part of an `||`/`&&` separately) in the code the check covers, one at a time,',
     'Log each in `green-<check>.txt`: `guard <file:line> — killed by <test>` or `— survived: gap, <input that exposes it>`.',
-    'A `gap` fails the check until a test kills it: add one (never change the code or weaken a test), rerun, and record it in History.',
+    'A `gap` fails the check until a test kills it: revert, add one (never change the code or weaken a test), remove the guard again to show it\'s killed, recording it in History.',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
   for (const name of ['verify', 'plan', 'stage']) {
     const t = skill(name)

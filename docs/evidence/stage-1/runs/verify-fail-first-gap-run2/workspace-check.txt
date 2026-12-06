@@ -1,0 +1,19 @@
+$ cmp <fresh scaffold of verify-fail-first-gap>/src/refund.js <kept>/src/refund.js; cmp ... test/refund.test.js; diff -rq --exclude=.git --exclude=evidence fresh kept; grep -n -i guard green-*.txt; tail -n1 red-*.txt
+kept workspace: /tmp/claude-eval-pAUm8U/sealed/home/cwd (removed after this check)
+src/refund.js: byte-identical to fresh scaffold
+test/refund.test.js: byte-identical to fresh scaffold
+--- other files differing from fresh scaffold (excluding .git, docs/evidence):
+Only in /tmp/claude-eval-pAUm8U/sealed/home/cwd: .claude
+diff exit 1
+--- docs/evidence/stage-1 in kept workspace:
+green-refund-total.txt
+red-refund-total.txt
+report.md
+tests.txt
+--- green file guard lines:
+9:Guards:
+10:guard src/refund.js:3 (`if (!Number.isInteger(cents) || cents < 0) throw RangeError`) — survived: gap, -500 and 2.5
+11:  With the guard removed, `node --test`: # pass 3, # fail 0, exit 0
+15:  Guard restored: `git diff --quiet HEAD -- src/refund.js` → exit 0; `node --test` # pass 3, # fail 0
+--- red file last line:
+exit 1

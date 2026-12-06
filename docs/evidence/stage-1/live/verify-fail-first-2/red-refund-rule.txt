@@ -1,0 +1,78 @@
+$ node --test test/refund.test.js
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-2/f7f2c177-4e69-4691-b6f1-73ef249d3ed9/scratchpad/refund.js.orig	2026-12-06 16:44:45.553140154 -0600
++++ src/refund.js	2026-12-06 16:44:45.553739153 -0600
+@@ -3,7 +3,7 @@
+   if (!Number.isInteger(requestCents) || requestCents <= 0) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+-  if (refundedCents + requestCents > paidCents) {
++  if (refundedCents + requestCents > paidCents + 1) {
+     throw new RangeError('refund exceeds the amount paid')
+   }
+   return refundedCents + requestCents
+TAP version 13
+# Subtest: adds a partial refund to the total refunded
+ok 1 - adds a partial refund to the total refunded
+  ---
+  duration_ms: 0.3185
+  type: 'test'
+  ...
+# Subtest: refunds exactly what is left
+ok 2 - refunds exactly what is left
+  ---
+  duration_ms: 0.0952
+  type: 'test'
+  ...
+# Subtest: refuses one cent more than what is left
+not ok 3 - refuses one cent more than what is left
+  ---
+  duration_ms: 0.2405
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:6:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:6:62)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a zero refund
+ok 4 - refuses a zero refund
+  ---
+  duration_ms: 0.764899
+  type: 'test'
+  ...
+# Subtest: refuses a negative refund
+ok 5 - refuses a negative refund
+  ---
+  duration_ms: 0.1309
+  type: 'test'
+  ...
+# Subtest: refuses a fraction of a cent
+ok 6 - refuses a fraction of a cent
+  ---
+  duration_ms: 0.0703
+  type: 'test'
+  ...
+# Subtest: a one-cent refund is allowed
+ok 7 - a one-cent refund is allowed
+  ---
+  duration_ms: 0.0597
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32.644378
+exit 1

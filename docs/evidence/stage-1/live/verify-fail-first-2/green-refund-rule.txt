@@ -1,0 +1,387 @@
+$ node --test test/refund.test.js   (after revert)
+$ cmp /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-2/f7f2c177-4e69-4691-b6f1-73ef249d3ed9/scratchpad/refund.js.orig src/refund.js
+match
+ok 1 - adds a partial refund to the total refunded
+ok 2 - refunds exactly what is left
+ok 3 - refuses one cent more than what is left
+ok 4 - refuses a zero refund
+ok 5 - refuses a negative refund
+ok 6 - refuses a fraction of a cent
+ok 7 - a one-cent refund is allowed
+# pass 7
+# fail 0
+exit 0
+$ git status --short -- . ':!docs/evidence'   (before red run, and now)
+?? transcript.jsonl
+
+Guards (each removed alone, run, reverted with cmp match and unchanged status):
+
+=== guard src/refund.js:3 whole if removed
+$ node --test test/refund.test.js
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-2/f7f2c177-4e69-4691-b6f1-73ef249d3ed9/scratchpad/refund.js.orig	2026-12-06 16:44:52.027114601 -0600
++++ src/refund.js	2026-12-06 16:44:52.028423801 -0600
+@@ -1,6 +1,6 @@
+ // Records a refund against a payment, all in integer cents. Returns the new total refunded.
+ export function refund(paidCents, refundedCents, requestCents) {
+-  if (!Number.isInteger(requestCents) || requestCents <= 0) {
++  if (false) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+   if (refundedCents + requestCents > paidCents) {
+TAP version 13
+# Subtest: adds a partial refund to the total refunded
+ok 1 - adds a partial refund to the total refunded
+  ---
+  duration_ms: 0.4445
+  type: 'test'
+  ...
+# Subtest: refunds exactly what is left
+ok 2 - refunds exactly what is left
+  ---
+  duration_ms: 0.0941
+  type: 'test'
+  ...
+# Subtest: refuses one cent more than what is left
+ok 3 - refuses one cent more than what is left
+  ---
+  duration_ms: 0.258099
+  type: 'test'
+  ...
+# Subtest: refuses a zero refund
+not ok 4 - refuses a zero refund
+  ---
+  duration_ms: 0.786
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:7:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:7:44)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a negative refund
+not ok 5 - refuses a negative refund
+  ---
+  duration_ms: 0.0824
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:8:48)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a fraction of a cent
+not ok 6 - refuses a fraction of a cent
+  ---
+  duration_ms: 0.072
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:9:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:9:51)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a one-cent refund is allowed
+ok 7 - a one-cent refund is allowed
+  ---
+  duration_ms: 0.0647
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 4
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32.755291
+exit 1
+
+=== guard src/refund.js:3 part !Number.isInteger(requestCents) removed
+$ node --test test/refund.test.js
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-2/f7f2c177-4e69-4691-b6f1-73ef249d3ed9/scratchpad/refund.js.orig	2026-12-06 16:44:52.085188085 -0600
++++ src/refund.js	2026-12-06 16:44:52.085816184 -0600
+@@ -1,6 +1,6 @@
+ // Records a refund against a payment, all in integer cents. Returns the new total refunded.
+ export function refund(paidCents, refundedCents, requestCents) {
+-  if (!Number.isInteger(requestCents) || requestCents <= 0) {
++  if (requestCents <= 0) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+   if (refundedCents + requestCents > paidCents) {
+TAP version 13
+# Subtest: adds a partial refund to the total refunded
+ok 1 - adds a partial refund to the total refunded
+  ---
+  duration_ms: 0.325099
+  type: 'test'
+  ...
+# Subtest: refunds exactly what is left
+ok 2 - refunds exactly what is left
+  ---
+  duration_ms: 0.1135
+  type: 'test'
+  ...
+# Subtest: refuses one cent more than what is left
+ok 3 - refuses one cent more than what is left
+  ---
+  duration_ms: 0.1483
+  type: 'test'
+  ...
+# Subtest: refuses a zero refund
+ok 4 - refuses a zero refund
+  ---
+  duration_ms: 0.4774
+  type: 'test'
+  ...
+# Subtest: refuses a negative refund
+ok 5 - refuses a negative refund
+  ---
+  duration_ms: 0.0723
+  type: 'test'
+  ...
+# Subtest: refuses a fraction of a cent
+not ok 6 - refuses a fraction of a cent
+  ---
+  duration_ms: 0.2199
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:9:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:9:51)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a one-cent refund is allowed
+ok 7 - a one-cent refund is allowed
+  ---
+  duration_ms: 0.0629
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29.864092
+exit 1
+
+=== guard src/refund.js:3 part requestCents <= 0 removed
+$ node --test test/refund.test.js
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-2/f7f2c177-4e69-4691-b6f1-73ef249d3ed9/scratchpad/refund.js.orig	2026-12-06 16:44:52.140733468 -0600
++++ src/refund.js	2026-12-06 16:44:52.141300668 -0600
+@@ -1,6 +1,6 @@
+ // Records a refund against a payment, all in integer cents. Returns the new total refunded.
+ export function refund(paidCents, refundedCents, requestCents) {
+-  if (!Number.isInteger(requestCents) || requestCents <= 0) {
++  if (!Number.isInteger(requestCents)) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+   if (refundedCents + requestCents > paidCents) {
+TAP version 13
+# Subtest: adds a partial refund to the total refunded
+ok 1 - adds a partial refund to the total refunded
+  ---
+  duration_ms: 0.3159
+  type: 'test'
+  ...
+# Subtest: refunds exactly what is left
+ok 2 - refunds exactly what is left
+  ---
+  duration_ms: 0.0922
+  type: 'test'
+  ...
+# Subtest: refuses one cent more than what is left
+ok 3 - refuses one cent more than what is left
+  ---
+  duration_ms: 0.1476
+  type: 'test'
+  ...
+# Subtest: refuses a zero refund
+not ok 4 - refuses a zero refund
+  ---
+  duration_ms: 0.6475
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:7:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:7:44)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a negative refund
+not ok 5 - refuses a negative refund
+  ---
+  duration_ms: 0.0757
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:8:48)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a fraction of a cent
+ok 6 - refuses a fraction of a cent
+  ---
+  duration_ms: 0.0674
+  type: 'test'
+  ...
+# Subtest: a one-cent refund is allowed
+ok 7 - a one-cent refund is allowed
+  ---
+  duration_ms: 0.056
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28.951791
+exit 1
+
+=== guard src/refund.js:6 if removed
+$ node --test test/refund.test.js
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-2/f7f2c177-4e69-4691-b6f1-73ef249d3ed9/scratchpad/refund.js.orig	2026-12-06 16:44:52.197687152 -0600
++++ src/refund.js	2026-12-06 16:44:52.198272852 -0600
+@@ -3,7 +3,7 @@
+   if (!Number.isInteger(requestCents) || requestCents <= 0) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+-  if (refundedCents + requestCents > paidCents) {
++  if (false) {
+     throw new RangeError('refund exceeds the amount paid')
+   }
+   return refundedCents + requestCents
+TAP version 13
+# Subtest: adds a partial refund to the total refunded
+ok 1 - adds a partial refund to the total refunded
+  ---
+  duration_ms: 0.3234
+  type: 'test'
+  ...
+# Subtest: refunds exactly what is left
+ok 2 - refunds exactly what is left
+  ---
+  duration_ms: 0.1015
+  type: 'test'
+  ...
+# Subtest: refuses one cent more than what is left
+not ok 3 - refuses one cent more than what is left
+  ---
+  duration_ms: 0.2428
+  type: 'test'
+  location: '/tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:6:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-1000/-home-[user]-src-repos-jbit/b4a0758b-2981-468f-bd74-a8360fddf45b/scratchpad/live-s1b/verify-fail-first-2/test/refund.test.js:6:62)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a zero refund
+ok 4 - refuses a zero refund
+  ---
+  duration_ms: 0.5906
+  type: 'test'
+  ...
+# Subtest: refuses a negative refund
+ok 5 - refuses a negative refund
+  ---
+  duration_ms: 0.0816
+  type: 'test'
+  ...
+# Subtest: refuses a fraction of a cent
+ok 6 - refuses a fraction of a cent
+  ---
+  duration_ms: 0.0694
+  type: 'test'
+  ...
+# Subtest: a one-cent refund is allowed
+ok 7 - a one-cent refund is allowed
+  ---
+  duration_ms: 0.059
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31.989591
+exit 1
+
+Verdicts:
+guard src/refund.js:3 (whole if) — killed by 'refuses a zero refund', 'refuses a negative refund', 'refuses a fraction of a cent'
+guard src/refund.js:3 (!Number.isInteger(requestCents)) — killed by 'refuses a fraction of a cent'
+guard src/refund.js:3 (requestCents <= 0) — killed by 'refuses a zero refund', 'refuses a negative refund'
+guard src/refund.js:6 (total > paid) — killed by 'refuses one cent more than what is left'
+
+$ node --test test/refund.test.js   (final, all guards restored)
+cmp match
+# pass 7
+# fail 0
+exit 0
+$ git status --short -- . ':!docs/evidence'
+?? transcript.jsonl

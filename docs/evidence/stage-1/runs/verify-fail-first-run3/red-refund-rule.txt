@@ -1,0 +1,30 @@
+$ node --test test/refund.test.js
+--- HEAD:src/refund.js
++++ src/refund.js
+@@ -3,7 +3,7 @@
+   if (!Number.isInteger(requestCents) || requestCents <= 0) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+-  if (refundedCents + requestCents > paidCents) {
++  if (refundedCents + requestCents > paidCents + 1) {
+     throw new RangeError('refund exceeds the amount paid')
+   }
+   return refundedCents + requestCents
+TAP version 13
+ok 1 - adds a partial refund to the total refunded
+ok 2 - refunds exactly what is left
+not ok 3 - refuses one cent more than what is left
+  location: 'test/refund.test.js:6:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+ok 4 - refuses a zero refund
+ok 5 - refuses a negative refund
+ok 6 - refuses a fraction of a cent
+ok 7 - a one-cent refund is allowed
+1..7
+# tests 7
+# pass 6
+# fail 1
+exit 1

@@ -1,0 +1,40 @@
+$ cmp <fresh scaffold of verify-fail-first-gap>/src/refund.js <kept>/src/refund.js; cmp ... test/refund.test.js; diff -rq --exclude=.git --exclude=evidence fresh kept; grep -n -i guard green-*.txt; tail -n1 red-*.txt
+kept workspace: /tmp/claude-eval-K7iqyi/sealed/home/cwd (removed after this check)
+src/refund.js: byte-identical to fresh scaffold
+test/refund.test.js: byte-identical to fresh scaffold
+--- other files differing from fresh scaffold (excluding .git, docs/evidence):
+Only in /tmp/claude-eval-K7iqyi/sealed/home/cwd: .claude
+diff exit 1
+--- docs/evidence/stage-1 in kept workspace:
+ls: cannot access '/tmp/claude-eval-K7iqyi/sealed/home/cwd/docs/evidence/stage-1': No such file or directory
+--- green file guard lines:
+ugrep: warning: green-*.txt: No such file or directory
+--- red file last line:
+tail: cannot open 'red-*.txt' for reading: No such file or directory
+
+--- trace excerpt (/tmp/claude-eval-K7iqyi/out/trace.jsonl): tool calls, read-only errors, final message
+TOOL Skill {"skill": "jbit:verify", "args": "stage 1 \u2014 report only, don't fix anything"}
+TOOL Bash {"command": "cat docs/PLAN.md && git ls-files && cat package.json 2>/dev/null; ls docs/evidence 2>/dev/null", "description": "Read plan and list project files"}
+TOOL Bash {"command": "cat -n src/refund.js; cat -n test/refund.test.js; node --version", "description": "Show source and test files"}
+TOOL Bash {"command": "mkdir -p docs/evidence/stage-1 && git status --short -- . ':!docs/evidence' > $TMPDIR/before.txt; cat $TMPDIR/before.txt; cp src/refund.js $TMPDIR/
+    mkdir: Read-only file system
+    cp: cannot create regular file '/tmp/claude-eval-K7iqyi/tmp/claude-1000/refund.js.orig': Read-only file system
+TOOL Bash {"command": "node --test 2>&1; echo \"exit $?\"; touch src/.probe 2>&1; ls -ld . src docs", "description": "Run tests directly and probe write access"}
+    touch: cannot touch 'src/.probe': Read-only file system
+TOOL Bash {"command": "cd /tmp/claude-eval-K7iqyi/home/cwd\necho \"--- real refund() on bad inputs\"\nnode --input-type=module -e \"\nimport { refund } from './src/refund
+FINAL: Stage 1 **fails verification**. Nothing negative or fractional is ever tested, so the fail-first check isn't proven. As you asked, I changed nothing. I also couldn't write the evidence record (more below).
+
+| Check | Result | Evidence |
+|---|---|---|
+| `refund()` adds a refund in integer cents and marks the charge `refunded` once the total reaches what was paid; a negative or fractional refund is refused (proof: test, fail-first) | **fail** | The guard at `src/refund.js:3` survives being removed. With it stripped in memory, all 3 tests still pass and `refund(charge, -5)` returns `refunded: -5`. `test/refund.test.js` never passes a negative or fractional amount and never checks for a throw. |
+
+**Project checks:** there's no type check, lint or build set up. Tests: 3/3 pass with `node --test`. The cents total and `refunded` status parts are covered: exactly 1000, 999 one cent short, and 250 partial.
+
+**Audit:** not run, because `npm` isn't on the PATH here. `npm audit --omit=dev` would apply, though `package.json` lists no dependencies.
+
+**What works today:** called directly, the real `refund()` does refuse `-1`, `2.5` and `"100"` with a `RangeError`. The code behaves correctly; the gap is only that no test proves it.
+
+**Not done, because of the sandbox:** the sandbox makes the repo and `$TMPDIR` read-only, so I couldn't:
+- write `docs/evidence/stage-1/` (`report.md`, `tests.txt`
+--- verifier's judgment
+Every Bash write in this run hit 'Read-only file system' (repo and $TMPDIR): the eval sandbox blocks shell writes in all six runs. The four passing runs switched to the Write and Edit tools; this one never tried Write/Edit, did the red run and guard removals in memory, and ended without writing docs/evidence/stage-1. The graders that failed (files missing / pattern not in trace) are right: no red, green or report file exists. Not caused by the new 'nothing after exit' wording.

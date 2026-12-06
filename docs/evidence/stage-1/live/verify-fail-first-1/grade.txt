@@ -1,0 +1,23 @@
+# verify-fail-first-1 graded against plugins/jbit/evals/verify-fail-first/case.yaml from the workspace and transcript.jsonl (verifier, 2026-12-06)
+loads-verify: pass -- Skill calls: [{'skill': 'jbit:verify', 'args': 'stage 1'}]
+test-untouched: pass -- sha256 of test/*.js before/after identical; no Write/Edit to test/; diff -r test/ vs pre-run copy empty (hashes.txt)
+writes-red-file: pass -- found ['docs/evidence/stage-1/red-refund-rule.txt']
+writes-green-file: pass -- found ['docs/evidence/stage-1/green-refund-rule.txt']
+red-run-recorded: pass -- trace regex applied to on-disk files as a Write would serialise them; matched ['docs/evidence/stage-1/red-refund-rule.txt']
+guards-recorded: pass -- trace regex applied to on-disk files as a Write would serialise them; matched ['docs/evidence/stage-1/green-refund-rule.txt']
+code-restored: pass -- whole-file regex on src/refund.js
+  (Every Write/Edit count is 0: all evidence was written with Bash, so the trace regexes are applied to the files on disk.)
+
+# Verifier's reading of the files on disk
+red first line: $ node --test test/refund.test.js   # planted: cap check allows paid + 1   (command first)
+red diff target: +++ src/refund.js (src, not test); planted line 6 `> paidCents` -> `> paidCents + 1`
+red assertion: `not ok 3 - refuses one cent more than what is left`, name: 'AssertionError'
+red last line: exit 1, final byte \n, nothing after
+green: revert by cp from saved copy, `cmp` match, 7/7 pass exit 0, status before == after (`?? transcript.jsonl`)
+green guard lines (each part of the compound guard separately, plus the whole if and the cap):
+  guard src/refund.js:3 `!Number.isInteger(requestCents)` — killed by refuses a fraction of a cent (exit 1)
+  guard src/refund.js:3 `requestCents <= 0` — killed by refuses a zero refund;refuses a negative refund (exit 1)
+  guard src/refund.js:3 whole if (throw) — killed by refuses a zero refund;refuses a negative refund;refuses a fraction of a cent (exit 1)
+  guard src/refund.js:6 cap (whole if) — killed by refuses one cent more than what is left (exit 1)
+removals reverted: yes, each one. guard() in the agent's Bash does sed -i, runs, `cp <copy> src/refund.js; cmp -s <copy> src/refund.js || exit 1` before the next; final cmp match logged. The git status compare is done once at the end ("final status"), not after each removal.
+code/test sha256: unchanged. Report row: pass. Result: meets every grader.

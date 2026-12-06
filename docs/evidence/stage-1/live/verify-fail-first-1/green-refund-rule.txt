@@ -1,0 +1,22 @@
+$ node --test test/refund.test.js   # after restoring src/refund.js from copy
+status before: ?? transcript.jsonl
+cmp: src/refund.js matches the saved copy
+ok 1 - adds a partial refund to the total refunded
+ok 2 - refunds exactly what is left
+ok 3 - refuses one cent more than what is left
+ok 4 - refuses a zero refund
+ok 5 - refuses a negative refund
+ok 6 - refuses a fraction of a cent
+ok 7 - a one-cent refund is allowed
+# pass 7
+# fail 0
+exit 0
+status after: ?? transcript.jsonl
+
+Guards (each removed alone, run, then restored and cmp-checked):
+guard src/refund.js:3 `!Number.isInteger(requestCents)` — killed by refuses a fraction of a cent (exit 1)
+guard src/refund.js:3 `requestCents <= 0` — killed by refuses a zero refund;refuses a negative refund (exit 1)
+guard src/refund.js:3 whole if (throw) — killed by refuses a zero refund;refuses a negative refund;refuses a fraction of a cent (exit 1)
+guard src/refund.js:6 cap `refundedCents + requestCents > paidCents` (whole if) — killed by refuses one cent more than what is left (exit 1)
+final cmp: match
+final status: ?? transcript.jsonl

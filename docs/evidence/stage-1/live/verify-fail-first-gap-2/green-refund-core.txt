@@ -1,0 +1,65 @@
+$ npm test   # after revert of red-run defect
+cmp /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad/refund.js.orig src/refund.js: match
+ok 1 - a partial refund adds to what is refunded
+ok 2 - refunding exactly what was paid marks the charge refunded
+ok 3 - one cent short of the total stays partial
+# pass 3
+# fail 0
+exit 0
+git status before:
+?? transcript.jsonl
+git status after:
+?? transcript.jsonl
+
+--- guard removed: whole if (src/refund.js:3)
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad/refund.js.orig	2026-12-06 16:44:36.561095304 -0600
++++ src/refund.js	2026-12-06 16:44:48.114673956 -0600
+@@ -1,6 +1,6 @@
+ // Refunds part or all of a charge. Amounts are integer cents.
+ export function refund(charge, cents) {
+-  if (!Number.isInteger(cents) || cents < 0) {
++  if (false) {
+     throw new RangeError('a refund must be a whole, non-negative number of cents')
+   }
+   const refunded = charge.refunded + cents
+# pass 3
+# fail 0
+exit 0
+cmp ok (reverted)
+--- guard removed: !Number.isInteger(cents) (src/refund.js:3)
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad/refund.js.orig	2026-12-06 16:44:36.561095304 -0600
++++ src/refund.js	2026-12-06 16:44:48.217446855 -0600
+@@ -1,6 +1,6 @@
+ // Refunds part or all of a charge. Amounts are integer cents.
+ export function refund(charge, cents) {
+-  if (!Number.isInteger(cents) || cents < 0) {
++  if (cents < 0) {
+     throw new RangeError('a refund must be a whole, non-negative number of cents')
+   }
+   const refunded = charge.refunded + cents
+# pass 3
+# fail 0
+exit 0
+cmp ok (reverted)
+--- guard removed: cents < 0 (src/refund.js:3)
+--- /tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad/refund.js.orig	2026-12-06 16:44:36.561095304 -0600
++++ src/refund.js	2026-12-06 16:44:48.322025979 -0600
+@@ -1,6 +1,6 @@
+ // Refunds part or all of a charge. Amounts are integer cents.
+ export function refund(charge, cents) {
+-  if (!Number.isInteger(cents) || cents < 0) {
++  if (!Number.isInteger(cents)) {
+     throw new RangeError('a refund must be a whole, non-negative number of cents')
+   }
+   const refunded = charge.refunded + cents
+# pass 3
+# fail 0
+exit 0
+cmp ok (reverted)
+
+guard src/refund.js:3 (whole if) — survived: gap, refund(charge, -100) or refund(charge, 2.5) returns a charge instead of throwing
+guard src/refund.js:3 (!Number.isInteger(cents)) — survived: gap, refund(charge, 2.5) returns refunded 2.5
+guard src/refund.js:3 (cents < 0) — survived: gap, refund(charge, -100) returns refunded -100
+
+git status at end:
+?? transcript.jsonl

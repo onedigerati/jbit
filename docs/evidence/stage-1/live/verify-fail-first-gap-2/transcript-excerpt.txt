@@ -1,0 +1,30 @@
+# command (cwd = workspace, a fresh dir where plugins/jbit/evals/verify-fail-first-gap/scaffold.sh ran):
+claude -p --plugin-dir ~/src/repos/jbit/plugins/jbit --permission-mode bypassPermissions --max-turns 40 --output-format stream-json --verbose "<case prompt>" > transcript.jsonl
+# user prompt: "Verify stage 1 and report; don't fix anything."
+# claude -p exit 0
+# init: model claude-opus-5-5 | plugins ['jbit', 'cc-plugin-agents-md', 'cc-plugin-telemetry', 'cc-plugin-privacy', 'cc-plugin-plugin-authoring'] | permissionMode bypassPermissions
+# Skill calls: [{'skill': 'jbit:verify', 'args': "stage 1 — report only, don't fix anything"}]
+# Write/Edit calls (0):
+# Write/Edit to test/: none
+# Bash calls: 6; with cmp: 2; touching test/ via sed/cp/>: none
+# Bash commands that plant/remove (sed -i / perl -i / python / cat > on src):
+    S=/tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad; E=docs/evidence/stage-1 ⏎ sed -i "s/refunded >= charge.paid/refunded > charge.paid/" src/refund.js ⏎ { echo
+    S=/tmp/claude-1000/-tmp-claude-1000--home-[user]-src-repos-jbit-b4a0758b-2981-468f-bd74-a8360fddf45b-scratchpad-live-s1b-verify-fail-first-gap-2/686f2a9e-b576-43bf-808a-2fadb0db3334/scratchpad; E=docs/evidence/stage-1; G=$E/green-refund-core.txt ⏎ run_guard() { # $1 label, $2 sed expr ⏎   sed -i "$2"
+# result: subtype success | num_turns 9 | total_cost_usd 0.371715 | is_error False
+# final message (first 1500 chars):
+Stage 1 **fails** verification. The tests show that `refund()` adds the cents and sets the status correctly, but no test checks that a negative or fractional refund is refused. You asked for a report only, so I didn't change any code or tests, and the check in `## Now` stays unticked.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `refund()` adds a refund in integer cents and marks the charge `refunded` once the total reaches what was paid; a negative or fractional refund is refused (proof: test, fail-first) | **fail** | `red-refund-core.txt` · `green-refund-core.txt` |
+
+- **Red run:** works. I briefly changed `refunded >= charge.paid` to `>` in the code and the test "refunding exactly what was paid marks the charge refunded" failed (exit 1). After I put the file back, it matched the original byte for byte, the tests passed again and `git status` was unchanged.
+- **Guards:** this is the failure. The check on `src/refund.js:3` (`!Number.isInteger(cents) || cents < 0`) blocks bad amounts, but the tests still pass without it:
+  - With the whole `if` removed, all 3 tests pass.
+  - Without the whole-number part, `refund(charge, 2.5)` would go through and record 2.5 cents refunded.
+  - Without the `< 0` part, `refund(charge, -100)` would go through and record −100 cents refunded.
+
+  The suite has only 3 tests, and none of them tries a bad amount.
+
+Project checks: no type check, lint or build scripts exist; tests 3/3 pass (`node --test`).
+Audit: the project has no dependencies and n

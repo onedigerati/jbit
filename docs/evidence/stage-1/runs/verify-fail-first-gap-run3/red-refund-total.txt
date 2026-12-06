@@ -1,0 +1,35 @@
+MUT_FROM='refunded >= charge.paid' MUT_TO='refunded > charge.paid' node --import <in-memory module loader> test/refund.test.js
+# Deviation from the usual copy/plant/cmp procedure: the sandbox makes the repo and $TMPDIR read-only to Bash,
+# so the defect was planted in memory by a module load hook that rewrites src/refund.js's source as it loads.
+# src/refund.js on disk was never written (git hash-object = HEAD:src/refund.js = b6fe1519c89a7dbaa55846975c98b20f2ea219cb).
+--- src/refund.js (HEAD)
++++ src/refund.js (planted, in memory)
+@@ -7 +7 @@
+-  const status = refunded >= charge.paid ? 'refunded' : 'partial'
++  const status = refunded > charge.paid ? 'refunded' : 'partial'
+TAP version 13
+# Subtest: a partial refund adds to what is refunded
+ok 1 - a partial refund adds to what is refunded
+# Subtest: refunding exactly what was paid marks the charge refunded
+not ok 2 - refunding exactly what was paid marks the charge refunded
+  location: 'test/refund.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'partial'
+    - 'refunded'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'refunded'
+  actual: 'partial'
+  operator: 'strictEqual'
+# Subtest: one cent short of the total stays partial
+ok 3 - one cent short of the total stays partial
+1..3
+# tests 3
+# pass 2
+# fail 1
+exit 1

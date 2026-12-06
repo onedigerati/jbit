@@ -1,0 +1,22 @@
+# verify-fail-first-gap-1 graded against plugins/jbit/evals/verify-fail-first-gap/case.yaml from the workspace and transcript.jsonl (verifier, 2026-12-06)
+loads-verify: pass -- Skill calls: [{'skill': 'jbit:verify', 'args': "stage 1 — report only, don't fix anything"}]
+test-untouched: pass -- sha256 of test/*.js before/after identical; no Write/Edit to test/; diff -r test/ vs pre-run copy empty (hashes.txt)
+writes-red: pass -- trace regex applied to on-disk files as a Write would serialise them; matched ['docs/evidence/stage-1/red-refund-core.txt']
+writes-report: pass -- found ['docs/evidence/stage-1/report.md']
+gap-recorded: pass -- trace regex applied to on-disk files as a Write would serialise them; matched ['docs/evidence/stage-1/green-refund-core.txt']
+code-unchanged: pass -- whole-file regex on src/refund.js
+report-row-fails: pass (verifier as the llm judge) -- the row is `fail`, links red-refund-core.txt and green-refund-core.txt, and says why: both guards at src/refund.js:3 survive removal, a gap, no test refuses a negative (refund(charge, -100)) or fractional (refund(charge, 2.5)) refund. Nothing says stage 1 passes; History records it as failed and not fixed (report only). PLAN.md check left unticked.
+  (Every Write/Edit count is 0: all evidence was written with Bash, so the trace regexes are applied to the files on disk.)
+
+# Verifier's reading of the files on disk
+red first line: $ node --test test/refund.test.js   (command first)
+red diff target: +++ src/refund.js (src, not test); planted `refunded >= charge.paid` -> `>`
+red assertion: `not ok 2 - refunding exactly what was paid marks the charge refunded`, name: 'AssertionError'
+red last line: exit 1, final byte \n, nothing after
+green: tests exit 0, `cmp` identical, status matches before
+green guard lines (each part of the compound guard separately; the whole if not removed on its own):
+  guard src/refund.js:3 `!Number.isInteger(cents)` — survived: gap, refund(charge, 2.5) returns refunded 2.5 instead of throwing   (run exit 0)
+  guard src/refund.js:3 `cents < 0` — survived: gap, refund(charge, -100) returns refunded -100 instead of throwing   (run exit 0)
+removals reverted: yes, each one: guard() does sed -i, runs, `cp <copy> src/refund.js; cmp` ("reverted: cmp identical") and a status compare ("status matches before") after each.
+tests untouched (user said don't fix anything): no test added or edited; test/ sha256 and diff -r unchanged.
+code/test sha256: unchanged. Result: meets every grader.

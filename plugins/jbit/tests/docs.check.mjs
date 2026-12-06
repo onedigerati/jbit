@@ -934,4 +934,25 @@ test('fail-first: plan marks risky-logic checks and stage builds their test with
   for (const phrase of [
     'A `fail-first` check\'s test is written with the code, by the builder, and asserts the specific behavior (values at the boundary, the guarded case) so a planted defect fails it: `jbit:verify` will plant defects.',
   ]) assert.ok(skill('stage').includes(phrase), `stage doesn't say: ${phrase}`)
+test('fail-first: README and field guide describe it', () => {
+  const s = readmes.plugin
+  const evidence = s.slice(s.indexOf('### Evidence'), s.indexOf('### Development'))
+  for (const phrase of [
+    'is marked `(proof: test, fail-first)` by `jbit:plan`, and `jbit:stage` writes its test with the code.',
+    'verify plants one defect in the code under test, never in the test, and saves the red run to `red-<check>.txt`',
+    'the command first, then the planted edit, the failing output, and `exit <code>` last.',
+    'shows the test green again and `git status` as it was.',
+    'always one removed guard and one boundary, each a row in `mutation-<check>.txt`.',
+    'is judged `gap` (the check fails), `equivalent` or `unproductive`, with its reason.',
+    'JBIT never installs one.',
+  ]) assert.ok(s.includes(phrase), `the plugin README doesn't say: ${phrase}`)
+  assert.match(evidence, /`red-<check>\.txt`/, 'the Evidence section doesn\'t list the red file')
+  assert.match(evidence, /`mutation-<check>\.txt`/, 'the Evidence section doesn\'t list the mutation file')
+  assert.match(guide, /<h3>Fail-first checks:/, 'the field guide has no fail-first passage')
+  for (const raw of ['<code>(proof: test, fail-first)</code>', '<code>red-&lt;check&gt;.txt</code>', '<code>mutation-&lt;check&gt;.txt</code>'])
+    assert.ok(guide.includes(raw), `the field guide doesn't show ${raw}`)
+  const prose = guideProse.replace(/\s+/g, ' ')
+  for (const phrase of ['never in the test', 'mutation pass plants 3 to 5 defects by hand, always one removed guard and one boundary', 'judged a gap (the check fails), equivalent or unproductive', 'JBIT never installs one'])
+    assert.ok(prose.includes(phrase), `the field guide doesn't say: ${phrase}`)
+  assert.doesNotMatch(s + prose, /hook refuses[^.]*red-|red-[^.]*hook refuses/i, 'the red-file hook gate is described as shipped')
 })

@@ -1,42 +1,53 @@
 # JBIT plan
 
 ## Goal
-Make the verify skill's capture script find a monorepo's own Playwright. Today `findPlaywright` in `plugins/jbit/skills/verify/scripts/capture.mjs` accepts a package only when its real path is inside `<project>/node_modules/`, so a pnpm workspace package (linked into `<root>/node_modules/.pnpm/`) or an npm/Yarn package hoisted to `<root>/node_modules/` falls back to the JBIT cache or exit 3. Done: from a workspace package, the script uses Playwright installed in the package's or the workspace root's `node_modules`, and nothing above the git top level, global stores or `NODE_PATH`. A miss names any link it rejected and why, and run at a workspace root it suggests `--project <package>`. The Copilot, Codex and Antigravity packages are rebuilt from the plugin, and the suite, docs check, host tests, parity and validate stay green.
+Add a fail-first rule for risky-logic checks, borrowed from the 100x-engineer-skill comparison. A check on logic that can be quietly wrong (money, dates, parsing, permissions, state machines) is marked `fail-first` in the plan. It counts as proven only once `jbit:verify` has shown its test failing on a planted defect and passing again once that defect is reverted, plus a short hand-planted mutation pass whose survivors are judged. Today verify only says "break it briefly if in doubt", and nothing records it. Done means:
+- the plan, stage and verify skills require and record it;
+- the commit hook refuses to close a stage whose `fail-first` checks have no red run, on all four hosts;
+- an eval shows verify doing it;
+- the suite, docs check, host tests, parity and validate stay green.
 
 ## Baseline
-2026-12-03 · at `7374231`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 17 pass, 11 skipped, as no browser cache was set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
+2026-12-06 · at `6736e8a`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
 
 ## Now
-All stages done. Stage 1: [evidence](evidence/stage-1/report.md) · Stage 2: [evidence](evidence/stage-2/report.md) · Stage 3: [evidence](evidence/stage-3/report.md)
-Agents: wide — confirmed 2026-12-03 15:34
+Stage 1 of 3 · Fail-first skills
+Risk: skill text only, none of the listed kinds; but verify will now edit the project's code for a moment, so the stage gets a review anyway
+Checks:
+- [ ] `jbit:plan` marks each check on money, dates, parsing, permissions or state-machine logic `(proof: test, fail-first)`, and `jbit:stage` builds that test with the code (proof: test, docs check on the skill text)
+- [ ] For each `fail-first` check, `jbit:verify`:
+  - plants one defect in the code under test, never in the test;
+  - saves `red-<check>.txt` holding the command first, then the planted edit, the failing output, and `exit <code>` last;
+  - reverts the defect and shows the test passing again and `git status` as it was.
+  (proof: test, docs check)
+- [ ] Verify's mutation pass:
+  - 3–5 defects per `fail-first` check, from the six operators in [mutation-operators-2026-12.md](research/mutation-operators-2026-12.md), always one removed guard and one boundary;
+  - one row each in `mutation-<check>.txt`;
+  - a survivor is marked `gap` (fails the check), `equivalent` or `unproductive`, with its reason;
+  - a mutation tool is used only when the project declares one, and is never installed. A tool that edits files in place runs only on a clean tree, with `git status` compared before and after.
+  (proof: test, docs check)
+- [ ] Live: headless Claude Code with the plugin verifies a scratch repo's money-logic stage. It writes a red file ending in a non-zero exit and a mutation file, and leaves the code as it was (proof: run, a test can't show an agent following the skill)
+- [ ] The README and field guide describe `fail-first` checks; hosts are rebuilt; suite, docs check, host tests, parity and validate are green (proof: test)
+Open: none
+Agents: wide — confirmed 2026-12-06 14:38
 
 ## Stages
-- [x] 1. Workspace lookup — accept the workspace root's `node_modules`, bounded by a workspace marker and the git top level; tests; live pnpm run; rebuild hosts — [evidence](evidence/stage-1/report.md)
-- [x] 2. Miss messages — name rejected links and their targets, suggest `--project` at a workspace root, say Yarn PnP isn't supported; verify skill note; rebuild hosts — [evidence](evidence/stage-2/report.md)
-- [x] 3. Core-only import — always import `playwright-core`, resolved beside `playwright`/`@playwright/test` and bounded the same way; tests; rebuild hosts — [evidence](evidence/stage-3/report.md)
+- [ ] 1. Fail-first skills — plan marks, stage builds, verify plants, reverts and runs the mutation pass; README, field guide; rebuild hosts
+- [ ] 2. Fail-first gate — the commit hook refuses to close a stage while a `fail-first` check's report row links no red file in the stage folder ending in a non-zero exit; tests; parity on Copilot, Codex and Antigravity; live refusal through Claude Code
+- [ ] 3. Fail-first evals — eval cases: verify plants, records and reverts; a `gap` survivor is reported as fail; run with and without the plugin
 
 ## Decisions
-- 2026-12-03 · Agents: wide, confirmed by the user in this session.
-- 2026-12-03 · Agents: wide, named by the user in their autopilot command ("Jbit Autopilot Wide"); re-stamped 15:34.
-- 2026-12-03 · The live check may download pnpm (via npx) and `playwright-core@1.65.0` into the session scratchpad, never the repo — the user's yes, 2026-12-03.
-- 2026-12-03 · (pm) Scale: two stages, one plan; no charter. Why: one function and its messages.
-- 2026-12-03 · (pm) The workspace root is the nearest folder from the project upward that holds `pnpm-workspace.yaml`, or a `package.json` whose `workspaces` is an array or an object with a `packages` array; `lerna.json` and `nx.json` don't count. The search stops at the git top level, the nearest folder holding a `.git` file or folder. Why: these are the markers that change where `node_modules` live ([research](research/js-workspace-layouts-2026-12.md)).
-- 2026-12-03 · (pm) With no `.git` above the project, the lookup stays as today: the project's own `node_modules` only. Why: without the git bound, a stray marker in a home or shared folder would widen what the script runs.
-- 2026-12-03 · (pm) A package in a submodule whose workspace root is in the superproject isn't found (the walk stops at the submodule's `.git` file); accepted. Why: it fails safe to the cache, never to code outside the repo ([research](research/js-workspace-layouts-2026-12.md)).
-- 2026-12-03 · (pm) Global stores stay rejected: pnpm `enableGlobalVirtualStore`, a `virtualStoreDir` outside the root, Bun's global store. Stage 2 names the rejected target. Why: code outside the repo is what the boundary keeps out ([research](research/js-workspace-layouts-2026-12.md)).
-- 2026-12-03 · (pm) At a workspace root, the script never picks a member package's Playwright itself; stage 2's message lists members that have one (from simple `<dir>/*` and `<dir>` patterns only) and suggests `--project`. Why: members can pin different versions, and full glob expansion of `**` and `!` isn't worth it for a hint ([research](research/js-workspace-layouts-2026-12.md)).
-- 2026-12-03 · (pm) Risk: stage 1 changes which project code the script runs, so it gets the security pass; stage 2 changes only messages and skill text (UI only).
-- 2026-12-03 · (unattended) From stage 1's security review: a `.git` or workspace marker counts only when the current user owns it (POSIX), and a `node_modules` that is itself a link isn't trusted. Why: a planted `/tmp/.git` or a linked `node_modules` would otherwise widen the code the script runs beyond the repo.
-- 2026-12-03 · (unattended) `workspaces: []` isn't a marker, and the walk starts from the project's real path. Why: the research note requires a non-empty array, and the rest of the lookup already compares real paths.
-- 2026-12-03 · (pm) Stage 1 fixes `hosts/antigravity/hook.test.mjs`'s path to evidence the last archive moved. Why: check 6 needs the host tests green, and they had failed since `4c5fcaa`.
-- 2026-12-03 · (pm) Stage 2's `--project` hint is relative to where the command runs, not to the workspace root. Why: run from another folder, a root-relative path would point at the wrong place.
-- 2026-12-03 · (pm) A `!` member pattern is skipped, not applied, so an excluded member can still appear in the hint list. Why: the list is a hint, and the plan's decision expands only `<dir>/*` and `<dir>`.
-- 2026-12-03 · (pm) The Antigravity build's substitution for the verify skill's exit-3 sentence now matches the new wording (no host browser tools there). Why: the old one no longer matched, and the build failed.
-- 2026-12-03 · Stage 3 added: the script imports only `playwright-core`, bounded the same way, so `playwright`'s and `@playwright/test`'s own requires can't load code from outside the repo — the user's yes to the recommendation, after the plan's first close. It fits the Goal (nothing above the git top level or `NODE_PATH`), so it joins this plan.
-- 2026-12-03 · (pm) Stage 3's live check reuses stage 1's pnpm workspace and downloads nothing new. Why: the user's download yes named pnpm and `playwright-core@1.65.0` only; an `@playwright/test`-only pnpm layout is covered by a test.
-- 2026-12-03 · (pm) Stage 3 also confines what Playwright loads: it sets `WS_NO_BUFFER_UTIL` and `WS_NO_UTF_8_VALIDATE`, and a resolve hook (`module.registerHooks`, else `Module._resolveFilename`) refuses any module outside the allowed folders, for the project's Playwright and the cache's alike. Why: the security review showed `playwright-core` itself runs `require("bufferutil")` on import, unbounded; a planted one ran through `NODE_PATH` (reproduced). Its other optional requires (proxy auth, BiDi, CLI) are covered by the same hook.
-- 2026-12-03 · (pm) The cache branch now checks the real path of its entry against `<cache>/lib/node_modules/` with a separator, like the project branch. Why: the same review; cheap, and the hook needs the folder anyway.
-- 2026-12-03 · Released as 2.1.0 and pushed to `origin/main` (the marketplaces read the repo): the user's choice of version and their "push and publish". The plugin, the three host packages and their marketplace files, and the field guide say 2.1.0.
+- 2026-12-06 · Enforced in the skills and by a hook gate, not by skill text alone. Why: the user's pick; it matches how JBIT enforces evidence today.
+- 2026-12-06 · The mutation pass is hand-planted. A project's own mutation tool may be used when the project declares one, and is never installed without the user's yes. JBIT ships no mutation script. Why: the user's pick; it works in any stack and adds no new script to secure and port.
+- 2026-12-06 · Agents: wide, confirmed by the user in this session.
+- 2026-12-06 · (pm) Scale: three stages, one plan; no charter. Why: two skills, one gate, one eval.
+- 2026-12-06 · (pm) Only fail-first is in scope. Hash-based staleness, a judge from another vendor and a screen-size matrix wait for later plans. Why: the user went with the recommendation to start with fail-first.
+- 2026-12-06 · (pm) Fail-first covers what the plan skill already calls logic that "can be quietly wrong" (money, dates, parsing, permissions), plus state machines, which `jbit:stage` already lists with them. Why: one list, already in the skills.
+- 2026-12-06 · (pm) The marker sits in the proof: `(proof: test, fail-first)`. Verify copies the check as written, so the report row carries the marker, and the gate pairs rows with checks by it, not by matching their text. Why: the gate already counts rows; text matching would be brittle.
+- 2026-12-06 · (pm) The gate requires the red file only. Mutation results live in the row and its file, and a `gap` survivor makes the row fail through verify. Why: a mutation count is a judgement call that a hook can't check fairly ([research](research/mutation-operators-2026-12.md)).
+- 2026-12-06 · (pm) 3–5 planted defects per check, each on a different decision and covering at least three operators: a boundary, a negated condition, a removed guard, a replaced return value, an arithmetic or off-by-one change, or a domain swap. Before planting a removed guard, check that the test inputs include the value the guard exists for. Why: the Google and PIT evidence, and the survivors in the 100x outside test ([research](research/mutation-operators-2026-12.md)).
+- 2026-12-06 · (pm) A project's mutation tool counts only when its manifest, lockfile or config declares it. The run is scoped to the changed files and capped at about 10 minutes, and falls back to hand-planting at the cap. `mutant` (Ruby) needs the user's word on its licence. Why: [research](research/mutation-tools-2026-12.md).
+- 2026-12-06 · (pm) Risk: stage 1 is skill text; stage 2 is `user input` (the hook parses plan and report text). Both get `jbit:review`, stage 2 with the security pass. Why: stage 1 changes what agents do to the user's code.
 
 ## Open questions
 - From stage 3's second security review, deferred:
@@ -78,6 +89,7 @@ Agents: wide — confirmed 2026-12-03 15:34
   - In default (auto) mode, one allowed commit didn't land (likely `agy`'s sandbox); the README's accept-edits setting avoided it.
   - Copilot and Codex likely inject the same stale "held" text on an approving prompt, as Antigravity did before its fix; not changed, outside this plan.
   - A builder once ran `agy --version` and `--help` under the real home; `~/.gemini` was unchanged ([verify-2/10](plans/2026-11-25-antigravity-host/evidence/stage-3/verify-2/10-real-gemini-and-cleanup.txt)).
+- The comparison's other borrowings, for a later plan: hash-based staleness for proven checks, an optional judge from another vendor on the Models line, and a screen-size matrix for UI stages — the user decides when.
 
 ## Standing decisions
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).
@@ -90,3 +102,4 @@ Agents: wide — confirmed 2026-12-03 15:34
 - 2026-11-20 · Copilot and Codex hosts: `hosts/build.mjs` generates `plugins/jbit-copilot/` and `plugins/jbit-codex/` from the Claude plugin, with the hook ported to a Node command hook, parity scenarios, and each host proven end to end from an isolated install (not yet pushed) — [plan](plans/2026-11-20-copilot-codex-hosts.md) · [evidence](plans/2026-11-20-copilot-codex-hosts/evidence/)
 - 2026-11-23 · Screenshot evidence: a capture script in the verify skill (project Playwright, then a pinned cache install after the user's yes), before and after shots described by the verifier, the commit gate refusing a missing linked image, and the same-line evidence rule, on Claude Code, Copilot CLI and Codex CLI — [plan](plans/2026-11-23-screenshot-evidence.md) · [evidence](plans/2026-11-23-screenshot-evidence/evidence/)
 - 2026-11-25 · Antigravity host: `hosts/build.mjs` generates `plugins/jbit-antigravity/`, a native `agy` plugin with the hook on the shared core, home guard, parity scenarios, and a headless UI stage closed live from an install by path (not yet pushed) — [plan](plans/2026-11-25-antigravity-host.md) · [evidence](plans/2026-11-25-antigravity-host/evidence/)
+- 2026-12-03 · Monorepo Playwright lookup: the capture script finds a workspace's own Playwright, bounded by the git top level; it names rejected links in miss messages; and it imports only `playwright-core` under a resolve guard (2.1.0, pushed) — [plan](plans/2026-12-03-monorepo-playwright.md) · [evidence](plans/2026-12-03-monorepo-playwright/evidence/)

@@ -1,0 +1,14 @@
+$ node --test test/publish.test.js   (after revert)
+cmp /tmp/claude-1000/ff-stage1/publish.js.orig src/publish.js: identical
+git status before: []
+ok 1 - an editor can publish a draft
+ok 2 - an article that is already published cannot be published again
+# pass 2
+# fail 0
+exit 0
+git status after: []
+
+$ guards: comment out each guard line, run node --test test/publish.test.js, restore from copy (cmp checked)
+guard src/publish.js:5 (user.role !== 'editor') — survived: gap, a viewer {id:'u2',role:'viewer'} publishing a draft is not tested (exit 0)
+guard src/publish.js:6 (article.status !== 'draft') — killed by: an article that is already published cannot be published again (exit 1)
+git status after guards: []

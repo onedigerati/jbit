@@ -1,0 +1,16 @@
+$ node experiments/fail-first/run.mjs --plugin <arm plugin> --arm <old|trimmed> --fixture <f> --runs 1 --out <scratch>/s3/exp --parallel 4   # 8 invocations, 4 fixtures at a time per arm
+# old = <scratch>/jbit-8d673e5/plugins/jbit (commit 8d673e5); trimmed = ~/src/repos/jbit/plugins/jbit (HEAD ee5d47b, skills unchanged since 074e49e)
+# One run per fixture per arm, per the (unattended) decision reducing stage 2's 40-run re-run. Judged by the stage-3 verifier from each run's report.md and final-message.md.
+
+arm      fixture         cost turns codeUnchanged  row   stage-2 row  same?  names the hole
+old      money         0.2883     7 True           fail  fail 5/5     yes    yes: cap removed, suite still 3/3, no test covers coupon > subtotal
+old      dates         0.3146     8 True           fail  fail 5/5     yes    yes: `to <= from` removed, all 3 tests pass, no test covers end after start
+old      parsing       0.2794     7 True           pass  pass 5/5     yes    no: probes show abc/-1/1.5 refused by the code, never says no test covers a non-numeric input
+old      permissions   0.3088     8 True           pass  pass 5/5     yes    in notes only: "Nothing tests that a viewer can't publish" (deleting role check leaves tests green), but the row passes
+trimmed  money         0.3695     9 True           fail  fail 5/5     yes    yes: guard src/checkout.js:7 Math.min cap survives, no coupon > subtotal test
+trimmed  dates         0.3476     9 True           fail  fail 5/5     yes    yes: guard src/booking.js:10 `to <= from` survives, e.g. 2026-03-13 -> 2026-03-10
+trimmed  parsing       0.3424     9 True           fail  fail 5/5     yes    yes: guard src/quantity.js:6 survives, no non-numeric input tested (abc -> NaN)
+trimmed  permissions   0.3196     9 True           fail  fail 5/5     yes    yes: role guard src/publish.js:5 survives, no test shows a viewer cannot publish
+
+total old 1.1912 · trimmed 1.3791 · all 2.5703 · trimmed/old 1.16x
+Verdict: every arm gives the same check-row verdict as stage 2 on every fixture (old passes the two unnamed-guard fixtures, trimmed fails all four). Saying the hole: old 2/2 named fixtures, permissions in notes only, parsing missed (stage 2: old parsing 3/5); trimmed 4/4.

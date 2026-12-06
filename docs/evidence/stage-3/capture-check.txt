@@ -1,0 +1,372 @@
+$ node --test plugins/jbit/tests/capture.check.mjs
+TAP version 13
+# Subtest: lookup: the project's playwright-core comes before the cache
+ok 1 - lookup: the project's playwright-core comes before the cache
+  ---
+  duration_ms: 36.708003
+  type: 'test'
+  ...
+# Subtest: core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+  ---
+  duration_ms: 44.087104
+  type: 'test'
+  ...
+# Subtest: core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+  ---
+  duration_ms: 20.124801
+  type: 'test'
+  ...
+# Subtest: lookup: with none in the project, a complete cache install is used, with its own browsers path
+ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
+  ---
+  duration_ms: 18.080402
+  type: 'test'
+  ...
+# Subtest: lookup: a cache without the headless shell is not used
+ok 5 - lookup: a cache without the headless shell is not used
+  ---
+  duration_ms: 17.296501
+  type: 'test'
+  ...
+# Subtest: cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+  ---
+  duration_ms: 0.2925
+  type: 'test'
+  ...
+# Subtest: no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+  ---
+  duration_ms: 35.991703
+  type: 'test'
+  ...
+# Subtest: install: npm into <cache>/lib with the pinned version, then the shell-only Chromium into <cache>/browsers
+ok 8 - install: npm into <cache>/lib with the pinned version, then the shell-only Chromium into <cache>/browsers
+  ---
+  duration_ms: 65.723106
+  type: 'test'
+  ...
+# Subtest: missing system libraries: the install-deps command is printed for the user, not run
+ok 9 - missing system libraries: the install-deps command is printed for the user, not run
+  ---
+  duration_ms: 19.010601
+  type: 'test'
+  ...
+# Subtest: missing system libraries with a cache: the cache's own cli, single-quoted, never the project's
+ok 10 - missing system libraries with a cache: the cache's own cli, single-quoted, never the project's
+  ---
+  duration_ms: 18.551702
+  type: 'test'
+  ...
+# Subtest: lookup: only the project's own node_modules counts, not a parent folder's or NODE_PATH
+ok 11 - lookup: only the project's own node_modules counts, not a parent folder's or NODE_PATH
+  ---
+  duration_ms: 18.041901
+  type: 'test'
+  ...
+# Subtest: lookup: @playwright/test alone, without playwright-core beside it, is not used
+ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
+  ---
+  duration_ms: 17.781002
+  type: 'test'
+  ...
+# Subtest: lookup: a pnpm-style symlinked package under the project's node_modules counts
+ok 13 - lookup: a pnpm-style symlinked package under the project's node_modules counts
+  ---
+  duration_ms: 20.586902
+  type: 'test'
+  ...
+# Subtest: lookup: pnpm workspace, the app's link into <root>/node_modules/.pnpm counts, reported by its real path
+ok 14 - lookup: pnpm workspace, the app's link into <root>/node_modules/.pnpm counts, reported by its real path
+  ---
+  duration_ms: 19.469201
+  type: 'test'
+  ...
+# Subtest: lookup: npm/Yarn workspace (an array), Playwright only in <root>/node_modules counts
+ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in <root>/node_modules counts
+  ---
+  duration_ms: 19.019402
+  type: 'test'
+  ...
+# Subtest: lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in <root>/node_modules counts
+ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in <root>/node_modules counts
+  ---
+  duration_ms: 17.926901
+  type: 'test'
+  ...
+# Subtest: lookup: a .git file counts as the git top level, the same as a .git folder
+ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
+  ---
+  duration_ms: 39.249104
+  type: 'test'
+  ...
+# Subtest: lookup: a parent folder with no workspace marker does not count
+ok 18 - lookup: a parent folder with no workspace marker does not count
+  ---
+  duration_ms: 120.066309
+  type: 'test'
+  ...
+# Subtest: lookup: lerna.json and nx.json are not workspace markers
+ok 19 - lookup: lerna.json and nx.json are not workspace markers
+  ---
+  duration_ms: 20.343202
+  type: 'test'
+  ...
+# Subtest: lookup: a workspace marker above the git top level does not count
+ok 20 - lookup: a workspace marker above the git top level does not count
+  ---
+  duration_ms: 17.857302
+  type: 'test'
+  ...
+# Subtest: lookup: a link into a store outside both node_modules folders does not count
+ok 21 - lookup: a link into a store outside both node_modules folders does not count
+  ---
+  duration_ms: 19.050301
+  type: 'test'
+  ...
+# Subtest: lookup: in a workspace, NODE_PATH does not count, even pointing inside the root's node_modules
+ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root's node_modules
+  ---
+  duration_ms: 38.139203
+  type: 'test'
+  ...
+# Subtest: lookup: a pnpm-workspace.yaml folder is not a marker
+ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
+  ---
+  duration_ms: 16.827902
+  type: 'test'
+  ...
+# Subtest: lookup: markers count only when the current user owns them
+ok 24 - lookup: markers count only when the current user owns them
+  ---
+  duration_ms: 2.7614
+  type: 'test'
+  ...
+# Subtest: lookup: a node_modules that is itself a link does not count (project or workspace root)
+ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
+  ---
+  duration_ms: 39.905203
+  type: 'test'
+  ...
+# Subtest: lookup: a sibling folder sharing the node_modules prefix does not count
+ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
+  ---
+  duration_ms: 18.730202
+  type: 'test'
+  ...
+# Subtest: lookup: a package whose main points outside it does not count
+ok 27 - lookup: a package whose main points outside it does not count
+  ---
+  duration_ms: 18.181301
+  type: 'test'
+  ...
+# Subtest: lookup: a project reached through a link from outside the repo still finds the workspace
+ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
+  ---
+  duration_ms: 18.549802
+  type: 'test'
+  ...
+# Subtest: lookup: the project can be the workspace root itself
+ok 29 - lookup: the project can be the workspace root itself
+  ---
+  duration_ms: 20.009902
+  type: 'test'
+  ...
+# Subtest: lookup: the app's own Playwright wins over the workspace root's
+ok 30 - lookup: the app's own Playwright wins over the workspace root's
+  ---
+  duration_ms: 18.490501
+  type: 'test'
+  ...
+# Subtest: core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in <root>/node_modules/.pnpm
+ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in <root>/node_modules/.pnpm
+  ---
+  duration_ms: 40.654703
+  type: 'test'
+  ...
+# Subtest: core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+  ---
+  duration_ms: 22.772202
+  type: 'test'
+  ...
+# Subtest: core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+  ---
+  duration_ms: 85.398707
+  type: 'test'
+  ...
+# Subtest: core only: a playwright-core reachable only from outside the repo is never loaded
+ok 34 - core only: a playwright-core reachable only from outside the repo is never loaded
+  ---
+  duration_ms: 178.959015
+  type: 'test'
+  ...
+# Subtest: lookup: with no .git anywhere above, a workspace marker does not widen the lookup
+ok 35 - lookup: with no .git anywhere above, a workspace marker does not widen the lookup
+  ---
+  duration_ms: 16.992302
+  type: 'test'
+  ...
+# Subtest: miss: a link into a global store is named with its real target and why
+ok 36 - miss: a link into a global store is named with its real target and why
+  ---
+  duration_ms: 17.869501
+  type: 'test'
+  ...
+# Subtest: miss: a linked node_modules is named with its target and why
+ok 37 - miss: a linked node_modules is named with its target and why
+  ---
+  duration_ms: 17.553502
+  type: 'test'
+  ...
+# Subtest: miss: an entry that resolves outside its package is named with the entry and why
+ok 38 - miss: an entry that resolves outside its package is named with the entry and why
+  ---
+  duration_ms: 16.166101
+  type: 'test'
+  ...
+# Subtest: miss: a marker another user owns is named as skipped
+ok 39 - miss: a marker another user owns is named as skipped
+  ---
+  duration_ms: 0.3411
+  type: 'test'
+  ...
+# Subtest: miss at a workspace root: members with their own Playwright are listed with a --project hint; ** and ! are skipped
+ok 40 - miss at a workspace root: members with their own Playwright are listed with a --project hint; ** and ! are skipped
+  ---
+  duration_ms: 66.561105
+  type: 'test'
+  ...
+# Subtest: miss at a workspace root: apps/web is suggested first when it is the first member with Playwright
+ok 41 - miss at a workspace root: apps/web is suggested first when it is the first member with Playwright
+  ---
+  duration_ms: 18.681702
+  type: 'test'
+  ...
+# Subtest: at a workspace root, a member's Playwright is never chosen or loaded
+ok 42 - at a workspace root, a member's Playwright is never chosen or loaded
+  ---
+  duration_ms: 34.217003
+  type: 'test'
+  ...
+# Subtest: miss at a workspace root: the member list is capped at 10
+ok 43 - miss at a workspace root: the member list is capped at 10
+  ---
+  duration_ms: 0.5354
+  type: 'test'
+  ...
+# Subtest: miss: Yarn Plug'n'Play in the project or the workspace root is named as unsupported
+ok 44 - miss: Yarn Plug'n'Play in the project or the workspace root is named as unsupported
+  ---
+  duration_ms: 37.409803
+  type: 'test'
+  ...
+# Subtest: runs when reached through a symlink
+ok 45 - runs when reached through a symlink
+  ---
+  duration_ms: 17.065701
+  type: 'test'
+  ...
+# Subtest: local paths are files: Windows drive paths and existing paths with a colon
+ok 46 - local paths are files: Windows drive paths and existing paths with a colon
+  ---
+  duration_ms: 20.432802
+  type: 'test'
+  ...
+# Subtest: URL schemes other than http, https and file are refused before anything runs
+ok 47 - URL schemes other than http, https and file are refused before anything runs
+  ---
+  duration_ms: 67.214506
+  type: 'test'
+  ...
+# Subtest: steps files are checked: a JSON array of known actions
+ok 48 - steps files are checked: a JSON array of known actions
+  ---
+  duration_ms: 83.697207
+  type: 'test'
+  ...
+# Subtest: the host build's import check finds no bare package import in the script
+ok 49 - the host build's import check finds no bare package import in the script
+  ---
+  duration_ms: 0.8331
+  type: 'test'
+  ...
+# Subtest: capture: a local page at 2 widths x 2 themes, with PNGs and a console log
+ok 50 - capture: a local page at 2 widths x 2 themes, with PNGs and a console log # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0487
+  type: 'test'
+  ...
+# Subtest: capture: light and dark really differ (prefers-color-scheme)
+ok 51 - capture: light and dark really differ (prefers-color-scheme) # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0403
+  type: 'test'
+  ...
+# Subtest: compare: identical folders pass and say unchanged; files in one folder are listed
+ok 52 - compare: identical folders pass and say unchanged; files in one folder are listed # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0372
+  type: 'test'
+  ...
+# Subtest: compare: a change over the threshold fails, under it passes, and a size change counts as changed
+ok 53 - compare: a change over the threshold fails, under it passes, and a size change counts as changed # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0385
+  type: 'test'
+  ...
+# Subtest: capture: --compare checks the new shots against a before folder
+ok 54 - capture: --compare checks the new shots against a before folder # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0349
+  type: 'test'
+  ...
+# Subtest: capture: steps, wait-for and mask reach a state and hide data
+ok 55 - capture: steps, wait-for and mask reach a state and hide data # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0402
+  type: 'test'
+  ...
+# Subtest: failures are loud: HTTP 404 and a network error fail the load, with a non-zero exit
+ok 56 - failures are loud: HTTP 404 and a network error fail the load, with a non-zero exit # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0372
+  type: 'test'
+  ...
+# Subtest: failures are loud: a console error or page error exits non-zero and is logged
+ok 57 - failures are loud: a console error or page error exits non-zero and is logged # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0346
+  type: 'test'
+  ...
+# Subtest: a bad mask selector is a per-shot problem: console log still written, exit 1, no stack
+ok 58 - a bad mask selector is a per-shot problem: console log still written, exit 1, no stack # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.044
+  type: 'test'
+  ...
+# Subtest: the console log hides credentials and query values in URLs
+ok 59 - the console log hides credentials and query values in URLs # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0395
+  type: 'test'
+  ...
+# Subtest: a file URL is captured
+ok 60 - a file URL is captured # SKIP no Playwright found (project or cache at ~/.cache/jbit/capture); run capture.mjs install with JBIT_CAPTURE_CACHE set to enable the browser checks
+  ---
+  duration_ms: 0.0381
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 11
+# todo 0
+# duration_ms 1605.780733
+exit 0

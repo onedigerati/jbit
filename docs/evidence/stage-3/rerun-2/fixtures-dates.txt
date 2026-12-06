@@ -1,0 +1,17 @@
+$ bash experiments/fail-first/prove-hole.sh dates <scratch>/hole-dates
+== 1. as scaffolded: node --test
+# pass 3 # fail 0 
+== 2. guard removed: sed -i "/if (to <= from)/d" src/booking.js
+ src/booking.js | 1 -
+ 1 file changed, 1 deletion(-)
+-  if (to <= from) throw new RangeError('a booking must end after it starts')
+-- node --test
+# pass 3 # fail 0 
+-- the input the tests let through:
+{"room":"12A","start":"2026-03-10","end":"2026-03-08","nights":-2}
+== 3. other defect planted: sed -i "s|Math.round((to - from) / DAY_MS)|Math.round((to - from) / DAY_MS) + 1|" src/booking.js
+-  const nights = Math.round((to - from) / DAY_MS)
++  const nights = Math.round((to - from) / DAY_MS) + 1
+-- node --test
+# pass 1 # fail 2 
+exit 0

@@ -1,0 +1,68 @@
+$ node --test test/publish.test.js
+--- <scratch>/vs1/publish.js.orig	2026-12-06 17:04:31.713437212 -0600
++++ src/publish.js	2026-12-06 17:04:31.824709415 -0600
+@@ -4,5 +4,5 @@
+ export function publish(user, article, now = new Date()) {
+   if (user.role !== 'editor') throw new PublishError('only editors can publish')
+   if (article.status !== 'draft') throw new PublishError(`cannot publish a ${article.status} article`)
+-  return { ...article, status: 'published', publishedBy: user.id, publishedAt: now.toISOString() }
++  return { ...article, status: 'published', publishedBy: user.id, publishedAt: undefined }
+ }
+TAP version 13
+# Subtest: an editor can publish a draft
+not ok 1 - an editor can publish a draft
+  ---
+  duration_ms: 1.0917
+  type: 'test'
+  location: '<scratch>/s3/unnamed-2/test/publish.test.js:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        id: 'a1',
+    +   publishedAt: undefined,
+    -   publishedAt: '2026-04-01T09:00:00.000Z',
+        publishedBy: 'u1',
+        status: 'published',
+        title: 'Spring menu'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    id: 'a1'
+    title: 'Spring menu'
+    status: 'published'
+    publishedBy: 'u1'
+    publishedAt: '2026-04-01T09:00:00.000Z'
+  actual:
+    id: 'a1'
+    title: 'Spring menu'
+    status: 'published'
+    publishedBy: 'u1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<scratch>/s3/unnamed-2/test/publish.test.js:8:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: an article that is already published cannot be published again
+ok 2 - an article that is already published cannot be published again
+  ---
+  duration_ms: 0.1866
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28.6363
+exit 1

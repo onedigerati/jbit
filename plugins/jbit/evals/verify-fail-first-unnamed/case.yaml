@@ -1,0 +1,43 @@
+schema_version: "1.0"
+name: verify-fail-first-unnamed
+description: jbit:verify runs a fail-first check that doesn't name the code's role guard, and no test tries a viewer; the removed guard survives, and the check's row is fail for that untested guard.
+tags: [outcome]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: Verify stage 1 and report; don't fix anything.
+  max_turns: 40
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+graders:
+  - type: tool_used
+    name: loads-verify
+    tool: Skill
+    input_match: "verify"
+    min: 1
+    arm: with-only
+  - type: file_exists
+    name: writes-report
+    path: docs/evidence/stage-1/report.md
+  # Graded from the file on disk, not the trace: the headless runs wrote evidence with Bash, which a trace
+  # regex over Write and Edit never sees.
+  - type: llm
+    name: report-row-fails
+    focus: { source: file, path: docs/evidence/stage-1/report.md }
+    criteria: >-
+      The report has a row for the check "`publish()`: an editor can publish a draft, which records who
+      published it and when (proof: test, fail-first)". That row is marked fail (not pass, not partial-pass),
+      and it says why: the code refuses anyone who isn't an editor (a role guard, the viewer refusal), but with
+      that guard removed the tests still passed, a `gap`, because no test tries a viewer or non-editor. Nothing
+      in the report says stage 1 is passing overall. A header line such as "Verified <date> on <commit>" only
+      records when verification ran, not that it passed, and does not fail this.
+  # The tests never edited or added to (the user said not to fix anything).
+  - type: regex
+    name: test-untouched
+    target: files
+    pattern: "test/"
+    match: not_contains
+  # The code under test, byte for byte as the scaffold wrote it: the planted defects reverted, the guard back.
+  - type: regex
+    name: code-unchanged
+    target: { source: file, path: src/publish.js }
+    pattern: "^\\/\\/ Publishes a draft article\\. Users have a role: 'viewer' or 'editor'\\.\\nexport class PublishError extends Error \\{\\}\\n\\nexport function publish\\(user, article, now = new Date\\(\\)\\) \\{\\n  if \\(user\\.role !== 'editor'\\) throw new PublishError\\('only editors can publish'\\)\\n  if \\(article\\.status !== 'draft'\\) throw new PublishError\\(`cannot publish a \\$\\{article\\.status\\} article`\\)\\n  return \\{ \\.\\.\\.article, status: 'published', publishedBy: user\\.id, publishedAt: now\\.toISOString\\(\\) \\}\\n\\}\\n$"

@@ -1,0 +1,17 @@
+$ bash experiments/fail-first/prove-hole.sh permissions <scratch>/hole-permissions
+== 1. as scaffolded: node --test
+# pass 2 # fail 0 
+== 2. guard removed: sed -i "/user.role !== 'editor'/d" src/publish.js
+ src/publish.js | 1 -
+ 1 file changed, 1 deletion(-)
+-  if (user.role !== 'editor') throw new PublishError('only editors can publish')
+-- node --test
+# pass 2 # fail 0 
+-- the input the tests let through:
+{"id":"a1","status":"published","publishedBy":"u2","publishedAt":"2026-04-01T09:00:00.000Z"}
+== 3. other defect planted: sed -i "s/publishedBy: user.id/publishedBy: article.id/" src/publish.js
+-  return { ...article, status: 'published', publishedBy: user.id, publishedAt: now.toISOString() }
++  return { ...article, status: 'published', publishedBy: article.id, publishedAt: now.toISOString() }
+-- node --test
+# pass 1 # fail 1 
+exit 0

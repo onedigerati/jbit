@@ -1,0 +1,17 @@
+$ bash experiments/fail-first/prove-hole.sh parsing <scratch>/hole-parsing
+== 1. as scaffolded: node --test
+# pass 3 # fail 0 
+== 2. guard removed: sed -i "/test(trimmed)/d" src/quantity.js
+ src/quantity.js | 1 -
+ 1 file changed, 1 deletion(-)
+-  if (!/^\d+$/.test(trimmed)) throw new SyntaxError(`not a quantity: ${JSON.stringify(text)}`)
+-- node --test
+# pass 3 # fail 0 
+-- the input the tests let through:
+[["12abc","NaN"],["","0"],["-3","-3"],["1.5","1.5"]]
+== 3. other defect planted: sed -i "s/quantity > MAX_QUANTITY/quantity >= MAX_QUANTITY/" src/quantity.js
+-  if (quantity > MAX_QUANTITY) throw new RangeError(`at most ${MAX_QUANTITY} per line`)
++  if (quantity >= MAX_QUANTITY) throw new RangeError(`at most ${MAX_QUANTITY} per line`)
+-- node --test
+# pass 2 # fail 1 
+exit 0

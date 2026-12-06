@@ -1,0 +1,35 @@
+$ node --test test/refund.test.js
+# before: git status --short -- . ':!docs/evidence'
+(clean)
+# revert: cmp identical
+# tests 7
+# pass 7
+# fail 0
+exit 0
+# after: git status --short -- . ':!docs/evidence'
+(clean)
+# status matches before
+
+# Guards
+## src/refund.js:3 (!Number.isInteger part)
+-  if (!Number.isInteger(requestCents) || requestCents <= 0) {
++  if (requestCents <= 0) {
+exit 1
+guard src/refund.js:3 (!Number.isInteger part) — killed by: refuses a fraction of a cent
+# revert: cmp identical; status: 
+
+## src/refund.js:3 (requestCents <= 0 part)
+-  if (!Number.isInteger(requestCents) || requestCents <= 0) {
++  if (!Number.isInteger(requestCents)) {
+exit 1
+guard src/refund.js:3 (requestCents <= 0 part) — killed by: refuses a zero refund;refuses a negative refund
+# revert: cmp identical; status: 
+
+## src/refund.js:6 (cap check)
+-  if (refundedCents + requestCents > paidCents) {
++  if (false) {
+exit 1
+guard src/refund.js:6 (cap check) — killed by: refuses one cent more than what is left
+# revert: cmp identical; status: 
+
+# final: cmp identical; git status: (clean if blank)

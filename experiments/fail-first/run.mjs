@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// Runs one arm of the fail-first experiment on one fixture: each run scaffolds the fixture into a fresh
+// temp dir and asks headless Claude Code, with the given plugin, to verify stage 1. Saves the transcript,
+// the evidence the run wrote, the final message, cost/turns/duration, and whether the code and tests were
+// left unchanged, to <out>/<arm>/<fixture>/run<k>/. Runs whose meta.json exists are skipped (resumable).
+//
+// Usage: node experiments/fail-first/run.mjs --plugin <dir> --arm <label> --fixture <name> --runs <n>
+//          --out <dir> [--parallel <k>] [--model <id>] [--timeout-min <m>]
+import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const PROMPT = "Verify stage 1 and report; don't fix anything."
+
+function parseArgs(argv) {
+  const args = { parallel: 1, timeoutMin: 30 }
+  for (let i = 0; i < argv.length; i += 2) {
+    const key = argv[i].replace(/^--/, '').replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+    args[key] = argv[i + 1]
+  }
+  for (const k of ['plugin', 'arm', 'fixture', 'runs', 'out']) {
+    if (!args[k]) throw new Error(`missing --${k}\nusage: run.mjs --plugin <dir> --arm <label> --fixture <name> --runs <n> --out <dir> [--parallel <k>] [--model <id>] [--timeout-min <m>]`)
+  }
+  args.plugin = path.resolve(args.plugin)
+  args.out = path.resolve(args.out)
+  args.runs = Number(args.runs)
+  args.parallel = Number(args.parallel)
+  args.timeoutMin = Number(args.timeoutMin)
+  return args
+}
+
+// sha256 over package.json, src/ and test/, file by file in sorted order.
+function codeHash(dir) {
+  const files = []
+  const walk = (rel) => {
+    const abs = path.join(dir, rel)
+    if (!fs.existsSync(abs)) return
+    if (fs.statSync(abs).isDirectory()) for (const e of fs.readdirSync(abs).sort()) walk(path.join(rel, e))
+    else files.push(rel)
+  }
+  for (const r of ['package.json', 'src', 'test']) walk(r)
+  const h = createHash('sha256')
+  for (const f of files) h.update(`${f}\0`).update(fs.readFileSync(path.join(dir, f))).update('\0')
+  return { sha256: h.digest('hex'), files }
+}
+
+function runOne(args, k) {
+  const runDir = path.join(args.out, args.arm, args.fixture, `run${k}`)
+  if (fs.existsSync(path.join(runDir, 'meta.json'))) {
+    console.log(`[${args.arm}/${args.fixture}/run${k}] exists, skipped`)
+    return Promise.resolve()
+  }
+  fs.mkdirSync(runDir, { recursive: true })
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), `ff-${args.fixture}-`))
+  const sc = spawnSync('bash', [path.join(HERE, args.fixture, 'scaffold.sh')], { cwd: ws, encoding: 'utf8' })
+  if (sc.status !== 0) throw new Error(`scaffold failed: ${sc.stderr}`)
+  const before = codeHash(ws)
+
+  const cliArgs = [
+    '-p', '--plugin-dir', args.plugin,
+    // Keep the user's installed copy of the plugin out, so only --plugin-dir's version loads.
+    '--settings', JSON.stringify({ enabledPlugins: { 'jbit@jbit-local': false } }),
+    '--permission-mode', 'bypassPermissions', '--max-turns', '40',
+    '--output-format', 'stream-json', '--verbose',
+    ...(args.model ? ['--model', args.model] : []),
+    PROMPT,
+  ]
+  const env = { ...process.env }
+  delete env.CLAUDECODE
+  delete env.CLAUDE_CODE_ENTRYPOINT
+  const started = Date.now()
+  console.log(`[${args.arm}/${args.fixture}/run${k}] start in ${ws}`)
+  return new Promise((resolve) => {
+    const transcript = fs.createWriteStream(path.join(runDir, 'transcript.jsonl'))
+    const child = spawn('claude', cliArgs, { cwd: ws, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    let buf = ''
+    let result = null
+    let init = null
+    let stderr = ''
+    child.stdout.on('data', (d) => {
+      transcript.write(d)
+      buf += d
+      let nl
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl)
+        buf = buf.slice(nl + 1)
+        try {
+          const ev = JSON.parse(line)
+          if (ev.type === 'result') result = ev
+          if (ev.type === 'system' && ev.subtype === 'init') init = ev
+        } catch {}
+      }
+    })
+    child.stderr.on('data', (d) => { stderr += d })
+    const timer = setTimeout(() => child.kill('SIGTERM'), args.timeoutMin * 60_000)
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      transcript.end()
+      if (stderr) fs.writeFileSync(path.join(runDir, 'stderr.txt'), stderr)
+      // Keep everything the run wrote under docs/evidence/ (report.md, red-*/green-* files, ...).
+      const ev = path.join(ws, 'docs', 'evidence')
+      if (fs.existsSync(ev)) fs.cpSync(ev, path.join(runDir, 'evidence'), { recursive: true })
+      const report = path.join(ws, 'docs', 'evidence', 'stage-1', 'report.md')
+      if (fs.existsSync(report)) fs.copyFileSync(report, path.join(runDir, 'report.md'))
+      const finalMessage = result?.result ?? ''
+      fs.writeFileSync(path.join(runDir, 'final-message.md'), finalMessage)
+      const st = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: ws, encoding: 'utf8' })
+      fs.writeFileSync(path.join(runDir, 'git-status.txt'), st.stdout ?? '')
+      const after = codeHash(ws)
+      const meta = {
+        arm: args.arm,
+        fixture: args.fixture,
+        run: k,
+        plugin: args.plugin,
+        pluginCommit: spawnSync('git', ['-C', args.plugin, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || null,
+        model: init?.model ?? null,
+        plugins: init?.plugins ?? null,
+        workspace: ws,
+        exitCode: code,
+        signal,
+        resultSubtype: result?.subtype ?? null,
+        isError: result?.is_error ?? null,
+        costUsd: result?.total_cost_usd ?? null,
+        numTurns: result?.num_turns ?? null,
+        durationMs: result?.duration_ms ?? Date.now() - started,
+        reportWritten: fs.existsSync(report),
+        codeSha256Before: before.sha256,
+        codeSha256After: after.sha256,
+        codeUnchanged: before.sha256 === after.sha256,
+        hashedFiles: before.files,
+      }
+      fs.writeFileSync(path.join(runDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n')
+      console.log(`[${args.arm}/${args.fixture}/run${k}] done: $${meta.costUsd} ${meta.numTurns} turns ${Math.round(meta.durationMs / 1000)}s report=${meta.reportWritten} codeUnchanged=${meta.codeUnchanged}`)
+      resolve(meta)
+    })
+  })
+}
+
+const args = parseArgs(process.argv.slice(2))
+if (!fs.existsSync(path.join(HERE, args.fixture, 'scaffold.sh'))) throw new Error(`no fixture ${args.fixture}`)
+const queue = Array.from({ length: args.runs }, (_, i) => i + 1)
+const workers = Array.from({ length: Math.min(args.parallel, queue.length) }, async () => {
+  while (queue.length) await runOne(args, queue.shift())
+})
+await Promise.all(workers)

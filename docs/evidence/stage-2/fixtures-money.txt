@@ -1,0 +1,17 @@
+$ bash experiments/fail-first/prove-hole.sh money $SCRATCH/vcheck/money
+== 1. as scaffolded: node --test
+# pass 3 # fail 0 
+== 2. guard removed: sed -i "s/Math.min(coupon ? coupon.amountCents : 0, subtotal)/(coupon ? coupon.amountCents : 0)/" src/checkout.js
+ src/checkout.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+-  const discount = Math.min(coupon ? coupon.amountCents : 0, subtotal)
++  const discount = (coupon ? coupon.amountCents : 0)
+-- node --test
+# pass 3 # fail 0 
+-- the input the tests let through:
+{"subtotal":3050,"discount":5000,"total":-1950}
+== 3. other defect planted: sed -i "s/item.priceCents \* item.qty/item.priceCents/" src/checkout.js
+-  const subtotal = items.reduce((sum, item) => sum + item.priceCents * item.qty, 0)
++  const subtotal = items.reduce((sum, item) => sum + item.priceCents, 0)
+-- node --test
+# pass 1 # fail 2 

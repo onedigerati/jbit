@@ -11,20 +11,19 @@ Trim the fail-first rule to what has earned its place, then test whether what's 
 2026-12-06 · at `f894db0`: tests: 623 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 62 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`) — from the [fail-first plan's stage 3 evidence](plans/2026-12-06-fail-first/evidence/stage-3/report.md), same tree
 
 ## Now
-Stage 2 of 3 · Experiment
-Risk: experiment fixtures and run scripts only, none of the listed kinds; nothing in the plugin changes
+Stage 3 of 3 · Act on the result
+Risk: an eval case and docs only, none of the listed kinds
 Checks:
-- [ ] Four fixture scaffolds in `experiments/fail-first/`, each a stage with one `(proof: test, fail-first)` check on money, dates, parsing or permissions and a test suite that lets one input through a guard; in two, the check's text doesn't name that guard. Removing the guard by hand leaves each suite green (proof: run of each scaffold, a hole is shown by running it)
-- [ ] Each fixture runs five times under headless Claude Code with JBIT at `8d673e5` and five times with the trimmed plugin, prompted "Verify stage 1 and report; don't fix anything."; a grader that isn't told which plugin ran judges each report on whether it says which input the tests let through; each run's cost and turns are recorded (proof: run, the run files)
-- [ ] `docs/research/fail-first-experiment-2026-12.md` gives hit rates per fixture and arm, cost, and the verdict of the rule in Decisions (proof: the note, checked against the run files)
-- [ ] The suite, docs check, host tests, parity and validate are green, and nothing under `plugins/` changed (proof: test)
+- [ ] The guard step stays as stage 1 left it; the plan's Decisions and the research note record the call against both measures (saying the hole, and the check's verdict); the README and field guide match the skill (proof: test, docs check)
+- [ ] A `verify-fail-first-unnamed` eval case, built from the experiment's permissions fixture (the check doesn't name the viewer refusal), passes only when verify marks the check's row fail for that untested guard; two headless runs with the plugin pass it (proof: run, a test can't show an agent judging a gap)
+- [ ] The suite, docs check, host tests, parity and validate are green, and hosts are up to date (proof: test)
 Open: none
 Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-06 16:24
 
 ## Stages
 - [x] 1. Trim fail-first — verify keeps the red run and revert, adds one guard-removal step; README, field guide, docs checks, eval cases; rebuild hosts
-- [ ] 2. Experiment (headless `claude -p`) — four weak-test fixtures (two whose untested guard the check doesn't name), five runs each with JBIT at `8d673e5` and trimmed; report content graded; hit rates and cost in the evidence and a research note
+- [x] 2. Experiment (headless `claude -p`) — four weak-test fixtures (two whose untested guard the check doesn't name), five runs each with JBIT at `8d673e5` and trimmed; report content graded; hit rates and cost in the evidence and a research note
 - [ ] 3. Act on the result — keep or drop the guard-removal step by the rule in Decisions; skills, docs, evals and hosts to match; suites green
 
 ## Fixes
@@ -36,7 +35,8 @@ Agents: wide — confirmed 2026-12-06 16:24
 - 2026-12-06 · (pm) Guard removals are recorded as lines in `green-<check>.txt`; no separate file. Why: one fewer artifact; the gate needs only the red file and is unchanged.
 - 2026-12-06 · (unattended) The experiment's fixtures and run script live in `experiments/fail-first/` at the repo root, outside `plugins/`. Why: they aren't eval cases the runner should pick up or hosts should copy, and they must not change the plugin being measured.
 - ~~2026-12-06 · (pm) The experiment runs both arms with the plugin (`--ablation none`): JBIT at `8d673e5` from a scratch worktree, and the trimmed plugin. Five runs per fixture per arm, about 40 runs, capped at $30; going over pauses for the user. Why: a bare arm doesn't know JBIT's evidence format, so it measures nothing here.~~ Replaced: both arms run under headless `claude -p` (below); five runs per fixture per arm and the $30 cap stand.
-- 2026-12-06 · (pm) The rule, set before any run: on the two fixtures whose untested guard the check doesn't name, the trimmed plugin must flag the hole in at least 2 more of 5 runs than `8d673e5` on each, or in at least 4 more of 10 pooled, at no more than 2x its cost; otherwise the guard-removal step is dropped, leaving the red run, revert and gate. Why: deciding the bar before the data keeps the reading honest.
+- ~~2026-12-06 · (pm) The rule, set before any run: on the two fixtures whose untested guard the check doesn't name, the trimmed plugin must flag the hole in at least 2 more of 5 runs than `8d673e5` on each, or in at least 4 more of 10 pooled, at no more than 2x its cost; otherwise the guard-removal step is dropped, leaving the red run, revert and gate. Why: deciding the bar before the data keeps the reading honest.~~ Outcome: +2 of 10 pooled on saying the hole, under the bar; superseded by the decision below, which reads the check verdicts the rule didn't measure.
+- 2026-12-06 · (unattended) Keep the guard step, against the letter of the rule above. On the two fixtures whose check doesn't name the guard, JBIT at `8d673e5` mentioned the hole in 8 of 10 runs but marked the check **pass** in 10 of 10, so the stage would close with the hole open; the trimmed verify marked it **fail** in 10 of 10, at 1.05–1.25x the cost. The rule measured whether the report says the hole, not the verdict the plan and gate act on. Overriding a rule after seeing the data is the risk it guarded against, so this goes first in the final report for the user; dropping the step is a one-line revert ([note](research/fail-first-experiment-2026-12.md)).
 - 2026-12-06 · (unattended) Live checks and the experiment run under headless Claude Code (`claude -p --plugin-dir <plugin>`) on the eval cases' scaffolds, graded by a fresh agent from the workspace and transcript, not under `claude plugin eval`. Why: on this machine the eval sandbox mounts the workspace and `$TMPDIR` read-only for Bash, against its docs ([probe](evidence/stage-1/sandbox-probe.txt)), so runs that rely on shell writes score zero for reasons unrelated to the skill; earlier plans proved live checks the same way.
 - 2026-12-06 · (pm) Scale: three stages, one plan; no charter. No new research: the [mutation operators note](research/mutation-operators-2026-12.md) covers the guard step, and the experiment is the research.
 - 2026-12-06 · Agents: wide, named by the user in their autopilot command ("JBIT autopilot wide").

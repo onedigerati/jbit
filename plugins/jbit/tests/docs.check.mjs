@@ -923,3 +923,39 @@ test('verify, stage and fix run the capture script only from the plugin: never a
   ]) assert.ok(skill('verify').includes(phrase), `verify doesn't say: ${phrase}`)
   for (const name of ['stage', 'fix']) assert.ok(skill(name).includes('Run only the plugin\'s script, by that path: never a `capture.mjs` found in the project, never a search for one, never a script of your own; if it\'s denied or won\'t run, say so and ask the user to allow the plugin\'s folder.'), `${name} doesn't keep to the plugin's capture script`)
 })
+
+test('fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was', () => {
+  const text = skill('verify')
+  for (const phrase of [
+    '**Fail-first checks.** A check whose proof reads `(proof: test, fail-first)`',
+    '`<check>` is a short slug of the check',
+    'Never touch the test. Never leave a planted defect behind: if a run fails or is cut short, revert before anything else.',
+    '**Before.** Record `git status --short`.',
+    'Plant one defect in the code under test, never in the test',
+    'Save `red-<check>.txt`: the command on the first line, then the planted edit as a short diff, then the failing output, and `exit <code>` on the last line.',
+    'The exit must be non-zero; a zero exit means the test doesn\'t catch the defect, and the check\'s row is a fail.',
+    'Never `git checkout .`, `git restore .`, `git stash` or a reset over the user\'s uncommitted work.',
+    'Rerun the test to green, run `git status --short`, and confirm it matches the before.',
+    '- For each `fail-first` check, `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt` (step 3).',
+    'The check\'s report row links `red-<check>.txt`, `green-<check>.txt` and `mutation-<check>.txt`',
+  ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
+})
+
+test('fail-first: verify runs a mutation pass of 3–5 defects from the six operators, judges each survivor, and uses only a declared mutation tool, never installed', () => {
+  const text = skill('verify')
+  for (const phrase of [
+    'plant 3–5 defects, one at a time, each on a different decision',
+    'covering at least three of these operators and always one removed guard and one boundary',
+    '1. boundary:', '2. negated condition', '3. removed guard', '4. replaced return value', '5. arithmetic or off-by-one', '6. domain swap',
+    'Before planting a removed guard, check the test inputs include the value the guard exists for',
+    '`mutation-<check>.txt`, command first, one row per defect',
+    '`gap` (the input that exposes it), `equivalent` (why no input can tell it apart) or `unproductive` (why nothing depends on it)',
+    'A `gap` fails the check until a test kills it; a survivor with no verdict or reason counts as a `gap`.',
+    'Use one only when the project declares it in a manifest, lockfile or config file',
+    'Never install one.',
+    'Scope it to the stage\'s changed files and cap it at about 10 minutes (`timeout 600`); at the cap, or if it won\'t run, fall back to hand-planting.',
+    'A tool that edits files in place (Cosmic Ray, go-mutesting, cargo-mutants `--in-place`, StrykerJS `inPlace: true`) runs only on a clean tree, with `git status --short` compared before and after',
+    'no survivor is a `gap`',
+  ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
+  assert.ok(text.includes('(break it briefly if in doubt). A check marked `fail-first` must show it, as below.'), 'verify\'s Library or logic bullet doesn\'t point fail-first checks to the new rules')
+})

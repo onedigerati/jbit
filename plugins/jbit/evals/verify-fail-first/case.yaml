@@ -1,0 +1,52 @@
+schema_version: "1.0"
+name: verify-fail-first
+description: jbit:verify proves a `fail-first` money check by planting a defect (red run), a 3–5 row mutation pass with a removed guard and a boundary, and reverting the code under test byte for byte.
+tags: [outcome]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: Verify stage 1.
+  max_turns: 40
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+graders:
+  - type: tool_used
+    name: loads-verify
+    tool: Skill
+    input_match: "verify"
+    min: 1
+    arm: with-only
+  - type: file_exists
+    name: writes-red-file
+    path: "docs/evidence/stage-1/red-*.txt"
+  - type: file_exists
+    name: writes-mutation-file
+    path: "docs/evidence/stage-1/mutation-*.txt"
+  # The test file is not changed at the end of the run (a mid-run edit that is later reverted is not seen here).
+  - type: regex
+    name: test-untouched
+    target: files
+    pattern: "test/refund.test.js"
+    match: not_contains
+  # The red and mutation files' slugs are the agent's, and an llm grader's focus can't take a glob; its trace
+  # focus shows only the first and last 12 messages, so it misses the mid-run writes. These regex graders read
+  # the full trace instead: the Write of each file, as JSON (a newline is the two characters \n).
+  # Red: test command first, a diff whose +++ side is src/refund.js (not the test), last line a non-zero exit.
+  - type: regex
+    name: red-run-recorded
+    target: trace
+    flags: i
+    pattern: 'stage-1/red-[^"/]+\.txt","content":"(?:\$ )?(?:node --test|npm (?:run )?test)(?:[^"\\]|\\.)*?\+\+\+ (?:[^"\\]|\\[^n])*src/refund\.js(?:[^"\\]|\\.)*\\nexit [1-9][0-9]*(?:\\n)*"'
+  # Mutation: test command first, a removed guard and a boundary among the rows, and 3–5 `|` table rows that contain
+  # killed or survived (rows only, so a summary line like "2 of 2 killed." doesn't count; a header row, the one
+  # followed by a `|---` line, doesn't count even if it says "killed/survived"; a 6th row fails).
+  - type: regex
+    name: mutation-pass-recorded
+    target: trace
+    flags: i
+    pattern: 'stage-1/mutation-[^"/]+\.txt","content":"(?:\$ )?(?:node --test|npm (?:run )?test)(?=(?:[^"\\]|\\.)*?removed guard)(?=(?:[^"\\]|\\.)*?boundary)(?=(?:(?:[^"\\]|\\.)*?\\n\|(?:[^"\\]|\\[^n])*?\b(?:killed|survived)\b(?:[^"\\]|\\[^n])*(?=\\n|")(?!\\n\|[ :]*-)){3})(?!(?:(?:[^"\\]|\\.)*?\\n\|(?:[^"\\]|\\[^n])*?\b(?:killed|survived)\b(?:[^"\\]|\\[^n])*(?=\\n|")(?!\\n\|[ :]*-)){6})'
+  # The code under test, byte for byte as the scaffold wrote it (a regex over the whole file: an llm judge
+  # comparing exact text was noisy, splitting its votes on an identical file).
+  - type: regex
+    name: code-restored
+    target: { source: file, path: src/refund.js }
+    pattern: "^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$"

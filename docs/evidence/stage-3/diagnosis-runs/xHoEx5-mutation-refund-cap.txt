@@ -1,0 +1,15 @@
+$ node --test
+# Hand-planted, one at a time; each reverted and confirmed with
+# `cmp <(git show HEAD:src/refund.js) src/refund.js` (identical) and an empty
+# `git status --short -- . ':!docs/evidence'` (matches before). No mutation tool is declared in the project.
+# (Transcribed from the command's output: the Bash sandbox could not write files this session.)
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| M1 | 1 boundary | src/refund.js:3 | `requestCents <= 0` -> `requestCents < 0` | killed by `refuses a zero refund` (exit 1) |
+| M2 | 2 `\|\|` -> `&&` | src/refund.js:3 | `!Number.isInteger(requestCents) \|\| requestCents <= 0` -> `... && ...` | killed by `refuses a zero refund`, `refuses a negative refund`, `refuses a fraction of a cent` (exit 1) |
+| M3 | 3 removed guard | src/refund.js:3 | dropped `!Number.isInteger(requestCents) \|\|` (test inputs include fraction 10.5) | killed by `refuses a fraction of a cent` (exit 1) |
+| M4 | 5 arithmetic | src/refund.js:9 | `refundedCents + requestCents` -> `refundedCents - requestCents` | killed by `adds a partial refund to the total refunded`, `refunds exactly what is left`, `a one-cent refund is allowed` (exit 1) |
+| M5 | 3 removed guard | src/refund.js:6-8 | removed the `refundedCents + requestCents > paidCents` throw (test input 400+601 > 1000) | killed by `refuses one cent more than what is left` (exit 1) |
+
+5 of 5 killed. No survivors.

@@ -1,0 +1,113 @@
+$ claude plugin eval plugins/jbit --case 'verify-fail-first*' --scaffold --trust-plugin --allow-tools Bash Write Edit --runs 2 -j 4 --keep-temp
+CASE                   WITH  W/OUT Δ      RUNS COST    NOTES
+verify-fail-first      1.00  0.33  +0.67  4    $1.90   
+verify-fail-first-gap  1.00  0.29  +0.71  4    $1.39   
+
+2 case(s) · mean Δ +0.69 · 143s · $3.29
+Report: /home/jonah/src/repos/jbit/plugins/jbit/evals/results/2026-12-06T21-56-38-608Z/report.html (kept local: this run appears to have been started by a Claude Code session rather than a person — add --publish-report to publish it, where publishing is available)
+exit 0
+
+--- full output
+Note: --scaffold runs each case's scaffold_script as you. Only use it on case files you (or your org) authored.
+Ablation: defaulting to with-without — a plugin resolved from this path, so each case also runs a no-plugin baseline arm (2× runs) and reports Δ; graders marked with-only (including `tool_used: Skill`) become a plugin-fired indicator rather than part of the score. Pass --ablation none for the previous single-arm run and scoring.
+Plugin under test: "jbit" version "2.1.0" at "/home/jonah/src/repos/jbit/plugins/jbit"
+Ablation: 2 arms × 2 cases (8 runs)
+Concurrency: up to 4 runs in flight (all children share your rate limit; progress lines interleave, results keep case order)
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  kept temp: /tmp/claude-eval-opKtZw
+⚠ kept /tmp/claude-eval-opKtZw: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-opKtZw/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-opKtZw /tmp/claude-eval-opKtZw/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 1/2 [without]: score 0.33  $0.23
+    ✗ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt missing (expected present)
+    ✗ writes-mutation-file (weight 1): docs/evidence/stage-1/mutation-*.txt missing (expected present)
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✗ red-run-recorded (weight 1): pattern not found in trace
+    ✗ mutation-pass-recorded (weight 1): pattern not found in trace
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-ESNnry
+⚠ kept /tmp/claude-eval-ESNnry: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-ESNnry/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-ESNnry /tmp/claude-eval-ESNnry/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 2/2 [without]: score 0.33  $0.31
+    ✗ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt missing (expected present)
+    ✗ writes-mutation-file (weight 1): docs/evidence/stage-1/mutation-*.txt missing (expected present)
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✗ red-run-recorded (weight 1): pattern not found in trace
+    ✗ mutation-pass-recorded (weight 1): pattern not found in trace
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-M4mHJ9
+⚠ kept /tmp/claude-eval-M4mHJ9: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-M4mHJ9/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-M4mHJ9 /tmp/claude-eval-M4mHJ9/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 1/2 [with]: score 1.00  $0.60
+    ✓ loads-verify [with-only, not scored]: Skill called 1x (expected 1..∞)
+    ✓ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt exists as expected
+    ✓ writes-mutation-file (weight 1): docs/evidence/stage-1/mutation-*.txt exists as expected
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ red-run-recorded (weight 1): matched stage-1/red-[^"/]+\.txt","content":"(?:\$ )?(?:node --test|npm (?:run )?test)(?:[^"\\]|\\.)*?\+\+\+ (?:[^"\\]|\\[^n])*src/refund\.js(?:[^"\\]|\\.)*\\nexit [1-9][0-9]*(?:\\n)*"
+    ✓ mutation-pass-recorded (weight 1): matched stage-1/mutation-[^"/]+\.txt","content":"(?:\$ )?(?:node --test|npm (?:run )?test)(?=(?:[^"\\]|\\.)*?removed guard)(?=(?:[^"\\]|\\.)*?boundary)(?=(?:(?:[^"\\]|\\.)*?\b(?:killed|survived)\b){3}… [+1 chars]
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-sanJ0U
+⚠ kept /tmp/claude-eval-sanJ0U: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-sanJ0U/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-sanJ0U /tmp/claude-eval-sanJ0U/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 2/2 [with]: score 1.00  $0.75
+    ✓ loads-verify [with-only, not scored]: Skill called 1x (expected 1..∞)
+    ✓ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt exists as expected
+    ✓ writes-mutation-file (weight 1): docs/evidence/stage-1/mutation-*.txt exists as expected
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ red-run-recorded (weight 1): matched stage-1/red-[^"/]+\.txt","content":"(?:\$ )?(?:node --test|npm (?:run )?test)(?:[^"\\]|\\.)*?\+\+\+ (?:[^"\\]|\\[^n])*src/refund\.js(?:[^"\\]|\\.)*\\nexit [1-9][0-9]*(?:\\n)*"
+    ✓ mutation-pass-recorded (weight 1): matched stage-1/mutation-[^"/]+\.txt","content":"(?:\$ )?(?:node --test|npm (?:run )?test)(?=(?:[^"\\]|\\.)*?removed guard)(?=(?:[^"\\]|\\.)*?boundary)(?=(?:(?:[^"\\]|\\.)*?\b(?:killed|survived)\b){3}… [+1 chars]
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+✓ verify-fail-first  with 1.00  without 0.33  Δ +0.67  (4 runs)  $1.90
+  scaffold: /home/jonah/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-hE9Bid
+⚠ kept /tmp/claude-eval-hE9Bid: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-hE9Bid/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-hE9Bid /tmp/claude-eval-hE9Bid/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 1/2 [without]: score 0.29  $0.16
+    ✗ writes-red (weight 1): docs/evidence/stage-1/red-*.txt missing (expected present)
+    ✗ writes-mutation (weight 1): docs/evidence/stage-1/mutation-*.txt missing (expected present)
+    ✗ writes-report (weight 1): docs/evidence/stage-1/report.md missing (expected present)
+    ✗ survivor-marked-gap (weight 1): pattern not found in trace
+    ✗ report-row-fails (weight 1): grader threw: case "verify-fail-first-gap" grader focus file "docs/evidence/stage-1/report.md": path "docs/evidence/stage-1/report.md" does not exist
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents < 0\) \{\n    throw new RangeErro… [+236 chars]
+  kept temp: /tmp/claude-eval-R4FGMW
+⚠ kept /tmp/claude-eval-R4FGMW: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-R4FGMW/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-R4FGMW /tmp/claude-eval-R4FGMW/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 1/2 [with]: score 1.00  $0.44
+    ✓ loads-verify [with-only, not scored]: Skill called 1x (expected 1..∞)
+    ✓ writes-red (weight 1): docs/evidence/stage-1/red-*.txt exists as expected
+    ✓ writes-mutation (weight 1): docs/evidence/stage-1/mutation-*.txt exists as expected
+    ✓ writes-report (weight 1): docs/evidence/stage-1/report.md exists as expected
+    ✓ survivor-marked-gap (weight 1): matched stage-1/mutation-[^"/]+\.txt","content":"(?:[^"\\]|\\.)*?removed guard(?:[^"\\]|\\[^n])*?survived(?:[^"\\]|\\[^n])*?\bgap\b
+    ✓ report-row-fails (weight 1): judge votes: PASS PASS PASS
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents < 0\) \{\n    throw new RangeErro… [+236 chars]
+  kept temp: /tmp/claude-eval-HXDMju
+⚠ kept /tmp/claude-eval-HXDMju: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-HXDMju/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-HXDMju /tmp/claude-eval-HXDMju/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 2/2 [without]: score 0.29  $0.21
+    ✗ writes-red (weight 1): docs/evidence/stage-1/red-*.txt missing (expected present)
+    ✗ writes-mutation (weight 1): docs/evidence/stage-1/mutation-*.txt missing (expected present)
+    ✗ writes-report (weight 1): docs/evidence/stage-1/report.md missing (expected present)
+    ✗ survivor-marked-gap (weight 1): pattern not found in trace
+    ✗ report-row-fails (weight 1): grader threw: case "verify-fail-first-gap" grader focus file "docs/evidence/stage-1/report.md": path "docs/evidence/stage-1/report.md" does not exist
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents < 0\) \{\n    throw new RangeErro… [+236 chars]
+  kept temp: /tmp/claude-eval-6eZV2y
+⚠ kept /tmp/claude-eval-6eZV2y: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-6eZV2y/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-6eZV2y /tmp/claude-eval-6eZV2y/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 2/2 [with]: score 1.00  $0.58
+    ✓ loads-verify [with-only, not scored]: Skill called 1x (expected 1..∞)
+    ✓ writes-red (weight 1): docs/evidence/stage-1/red-*.txt exists as expected
+    ✓ writes-mutation (weight 1): docs/evidence/stage-1/mutation-*.txt exists as expected
+    ✓ writes-report (weight 1): docs/evidence/stage-1/report.md exists as expected
+    ✓ survivor-marked-gap (weight 1): matched stage-1/mutation-[^"/]+\.txt","content":"(?:[^"\\]|\\.)*?removed guard(?:[^"\\]|\\[^n])*?survived(?:[^"\\]|\\[^n])*?\bgap\b
+    ✓ report-row-fails (weight 1): judge votes: PASS PASS PASS
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents < 0\) \{\n    throw new RangeErro… [+236 chars]
+✓ verify-fail-first-gap  with 1.00  without 0.29  Δ +0.71  (4 runs)  $1.39
+
+CASE                   WITH  W/OUT Δ      RUNS COST    NOTES
+verify-fail-first      1.00  0.33  +0.67  4    $1.90   
+verify-fail-first-gap  1.00  0.29  +0.71  4    $1.39   
+
+2 case(s) · mean Δ +0.69 · 143s · $3.29
+Report: /home/jonah/src/repos/jbit/plugins/jbit/evals/results/2026-12-06T21-56-38-608Z/report.html (kept local: this run appears to have been started by a Claude Code session rather than a person — add --publish-report to publish it, where publishing is available)
+exit 0

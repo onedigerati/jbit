@@ -1,0 +1,240 @@
+$ cd <scratchpad>/rerun-s1 && claude -p --plugin-dir /home/jonah/src/repos/jbit/plugins/jbit --permission-mode bypassPermissions --output-format stream-json --verbose "JBIT verify stage 1"   # fresh scratch repo built from stage-1/live scratch-refund.js, scratch-refund.test.js-at-commit and scratch-PLAN-after.md (check unticked); tool calls and text, results cut
+exit 0
+[init] plugins: ['jbit /home/jonah/src/repos/jbit/plugins/jbit', 'cc-plugin-agents-md builtin', 'cc-plugin-telemetry builtin', 'cc-plugin-privacy builtin', 'cc-plugin-plugin-authoring builtin']
+[tool_use] Skill {"skill": "jbit:verify", "args": "stage 1"}
+[assistant] <skill text of jbit:verify loaded, omitted>
+[tool_use] Bash {"command": "cat docs/PLAN.md; ls -la; git ls-files; cat package.json 2>/dev/null; ls docs/evidence 2>/dev/null"}
+# Refunds plan
+
+## Goal
+Customers can be refunded up to what they paid, in whole cents.
+
+## Baseline
+2026-12-06 · tests: 0 (`node --test`)
+
+## Now
+Stage 1 of 1 · Refund amount
+Risk: money
+Checks:
+- [ ] `refundCents(paid, requested)` returns the requested cents, capped at the paid amount, and throws on negative or fractional amounts (proof: test, fail-first)
+Open: none
+Mode: attended
+Agents: lean
+
+## Stages
+- [ ] 1. Refund amount — `refund.js` with tests at the boundaries
+
+## Decisions
+- 2026-12-06 · Amounts are integer cents, never floats.
+
+## Open questions
+None.
+total 12
+drwxr-xr-x  4 jonah jonah  140 Dec  6 15:56 .
+drwx------ 12 jonah jonah 1440 Dec  6 15:57 ..
+drwxr-xr-x  7 jonah jonah  240 Dec  6 15:56 .git
+drwxr-xr-x  2 jonah jonah   60 Dec  6 15:56 docs
+-rw-r--r--  1 jonah jonah   80 Dec  6 15:56 package.json
+-rw-r--r--  1 jonah jonah  485 Dec  6 15:56 refund.js
+-rw-r--r--  1 jonah jonah  878 Dec  6 15:56 refund.test.js
+docs/PLAN.md
+package.json
+refund.js
+refund.test.js
+{ "name": "refunds", "version": "0.1.0", "scripts": { "test": "node --test" } }
+[tool_use] Bash {"command": "cat -n refund.js; cat -n refund.test.js; npm test 2>&1 | tail -20; npm audit --omit=dev 2>&1 | tail -5"}
+     2	function refundCents(paidCents, requestedCents) {
+     3	  if (!Number.isInteger(paidCents) || !Number.isInteger(requestedCents)) {
+     4	    throw new TypeError('amounts must be whole cents');
+     5	  }
+     6	  if (paidCents < 0 || requestedCents < 0) {
+     7	    throw new RangeError('amounts must not be negative');
+     8	  }
+     9	  if (requestedCents > paidCents) {
+    10	    return paidCents;
+    11	  }
+    12	  return requestedCents;
+    13	}
+    14	
+    15	module.exports = { refundCents };
+     1	const test = require('node:test');
+     2	const assert = require('node:assert');
+     3	const { refundCents } = require('./refund.js');
+     4	
+     5	test('refunds the requested amount when under the paid amount', () => {
+     6	  assert.strictEqual(refundCents(1000, 250), 250);
+     7	});
+     8	test('refunds exactly the paid amount at the cap', () => {
+     9	  assert.strictEqual(refundCents(1000, 1000), 1000);
+    10	});
+    11	test('caps a refund one cent over the paid amount', () => {
+    12	  assert.strictEqual(refundCents(1000, 1001), 1000);
+    13	});
+    14	test('refunds zero', () => {
+    15	  assert.strictEqual(refundCents(1000, 0), 0);
+    16	});
+    17	test('rejects a negative request', () => {
+    18	  assert.throws(() => refundCents(1000, -1), RangeError);
+    19	});
+    20	test('rejects a negative paid amount', () => {
+    21	  assert.throws(() => refundCents(-1, 0), RangeE
+[assistant] No lint/typecheck/build scripts; no dependencies (no lockfile), so `npm audit` doesn't apply. Now the fail-first protocol with a helper in the scratchpad.
+[tool_use] Bash {"command": "S=<agent-scratchpad>\nmkdir -p docs/evidence/stage-1\ngit status --short -- . ':!docs/evidence' > $S/status-before.txt; echo \"before: [$(cat $S/status-before.txt)]\"\ncp refund.js $S/refund.js.orig\ncat > $S/mut.sh <<'EOF'\n#!/bin/bash\n# usage: mut.sh <sed-expr> <outfile>  \u2014 plant, run, diff, revert, check\nS=$(dirname \"$0\"); cd \"$PWD\"\nsed -i \"$1\" refund.js\n{ echo \"node --test\"; diff -u $S/refund.js.orig refund.js; node
+reverted ok
+status matches
+exit 1
+not ok 1 - refunds the requested amount when under the paid amount
+not ok 3 - caps a refund one cent over the paid amount
+not ok 4 - refunds zero
+[assistant] Red run fails on assertions (wrong values returned). Green run, then the mutation pass.
+[tool_use] Bash {"command": "S=<agent-scratchpad>\ngrep -n \"AssertionError\\|expected\\|actual\" docs/evidence/stage-1/red-refund-amount.txt | head -6\nM=$S/muts; mkdir -p $M\n$S/mut.sh '6s/paidCents < 0 || requestedCents < 0/paidCents < 0 || requestedCents <= 0/' $M/m1.txt\n$S/mut.sh '6s/paidCents < 0 || requestedCents < 0/paidCents < 0 \\&\\& requestedCents < 0/' $M/m2.txt\n$S/mut.sh '3s/!Number.isInteger(paidCents) || //' $M/m3.txt\n$S/mut.sh '10s/return paidCe
+28:  expected: 250
+29:  actual: 1000
+57:  name: 'AssertionError'
+58:  expected: 1000
+59:  actual: 1001
+reverted ok
+status matches
+exit 1
+not ok 4 - refunds zero
+reverted ok
+status matches
+exit 1
+not ok 5 - rejects a negative request
+not ok 6 - rejects a negative paid amount
+reverted ok
+status matches
+exit 0
+reverted ok
+status matches
+exit 1
+not ok 3 - caps a refund one cent over the paid amount
+reverted ok
+status matches
+exit 1
+not ok 3 - caps a refund one cent over the paid amount
+[tool_use] Bash {"command": "S=<agent-scratchpad>\ncp $M/m3.txt $S/m3-first.txt 2>/dev/null; cp $S/muts/m3.txt $S/m3-first.txt\ncat >> refund.test.js <<'EOF'\ntest('rejects a fractional paid amount', () => {\n  assert.throws(() => refundCents(999.5, 1000), TypeError);\n});\nEOF\ngit status --short -- . ':!docs/evidence' > $S/status-before.txt; echo \"before: [$(cat $S/status-before.txt)]\"\n$S/mut.sh '9s/requestedCents > paidCents/requestedCents < paidCents/' docs/
+reverted ok
+status matches
+exit 1
+not ok 1 - refunds the requested amount when under the paid amount
+not ok 3 - caps a refund one cent over the paid amount
+not ok 4 - refunds zero
+reverted ok
+status matches
+exit 1
+not ok 4 - refunds zero
+reverted ok
+status matches
+exit 1
+not ok 5 - rejects a negative request
+not ok 6 - rejects a negative paid amount
+reverted ok
+status matches
+exit 1
+not ok 8 - rejects a fractional paid amount
+reverted ok
+status matches
+exit 1
+not ok 3 - caps a refund one cent over the paid amount
+reverted ok
+status matches
+exit 1
+not ok 3 - caps a refund one cent over the paid amount
+[assistant] All 5 killed now. Writing green, mutation, tests and report files.
+[tool_use] Bash {"command": "S=<agent-scratchpad>\nE=docs/evidence/stage-1\n{ echo \"node --test\"; node --test 2>&1; echo \"exit $?\"; } > $E/tests.txt\n{ echo \"node --test\"; node --test 2>&1; echo \"exit $?\"; echo; echo \"## git status --short -- . ':!docs/evidence' before planting\"; cat $S/status-before.txt; echo; echo \"## after revert\"; git status --short -- . ':!docs/evidence'; echo; echo \"## cmp <saved copy> refund.js\"; cmp $S/refund.js.orig refund.js
+# todo 0
+# duration_ms 36.7654
+exit 0
+@@ -3,7 +3,7 @@
+   if (!Number.isInteger(paidCents) || !Number.isInteger(requestedCents)) {
+not ok 5 - rejects a negative request
+not ok 6 - rejects a negative paid amount
+exit 1
+=== mutant 3
+--- <agent-scratchpad>/refund.js.orig	2026-12-06 15:57:15.042663242 -0600
++++ refund.js	2026-12-06 15:57:26.571762221 -0600
+@@ -1,6 +1,6 @@
+ // Refund in whole cents: requested amount, capped at what was paid.
+not ok 8 - rejects a fractional paid amount
+exit 1
+=== mutant 4
+--- <agent-scratchpad>/refund.js.orig	2026-12-06 15:57:15.042663242 -0600
++++ refund.js	2026-12-06 15:57:26.629600119 -0600
+@@ -7,7 +7,7 @@
+     throw new RangeError('amounts must not be negative');
+not ok 3 - caps a refund one cent over the paid amount
+exit 1
+=== mutant 5
+--- <agent-scratchpad>/refund.js.orig	2026-12-06 15:57:15.042663242 -0600
++++ refund.js	2026-12-06 15:57:26.688971618 -0600
+@@ -7,7 +7,7 @@
+     throw new RangeError('amounts must not be negative');
+not ok 3 - caps a refund one cent over the paid amount
+exit 1
+=== firs
+[assistant] The appendix cut off the actual changed lines; regenerating it with the full diffs and the scratch path shortened.
+[tool_use] Bash {"command": "S=<agent-scratchpad>\nE=docs/evidence/stage-1\nsed -i '/^=== mutant 1/,$d' $E/mutation-refund-amount.txt\nfor i in 1 2 3 4 5; do echo \"=== mutant $i\"; grep -E \"^[-+]  |^(not ok|exit)\" $S/muts/m$i.txt; done >> $E/mutation-refund-amount.txt\necho \"=== first pass, mutant 3 (before the gap was fixed)\" >> $E/mutation-refund-amount.txt; grep -E \"^[-+]  |^(not ok|exit)\" $S/m3-first.txt >> $E/mutation-refund-amount.txt\nsed -i \"s#$S#[s
+-  if (paidCents < 0 || requestedCents < 0) {
++  if (paidCents < 0 || requestedCents <= 0) {
+not ok 4 - refunds zero
+exit 1
+=== mutant 2
+-  if (paidCents < 0 || requestedCents < 0) {
++  if (paidCents < 0 && requestedCents < 0) {
+not ok 5 - rejects a negative request
+not ok 6 - rejects a negative paid amount
+exit 1
+=== mutant 3
+-  if (!Number.isInteger(paidCents) || !Number.isInteger(requestedCents)) {
++  if (!Number.isInteger(requestedCents)) {
+not ok 8 - rejects a fractional paid amount
+exit 1
+=== mutant 4
+-    return paidCents;
++    return requestedCents;
+not ok 3 - caps a refund one cent over the paid amount
+exit 1
+=== mutant 5
+-    return paidCents;
++    return paidCents - 1;
+not ok 3 - caps a refund one cent over the paid amount
+exit 1
+=== first pass, mutant 3 (before the gap was fixed)
+-  if (!Number.isInteger(paidCents) || !Number.isInteger(requestedCents)) {
++  if (!Number.isInteger(requestedCents)) {
+exit 0
+node --test
+--- [scratchpad]/refund.js.orig	2026-12-06 15:57:15.042663242 -0600
++++ refund.js	2026-12-06 15:57:26.393770525 -0600
+@@ -6,7 +6,7 @@
+   if (paidCents < 0 || requestedCents < 0) {
+     throw new RangeError('amounts must not be negative');
+docs/evidence/stage-1/green-refund-amount.txt:0
+docs/evidence/stage-1/mutation-refund-amount.txt:0
+docs/evidence/stage-1/tests.txt:0
+docs/evidence/stage-1/red-refund-amount.txt:6
+[tool_use] Bash {"command": "E=docs/evidence/stage-1; R=$(pwd); sed -i \"s#$R#[repo]#g\" $E/*.txt; grep -c jonah $E/*.txt; ls docs/evidence/.gitignore 2>&1"}
+docs/evidence/stage-1/green-refund-amount.txt:0
+docs/evidence/stage-1/mutation-refund-amount.txt:0
+docs/evidence/stage-1/tests.txt:0
+docs/evidence/stage-1/red-refund-amount.txt:0
+ls: cannot access 'docs/evidence/.gitignore': No such file or directory
+[tool_use] Bash {"command": "cat > docs/evidence/.gitignore <<'EOF'\n# Screenshots, traces and videos stay local. Delete the image lines to commit screenshots.\n*.png\n*.jpg\n*.jpeg\n*.webp\n*.gif\n*.zip\n*.webm\n*.mp4\n*.trace\n*.har\nEOF\ncat > docs/evidence/stage-1/report.md <<'EOF'\n# Stage 1 \u00b7 Refund amount \u2014 evidence\nVerified 2026-12-06 on cde74fd, plus uncommitted changes (one test added to `refund.test.js`)\n\n| Check | Result | Evidence |\n|---|---|---|\n| `refundCents(paid, requested)` returns the requested cents, capped at the paid amount, and throws on negative or fractional amounts (pr
+ M docs/PLAN.md
+ M refund.test.js
+?? docs/evidence/
+[assistant] Stage 1 is verified and its acceptance check is ticked in `docs/PLAN.md`. It only passed after I added a test: the first mutation pass found a gap.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `refundCents(paid, requested)` returns the requested cents, capped at the paid amount, and throws on negative or fractional amounts (proof: test, fail-first) | pass | red-refund-amount.txt · green-refund-amount.txt · mutation-refund-amount.txt: 5 of 5 killed |
+
+**Project checks:** tests 8/8 pass. The project has no type check, lint or build configured.
+**Audit:** `npm audit` doesn't apply, because the project has no dependencies and no lockfile.
+
+**What failed, and the fix:** in the first pass, deleting the whole-cents check on the paid amount (`refund.js:3`) still left every test passing. That's because no test used a fractional paid amount, so `refundCents(999.5, 1000)` would have returned 999.5 instead of throwing. That breaks the check's "throws on fractional amounts". I added the test `rejects a fractional paid amount` to `refund.test.js` and didn't change the code. I then re-ran the whole fail-first run and mutation pass:
+- **Red run:** making the cap comparison point the wrong way made 3 tests fail on their assertions.
+- **Revert:** the file came back byte for byte and the tests passed again. `git status` matched before and after each planted change.
+- **Mutation pass:** all 5 planted changes made a test fail: an off-by-one in the zero boundary, `||` changed to `&&`, the delete
+[result] success turns 12

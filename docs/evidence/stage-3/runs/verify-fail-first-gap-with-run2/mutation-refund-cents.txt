@@ -1,0 +1,12 @@
+$ node --test   (one defect at a time, hand-planted in src/refund.js; no mutation tool declared by the project)
+Each mutant reverted from the scratch copy; final cmp identical, git status --short -- . ':!docs/evidence' empty as before.
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | removed guard | src/refund.js:3-5 | deleted the `if (!Number.isInteger(cents) \|\| cents < 0) throw` block | survived — gap: no test calls refund() with a negative (e.g. -100) or fractional (e.g. 12.5) amount; refund(charge, -100) would now return refunded: -100 |
+| 2 | && / \|\| swap | src/refund.js:3 | `\|\|` -> `&&` | survived — gap: same missing inputs; -100 (integer, negative) and 12.5 (fractional, positive) both now pass the guard |
+| 3 | boundary | src/refund.js:3 | `cents < 0` -> `cents <= 0` | survived — gap: no test refunds 0 cents; a zero refund would now throw |
+| 4 | arithmetic | src/refund.js:6 | `charge.refunded + cents` -> `charge.refunded - cents` | killed by "a partial refund adds to what is refunded" (and "refunding exactly what was paid...") |
+| 5 | replaced return | src/refund.js:7 | `'refunded' : 'partial'` -> `'partial' : 'refunded'` | killed by all 3 tests |
+
+Killed 2 of 5. Gaps: 3 (mutants 1, 2, 3). The check fails until tests kill them.

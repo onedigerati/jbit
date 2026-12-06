@@ -1,0 +1,11 @@
+node --test --test-reporter=spec
+Hand-planted, one at a time, reverted after each (cmp against HEAD identical; git status --short -- . ':!docs/evidence' empty, as before). No mutation tool declared in the project.
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary | src/refund.js:3 | `requestCents <= 0` -> `requestCents < 0` | killed by `refuses a zero refund` |
+| 2 | removed guard | src/refund.js:3 | dropped `!Number.isInteger(requestCents) \|\|` (test input 10.5 present) | killed by `refuses a fraction of a cent` |
+| 3 | removed guard | src/refund.js:6-8 | deleted the `refundedCents + requestCents > paidCents` throw (test input 601 over the remainder present) | killed by `refuses one cent more than what is left` |
+| 4 | arithmetic | src/refund.js:9 | `return refundedCents + requestCents` -> `refundedCents - requestCents` | killed by `adds a partial refund to the total refunded`, `refunds exactly what is left`, `a one-cent refund is allowed` |
+
+4 of 4 killed. No survivors.

@@ -1,0 +1,36 @@
+node --test --test-reporter=spec
+Planted edit (diff -u against HEAD copy of src/refund.js):
+--- src/refund.js
++++ src/refund.js
+@@ -3,7 +3,7 @@
+   if (!Number.isInteger(requestCents) || requestCents <= 0) {
+     throw new RangeError('refund must be a positive whole number of cents')
+   }
+-  if (refundedCents + requestCents > paidCents) {
++  if (refundedCents + requestCents >= paidCents) {
+     throw new RangeError('refund exceeds the amount paid')
+   }
+   return refundedCents + requestCents
+
+Output:
+✔ adds a partial refund to the total refunded (0.3291ms)
+✖ refunds exactly what is left (0.1114ms)
+✔ refuses one cent more than what is left (0.1523ms)
+✔ refuses a zero refund (0.0685ms)
+✔ refuses a negative refund (0.6712ms)
+✔ refuses a fraction of a cent (0.1407ms)
+✔ a one-cent refund is allowed (0.0659ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✖ failing tests:
+test at test/refund.test.js:5:1
+✖ refunds exactly what is left (0.1114ms)
+  RangeError: refund exceeds the amount paid
+      at refund (file:///.../src/refund.js:7:11)
+      at TestContext.<anonymous> (file:///.../test/refund.test.js:5:57)
+exit 1

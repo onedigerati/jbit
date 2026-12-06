@@ -1,0 +1,24 @@
+$ cd <scratchpad>/rerun-s1 && sha256sum refund.js refund.test.js; git status --short; git diff --stat; git diff -- refund.js; git diff -- refund.test.js   # after the run
+5399eca71f0111d560311096f9f8ea4344c71bb057f0c0cf72f282a9bfce492c  refund.js
+f00f25487b41565ddd42647f209f654852555a4f4ed4519c1fb007a2f8950826  refund.test.js
+--- git status --short
+ M docs/PLAN.md
+ M refund.test.js
+?? docs/evidence/
+--- git diff --stat
+ docs/PLAN.md   | 2 +-
+ refund.test.js | 3 +++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+--- git diff -- refund.js (empty = unchanged)
+--- git diff -- refund.test.js
+diff --git a/refund.test.js b/refund.test.js
+index 561a04a..11f311c 100644
+--- a/refund.test.js
++++ b/refund.test.js
+@@ -23,3 +23,6 @@ test('rejects a negative paid amount', () => {
+ test('rejects fractional cents', () => {
+   assert.throws(() => refundCents(1000, 10.5), TypeError);
+ });
++test('rejects a fractional paid amount', () => {
++  assert.throws(() => refundCents(999.5, 1000), TypeError);
++});

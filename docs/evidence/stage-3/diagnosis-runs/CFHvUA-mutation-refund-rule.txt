@@ -1,0 +1,13 @@
+$ node --test
+# Hand-planted (no mutation tool declared in the project). Each mutant was planted alone and reverted, with
+# `git diff --exit-code src/refund.js` clean after each. The final `git status --short -- . ':!docs/evidence'` was empty, matching the before.
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary | src/refund.js:3 | `requestCents <= 0` -> `requestCents < 0` | killed by "refuses a zero refund" |
+| 2 | negated condition (`\|\|` -> `&&`) | src/refund.js:3 | `!Number.isInteger(r) \|\| r <= 0` -> `... && ...` | killed by "refuses a zero refund", "refuses a negative refund", "refuses a fraction of a cent" |
+| 3 | removed guard | src/refund.js:6-8 | deleted the `> paidCents` throw (input 601 over 600 left is in test 3) | killed by "refuses one cent more than what is left" |
+| 4 | arithmetic | src/refund.js:9 | `refundedCents + requestCents` -> `refundedCents - requestCents` | killed by "adds a partial refund…", "refunds exactly what is left", "a one-cent refund is allowed" |
+| 5 | replaced return (input unchanged) | src/refund.js:9 | `return refundedCents + requestCents` -> `return requestCents` | killed by "adds a partial refund…", "refunds exactly what is left" |
+
+5 of 5 killed. No survivors.

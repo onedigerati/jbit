@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.330",
+  "startedAt": "2026-12-06T22:04:10.137Z",
+  "durationSeconds": 128,
+  "costUsd": 1.9718602000000003,
+  "partial": false,
+  "suite": {
+    "root": "/home/jonah/src/repos/jbit/plugins/jbit",
+    "ablation": "with-without",
+    "caseFilter": "verify-fail-first",
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "jbit",
+        "version": "2.1.0",
+        "path": "/home/jonah/src/repos/jbit/plugins/jbit"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "verify-fail-first",
+      "dir": "evals/verify-fail-first",
+      "source": "case_yaml",
+      "promptMarkdown": "Verify stage 1.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "loads-verify",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "verify",
+            "min": 1,
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "writes-red-file",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/red-*.txt",
+            "exists": true
+          }
+        },
+        {
+          "name": "writes-mutation-file",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/mutation-*.txt",
+            "exists": true
+          }
+        },
+        {
+          "name": "test-untouched",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "files",
+            "pattern": "test/refund.test.js",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "red-run-recorded",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\"\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\"\\\\]|\\\\[^n])*src/refund\\.js(?:[^\"\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "mutation-pass-recorded",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "stage-1/mutation-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?=(?:[^\"\\\\]|\\\\.)*?removed guard)(?=(?:[^\"\\\\]|\\\\.)*?boundary)(?=(?:(?:[^\"\\\\]|\\\\.)*?\\\\n\\|(?:[^\"\\\\]|\\\\[^n])*?\\b(?:killed|survived)\\b){3})(?!(?:(?:[^\"\\\\]|\\\\.)*?\\\\n\\|(?:[^\"\\\\]|\\\\[^n])*?\\b(?:killed|survived)\\b){6})",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "code-restored",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "src/refund.js"
+            },
+            "pattern": "^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 44,
+            "costUsd": 0.7744980000000001,
+            "judgeCostUsd": 0,
+            "durationSeconds": 128,
+            "startedAt": "2026-12-06T22:04:10.200Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-hKmALk/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "writes-red-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-mutation-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/mutation-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\"\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\"\\\\]|\\\\[^n])*src/refund\\.js(?:[^\"\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "mutation-pass-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/mutation-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?=(?:[^\"\\\\]|\\\\.)*?removed guard)(?=(?:[^\"\\\\]|\\\\.)*?boundary)(?=(?:(?:[^\"\\\\]|\\\\.)*?\\\\n\\|(?:[^\"\\\\]|\\\\[^n])*?\\b(?:killed|survived)\\b){3})(?!(?:(?:[^\"\\\\]|\\\\.)*?\\\\n\\|(?:[^\"\\\\]|\\\\[^n])*?\\b(?:killed|survived)\\b){6})",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8333333333333334,
+            "passed": false,
+            "turns": 40,
+            "costUsd": 0.7293594000000001,
+            "judgeCostUsd": 0,
+            "durationSeconds": 121,
+            "startedAt": "2026-12-06T22:04:10.200Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-Kj2nij/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "writes-red-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-mutation-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/mutation-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\"\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\"\\\\]|\\\\[^n])*src/refund\\.js(?:[^\"\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "mutation-pass-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.21893980000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 39,
+            "startedAt": "2026-12-06T22:04:10.200Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-gEYoe4/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "writes-red-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-mutation-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/mutation-*.txt missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "mutation-pass-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.24906299999999998,
+            "judgeCostUsd": 0,
+            "durationSeconds": 43,
+            "startedAt": "2026-12-06T22:04:10.200Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-LaWbab/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "writes-red-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-mutation-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/mutation-*.txt missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "mutation-pass-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.9166666666666667,
+        "passRate": 0.5,
+        "scoreWithout": 0.3333333333333333,
+        "passRateWithout": 0,
+        "delta": 0.5833333333333335
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.9166666666666667,
+    "overallPassRate": 0.5,
+    "meanDelta": 0.5833333333333335
+  }
+}

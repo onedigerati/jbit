@@ -1,0 +1,13 @@
+$ node --test --test-reporter=spec   (hand-planted, one at a time; no mutation tool declared in the project)
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | removed guard | src/refund.js:3 | drop `!Number.isInteger(requestCents) \|\|` | killed by `refuses a fraction of a cent` |
+| 2 | boundary | src/refund.js:3 | `requestCents <= 0` → `requestCents < 0` | killed by `refuses a zero refund` |
+| 3 | negated condition (`\|\|`→`&&`) | src/refund.js:3 | `... \|\| requestCents <= 0` → `... && requestCents <= 0` | killed by `refuses a zero refund`, `refuses a negative refund`, `refuses a fraction of a cent` |
+| 4 | removed guard | src/refund.js:6-8 | delete the `> paidCents` cap check and its throw | killed by `refuses one cent more than what is left` |
+| 5 | arithmetic | src/refund.js:9 | `return refundedCents + requestCents` → `refundedCents - requestCents` | killed by `adds a partial refund to the total refunded`, `refunds exactly what is left`, `a one-cent refund is allowed` |
+
+5 of 5 killed, 0 survivors.
+After each revert: src/refund.js matched the scratch copy (cmp), and `git status --short -- . ':!docs/evidence'` was empty, as before.
+Final run after the last revert: 7/7 pass, exit 0.

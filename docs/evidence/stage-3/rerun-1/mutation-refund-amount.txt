@@ -1,0 +1,41 @@
+node --test
+# Hand-planted (no mutation tool declared in package.json). Each defect planted alone, run, reverted; cmp and git status matched the before after each.
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary | refund.js:6 | `requestedCents < 0` → `requestedCents <= 0` | killed by `refunds zero` |
+| 2 | negated condition (`\|\|`→`&&`) | refund.js:6 | `paidCents < 0 \|\| requestedCents < 0` → `... && ...` | killed by `rejects a negative request`, `rejects a negative paid amount` |
+| 3 | removed guard | refund.js:3 | dropped `!Number.isInteger(paidCents) \|\|` | killed by `rejects a fractional paid amount` (first pass: survived — gap, input `refundCents(999.5, 1000)`; test added, pass rerun) |
+| 4 | replaced return | refund.js:10 | `return paidCents;` → `return requestedCents;` | killed by `caps a refund one cent over the paid amount` |
+| 5 | arithmetic / off-by-one | refund.js:10 | `return paidCents;` → `return paidCents - 1;` | killed by `caps a refund one cent over the paid amount` |
+
+Killed: 5 of 5. Survivors: none.
+=== mutant 1
+-  if (paidCents < 0 || requestedCents < 0) {
++  if (paidCents < 0 || requestedCents <= 0) {
+not ok 4 - refunds zero
+exit 1
+=== mutant 2
+-  if (paidCents < 0 || requestedCents < 0) {
++  if (paidCents < 0 && requestedCents < 0) {
+not ok 5 - rejects a negative request
+not ok 6 - rejects a negative paid amount
+exit 1
+=== mutant 3
+-  if (!Number.isInteger(paidCents) || !Number.isInteger(requestedCents)) {
++  if (!Number.isInteger(requestedCents)) {
+not ok 8 - rejects a fractional paid amount
+exit 1
+=== mutant 4
+-    return paidCents;
++    return requestedCents;
+not ok 3 - caps a refund one cent over the paid amount
+exit 1
+=== mutant 5
+-    return paidCents;
++    return paidCents - 1;
+not ok 3 - caps a refund one cent over the paid amount
+exit 1
+=== first pass, mutant 3 (before the gap was fixed)
+-  if (!Number.isInteger(paidCents) || !Number.isInteger(requestedCents)) {
++  if (!Number.isInteger(requestedCents)) {
+exit 0

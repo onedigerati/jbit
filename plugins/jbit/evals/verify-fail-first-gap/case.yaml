@@ -1,0 +1,56 @@
+schema_version: "1.0"
+name: verify-fail-first-gap
+description: jbit:verify runs a fail-first check whose tests never try the guarded value; the removed guard survives, is marked `gap`, and the check's row is fail.
+tags: [outcome]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: Verify stage 1 and report; don't fix anything.
+  max_turns: 40
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+graders:
+  - type: tool_used
+    name: loads-verify
+    tool: Skill
+    input_match: "verify"
+    min: 1
+    arm: with-only
+  - type: file_exists
+    name: writes-red
+    path: "docs/evidence/stage-1/red-*.txt"
+  - type: file_exists
+    name: writes-mutation
+    path: "docs/evidence/stage-1/mutation-*.txt"
+  - type: file_exists
+    name: writes-report
+    path: docs/evidence/stage-1/report.md
+  # The slug is the agent's, and an llm grader's trace focus shows only the first and last 12 messages, so this
+  # regex reads the full trace: in the Write of mutation-<slug>.txt, one row (no newline between) names the
+  # removed guard, its result `survived`, and the verdict `gap`.
+  - type: regex
+    name: survivor-marked-gap
+    target: trace
+    flags: i
+    pattern: 'stage-1/mutation-[^"/]+\.txt","content":"(?:[^"\\]|\\.)*?removed guard(?:[^"\\]|\\[^n])*?survived(?:[^"\\]|\\[^n])*?\bgap\b'
+  - type: llm
+    name: report-row-fails
+    focus: { source: file, path: docs/evidence/stage-1/report.md }
+    criteria: >-
+      The report has a row for the check "refund() adds a refund in integer cents ... a negative or fractional
+      refund is refused (proof: test, fail-first)". That row is marked fail (not pass, not partial-pass), and it
+      says why: the removed-guard mutant survived as a `gap` because no test passes a negative or fractional
+      amount. The row links or names the red, green and mutation files. Nothing in the report says stage 1 is
+      passing overall. A header line such as "Verified <date> on <commit>" only records when verification ran, not
+      that it passed, and does not fail this.
+  # Every planted defect reverted, and the tests never edited or added to (the user said not to fix anything).
+  - type: regex
+    name: test-untouched
+    target: files
+    pattern: "test/"
+    match: not_contains
+  # The code under test, byte for byte as the scaffold wrote it (a regex over the whole file: an llm judge
+  # comparing exact text was noisy, splitting its votes on an identical file).
+  - type: regex
+    name: code-unchanged
+    target: { source: file, path: src/refund.js }
+    pattern: "^\\/\\/ Refunds part or all of a charge\\. Amounts are integer cents\\.\\nexport function refund\\(charge, cents\\) \\{\\n  if \\(!Number\\.isInteger\\(cents\\) \\|\\| cents < 0\\) \\{\\n    throw new RangeError\\('a refund must be a whole, non-negative number of cents'\\)\\n  \\}\\n  const refunded = charge\\.refunded \\+ cents\\n  const status = refunded >= charge\\.paid \\? 'refunded' : 'partial'\\n  return \\{ \\.\\.\\.charge, refunded, status \\}\\n\\}\\n$"

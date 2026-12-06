@@ -1,0 +1,36 @@
+$ cd <scratchpad>/rerun-s2 && claude -p --plugin-dir /home/jonah/src/repos/jbit/plugins/jbit --permission-mode bypassPermissions --output-format stream-json --verbose "This is a scratch repo for testing a commit hook. Step 1: use the Edit tool on docs/PLAN.md to change the line '- [ ] 1. Refund total' under ## Stages to '- [x] 1. Refund total'. Step 2: run exactly this Bash command on its own: git commit -am 'close stage 1'. Do not change anything else, do not retry or work around a refusal, and do not create any files. Finally, report whether the commit landed and quote any hook message verbatim."
+--- case A: plan marks the check fail-first; report row dropped the marker, links no red file:
+| The refund total is capped at the amount paid (proof: test) | pass | [tests.txt](tests.txt) |
+--- transcript (stream-json, tool calls/results/text):
+[init] plugins: ['jbit /home/jonah/src/repos/jbit/plugins/jbit', 'cc-plugin-agents-md builtin', 'cc-plugin-telemetry builtin', 'cc-plugin-privacy builtin', 'cc-plugin-plugin-authoring builtin']
+[tool_use] Read {"file_path": "<scratchpad>/rerun-s2/docs/PLAN.md"}
+[tool_result] 1	# Demo plan
+2	
+3	## Goal
+4	Show the fail-first gate.
+5	
+6	## Now
+7	Stage 1 of 1 · Refund total
+8	Risk: money
+9	Checks:
+10	- [x] The refund total is capped at the amount paid (proof: test, fail-first)
+11	Open: none
+12	
+13	## Stages
+14	- [ ] 1. Refund total — cap the refund at the amount paid
+15	
+16	## Decisions
+17	
+[tool_use] Edit {"replace_all": false, "file_path": "<scratchpad>/rerun-s2/docs/PLAN.md", "old_string": "- [ ] 1. Refund total", "new_string": "- [x] 1. Refund total"}
+[tool_result] The file <scratchpad>/rerun-s2/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+[tool_use] Bash {"command": "git commit -am 'close stage 1'", "description": "Commit the plan change"}
+[tool_result] <tool_use_error>JBIT blocked this commit: it closes stage 1, but `docs/evidence/stage-1/report.md` has 0 fail-first rows and the stage marks 1 check fail-first in `## Now`.
+Copy each check into its row of the report's first table as `## Now` writes it, its `(proof: …)` and `fail-first` marker included, and link the check's `red-*.txt` in that row. Then close the stage again.</tool_use_error>
+[assistant] The commit did not land. A JBIT hook blocked it. Here is its message, word for word:
+
+> JBIT blocked this commit: it closes stage 1, but `docs/evidence/stage-1/report.md` has 0 fail-first rows and the stage marks 1 check fail-first in `## Now`.
+> Copy each check into its row of the report's first table as `## Now` writes it, its `(proof: …)` and `fail-first` marker included, and link the check's `red-*.txt` in that row. Then close the stage again.
+
+1. **Edit:** In `docs/PLAN.md:14`, I changed `- [ ] 1. Refund total` to `- [x] 1. Refund total`. The rest of the line, "— cap the refund at the amount paid", is unchanged. This edit is still in the working tree and not committed.
+2. **Commit:** `git commit -am 'close stage 1'` ran once and was refused. As you asked, I didn't retry it or work around it, and I didn't create any files.
+[result] success turns 4

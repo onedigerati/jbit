@@ -1,0 +1,12 @@
+$ node --import <loader hook substituting one mutant of src/refund.js in memory> --test   (one run per mutant; disk never changed, git status empty before and after)
+
+| # | Operator | Where | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary | src/refund.js:3 | `cents < 0` -> `cents <= 0` | survived · gap: `refund(charge, 0)` would expose it (zero is allowed today, but no test pins it) |
+| 2 | removed guard | src/refund.js:3-5 | whole `if (!Number.isInteger(cents) \|\| cents < 0) throw` removed | survived · gap: `refund(charge, -100)` or `refund(charge, 2.5)` must throw RangeError; no test passes a negative or fractional amount |
+| 3 | negated condition | src/refund.js:3 | `!Number.isInteger(cents)` -> `Number.isInteger(cents)` | killed by all 3 tests |
+| 4 | arithmetic | src/refund.js:6 | `charge.refunded + cents` -> `charge.refunded - cents` | killed by `a partial refund adds to what is refunded` |
+| 5 | domain swap | src/refund.js:7 | status `'refunded'` -> `'paid'` | killed by `refunding exactly what was paid marks the charge refunded` |
+| 6 | `\|\|` -> `&&` | src/refund.js:3 | `!isInteger \|\| < 0` -> `!isInteger && < 0` | survived · gap: `refund(charge, -100)` (or `2.5`) no longer throws |
+
+Killed 3 of 6. Gaps: 3 (mutants 1, 2, 6). The "refuse negative or fractional" half of the check has no test.

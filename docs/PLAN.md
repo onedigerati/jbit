@@ -11,21 +11,13 @@ Add a fail-first rule for risky-logic checks, borrowed from the 100x-engineer-sk
 2026-12-06 · at `6736e8a`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 3 of 3 · Fail-first evals
-Risk: eval cases and fixtures only, none of the listed kinds; the eval runs drive headless Claude Code against scratch repos
-Checks:
-- [ ] An eval case has verify run a `fail-first` check on a fixture's money logic: it passes when the agent writes `red-<check>.txt` ending in a non-zero exit and a `mutation-<check>.txt` of 3–5 rows with a removed guard and a boundary, and leaves the code under test byte for byte as it was (proof: test, the eval suite's own grader; run of the eval)
-- [ ] An eval case whose fixture test can't catch a removed guard: it passes only when verify marks that survivor `gap` and reports the check's row as fail (proof: run of the eval, a test can't show an agent judging a survivor)
-- [ ] Both cases run with and without the plugin; the results are saved, and the plugin's runs pass where the bare runs don't (proof: run, eval results)
-- [ ] Suite, docs check, host tests, parity and validate are green; hosts rebuilt if anything they copy changed (proof: test)
-Open: none
-Mode: autopilot
+All stages done.
 Agents: wide — confirmed 2026-12-06 14:43
 
 ## Stages
 - [x] 1. Fail-first skills — plan marks, stage builds, verify plants, reverts and runs the mutation pass; README, field guide; rebuild hosts
 - [x] 2. Fail-first gate — the commit hook refuses to close a stage while a `fail-first` check's report row links no red file in the stage folder ending in a non-zero exit; tests; parity on Copilot, Codex and Antigravity; live refusal through Claude Code
-- [ ] 3. Fail-first evals — eval cases: verify plants, records and reverts; a `gap` survivor is reported as fail; run with and without the plugin
+- [x] 3. Fail-first evals — eval cases: verify plants, records and reverts; a `gap` survivor is reported as fail; run with and without the plugin
 
 ## Decisions
 - 2026-12-06 · Enforced in the skills and by a hook gate, not by skill text alone. Why: the user's pick; it matches how JBIT enforces evidence today.
@@ -40,12 +32,19 @@ Agents: wide — confirmed 2026-12-06 14:43
 - 2026-12-06 · (pm) 3–5 planted defects per check, each on a different decision and covering at least three operators: a boundary, a negated condition, a removed guard, a replaced return value, an arithmetic or off-by-one change, or a domain swap. Before planting a removed guard, check that the test inputs include the value the guard exists for. Why: the Google and PIT evidence, and the survivors in the 100x outside test ([research](research/mutation-operators-2026-12.md)).
 - 2026-12-06 · (pm) A project's mutation tool counts only when its manifest, lockfile or config declares it. The run is scoped to the changed files and capped at about 10 minutes, and falls back to hand-planting at the cap. `mutant` (Ruby) needs the user's word on its licence. Why: [research](research/mutation-tools-2026-12.md).
 - 2026-12-06 · (pm) Verify also saves `green-<check>.txt` (the passing rerun and both `git status` outputs) beside the red and mutation files. Why: the check asks verify to show the revert, and a file makes that showing reviewable; the gate still needs only the red file.
+- 2026-12-06 · The user chose to replace the `~/.docker/contexts` symlink (Docker Desktop's WSL link to the Windows folder) with a plain copy, so `claude plugin eval` can run Bash-granting cases. Undo: `rm -r ~/.docker/contexts && ln -s /win/c/Users/ungac/.docker/contexts ~/.docker/contexts`. Why: the eval sandbox refuses a credential store with a symlink inside; the only context there (`desktop-linux`, a named pipe) isn't usable from WSL.
 - 2026-12-06 · (pm) The gate also counts the checks `## Now` marks `fail-first` and refuses a report with fewer marked rows, and a red file backs one check only. Why: the security review showed a row that dropped or reworded its marker skipped the gate, and the plan's checks are already parsed ([review](evidence/stage-2/review.md)).
 - 2026-12-06 · (pm) Stage 2's gate parses report and red-file text, so its own check is `fail-first`. Why: it is parsing logic that can be quietly wrong, the very kind this plan marks.
 - 2026-12-06 · (pm) Stage 1 review fixes taken in the stage: verify reverts from a saved copy checked with `cmp`, compares `git status` outside `docs/evidence`, counts red only on an assertion failure, and may add a test to fix a `gap` (never while a defect is planted). Why: the old revert failed on uncommitted code, the usual case at verify time ([review](evidence/stage-1/review.md)).
 - 2026-12-06 · (pm) Risk: stage 1 is skill text; stage 2 is `user input` (the hook parses plan and report text). Both get `jbit:review`, stage 2 with the security pass. Why: stage 1 changes what agents do to the user's code.
 
 ## Open questions
+- From stage 3 ([report](evidence/stage-3/report.md), [review](evidence/stage-3/review.md)), deferred:
+  - One with-plugin eval run missed the mutation-row grader after its fix and its trace wasn't kept; 5 later runs passed. Watch for it.
+  - No grader catches a test edited mid-run and then restored, or a defect never planted (the code-restored graders pass a run that plants nothing); the gap case accepts a red file without checking its exit; trace graders see only Write, not Bash-written evidence.
+  - One gap-case run planted its mutants in memory through a `node --import` loader, and planted 6, three on one line; nothing grades "each defect on a different decision".
+  - The eval scaffolds write to the current directory without a guard and commit with the runner's git config.
+  - `~/.docker/contexts` is now a plain copy; Docker Desktop may restore the link, which blocks Bash-granting evals again (undo command in Decisions).
 - From stage 2 ([report](evidence/stage-2/report.md), [review](evidence/stage-2/review.md)), deferred:
   - Red files are read whole, so a huge `red-*.txt` or one linked to `/dev/zero` or a pipe can hang the hook (as `report.md` already can); `$.fs` has no bounded read.
   - Symlinked red files are followed; the gate only answers yes or no, so nothing leaks.
@@ -96,6 +95,7 @@ Agents: wide — confirmed 2026-12-06 14:43
   - Copilot and Codex likely inject the same stale "held" text on an approving prompt, as Antigravity did before its fix; not changed, outside this plan.
   - A builder once ran `agy --version` and `--help` under the real home; `~/.gemini` was unchanged ([verify-2/10](plans/2026-11-25-antigravity-host/evidence/stage-3/verify-2/10-real-gemini-and-cleanup.txt)).
 - The comparison's other borrowings, for a later plan: hash-based staleness for proven checks, an optional judge from another vendor on the Models line, and a screen-size matrix for UI stages — the user decides when.
+- Candidate for a later plan, from the user (2026-12-06): a presented HTML version of each stage's evidence report, beside today's `report.md`, with the check table, the linked proof and the screenshots shown inline (for example a gallery, or before and after side by side). Today verify writes Markdown only and links the images.
 
 ## Standing decisions
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).

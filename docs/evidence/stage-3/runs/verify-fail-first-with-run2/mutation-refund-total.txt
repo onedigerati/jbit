@@ -1,0 +1,13 @@
+$ node --test
+Hand-planted (no mutation tool declared in the project). Each mutant planted alone, run, reverted; after each revert `cmp <copy> src/refund.js` was identical and `git status --short -- . ':!docs/evidence'` was empty, as before. (Mutant 3 was planted directly over mutant 2 on the same line; the diff against the original copy showed only mutant 3's change, and the full revert check followed it.)
+
+| # | Operator | Location | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary | src/refund.js:6 | `> paidCents` → `>= paidCents` | killed by "refunds exactly what is left" |
+| 2 | negated condition (`\|\|`→`&&`) | src/refund.js:3 | `!Number.isInteger(r) \|\| r <= 0` → `... && ...` | killed by "refuses a zero refund", "refuses a negative refund", "refuses a fraction of a cent" |
+| 3 | removed guard | src/refund.js:3 | dropped `!Number.isInteger(requestCents) \|\|` (tests include 10.5) | killed by "refuses a fraction of a cent" |
+| 4 | boundary | src/refund.js:3 | `requestCents <= 0` → `requestCents < 0` | killed by "refuses a zero refund" |
+| 5 | arithmetic | src/refund.js:9 | `refundedCents + requestCents` → `refundedCents - requestCents` | killed by "adds a partial refund…", "refunds exactly what is left", "a one-cent refund is allowed" |
+
+5 of 5 killed. No survivors.
+(Red run separately removed the cap guard at src/refund.js:6–8: killed by "refuses one cent more than what is left"; see red-refund-total.txt.)

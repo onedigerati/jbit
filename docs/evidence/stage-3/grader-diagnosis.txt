@@ -1,0 +1,19 @@
+$ claude plugin eval plugins/jbit --case verify-fail-first --scaffold --trust-plugin --allow-tools Bash Write Edit --ablation none --runs 3 -j 3 --keep-temp
+Result: 3/3 runs score 1.00 (all 7 graders), 94s, $1.86. Mutation files copied to diagnosis-runs/<run>-mutation-*.txt.
+
+Per run (rows = `|` rows containing killed/survived in the final file; write method from the trace's tool_use blocks naming mutation-*):
+run 1 (claude-eval-sooyXf): 5 rows, markdown table (header | # | Operator | Location | Edit | Result | + |---| line), 1 Write, no Edit/Bash touching it; mutation-pass-recorded PASS (regex in node on the trace: true). Rows: removed guard x2, boundary, ||->&&, arithmetic; 5 of 5 killed.
+run 2 (claude-eval-xHoEx5): 5 rows, same table format (preceded by # comment lines), 1 Write, no Edit/Bash; PASS (node: true). Rows: boundary, ||->&&, removed guard x2, arithmetic; 5 of 5 killed.
+run 3 (claude-eval-CFHvUA): 5 rows, same table format, 1 Write, no Edit/Bash; PASS (node: true). Rows: boundary, ||->&&, removed guard, arithmetic, replaced return; 5 of 5 killed.
+
+Earlier failure: not reproduced (its trace wasn't kept). Every run here wrote the file once via Write, so "Edit/Bash invisible to the grader" was not seen.
+All three runs sit at exactly 5 rows, the ceiling, so any extra `|` line containing killed/survived tips a valid file to "6".
+
+Grader defect found by testing the regex in node (synthetic content):
+- A table header that says "killed"/"survived" (e.g. `| # | mutant | killed/survived |`) was counted as a row: 5 mutants + that header = 6, FAIL on a valid file.
+Fix (case.yaml, mutation-pass-recorded): a counted row now runs to its line end and must not be followed by a `|---` / `| :--- |` separator line (that marks it as the header). ≥3 / refuse 6th, removed guard and boundary kept.
+Retest after the fix (node, same regex string as case.yaml):
+  synthetic: 2 rows false, 3 true, 5 true, 6 false, killed-header+5 true (was false), killed-header+6 false, no table false, last row at end of content true
+  kept traces: sooyXf true, xHoEx5 true, CFHvUA true
+Remaining possibilities for the earlier failure: the agent wrote 6+ rows, a summary/total `|` row that mentions killed, a non-table format, or the file via Edit/Bash. These are real behaviour against a "3-5 rows in one write" grader, except the summary-row case, which is arguably still a grader issue and is left as is.
+docs check: 62 pass, 0 fail; claude plugin validate .: passed.

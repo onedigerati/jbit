@@ -1,60 +1,53 @@
 # JBIT plan
 
 ## Goal
-Add a fail-first rule for risky-logic checks, borrowed from the 100x-engineer-skill comparison. A check on logic that can be quietly wrong (money, dates, parsing, permissions, state machines) is marked `fail-first` in the plan. It counts as proven only once `jbit:verify` has shown its test failing on a planted defect and passing again once that defect is reverted, plus a short hand-planted mutation pass whose survivors are judged. Today verify only says "break it briefly if in doubt", and nothing records it. Done means:
-- the plan, stage and verify skills require and record it;
-- the commit hook refuses to close a stage whose `fail-first` checks have no red run, on all four hosts;
-- an eval shows verify doing it;
+Trim the fail-first rule to what has earned its place, then test whether what's left beats the old verify. An independent review of the [fail-first plan](plans/2026-12-06-fail-first.md) found the red run, its revert and the gate worth keeping, but the 3–5 defect mutation pass and the mutation-tool section unproven: verify grew 29%, a fail-first check cost about 3x, agents over-planted, and the eval measured format, not whether a weak test gets caught. Done means:
+- verify's fail-first text is the red run, the revert, and one guard-removal step; the mutation pass, operator list, tool section and `mutation-<check>.txt` are gone, and verify has grown no more than about 300 words over `8d673e5`;
+- an experiment runs JBIT at `8d673e5` and the trimmed plugin on four weak-test fixtures, five runs each, graded on whether the report says what the weak test lets through, with the cost of each;
+- the result, by a rule set before the runs, decides whether the guard-removal step stays;
 - the suite, docs check, host tests, parity and validate stay green.
 
 ## Baseline
-2026-12-06 · at `6736e8a`: tests: 584 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 58 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 35 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`)
+2026-12-06 · at `f894db0`: tests: 623 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 62 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`) — from the [fail-first plan's stage 3 evidence](plans/2026-12-06-fail-first/evidence/stage-3/report.md), same tree
 
 ## Now
-All stages done.
+Stage 1 of 3 · Trim fail-first
+Risk: skill text and eval cases, none of the listed kinds; verify still edits the project's code for a moment, so the stage gets a review
+Checks:
+- [ ] Verify's fail-first section keeps the red run and the revert (saved copy, `cmp`, `git status` as before), and adds one step: each guard in the code the check covers is removed one at a time, each result a line in `green-<check>.txt`, and a survivor is a `gap` that fails the check. The 3–5 defect pass, the operator list, the mutation-tool section and `mutation-<check>.txt` are gone (proof: test, docs check on the skill text)
+- [ ] Verify has grown no more than 300 words over `8d673e5` (proof: test, a docs check counts them)
+- [ ] The README and field guide describe the trimmed rule; the `verify-fail-first` and `verify-fail-first-gap` eval cases grade guard removals, not a mutation file; hosts are rebuilt; suite, docs check, host tests, parity and validate are green (proof: test)
+- [ ] Live: both eval cases, run twice each with the trimmed plugin, pass (proof: run, a test can't show an agent following the skill)
+Open: none
 Agents: wide — confirmed 2026-12-06 14:43
 
 ## Stages
-- [x] 1. Fail-first skills — plan marks, stage builds, verify plants, reverts and runs the mutation pass; README, field guide; rebuild hosts
-- [x] 2. Fail-first gate — the commit hook refuses to close a stage while a `fail-first` check's report row links no red file in the stage folder ending in a non-zero exit; tests; parity on Copilot, Codex and Antigravity; live refusal through Claude Code
-- [x] 3. Fail-first evals — eval cases: verify plants, records and reverts; a `gap` survivor is reported as fail; run with and without the plugin
+- [ ] 1. Trim fail-first — verify keeps the red run and revert, adds one guard-removal step; README, field guide, docs checks, eval cases; rebuild hosts
+- [ ] 2. Experiment — four weak-test fixtures (two whose untested guard the check doesn't name), five runs each with JBIT at `8d673e5` and trimmed; report content graded; hit rates and cost in the evidence and a research note
+- [ ] 3. Act on the result — keep or drop the guard-removal step by the rule in Decisions; skills, docs, evals and hosts to match; suites green
 
 ## Decisions
-- 2026-12-06 · Enforced in the skills and by a hook gate, not by skill text alone. Why: the user's pick; it matches how JBIT enforces evidence today.
-- 2026-12-06 · The mutation pass is hand-planted. A project's own mutation tool may be used when the project declares one, and is never installed without the user's yes. JBIT ships no mutation script. Why: the user's pick; it works in any stack and adds no new script to secure and port.
-- 2026-12-06 · Agents: wide, confirmed by the user in this session.
-- 2026-12-06 · Agents: wide, re-confirmed by the user's own message starting autopilot ("Just build it: Autopilot, Wide, Outward.").
-- 2026-12-06 · (pm) Scale: three stages, one plan; no charter. Why: two skills, one gate, one eval.
-- 2026-12-06 · (pm) Only fail-first is in scope. Hash-based staleness, a judge from another vendor and a screen-size matrix wait for later plans. Why: the user went with the recommendation to start with fail-first.
-- 2026-12-06 · (pm) Fail-first covers what the plan skill already calls logic that "can be quietly wrong" (money, dates, parsing, permissions), plus state machines, which `jbit:stage` already lists with them. Why: one list, already in the skills.
-- 2026-12-06 · (pm) The marker sits in the proof: `(proof: test, fail-first)`. Verify copies the check as written, so the report row carries the marker, and the gate pairs rows with checks by it, not by matching their text. Why: the gate already counts rows; text matching would be brittle.
-- 2026-12-06 · (pm) The gate requires the red file only. Mutation results live in the row and its file, and a `gap` survivor makes the row fail through verify. Why: a mutation count is a judgement call that a hook can't check fairly ([research](research/mutation-operators-2026-12.md)).
-- 2026-12-06 · (pm) 3–5 planted defects per check, each on a different decision and covering at least three operators: a boundary, a negated condition, a removed guard, a replaced return value, an arithmetic or off-by-one change, or a domain swap. Before planting a removed guard, check that the test inputs include the value the guard exists for. Why: the Google and PIT evidence, and the survivors in the 100x outside test ([research](research/mutation-operators-2026-12.md)).
-- 2026-12-06 · (pm) A project's mutation tool counts only when its manifest, lockfile or config declares it. The run is scoped to the changed files and capped at about 10 minutes, and falls back to hand-planting at the cap. `mutant` (Ruby) needs the user's word on its licence. Why: [research](research/mutation-tools-2026-12.md).
-- 2026-12-06 · (pm) Verify also saves `green-<check>.txt` (the passing rerun and both `git status` outputs) beside the red and mutation files. Why: the check asks verify to show the revert, and a file makes that showing reviewable; the gate still needs only the red file.
-- 2026-12-06 · The user chose to replace the `~/.docker/contexts` symlink (Docker Desktop's WSL link to the Windows folder) with a plain copy, so `claude plugin eval` can run Bash-granting cases. Undo: `rm -r ~/.docker/contexts && ln -s /win/c/Users/ungac/.docker/contexts ~/.docker/contexts`. Why: the eval sandbox refuses a credential store with a symlink inside; the only context there (`desktop-linux`, a named pipe) isn't usable from WSL.
-- 2026-12-06 · (pm) The gate also counts the checks `## Now` marks `fail-first` and refuses a report with fewer marked rows, and a red file backs one check only. Why: the security review showed a row that dropped or reworded its marker skipped the gate, and the plan's checks are already parsed ([review](evidence/stage-2/review.md)).
-- 2026-12-06 · (pm) Stage 2's gate parses report and red-file text, so its own check is `fail-first`. Why: it is parsing logic that can be quietly wrong, the very kind this plan marks.
-- 2026-12-06 · (pm) Stage 1 review fixes taken in the stage: verify reverts from a saved copy checked with `cmp`, compares `git status` outside `docs/evidence`, counts red only on an assertion failure, and may add a test to fix a `gap` (never while a defect is planted). Why: the old revert failed on uncommitted code, the usual case at verify time ([review](evidence/stage-1/review.md)).
-- 2026-12-06 · (pm) Risk: stage 1 is skill text; stage 2 is `user input` (the hook parses plan and report text). Both get `jbit:review`, stage 2 with the security pass. Why: stage 1 changes what agents do to the user's code.
+- 2026-12-06 · Trim fail-first and run the experiment before deciding on the mutation step. Why: the user went with the recommendation after an independent review found the mutation pass unproven and the eval measuring format.
+- 2026-12-06 · (pm) The guard-removal step covers every guard in the code the check covers, not only guards the check names. Why: a guard the check names is already caught by "confirm a test covers the check"; the step's value, if any, is in the holes the check text doesn't name.
+- 2026-12-06 · (pm) Guard removals are recorded as lines in `green-<check>.txt`; no separate file. Why: one fewer artifact; the gate needs only the red file and is unchanged.
+- 2026-12-06 · (pm) The experiment runs both arms with the plugin (`--ablation none`): JBIT at `8d673e5` from a scratch worktree, and the trimmed plugin. Five runs per fixture per arm, about 40 runs, capped at $30; going over pauses for the user. Why: a bare arm doesn't know JBIT's evidence format, so it measures nothing here.
+- 2026-12-06 · (pm) The rule, set before any run: on the two fixtures whose untested guard the check doesn't name, the trimmed plugin must flag the hole in at least 2 more of 5 runs than `8d673e5` on each, or in at least 4 more of 10 pooled, at no more than 2x its cost; otherwise the guard-removal step is dropped, leaving the red run, revert and gate. Why: deciding the bar before the data keeps the reading honest.
+- 2026-12-06 · (pm) Scale: three stages, one plan; no charter. No new research: the [mutation operators note](research/mutation-operators-2026-12.md) covers the guard step, and the experiment is the research.
+- 2026-12-06 · Agents: wide, carried from the fail-first plan, confirmed by the user in this session.
 
 ## Open questions
-- From stage 3 ([report](evidence/stage-3/report.md), [review](evidence/stage-3/review.md)), deferred:
-  - One with-plugin eval run missed the mutation-row grader after its fix and its trace wasn't kept; 5 later runs passed. Watch for it.
+- A release version bump (last 2.1.0) for the fail-first work, after this plan — the user decides when.
+- From stage 3 ([report](plans/2026-12-06-fail-first/evidence/stage-3/report.md), [review](plans/2026-12-06-fail-first/evidence/stage-3/review.md)), deferred:
   - No grader catches a test edited mid-run and then restored, or a defect never planted (the code-restored graders pass a run that plants nothing); the gap case accepts a red file without checking its exit; trace graders see only Write, not Bash-written evidence.
-  - One gap-case run planted its mutants in memory through a `node --import` loader, and planted 6, three on one line; nothing grades "each defect on a different decision".
   - The eval scaffolds write to the current directory without a guard and commit with the runner's git config.
-  - `~/.docker/contexts` is now a plain copy; Docker Desktop may restore the link, which blocks Bash-granting evals again (undo command in Decisions).
-- From stage 2 ([report](evidence/stage-2/report.md), [review](evidence/stage-2/review.md)), deferred:
+  - `~/.docker/contexts` is now a plain copy; Docker Desktop may restore the link, which blocks Bash-granting evals again (undo: `rm -r ~/.docker/contexts && ln -s /win/c/Users/ungac/.docker/contexts ~/.docker/contexts`).
+- From stage 2 ([report](plans/2026-12-06-fail-first/evidence/stage-2/report.md), [review](plans/2026-12-06-fail-first/evidence/stage-2/review.md)), deferred:
   - Red files are read whole, so a huge `red-*.txt` or one linked to `/dev/zero` or a pipe can hang the hook (as `report.md` already can); `$.fs` has no bounded read.
   - Symlinked red files are followed; the gate only answers yes or no, so nothing leaks.
   - A red file tracked at HEAD but deleted from the working tree fails before the commit and passes after it.
   - A red file can pass from the working tree alone, untracked; requiring the commit or HEAD to hold it is your call.
-  - The second verifier planted 6 defects, again over the skill's 3–5.
-- From stage 1 ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)), deferred:
-  - The second live run planted 6 defects where the skill says 3–5, and saved no per-mutant output behind its "killed" rows; stage 3's evals can check the count.
+- From stage 1 ([report](plans/2026-12-06-fail-first/evidence/stage-1/report.md), [review](plans/2026-12-06-fail-first/evidence/stage-1/review.md)), deferred:
   - A session that dies with a defect still planted leaves it there; the saved copy makes recovery possible, but `jbit:resume` doesn't look for one.
-  - Neither live run met an `equivalent` or `unproductive` survivor, or a declared mutation tool.
 - From stage 3's second security review, deferred:
   - Without `module.registerHooks` (Node before 22.15), the fallback guards `require` only; `import()` is unguarded there. Playwright 1.65.0's only such import is `import("vite")` on its dev-server path, which screenshots don't take. JBIT's hosts already need Node 22.18.
   - Node processes Playwright itself starts (`run-driver`, its client and CLI paths) don't inherit the guard; `chromium.launch` doesn't start any. They do inherit `WS_NO_*`.
@@ -101,6 +94,7 @@ Agents: wide — confirmed 2026-12-06 14:43
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).
 
 ## Shipped
+- 2026-12-06 · Fail-first: verify plants a defect in risky logic and shows its test failing, then restores the code; a hand-planted mutation pass; the commit hook refuses a stage close without a red file per `fail-first` check, on all four hosts; two eval cases (not yet pushed) — [plan](plans/2026-12-06-fail-first.md) · [evidence](plans/2026-12-06-fail-first/evidence/)
 - 2026-11-07 · Verification evidence: verify saves a per-check report and its output to `docs/evidence/stage-<n>/`, stage and autopilot link it, archiving carries it along, and the commit guard refuses to close a stage without it (keel 0.5.0–0.5.2) — [plan](plans/2026-11-07-verification-evidence.md) · [evidence](plans/2026-11-07-verification-evidence/evidence/)
 - 2026-11-17 · Fan-out limit: `stage`, `autopilot` and `plan` follow a `CLAUDE.md` limit on agents at once and worktrees; README "Slower machines" (1.1.0, pushed) — [plan](plans/2026-11-17-fan-out-limit.md) · [evidence](plans/2026-11-17-fan-out-limit/evidence/)
 - 2026-11-17 · Handoff overflow: role agents hand back 20 lines at most and say what they cut; the reviewer saves `review.md`; the verifier hands back its table for the main session to write `report.md` (1.2.0, pushed) — [plan](plans/2026-11-17-handoff-overflow.md) · [evidence](plans/2026-11-17-handoff-overflow/evidence/)

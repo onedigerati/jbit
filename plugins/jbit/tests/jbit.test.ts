@@ -7,11 +7,13 @@ import {
   cutAt,
   closedStages,
   effectiveAgents,
+  endsNonZeroExit,
   evidenceIds,
   evidencePath,
   firstAgentsOf,
   imageDenial,
   isApproval,
+  marksFailFirst,
   milestoneEvidencePath,
   milestoneRequirements,
   modelsAfter,
@@ -33,6 +35,7 @@ import {
   storedModels,
   tickedMilestones,
   unattendedOf,
+  unprovenFailFirst,
 } from '../hooks/register.ts'
 import { addScope, commitScope, gitCall, outwardReason, parseCommands } from '../hooks/shell.ts'
 import { parseProjectRules, projectOutward, projectRisky } from '../hooks/project.ts'
@@ -1566,6 +1569,215 @@ test('an exists check on a screenshot that throws synchronously counts as missin
   expect(deny).toContain('re-capture')
 })
 
+// ---- the fail-first gate ----
+
+const FF = '(proof: test, fail-first)'
+const RED_A = 'docs/evidence/stage-2/red-link-opens.txt'
+/** A verify report whose table has the given check rows (Check | Result | Evidence). */
+const reportOfRows = (...rows: string[]) => ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...rows, '', 'Project checks: tests pass'].join('\n')
+/** Close stage 2 with `report` in the working tree beside `files`, answering the commit's deny. */
+async function closeWithRed($: Engine, on: On, report: string, files: Record<string, string> = {}, staged = '', checks = ['- [x] link opens read-only', '- [x] controls work on touch']) {
+  engine(on, { text: shareMode(...checks), files: { [REPORT]: report, ...files } })
+  fakeGit(on, () => [closeStage2, staged].join('\n'), false)
+  await $.turn.complete(ended('t1'))
+  return (await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny
+}
+const failFirstRow = (evidence: string, check = 'link opens read-only') => `| ${check} ${FF} | pass | ${evidence} |`
+const PLAIN_ROW = '| controls work on touch (proof: test) | pass | out-2.txt |'
+const RED_OUT = ['$ npm test -- share', 'FAIL share.test.ts', '  expected read-only, got editable', 'exit 1'].join('\n')
+
+test('the fail-first marker is read from the proof, outside code spans', () => {
+  expect(marksFailFirst('refund capped (proof: test, fail-first)')).toBe(true)
+  expect(marksFailFirst('refund capped (Proof: Fail-First)')).toBe(true)
+  expect(marksFailFirst('rows without `fail-first` are judged as before (proof: test)')).toBe(false)
+  expect(marksFailFirst('refund capped (proof: test) fail-first')).toBe(false)
+  expect(marksFailFirst('refund capped `(proof: test, fail-first)`')).toBe(false)
+  expect(marksFailFirst('refund capped (proof: test, not-fail-first-ish)')).toBe(false)
+  // case, a space, Unicode hyphens and parens nested in the proof all still mark it
+  expect(marksFailFirst('refund capped (proof: test, FAIL FIRST)')).toBe(true)
+  expect(marksFailFirst('refund capped (proof: test, fail\u2011first)')).toBe(true)
+  expect(marksFailFirst('refund capped (proof: test, fail\u2013first)')).toBe(true)
+  expect(marksFailFirst('refund capped (proof: test (unit), fail-first)')).toBe(true)
+  expect(marksFailFirst('refund capped (proof: test (unit) fail-first')).toBe(true)
+  expect(marksFailFirst('refund capped (proof: test (unit)) fail-first')).toBe(false)
+  expect(marksFailFirst('refund capped (proof: test, `fail-first`)')).toBe(false)
+})
+
+test('a check cell with a long whitespace run is judged fast', async () => {
+  const cell = `link opens read-only ${FF}${' '.repeat(200_000)}`
+  const report = reportOfRows(...Array.from({ length: 5 }, () => `| ${cell} | pass | out-1.txt |`))
+  const start = Date.now()
+  const unproven = await unprovenFailFirst(REPORT, report, async () => undefined)
+  expect(Date.now() - start).toBeLessThan(1000)
+  expect(unproven[0]?.check).toBe('link opens read-only')
+})
+
+test('a check the plan marks fail-first whose report row drops the marker is refused, naming the counts', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows('| link opens read-only (proof: test) | pass | out-1.txt |', PLAIN_ROW), {}, '', [`- [x] link opens read-only ${FF}`, '- [x] controls work on touch'])
+  expect(deny).toContain('closes stage 2, but `docs/evidence/stage-2/report.md` has 0 fail-first rows and the stage marks 1 check fail-first in `## Now`.')
+  expect(deny).toContain("Copy each check into its row of the report's first table as `## Now` writes it")
+})
+
+test('a plan check that only quotes `fail-first` in code asks for no marked row', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows('| link opens read-only (proof: test) | pass | out-1.txt |', PLAIN_ROW), {}, '', ['- [x] link opens read-only (proof: test, `fail-first`)', '- [x] controls work on touch'])).toBeUndefined()
+})
+
+test('a check the plan marks fail-first passes when its row carries the marker and a red file', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW), { [RED_A]: RED_OUT }, '', [`- [x] link opens read-only (proof: test, Fail\u2011First)`, '- [x] controls work on touch'])).toBeUndefined()
+})
+
+test('one red file backs one fail-first row: a second row linking only it is refused', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), failFirstRow('[red](red-link-opens.txt)', 'controls work on touch')), { [RED_A]: RED_OUT })
+  expect(deny).toContain('- "controls work on touch": `docs/evidence/stage-2/red-link-opens.txt` already backs "link opens read-only"')
+  expect(deny).not.toContain('- "link opens read-only"')
+})
+
+test('a second fail-first row linking a credited red file and its own passes', async ($, on) => {
+  const own = 'docs/evidence/stage-2/red-touch.txt'
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), failFirstRow('[a](red-link-opens.txt) [b](red-touch.txt)', 'controls work on touch')), { [RED_A]: RED_OUT, [own]: RED_OUT })).toBeUndefined()
+})
+
+test('a red file passes only when its last non-empty line is a non-zero exit', () => {
+  expect(endsNonZeroExit('FAIL\nexit 1')).toBe(true)
+  expect(endsNonZeroExit('FAIL\nexit 2\n\n  \n')).toBe(true)
+  expect(endsNonZeroExit('FAIL\r\nexit 127\r\n')).toBe(true)
+  expect(endsNonZeroExit('FAIL\nexit 0')).toBe(false)
+  expect(endsNonZeroExit('FAIL\nexit 00')).toBe(false)
+  expect(endsNonZeroExit('FAIL\nexit 1\nretrying')).toBe(false)
+  expect(endsNonZeroExit('FAIL')).toBe(false)
+  expect(endsNonZeroExit('')).toBe(false)
+  expect(endsNonZeroExit('exit one')).toBe(false)
+  expect(endsNonZeroExit('# exit 1')).toBe(false)
+  expect(endsNonZeroExit('x'.repeat(100_000) + '\nexit 3')).toBe(true)
+})
+
+test('a fail-first row linking no red file is refused, naming the check and how to fix it', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows(failFirstRow('out-1.txt'), PLAIN_ROW))
+  expect(deny).toContain('closes stage 2')
+  expect(deny).toContain('"link opens read-only": its row links no `red-*.txt` in `docs/evidence/stage-2/`')
+  expect(deny).not.toContain('controls work on touch')
+  expect(deny).toContain("jbit:verify's fail-first step")
+  expect(deny).toContain('`red-<check>.txt` ending in `exit <code>`')
+  expect(deny).toContain('then close the stage again')
+})
+
+test('a fail-first row linking a red file that is not there is refused as missing', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW))
+  expect(deny).toContain(`\`${RED_A}\` is neither in the commit nor in the working tree`)
+  expect(deny).not.toContain('links no')
+})
+
+test('a red file that cannot be read counts as missing', async ($, on) => {
+  engine(on, { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch'), files: { [REPORT]: reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW) }, broken: [RED_A] })
+  fakeGit(on, () => closeStage2, false)
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toContain(`\`${RED_A}\` is neither in the commit nor in the working tree`)
+})
+
+for (const [why, red] of [
+  ['its last line is exit 0', 'FAIL\nexit 0\n'],
+  ['it has no exit line', 'FAIL share.test.ts'],
+  ['its exit is only mid-file', 'exit 1\nretried and passed'],
+  ['an exit 0 follows the non-zero one', 'exit 1\nexit 0'],
+]) {
+  test(`a red file is refused when ${why}`, async ($, on) => {
+    const deny = await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW), { [RED_A]: red })
+    expect(deny).toContain(`"link opens read-only": \`${RED_A}\` doesn't end with an \`exit <code>\` line with a non-zero code`)
+  })
+}
+
+test('a red file ending in a non-zero exit lets the stage close', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW), { [RED_A]: RED_OUT })).toBeUndefined()
+})
+
+test('a red file in a subfolder, with trailing blank lines after its exit, lets the stage close', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](./red/red-link-opens.txt) · [green](green-link-opens.txt)'), PLAIN_ROW), { 'docs/evidence/stage-2/red/red-link-opens.txt': `${RED_OUT}\n\n` })).toBeUndefined()
+})
+
+test('a red file the commit adds counts', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW), {}, newFile(RED_A, RED_OUT))).toBeUndefined()
+})
+
+test('a red file the commit adds is judged by its last line too', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](red-link-opens.txt)'), PLAIN_ROW), {}, newFile(RED_A, 'FAIL\nexit 0'))).toContain("doesn't end with an `exit <code>`")
+})
+
+for (const link of ['../stage-1/red-link-opens.txt', '../../red-link-opens.txt', '/repo/docs/evidence/stage-2/red-link-opens.txt', 'C:\\red-link-opens.txt', '../stage-2-old/red-link-opens.txt', '../../../../red-link-opens.txt']) {
+  test(`a red file linked outside the stage folder does not count: ${link}`, async ($, on) => {
+    const elsewhere = { 'docs/evidence/stage-1/red-link-opens.txt': RED_OUT, 'docs/red-link-opens.txt': RED_OUT, 'docs/evidence/stage-2-old/red-link-opens.txt': RED_OUT }
+    const deny = await closeWithRed($, on, reportOfRows(failFirstRow(`[red](${link})`), PLAIN_ROW), { ...elsewhere, [RED_A]: RED_OUT })
+    expect(deny).toContain(`"link opens read-only": it links \`${link}\` outside the stage folder \`docs/evidence/stage-2/\``)
+  })
+}
+
+test('a link that climbs out and back into the stage folder names the same red file', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[red](../stage-2/x/../red-link-opens.txt)'), PLAIN_ROW), { [RED_A]: RED_OUT })).toBeUndefined()
+})
+
+test('URLs and files not named red-*.txt are not red files', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows(failFirstRow('[r](https://example.com/red-link-opens.txt) [g](green-link-opens.txt) [m](mutation-red.txt) [x](red-link-opens.log)'), PLAIN_ROW), {
+    [RED_A]: RED_OUT,
+    'docs/evidence/stage-2/green-link-opens.txt': RED_OUT,
+    'docs/evidence/stage-2/mutation-red.txt': RED_OUT,
+    'docs/evidence/stage-2/red-link-opens.log': RED_OUT,
+  })
+  expect(deny).toContain('links no `red-*.txt`')
+})
+
+test('a red link inside a code span does not count', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows(failFirstRow('`[red](red-link-opens.txt)`'), PLAIN_ROW), { [RED_A]: RED_OUT })
+  expect(deny).toContain('"link opens read-only": its row links no `red-*.txt`')
+})
+
+test('a red link elsewhere in the report, outside the row, does not count for it', async ($, on) => {
+  const report = [reportOfRows(failFirstRow('out-1.txt'), PLAIN_ROW), '', '[red](red-link-opens.txt)'].join('\n')
+  expect(await closeWithRed($, on, report, { [RED_A]: RED_OUT })).toContain('its row links no `red-*.txt`')
+})
+
+test('rows without the fail-first marker are judged as before, even quoting `fail-first`', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows('| link opens read-only (proof: test) | pass | out-1.txt |', '| rows without `fail-first` are judged as before (proof: test) | pass | out-2.txt |'))).toBeUndefined()
+})
+
+test('a plain row with a missing screenshot is still refused by the image check, not the fail-first one', async ($, on) => {
+  const deny = await closeWithRed($, on, reportOfRows('| link opens (proof: test) | pass | ![s](gone.png) |', PLAIN_ROW))
+  expect(deny).not.toContain('fail-first')
+  expect(deny).toContain('docs/evidence/stage-2/gone.png')
+})
+
+test('each unproven fail-first row is named with its own problem, and a good one is not', async ($, on) => {
+  const long = 'the refund is capped at the amount paid even when the coupon, the gift card and the store credit all apply'
+  const deny = await closeWithRed(
+    $,
+    on,
+    reportOfRows(failFirstRow('[red](red-link-opens.txt)'), failFirstRow('none', 'controls work on touch'), failFirstRow('[red](red-refund.txt)', long), failFirstRow('[red](red-ok.txt)', 'dates parse')),
+    { 'docs/evidence/stage-2/red-refund.txt': 'exit 0', 'docs/evidence/stage-2/red-ok.txt': RED_OUT },
+  )
+  expect(deny).toContain('fail-first checks with no failing run behind them')
+  expect(deny).toContain(`- "link opens read-only": \`${RED_A}\` is neither in the commit nor in the working tree`)
+  expect(deny).toContain('- "controls work on touch": its row links no `red-*.txt`')
+  expect(deny).toContain(`- "${long.slice(0, 79)}…": \`docs/evidence/stage-2/red-refund.txt\` doesn't end`)
+  expect(deny).not.toContain(long)
+  expect(deny).not.toContain('dates parse')
+  expect(deny).not.toContain('proof:')
+})
+
+test('one good red link among several lets the row pass', async ($, on) => {
+  expect(await closeWithRed($, on, reportOfRows(failFirstRow('[old](red-old.txt) [red](red-link-opens.txt)'), PLAIN_ROW), { [RED_A]: RED_OUT })).toBeUndefined()
+})
+
+test('unprovenFailFirst counts a read that throws as missing, and reads each red file once', async () => {
+  const reads: string[] = []
+  const report = reportOfRows(failFirstRow('[a](red-a.txt) [b](red-b.txt)'), failFirstRow('[a](red-a.txt)', 'second'))
+  const unproven = await unprovenFailFirst(REPORT, report, async path => {
+    reads.push(path)
+    if (path.endsWith('red-a.txt')) throw new Error('EACCES')
+    return 'exit 0'
+  })
+  expect(unproven.map(u => u.check)).toEqual(['link opens read-only', 'second'])
+  expect(unproven[1]?.problems).toEqual(['`docs/evidence/stage-2/red-a.txt` is neither in the commit nor in the working tree'])
+  expect(reads).toEqual(['docs/evidence/stage-2/red-a.txt', 'docs/evidence/stage-2/red-b.txt'])
+})
+
 test('re-run rows from earlier stages, past the row per check, still let the stage close', async ($, on) => {
   const report = reportWith(2).replace('| check 2 | pass | out-2.txt |', '| check 2 | pass | out-2.txt |\n| Re-run of stage 1: cli prints 13.89 | fail | rerun-1.txt |')
   engine(on, { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch'), files: { [REPORT]: report } })
@@ -1997,7 +2209,7 @@ test('a denied stage-closing commit gets no reminder, and the one that lands lat
  */
 function historyGit(
   on: On,
-  h: { plans: Record<string, string>; reports?: Record<string, string>; report?: string; next?: Record<string, string>; staged?: () => string },
+  h: { plans: Record<string, string>; reports?: Record<string, string>; report?: string; next?: Record<string, string>; staged?: () => string; blobs?: Record<string, Record<string, string>> },
 ) {
   let head = 'a1'
   const report = h.report ?? 'docs/evidence/stage-2/report.md'
@@ -2012,7 +2224,7 @@ function historyGit(
       const at = spec.indexOf(':')
       const ref = spec.slice(0, at) === 'HEAD' ? head : spec.slice(0, at)
       const path = spec.slice(at + 1)
-      const text = path === 'docs/PLAN.md' ? h.plans[ref] : path === report ? h.reports?.[ref] : undefined
+      const text = path === 'docs/PLAN.md' ? h.plans[ref] : path === report ? h.reports?.[ref] : h.blobs?.[ref]?.[path]
       return text === undefined ? fail : ok(text)
     }
     if (e.argv.includes('--cached')) return ok(h.staged?.() ?? '')
@@ -2033,10 +2245,11 @@ function historyGit(
 function tickAndCommitGit(
   on: On,
   stage: ReturnType<typeof closingStage>,
-  opts: { staged?: () => string; moves?: boolean; after?: string; missing?: boolean; report?: string } = {},
+  opts: { staged?: () => string; moves?: boolean; after?: string; missing?: boolean; report?: string; committed?: Record<string, string> } = {},
 ) {
   const [path, text] = Object.entries(stage.report)[0]!
   return historyGit(on, {
+    blobs: { b2: opts.committed ?? {} },
     plans: { a1: stage.before, b2: opts.after ?? stage.after },
     reports: opts.missing ? {} : { b2: opts.report ?? text },
     report: path,
@@ -2468,6 +2681,65 @@ test('a close found after the run whose report is short of rows for its checks i
   const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
   expect(r.context).toEqual([reopenFor('- its evidence report `docs/evidence/stage-2/report.md` has 1 check row in its table and the stage has 2 checks in `## Now`')])
   expect(sent.notes).toEqual([])
+})
+
+test('a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: { ...stage.report } as Record<string, string> }
+  engine(on, plan)
+  const unlinked = reportOfRows('| it works (proof: test, fail-first) | pass | out-1.txt |')
+  tickAndCommitGit(on, stage, { report: unlinked })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
+  expect(r.context).toEqual([
+    reopenFor('- its evidence report `docs/evidence/stage-2/report.md` has fail-first checks with no failing run behind them:\n  - "it works": its row links no `red-*.txt` in `docs/evidence/stage-2/`'),
+  ])
+})
+
+test('a close found after the run whose fail-first row links a red file ending in a non-zero exit passes', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: { ...stage.report, 'docs/evidence/stage-2/red-it-works.txt': 'FAIL\nexit 1\n' } as Record<string, string> }
+  engine(on, plan)
+  tickAndCommitGit(on, stage, { report: reportOfRows('| it works (proof: test, fail-first) | pass | [red](red-it-works.txt) |') })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })).context).toEqual([STAGE_2_REMINDER])
+})
+
+test('a close found after the run whose red file is only in its commit passes, read from that commit', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: { ...stage.report } as Record<string, string> }
+  engine(on, plan)
+  const red = 'docs/evidence/stage-2/red-it-works.txt'
+  const git = tickAndCommitGit(on, stage, { report: reportOfRows('| it works (proof: test, fail-first) | pass | [red](red-it-works.txt) |'), committed: { [red]: RED_OUT } })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })).context).toEqual([STAGE_2_REMINDER])
+  expect(git.shown).toContain(`b2:${red}`)
+})
+
+test('a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: { ...stage.report } as Record<string, string> }
+  engine(on, plan)
+  tickAndCommitGit(on, stage, { report: reportOfRows('| it works (proof: test, fail-first) | pass | [red](red-it-works.txt) |'), committed: { 'docs/evidence/stage-2/red-it-works.txt': 'ok\nexit 0\n' } })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
+  expect(r.context?.[0]).toContain('- "it works": `docs/evidence/stage-2/red-it-works.txt` doesn\'t end with an `exit <code>` line with a non-zero code')
+})
+
+test('a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen', async ($, on) => {
+  const stage = closingStage(2)
+  const after = stage.after.replace('- [x] it works', `- [x] it works ${FF}`)
+  const plan = { text: stage.before, files: { ...stage.report } as Record<string, string> }
+  engine(on, plan)
+  tickAndCommitGit(on, stage, { after, report: reportOfRows('| it works (proof: test) | pass | out-1.txt |') })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
+  expect(r.context?.[0]).toContain('- its evidence report `docs/evidence/stage-2/report.md` has 0 fail-first rows and the stage marks 1 check fail-first in `## Now`: copy each check')
 })
 
 test('a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told', async ($, on) => {

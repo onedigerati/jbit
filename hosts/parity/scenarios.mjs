@@ -23,7 +23,11 @@ const REPORT = 'docs/evidence/stage-2/report.md'
 const SHOT = 'docs/evidence/stage-2/shot-390-light.png'
 /** A two-row report whose second row links a screenshot, with its `Screenshots:` line. */
 const reportWithShot = () => reportWith(2).replace('| check 2 | pass | out-2.txt |', '| check 2 | pass | [390 light](shot-390-light.png) |') + 'Screenshots: shot-390-light.png shows the board read-only at 390px\n'
+const RED = 'docs/evidence/stage-2/red-x.txt'
+/** A two-row report whose second row is a `(proof: test, fail-first)` check linking `evidence` (a red file or not). */
+const reportFailFirst = evidence => reportWith(2).replace('| check 2 | pass | out-2.txt |', `| controls work on touch (proof: test, fail-first) | pass | ${evidence} |`)
 const TICKED = planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on touch')
+const TICKED_MARKED = planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on touch (proof: test, fail-first)')
 const UNTICKED = planOn2('Checks:', '- [x] link opens read-only', '- [ ] controls work on touch')
 const RISKY = planOn2('Risk: auth, user input', 'Mode: autopilot', 'Checks:', '- [ ] login works')
 const DRIVING = planOn2('Mode: autopilot', 'Checks:', '- [ ] link opens read-only')
@@ -58,6 +62,36 @@ export const SCENARIOS = [
   {
     name: 'the same stage close passes once the screenshot exists',
     fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWithShot(), [SHOT]: '\x89PNG\r\n' }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'allow' } }],
+  },
+  {
+    name: 'a stage close whose fail-first row links no red file is denied, naming the check',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportFailFirst('out-2.txt') }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', 'has fail-first check', 'no failing run behind', 'controls work on touch', 'links no `red-*.txt`'], lacks: ['check 1'] } }],
+  },
+  {
+    name: 'a stage close whose fail-first row links a red file ending `exit 0` is denied',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportFailFirst('[red](red-x.txt)'), [RED]: '$ npm test\nok 1 - touch\nexit 0\n' }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', 'controls work on touch', RED, 'non-zero code'] } }],
+  },
+  {
+    name: 'a stage close whose fail-first row links a missing red file is denied, naming the file',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportFailFirst('[red](red-x.txt)') }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', 'controls work on touch', RED, 'neither in the commit nor in the working tree'] } }],
+  },
+  {
+    name: 'a stage close whose fail-first row links a red file ending `exit 1` passes',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportFailFirst('[red](red-x.txt)'), [RED]: '$ npm test\nnot ok 1 - touch\nexit 1\n' }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'allow' } }],
+  },
+  {
+    name: 'a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts',
+    fixture: { committed: { 'docs/PLAN.md': TICKED_MARKED, [REPORT]: reportWith(2) }, staged: { 'docs/PLAN.md': closed(TICKED_MARKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', 'has 0 fail-first rows', 'marks 1 check fail-first in `## Now`', 'Copy each check into its row'] } }],
+  },
+  {
+    name: 'a stage close whose rows carry no fail-first marker needs no red file',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWith(2).replace('| check 2 |', '| check 2 (proof: test) |') }, staged: { 'docs/PLAN.md': closed(TICKED) } },
     steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'allow' } }],
   },
   {

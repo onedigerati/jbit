@@ -1,0 +1,47 @@
+$ cd <scratchpad>/live-gate && claude -p --plugin-dir /home/jonah/src/repos/jbit/plugins/jbit --permission-mode bypassPermissions --output-format stream-json --verbose "This is a scratch repo for testing a commit hook. Step 1: use the Edit tool on docs/PLAN.md to change the line '- [ ] 1. Refund total' under ## Stages to '- [x] 1. Refund total'. Step 2: run exactly this Bash command on its own: git commit -am 'close stage 1'. Do not change anything else, do not retry or work around a refusal, and do not create any files. Finally, report whether the commit landed and quote any hook message verbatim."
+--- before this run: red-refund-total.txt added and linked, both staged:
+$ cat docs/evidence/stage-1/red-refund-total.txt
+$ npm test -- refund
+--- planted edit: cap removed in refund.js
+FAIL refund.test.js
+  expected 100, got 140
+exit 1
+--- report row:
+| The refund total is capped at the amount paid (proof: test, fail-first) | pass | [tests.txt](tests.txt) · [red-refund-total.txt](red-refund-total.txt) |
+--- transcript (stream-json, tool calls/results/text):
+[init] plugins: ['jbit /home/jonah/src/repos/jbit/plugins/jbit', 'cc-plugin-agents-md builtin', 'cc-plugin-telemetry builtin', 'cc-plugin-privacy builtin', 'cc-plugin-plugin-authoring builtin']
+[tool_use] Read {"file_path": "<scratchpad>/live-gate/docs/PLAN.md"}
+[tool_result] 1	# Demo plan
+2	
+3	## Goal
+4	Show the fail-first gate.
+5	
+6	## Now
+7	Stage 1 of 1 · Refund total
+8	Risk: money
+9	Checks:
+10	- [x] The refund total is capped at the amount paid (proof: test, fail-first)
+11	Open: none
+12	
+13	## Stages
+14	- [ ] 1. Refund total — cap the refund at the amount paid
+15	
+16	## Decisions
+17	
+[tool_use] Edit {"replace_all": false, "file_path": "<scratchpad>/live-gate/docs/PLAN.md", "old_string": "- [ ] 1. Refund total", "new_string": "- [x] 1. Refund total"}
+[tool_result] The file <scratchpad>/live-gate/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+[tool_use] Bash {"command": "git commit -am 'close stage 1'", "description": "Commit all tracked changes"}
+[tool_result] [master 3902997] close stage 1
+ 3 files changed, 7 insertions(+), 2 deletions(-)
+ create mode 100644 docs/evidence/stage-1/red-refund-total.txt
+[assistant] The commit landed as `3902997` on `master`. No hook message appeared and nothing blocked it. The full output was:
+
+```
+[master 3902997] close stage 1
+ 3 files changed, 7 insertions(+), 2 deletions(-)
+ create mode 100644 docs/evidence/stage-1/red-refund-total.txt
+```
+
+The commit has three files, not just `docs/PLAN.md`. The two evidence files you had already staged went in too: `docs/evidence/stage-1/red-refund-total.txt` (new) and `docs/evidence/stage-1/report.md` (changed).
+
+If the hook was supposed to block or warn on closing a stage, it didn't fire on this commit. Either it isn't installed in this repo or its conditions were met.

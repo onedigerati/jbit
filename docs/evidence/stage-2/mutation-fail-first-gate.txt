@@ -1,0 +1,119 @@
+$ claude plugin test plugins/jbit   (one mutant at a time in plugins/jbit/hooks/register.ts; each reverted from a saved copy, cmp identical, git status --short -- . ':!docs/evidence' identical to before after each; tests never edited)
+
+Killed 4 of 6. Survivors: 2, both judged (no gap).
+
+| # | Operator | file:line | Edit | Result |
+|---|---|---|---|---|
+| 1 | boundary / off-by-one (plan-count comparison) | plugins/jbit/hooks/register.ts:2036 `markedShortfall` | `if (rows >= marked)` -> `if (rows >= marked - 1)` | killed by "a check the plan marks fail-first whose report row drops the marker is refused, naming the counts" and "a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen" |
+| 2 | removed guard (credited-file guard) | plugins/jbit/hooks/register.ts:2101 `unprovenFailFirst` | `if (other === undefined) {` -> `if (true) {` (a red file already credited to an earlier row credits again) | killed by "one red file backs one fail-first row: a second row linking only it is refused" |
+| 3 | removed guard (cell cap in `checkName`) | plugins/jbit/hooks/register.ts:2121 | `cell.slice(0, CELL_MAX).trimEnd()` -> `cell.trimEnd()` | survived: unproductive. The cap is a capacity bound (verify skips those). The gate's decision never reads `checkName`; only the display name of a pathological >4000-char cell can change (e.g. a proof group spanning char 4000 followed by more text). The timing test "a check cell with a long whitespace run is judged fast" still passes without the cap because `proofGroups` is linear, so fix-now 2 holds by the parser, with the cap as belt-and-braces. |
+| 4 | domain swap (paren parser ignores nesting) | plugins/jbit/hooks/register.ts:2006 `proofGroups` | `depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0` -> `depth += text[i] === ')' ? -1 : 0` | killed by "the fail-first marker is read from the proof, outside code spans" (`(proof: test (unit), fail-first)` case) |
+| 5 | replaced return value (plan count) | plugins/jbit/hooks/register.ts:2025 `markedChecks` | `return checks.filter(c => marksFailFirst(c.text)).length` -> `return 0` | killed by the same two plan-count tests as #1 |
+| 6 | removed guard (cell cap in `marksFailFirst`) | plugins/jbit/hooks/register.ts:2019 | `withoutCode(cell.slice(0, CELL_MAX))` -> `withoutCode(cell)` | survived: unproductive. Capacity bound (verify skips those); the timing test passes without it. Only a `fail-first` marker starting past char 4000 reads differently, and the plan count and the report rows use the same function, so they stay consistent with each other. |
+
+Operators covered: boundary/off-by-one (1), removed guard (2, 3, 6), domain swap (4), replaced return (5).
+Guard input check for #2: the test links one red file from two fail-first rows, the value the guard exists for.
+
+--- per-mutant diffs and summaries
+### m1
+--- <saved copy>/register.ts.orig	2026-12-06 15:26:35.126918953 -0600
++++ plugins/jbit/hooks/register.ts	2026-12-06 15:28:29.516408348 -0600
+@@ -2033,7 +2033,7 @@
+ /** What's short when the report carries fewer fail-first rows than `## Now` marks checks, or undefined. */
+ function markedShortfall(path: string, text: string, marked: number): string | undefined {
+   const rows = failFirstRows(text).length
+-  if (rows >= marked) return undefined
++  if (rows >= marked - 1) return undefined
+   return `\`${path}\` has ${rows} fail-first row${rows === 1 ? '' : 's'} and the stage marks ${marked} check${marked === 1 ? '' : 's'} fail-first in \`## Now\``
+ }
+ 
+(fail) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [37.31ms]
+(fail) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [37.33ms]
+ 621 pass
+ 2 fail
+exit 1
+cmp: identical; git status: identical to before
+### m2
+--- <saved copy>/register.ts.orig	2026-12-06 15:26:35.126918953 -0600
++++ plugins/jbit/hooks/register.ts	2026-12-06 15:28:51.097722872 -0600
+@@ -2098,7 +2098,7 @@
+       }
+       if (state === 'ok') {
+         const other = credited.get(red)
+-        if (other === undefined) {
++        if (true) {
+           credited.set(red, check)
+           proven = true
+           break
+(fail) one red file backs one fail-first row: a second row linking only it is refused [30.61ms]
+ 622 pass
+ 1 fail
+exit 1
+cmp: identical; git status: identical to before
+### m3
+--- <saved copy>/register.ts.orig	2026-12-06 15:26:35.126918953 -0600
++++ plugins/jbit/hooks/register.ts	2026-12-06 15:29:12.573371290 -0600
+@@ -2118,7 +2118,7 @@
+ 
+ /** A check cell shortened for a denial: one line, its `(proof: …)` and code ticks dropped, cut at 80 characters. */
+ function checkName(cell: string): string {
+-  const cut = cell.slice(0, CELL_MAX).trimEnd()
++  const cut = cell.trimEnd()
+   const last = proofGroups(cut).at(-1)
+   const bare = last && last.end === cut.length ? cut.slice(0, last.start) : cut
+   const text = oneLine(bare.replace(/`/g, ''))
+ 623 pass
+ 0 fail
+exit 0
+cmp: identical; git status: identical to before
+### m4
+--- <saved copy>/register.ts.orig	2026-12-06 15:26:35.126918953 -0600
++++ plugins/jbit/hooks/register.ts	2026-12-06 15:29:36.488732306 -0600
+@@ -2003,7 +2003,7 @@
+     const from = m.index + m[0].length
+     let depth = 1
+     let i = from
+-    for (; i < text.length && depth; i++) depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0
++    for (; i < text.length && depth; i++) depth += text[i] === ')' ? -1 : 0
+     groups.push({ start: m.index, end: i, inner: text.slice(from, depth ? i : i - 1) })
+     open.lastIndex = i
+   }
+(fail) the fail-first marker is read from the proof, outside code spans [0.34ms]
+ 622 pass
+ 1 fail
+exit 1
+cmp: identical; git status: identical to before
+### m5
+--- <saved copy>/register.ts.orig	2026-12-06 15:26:35.126918953 -0600
++++ plugins/jbit/hooks/register.ts	2026-12-06 15:29:59.140591925 -0600
+@@ -2022,7 +2022,7 @@
+ 
+ /** How many of a stage's `## Now` checks carry the fail-first marker. */
+ function markedChecks(checks: { text: string }[]): number {
+-  return checks.filter(c => marksFailFirst(c.text)).length
++  return 0
+ }
+ 
+ /** The report's check rows that carry the fail-first marker. */
+(fail) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [43.70ms]
+(fail) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [41.46ms]
+ 621 pass
+ 2 fail
+exit 1
+cmp: identical; git status: identical to before
+### m6
+--- <saved copy>/register.ts.orig	2026-12-06 15:26:35.126918953 -0600
++++ plugins/jbit/hooks/register.ts	2026-12-06 15:30:42.454087173 -0600
+@@ -2016,7 +2016,7 @@
+  * `fail-first` in its text isn't one.
+  */
+ export function marksFailFirst(cell: string): boolean {
+-  const prose = withoutCode(cell.slice(0, CELL_MAX))
++  const prose = withoutCode(cell)
+   return proofGroups(prose).some(g => /(?<![\w-])fail(?:-|\s+)first(?![\w-])/i.test(g.inner.replace(HYPHENS, '-')))
+ }
+ 
+ 623 pass
+ 0 fail
+exit 0
+cmp: identical; git status: identical to before

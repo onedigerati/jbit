@@ -427,6 +427,7 @@ const GOAL = { plugin: 'jbit', key: 'goal' } as const
 /** The main session's working directory at its last look (`sync`): its repository's top is where a subagent's hooks read the plan (`mainRoot`). */
 const MAIN_ROOT = { plugin: 'jbit', key: 'mainRoot' } as const
 const CHECK_COUNTS = { plugin: 'jbit', key: 'checkCounts' } as const
+const FAIL_FIRST_COUNTS = { plugin: 'jbit', key: 'failFirstCounts' } as const
 const FIRST_AGENTS = { plugin: 'jbit', key: 'firstAgents' } as const
 /** The Models line this session honours, as `modelsText` writes it (`''` for none): see `syncModels`. */
 const MODELS_HONOURED = { plugin: 'jbit', key: 'modelsHonoured' } as const
@@ -785,6 +786,8 @@ interface Session {
   openChecks: Record<string, string[]>
   /** For each stage number, how many checks `## Now` listed when last seen there. */
   checkCounts: Record<string, number>
+  /** For each stage number, how many of its checks `## Now` marked fail-first when last seen there. */
+  failFirstCounts: Record<string, number>
   /** The Agents line as this session first read it; undefined until the session has looked. */
   firstAgents: FirstAgents | undefined
   /** The time (ms) at the last sync, read only while the plan asks for wide; undefined when the clock can't be read. */
@@ -804,12 +807,13 @@ interface Session {
 }
 
 async function readSession($: EngineInterface): Promise<Session> {
-  const [armed, unattended, cleared, openChecks, checkCounts, firstAgents, modelsHonoured, modelsDefault, modelsPending, modelsChosen, modelsDefaultConfirmed, modelsMine] = await Promise.all([
+  const [armed, unattended, cleared, openChecks, checkCounts, failFirstCounts, firstAgents, modelsHonoured, modelsDefault, modelsPending, modelsChosen, modelsDefaultConfirmed, modelsMine] = await Promise.all([
     $.state.get(ARMED),
     $.state.get(UNATTENDED),
     $.state.get(CLEARED),
     $.state.get(OPEN_CHECKS),
     $.state.get(CHECK_COUNTS),
+    $.state.get(FAIL_FIRST_COUNTS),
     $.state.get(FIRST_AGENTS),
     $.state.get(MODELS_HONOURED),
     $.state.get(MODELS_DEFAULT),
@@ -824,6 +828,7 @@ async function readSession($: EngineInterface): Promise<Session> {
     cleared: cleared.value ?? [],
     openChecks: openChecks.value ?? {},
     checkCounts: checkCounts.value ?? {},
+    failFirstCounts: failFirstCounts.value ?? {},
     firstAgents: typeof firstAgents.value === 'object' ? firstAgents.value : undefined,
     now: undefined,
     modelsHonoured: typeof modelsHonoured.value === 'string' ? modelsHonoured.value : undefined,
@@ -1201,6 +1206,7 @@ async function sync($: EngineInterface, plan: Plan | undefined, agentId?: string
       session.openChecks = {}
       session.cleared = []
       session.checkCounts = {}
+      session.failFirstCounts = {}
       // a new Goal is a plan the user gave no command for (one Claude cut, say), so it runs attended until they do: the
       // hold and outward check come back
       session.unattended = 'off'
@@ -1208,6 +1214,7 @@ async function sync($: EngineInterface, plan: Plan | undefined, agentId?: string
       await $.state.set(OPEN_CHECKS, {})
       await $.state.set(CLEARED, [])
       await $.state.set(CHECK_COUNTS, {})
+      await $.state.set(FAIL_FIRST_COUNTS, {})
       await $.state.set(ANNOUNCED, [])
       await $.state.set(REOPEN, [])
     }
@@ -1241,6 +1248,11 @@ async function sync($: EngineInterface, plan: Plan | undefined, agentId?: string
       session.checkCounts = { ...session.checkCounts, [stage.number]: stage.checks.length }
       await $.state.set(CHECK_COUNTS, session.checkCounts)
     }
+    const marked = markedChecks(stage.checks)
+    if (session.failFirstCounts[stage.number] !== marked) {
+      session.failFirstCounts = { ...session.failFirstCounts, [stage.number]: marked }
+      await $.state.set(FAIL_FIRST_COUNTS, session.failFirstCounts)
+    }
   }
   return session
 }
@@ -1260,6 +1272,7 @@ async function agentView($: EngineInterface, plan: Plan | undefined): Promise<Se
     session.cleared = []
     session.openChecks = {}
     session.checkCounts = {}
+    session.failFirstCounts = {}
   }
   if (seen.value !== mode && mode === 'none') session.armed = false
   if (session.firstAgents === undefined) session.firstAgents = firstAgentsOf(plan, await clockNow($))
@@ -1268,6 +1281,7 @@ async function agentView($: EngineInterface, plan: Plan | undefined): Promise<Se
   if (stage?.number && stage.checks.length) {
     session.openChecks = { ...session.openChecks, [stage.number]: stage.checks.filter(c => !c.done).map(c => c.text) }
     session.checkCounts = { ...session.checkCounts, [stage.number]: stage.checks.length }
+    session.failFirstCounts = { ...session.failFirstCounts, [stage.number]: markedChecks(stage.checks) }
   }
   return session
 }
@@ -1773,19 +1787,25 @@ function tableCells(line: string): string[] | undefined {
  * A re-run of an earlier stage's check (Check cell `Re-run of stage <k>: …`) isn't one of this stage's checks, so it doesn't count.
  */
 export function reportRows(text: string): number {
+  return checkRows(text).length
+}
+
+/** The report's check rows (as `reportRows` counts them): each row's line and its cells. */
+function checkRows(text: string): { line: string; cells: string[] }[] {
   const lines = text.split('\n')
   const separator = (line: string) => !!tableCells(line)?.every(c => /^\s*:?-+:?\s*$/.test(c))
   for (let i = 0; i + 1 < lines.length; i++) {
     if (!tableCells(lines[i] ?? '') || !separator(lines[i + 1] ?? '')) continue
-    let rows = 0
+    const rows: { line: string; cells: string[] }[] = []
     for (let j = i + 2; j < lines.length; j++) {
-      const cells = tableCells(lines[j] ?? '')
+      const line = lines[j] ?? ''
+      const cells = tableCells(line)
       if (!cells) break
-      if (!cells[0]?.trim().startsWith('Re-run of stage')) rows++
+      if (!cells[0]?.trim().startsWith('Re-run of stage')) rows.push({ line, cells })
     }
     return rows
   }
-  return 0
+  return []
 }
 
 /** Why stage n can't close for want of evidence, or undefined when its report is there with a row per check. */
@@ -1795,6 +1815,7 @@ async function evidenceDenial(
   stage: string,
   checks: number | undefined,
   pending: { diff: string; files: { path: string; text: string }[] },
+  marked = 0,
 ): Promise<string | undefined> {
   const path = evidencePath(planPath, stage)
   // a report that can't be read (a directory, a permissions error) counts as missing, never as a pass or a reason to step aside
@@ -1811,6 +1832,12 @@ async function evidenceDenial(
       `Give each check a row in the report's first table.`,
       backfill,
     ].join('\n')
+  const short = markedShortfall(path, text, marked)
+  if (short) return [`JBIT blocked this commit: it closes stage ${stage}, but ${short}.`, MARKED_FIX].join('\n')
+  // a red file counts when the commit adds it whole or the working tree has it; one that can't be read counts as missing
+  const read = async (red: string) => addedText(pending.diff, pending.files, red) ?? ((await $.fs.exists(red)) ? await $.fs.read(red) : undefined)
+  const unproven = await unprovenFailFirst(path, text, read)
+  if (unproven.length) return redDenial(path, stage, unproven)
   return imageDenial($, path, stage, text)
 }
 
@@ -1880,6 +1907,15 @@ function linkTargets(text: string): string[] {
  * folder, or undefined when it isn't a local image (another file type, a URL or any other scheme, a bare `#anchor`).
  */
 function linkedImage(reportPath: string, target: string): string | 'outside' | undefined {
+  const name = localName(target)
+  return name !== undefined && IMAGE_EXT.test(name) ? inReportFolder(reportPath, name) : undefined
+}
+
+/**
+ * A link target as a local file name (fragment and query dropped, URL-decoded, `\` as `/`), or undefined when it
+ * isn't a local file: a URL or any other scheme, a protocol-relative `//host`, a bare `#anchor`.
+ */
+function localName(target: string): string | undefined {
   const bare = target.replace(/[#?].*$/s, '')
   // a Windows drive letter reads as a one-letter scheme: test it first, so `C:\…` is a path, not a URL
   const drive = /^[a-z]:[\\/]/i.test(bare)
@@ -1890,8 +1926,11 @@ function linkedImage(reportPath: string, target: string): string | 'outside' | u
   } catch {
     // a stray % keeps the link as written
   }
-  name = name.replace(/\\/g, '/')
-  if (!IMAGE_EXT.test(name)) return undefined
+  return name.replace(/\\/g, '/')
+}
+
+/** The repo path a local `name` linked from the report at `reportPath` resolves to, or `outside` when it leaves the report's folder. */
+function inReportFolder(reportPath: string, name: string): string | 'outside' {
   if (name.startsWith('/') || /^[a-z]:\//i.test(name)) return 'outside'
   const folder = reportPath.slice(0, reportPath.lastIndexOf('/'))
   const parts = folder.split('/')
@@ -1900,8 +1939,8 @@ function linkedImage(reportPath: string, target: string): string | 'outside' | u
     if (part !== '..') parts.push(part)
     else if (!parts.pop()) return 'outside'
   }
-  const image = parts.join('/')
-  return image.startsWith(`${folder}/`) ? image : 'outside'
+  const file = parts.join('/')
+  return file.startsWith(`${folder}/`) ? file : 'outside'
 }
 
 /**
@@ -1939,6 +1978,167 @@ export async function imageDenial($: EngineInterface, path: string, stage: strin
     ...(missing.size ? [`Not in the working tree: ${list(missing)}. Run jbit:verify to re-capture each one, or drop its link from the report.`] : []),
     ...(outside.size ? [`Links outside the stage folder \`${folder}\`: ${list(outside)}. Save the screenshot under \`${folder}\` and link it there, or drop the link.`] : []),
     `Then close the stage again.`,
+  ].join('\n')
+}
+
+// ---- the fail-first gate ----
+
+/** Fail-first rows judged per report, red links tried per row, and red files read per report: bounds on the work. */
+const FAIL_FIRST_ROWS_MAX = 100
+const RED_LINKS_MAX = 20
+const RED_READS_MAX = 200
+/** How much of a red file's end is read for its last line. */
+const RED_TAIL = 4096
+const RED_NAME = /(?:^|\/)red-[^/]+\.txt$/i
+/** How much of a check's text (a report cell or a `## Now` line) is read: bounds every pattern run on it. */
+const CELL_MAX = 4000
+/** Unicode hyphens and dashes a `fail-first` may be written with, read as `-`. */
+const HYPHENS = /[\u00AD\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g
+
+/** Each `(proof: …)` group in `text`: where it starts and ends (past its `)`, or the text's end) and what's inside, parens balanced. */
+function proofGroups(text: string): { start: number; end: number; inner: string }[] {
+  const groups: { start: number; end: number; inner: string }[] = []
+  const open = /\(\s*proof\s*:/gi
+  for (let m = open.exec(text); m; m = open.exec(text)) {
+    const from = m.index + m[0].length
+    let depth = 1
+    let i = from
+    for (; i < text.length && depth; i++) depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0
+    groups.push({ start: m.index, end: i, inner: text.slice(from, depth ? i : i - 1) })
+    open.lastIndex = i
+  }
+  return groups
+}
+
+/**
+ * Whether a check (a report's Check cell or a `## Now` check line) carries the fail-first marker: `fail-first` inside its
+ * `(proof: …)`, outside code spans, in any case, with a space or any Unicode hyphen, so a check that only quotes
+ * `fail-first` in its text isn't one.
+ */
+export function marksFailFirst(cell: string): boolean {
+  const prose = withoutCode(cell.slice(0, CELL_MAX))
+  return proofGroups(prose).some(g => /(?<![\w-])fail(?:-|\s+)first(?![\w-])/i.test(g.inner.replace(HYPHENS, '-')))
+}
+
+/** How many of a stage's `## Now` checks carry the fail-first marker. */
+function markedChecks(checks: { text: string }[]): number {
+  return checks.filter(c => marksFailFirst(c.text)).length
+}
+
+/** The report's check rows that carry the fail-first marker. */
+function failFirstRows(text: string) {
+  return checkRows(text).filter(r => marksFailFirst(r.cells[0] ?? ''))
+}
+
+/** What's short when the report carries fewer fail-first rows than `## Now` marks checks, or undefined. */
+function markedShortfall(path: string, text: string, marked: number): string | undefined {
+  const rows = failFirstRows(text).length
+  if (rows >= marked) return undefined
+  return `\`${path}\` has ${rows} fail-first row${rows === 1 ? '' : 's'} and the stage marks ${marked} check${marked === 1 ? '' : 's'} fail-first in \`## Now\``
+}
+
+const MARKED_FIX =
+  "Copy each check into its row of the report's first table as `## Now` writes it, its `(proof: …)` and `fail-first` marker included, and link the check's `red-*.txt` in that row. Then close the stage again."
+
+/** Whether a red file's last non-empty line is `exit <n>` with n a non-zero integer. */
+export function endsNonZeroExit(text: string): boolean {
+  const tail = text.slice(-RED_TAIL).trimEnd()
+  const last = tail.slice(tail.lastIndexOf('\n') + 1).trim()
+  const m = /^exit[ \t]+(-?\d{1,9})$/.exec(last)
+  return !!m && Number(m[1]) !== 0
+}
+
+type Unproven = { check: string; problems: string[] }
+
+/**
+ * The report's `fail-first` rows that don't link, outside code, a `red-*.txt` in the stage folder that `read` finds and
+ * whose last non-empty line is a non-zero `exit`, each with what's wrong. `read` answers a red file's text, or undefined
+ * when it's neither in the commit nor the working tree; one that throws counts as missing.
+ */
+export async function unprovenFailFirst(reportPath: string, text: string, read: (path: string) => Promise<string | undefined>): Promise<Unproven[]> {
+  const unproven: Unproven[] = []
+  const seen = new Map<string, 'missing' | 'exit' | 'ok'>()
+  // a red file backs one check: the row it was credited to first
+  const credited = new Map<string, string>()
+  const folder = reportPath.slice(0, reportPath.lastIndexOf('/') + 1)
+  const rows = failFirstRows(text)
+  for (const [i, row] of rows.entries()) {
+    const check = checkName(row.cells[0] ?? '')
+    if (i >= FAIL_FIRST_ROWS_MAX) {
+      unproven.push({ check, problems: [`past the first ${FAIL_FIRST_ROWS_MAX} fail-first rows, so not checked`] })
+      continue
+    }
+    const problems: string[] = []
+    const outside: string[] = []
+    let proven = false
+    let tried = 0
+    for (const target of linkTargets(row.line)) {
+      const name = localName(target)
+      if (name === undefined || !RED_NAME.test(name)) continue
+      if (++tried > RED_LINKS_MAX) break
+      const red = inReportFolder(reportPath, name)
+      if (red === 'outside') {
+        outside.push(target)
+        continue
+      }
+      let state = seen.get(red)
+      if (!state) {
+        if (seen.size >= RED_READS_MAX) {
+          problems.push(`\`${red}\` was past the read cap, so not checked`)
+          continue
+        }
+        let body: string | undefined
+        try {
+          body = await read(red)
+        } catch {
+          body = undefined
+        }
+        state = typeof body !== 'string' ? 'missing' : endsNonZeroExit(body) ? 'ok' : 'exit'
+        seen.set(red, state)
+      }
+      if (state === 'ok') {
+        const other = credited.get(red)
+        if (other === undefined) {
+          credited.set(red, check)
+          proven = true
+          break
+        }
+        problems.push(`\`${red}\` already backs "${other}"`)
+        continue
+      }
+      problems.push(state === 'missing' ? `\`${red}\` is neither in the commit nor in the working tree` : `\`${red}\` doesn't end with an \`exit <code>\` line with a non-zero code`)
+    }
+    if (proven) continue
+    if (outside.length) problems.push(`it links ${outside.map(t => `\`${oneLine(cutAt(t, 120))}\``).join(', ')} outside the stage folder \`${folder}\`, which doesn't count`)
+    if (!tried) problems.unshift(`its row links no \`red-*.txt\` in \`${folder}\``)
+    unproven.push({ check, problems })
+  }
+  return unproven
+}
+
+/** A check cell shortened for a denial: one line, its `(proof: …)` and code ticks dropped, cut at 80 characters. */
+function checkName(cell: string): string {
+  const cut = cell.slice(0, CELL_MAX).trimEnd()
+  const last = proofGroups(cut).at(-1)
+  const bare = last && last.end === cut.length ? cut.slice(0, last.start) : cut
+  const text = oneLine(bare.replace(/`/g, ''))
+  return text.length > 80 ? `${cutAt(text, 79)}…` : text || '(unnamed check)'
+}
+
+const RED_FIX =
+  "Run jbit:verify's fail-first step for each: it plants a defect, runs the check's test, and saves `red-<check>.txt` ending in `exit <code>` in the stage folder. Link that file in the check's row of the report, then close the stage again."
+
+/** The lines naming each unproven fail-first check and what it lacks. */
+function unprovenLines(unproven: Unproven[], indent = ''): string[] {
+  return unproven.map(u => `${indent}- "${u.check}": ${u.problems.join('; ')}`)
+}
+
+/** Why stage n can't close for fail-first checks whose report rows show no failing run. */
+function redDenial(path: string, stage: string, unproven: Unproven[]): string {
+  return [
+    `JBIT blocked this commit: it closes stage ${stage}, but \`${path}\` has fail-first check${unproven.length === 1 ? '' : 's'} with no failing run behind ${unproven.length === 1 ? 'it' : 'them'}:`,
+    ...unprovenLines(unproven),
+    RED_FIX,
   ].join('\n')
 }
 
@@ -2020,7 +2220,7 @@ async function committedChecks($: EngineInterface, planPath: string, stage: stri
   if (typeof text !== 'string') return undefined
   const now = parsePlan(planPath, text).stage
   if (now?.number !== stage || !now.checks.length) return undefined
-  return { count: now.checks.length, open: now.checks.filter(c => !c.done).map(c => c.text) }
+  return { count: now.checks.length, open: now.checks.filter(c => !c.done).map(c => c.text), marked: markedChecks(now.checks) }
 }
 
 /** The `## Stages` checklist: each line's number, its name (the part before ` — `) and whether it's ticked. */
@@ -2151,16 +2351,20 @@ async function landedFailure($: EngineInterface, planPath: string, c: Landed, s:
   const now = parsePlan(planPath, c.plan).stage
   let open: string[] | undefined
   let count: number | undefined
+  let marked: number | undefined
   if (now?.number === c.n && now.checks.length) {
     open = now.checks.filter(k => !k.done).map(k => k.text)
     count = now.checks.length
+    marked = markedChecks(now.checks)
   } else if (s.checkCounts[c.n] !== undefined || s.openChecks[c.n] !== undefined) {
     open = s.openChecks[c.n]
     count = s.checkCounts[c.n]
+    marked = s.failFirstCounts[c.n]
   } else {
     const committed = await committedChecks($, planPath, c.n, c.dir, c.before).catch(() => undefined)
     open = committed?.open
     count = committed?.count
+    marked = committed?.marked
   }
   if (open?.length) failed.push(`its checks in \`## Now\` aren't all ticked:\n${open.slice(0, 8).map(k => `  - ${oneLine(k)}`).join('\n')}`)
   const report = evidencePath(planPath, c.n)
@@ -2173,6 +2377,14 @@ async function landedFailure($: EngineInterface, planPath: string, c: Landed, s:
       failed.push(
         `its evidence report \`${report}\` has ${rows} check row${rows === 1 ? '' : 's'} in its table and the stage has ${count ? `${count} check${count === 1 ? '' : 's'} in \`## Now\`` : 'to have at least one'}`,
       )
+    const short = markedShortfall(report, text, marked ?? 0)
+    if (short) failed.push(`its evidence report ${short}: ${MARKED_FIX.replace(' Then close the stage again.', '').replace(/^Copy/, 'copy')}`)
+    // a red file counts when that commit has it or the working tree does
+    const read = async (red: string) =>
+      (await git($, ['show', `${c.after}:${red}`], c.dir).catch(() => undefined)) ?? ((await $.fs.exists(red)) ? await $.fs.read(red) : undefined)
+    const unproven = await unprovenFailFirst(report, text, read)
+    if (unproven.length)
+      failed.push(`its evidence report \`${report}\` has fail-first checks with no failing run behind them:\n${unprovenLines(unproven, '  ').join('\n')}`)
   }
   return failed.length ? failed : undefined
 }
@@ -2757,7 +2969,7 @@ export const register: Register = on => {
           const committed = known ? undefined : await committedChecks($, plan.path, n, pending.dir).catch(() => undefined)
           const open = committed?.open ?? s.openChecks[n]
           if (open?.length) return { deny: checksDenial(n, open) }
-          const missing = await evidenceDenial($, plan.path, n, committed?.count ?? s.checkCounts[n], pending)
+          const missing = await evidenceDenial($, plan.path, n, committed?.count ?? s.checkCounts[n], pending, committed?.marked ?? s.failFirstCounts[n])
           if (missing) return { deny: missing }
         }
     // a commit that ticks a milestone needs its close's evidence; the ledger is read only when one is ticked

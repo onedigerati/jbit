@@ -17,6 +17,8 @@ declare module 'claude-code' {
       openChecks: Record<string, string[]>
       /** For each stage number, how many checks `## Now` listed when last seen while that stage was current; the evidence gate wants a report row per check. */
       checkCounts: Record<string, number>
+      /** For each stage number, how many checks `## Now` marked fail-first (`(proof: …, fail-first)`) when last seen while that stage was current; the fail-first gate wants a marked report row for each. */
+      failFirstCounts: Record<string, number>
       /** The plan's Goal at the last look; a change means a new feature, and resets the per-stage records. */
       goal: string
       /** The session's first look found no plan: the first plan it then reads counts as a new Goal. */

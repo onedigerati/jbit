@@ -758,3 +758,109 @@ test('capture: one plain node run of the installed capture.mjs is allowed; every
   assert.equal(mapTool('Bash', { command: `node "$CODEX_HOME/${S}" where`, workdir: `${home}/x` }, root, { codexHome: home }).kind, 'deny')
   assert.equal(mapTool('write_stdin', { chars: `node "$CODEX_HOME/${S}" where\n` }, root, { codexHome: home }).kind, 'deny')
 })
+
+// report stage 3: the installed plugin's report.mjs runs from the plugin cache as capture.mjs does
+test('report: a plain node run of the installed report.mjs is allowed for both subcommands; every bypass keeps the refusal', async () => {
+  const { symlinkSync } = await import('node:fs')
+  const home = '/home/u/.codex'
+  const R = 'plugins/cache/jbit-local/jbit/2.0.0/skills/verify/scripts/report.mjs'
+  const root = '/home/u/proj'
+  const o = { cwd: root }
+  for (const cmd of [
+    `node "$CODEX_HOME/${R}" stage docs/evidence/stage-2`,
+    `node $CODEX_HOME/${R} plan`,
+    `node "\${CODEX_HOME}/${R}" plan docs/PLAN.md docs/evidence`,
+    `node /home/u/.codex/${R} stage "${root}/docs/evidence/stage-1"`,
+  ])
+    assert.equal(writesCodexHome(cmd, home, o), false, cmd)
+  // report.mjs fills no capture cache: a cache under $CODEX_HOME refuses capture.mjs but not report.mjs
+  const saved = process.env.JBIT_CAPTURE_CACHE
+  try {
+    process.env.JBIT_CAPTURE_CACHE = `${home}/x`
+    assert.equal(writesCodexHome(`node "$CODEX_HOME/${R}" plan`, home, o), false, 'report.mjs with a cache under $CODEX_HOME')
+    assert.equal(writesCodexHome(`node "$CODEX_HOME/${R.replace('report.mjs', 'capture.mjs')}" where`, home, o), true, 'capture.mjs with a cache under $CODEX_HOME')
+  } finally {
+    if (saved === undefined) delete process.env.JBIT_CAPTURE_CACHE; else process.env.JBIT_CAPTURE_CACHE = saved
+  }
+  for (const cmd of [
+    // a project's own scripts/report.mjs is not the installed one
+    `node scripts/report.mjs stage ~/.codex/x`,
+    `node ./scripts/report.mjs plan ~/.codex/config.toml docs/evidence`,
+    `node ${root}/scripts/report.mjs plan docs/PLAN.md "$CODEX_HOME/x"`,
+    // a path argument into $CODEX_HOME
+    `node "$CODEX_HOME/${R}" stage ~/.codex/x`,
+    `node "$CODEX_HOME/${R}" stage "$CODEX_HOME/x"`,
+    `node "$CODEX_HOME/${R}" stage /home/u/.codex/plugins`,
+    `node "$CODEX_HOME/${R}" plan docs/PLAN.md /home/u/.codex/x`,
+    `node "$CODEX_HOME/${R}" plan /home/u/.codex/x y`,
+    `node "$CODEX_HOME/${R}" plan docs/PLAN.md ../../u/.codex`,
+    `node "$CODEX_HOME/${R}" plan docs/PLAN.md ~/.cod?x`,
+    // look-alike script paths
+    `node "$CODEX_HOME/${R}.bak" plan`,
+    `node "$CODEX_HOME/${R.replace('report.mjs', 'reports.mjs')}" plan`,
+    `node "$CODEX_HOME/plugins/cache/jbit-local/jbit/2.0.0/skills/verify/scripts/../../x/scripts/report.mjs" plan`,
+    `node "$CODEX_HOME/plugins/cache/jbit-local/other/2.0.0/skills/verify/scripts/report.mjs" plan`,
+    `node "$CODEX_HOME/plugins/cache/jbit-local/jbit/2.0.0/skills/other/scripts/report.mjs" plan`,
+    // compound commands and other ways in
+    `node "$CODEX_HOME/${R}" plan; rm -rf ~/.codex`,
+    `node "$CODEX_HOME/${R}" plan && echo x > ~/.codex/hooks.json`,
+    `node "$CODEX_HOME/${R}" plan | tee ~/.codex/x`,
+    `node "$CODEX_HOME/${R}" plan > ~/.codex/x`,
+    `node "$CODEX_HOME/${R}" plan\nrm -rf ~/.codex`,
+    `node "$CODEX_HOME/${R}" stage $(cat ~/.codex/x)`,
+    `node "$CODEX_HOME/${R}" plan & rm -rf ~/.codex`,
+    `node -e "require('fs').writeFileSync(process.env.CODEX_HOME + '/hooks.json', '')" "$CODEX_HOME/${R}"`,
+    `node --require ./x.js "$CODEX_HOME/${R}" plan`,
+    `CODEX_HOME=/tmp/x node "$CODEX_HOME/${R}" plan`,
+  ])
+    assert.equal(writesCodexHome(cmd, home, o), true, cmd)
+  assert.equal(writesCodexHome(`node "$CODEX_HOME/${R}" plan`, home, { cwd: `${home}/plugins` }), true, 'run from inside $CODEX_HOME')
+  assert.equal(writesCodexHome(`node "$CODEX_HOME/${R}" plan`, home), true, 'no known working folder')
+
+  // a symlink on the way to the script, or a path argument symlinked into $CODEX_HOME, keeps the refusal
+  const real = temp('jbit-codex-real-home-')
+  const proj = temp('jbit-codex-report-proj-')
+  const scripts = join(real, 'plugins/cache/m/jbit/1/skills/verify/scripts')
+  mkdirSync(scripts, { recursive: true })
+  writeFileSync(join(scripts, 'report.mjs'), '')
+  const ok = `node "$CODEX_HOME/plugins/cache/m/jbit/1/skills/verify/scripts/report.mjs" stage docs/evidence/stage-1`
+  assert.equal(writesCodexHome(ok, real, { cwd: proj }), false)
+  const planted = temp('jbit-codex-planted-')
+  mkdirSync(join(planted, 'skills/verify/scripts'), { recursive: true })
+  writeFileSync(join(planted, 'skills/verify/scripts/report.mjs'), '')
+  symlinkSync(planted, join(real, 'plugins/cache/m/jbit/2'))
+  assert.equal(writesCodexHome(ok.replace('/jbit/1/', '/jbit/2/'), real, { cwd: proj }), true, 'a symlinked version folder')
+  mkdirSync(join(proj, 'docs'))
+  symlinkSync(join(real, 'plugins'), join(proj, 'docs/evidence'))
+  assert.equal(writesCodexHome(ok, real, { cwd: proj }), true, 'stage folder symlinked into $CODEX_HOME')
+  assert.equal(writesCodexHome(ok.replace('stage docs/evidence/stage-1', 'plan docs/PLAN.md docs/evidence'), real, { cwd: proj }), true, 'evidence folder symlinked into $CODEX_HOME')
+
+  // through mapTool
+  assert.equal(mapTool('Bash', { command: `node "$CODEX_HOME/${R}" plan` }, root, { codexHome: home }).kind, 'calls')
+  assert.equal(mapTool('Bash', { command: `node "$CODEX_HOME/${R}" plan`, workdir: `${home}/x` }, root, { codexHome: home }).kind, 'deny')
+})
+
+test('report: bare and one-argument plan are judged on the defaults report.mjs fills in (docs/PLAN.md, docs/evidence)', async () => {
+  const { symlinkSync } = await import('node:fs')
+  const home = temp('jbit-codex-default-home-')
+  const scripts = join(home, 'plugins/cache/m/jbit/1/skills/verify/scripts')
+  mkdirSync(scripts, { recursive: true })
+  writeFileSync(join(scripts, 'report.mjs'), '')
+  const run = `node "$CODEX_HOME/plugins/cache/m/jbit/1/skills/verify/scripts/report.mjs" plan`
+  // a normal project: bare and one-argument plan stay allowed
+  const plain = temp('jbit-codex-default-plain-')
+  mkdirSync(join(plain, 'docs/evidence'), { recursive: true })
+  for (const cmd of [run, `${run} docs/PLAN.md`, `${run} docs/PLAN.md docs/evidence`])
+    assert.equal(writesCodexHome(cmd, home, { cwd: plain }), false, cmd)
+  // docs/evidence, or docs, symlinked into $CODEX_HOME
+  const ev = temp('jbit-codex-default-ev-')
+  mkdirSync(join(ev, 'docs'))
+  symlinkSync(join(home, 'plugins'), join(ev, 'docs/evidence'))
+  const docs = temp('jbit-codex-default-docs-')
+  symlinkSync(home, join(docs, 'docs'))
+  for (const cwd of [ev, docs]) {
+    assert.equal(writesCodexHome(run, home, { cwd }), true, `bare plan in ${cwd}`)
+    assert.equal(writesCodexHome(`${run} PLAN.md`, home, { cwd }), true, `one-argument plan in ${cwd}`)
+  }
+  assert.equal(mapTool('Bash', { command: run }, ev, { codexHome: home }).kind, 'deny')
+})

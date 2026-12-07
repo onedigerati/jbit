@@ -112,7 +112,8 @@ function plainWords(command) {
   return out
 }
 
-const CAPTURE_TAIL = /^\/plugins\/cache\/[A-Za-z0-9][\w.+-]*\/jbit\/[A-Za-z0-9][\w.+-]*\/skills\/verify\/scripts\/capture\.mjs$/
+/** The installed verify skill's own scripts: capture.mjs (screenshots) and report.mjs (the evidence pages). */
+const SCRIPT_TAIL = /^\/plugins\/cache\/[A-Za-z0-9][\w.+-]*\/jbit\/[A-Za-z0-9][\w.+-]*\/skills\/verify\/scripts\/(capture|report)\.mjs$/
 
 const resolved = (path, base) => {
   try {
@@ -130,10 +131,17 @@ function captureCacheDir(env = process.env, platform = process.platform) {
   return join(str(env.XDG_CACHE_HOME) ? env.XDG_CACHE_HOME : join(homedir(), '.cache'), 'jbit', 'capture')
 }
 
+/** report.mjs's arguments with the paths `plan` falls back to when they are left out, so the paths it really uses are judged. */
+export function withReportDefaults(script, args) {
+  if (script !== 'report' || args[0] !== 'plan') return args
+  return [...args, ...['docs/PLAN.md', 'docs/evidence'].slice(Math.max(0, args.length - 1))]
+}
+
 /**
- * The installed JBIT plugin running its own screenshot script from the plugin cache, and nothing else:
- * `node <$CODEX_HOME>/plugins/cache/<m>/jbit/<v>/skills/verify/scripts/capture.mjs <args>`, plain words only, no symlink
- * on the way to the script, run from a known folder outside $CODEX_HOME, and no argument that names or lands under it.
+ * The installed JBIT plugin running its own verify script from the plugin cache, and nothing else:
+ * `node <$CODEX_HOME>/plugins/cache/<m>/jbit/<v>/skills/verify/scripts/{capture,report}.mjs <args>`, plain words only, no
+ * symlink on the way to the script, run from a known folder outside $CODEX_HOME, and no argument that names or lands
+ * under it (capture's `--out`, report's `stage <dir>` / `plan [plan-file] [evidence-dir]`).
  */
 export function runsOwnCapture(command, codexHome, cwd) {
   if (!str(command) || !str(codexHome) || !str(cwd)) return false
@@ -143,14 +151,15 @@ export function runsOwnCapture(command, codexHome, cwd) {
   const script = words[1].startsWith(HOME_VAR) ? home + words[1].slice(HOME_VAR.length) : words[1]
   if (script.includes('..') || script.includes(HOME_VAR) || !script.startsWith(`${home}/`)) return false
   const tail = script.slice(home.length)
-  if (!CAPTURE_TAIL.test(tail)) return false
+  const own = SCRIPT_TAIL.exec(tail)
+  if (!own) return false
   // the script is where its path says: no symlinked folder in the cache leads somewhere else
   const realHome = resolved(home, '/')
   if (!realHome || resolved(script, '/') !== realHome + tail) return false
   const realCwd = resolved(cwd, '/')
   if (!realCwd || underCodexHome(realCwd, codexHome) || underCodexHome(realCwd, realHome)) return false
   const names = homeNames(codexHome)
-  for (const arg of words.slice(2)) {
+  for (const arg of withReportDefaults(own[1], words.slice(2))) {
     if (arg.includes(HOME_VAR) || names.test(arg)) return false
     for (const p of [arg, arg.slice(arg.indexOf('=') + 1)]) {
       if (!p) continue
@@ -159,7 +168,9 @@ export function runsOwnCapture(command, codexHome, cwd) {
     }
   }
   // the script takes its command from any word (`--timeout 1 install`, `--install`), so whatever the call, the cache it
-  // would fill must lie outside $CODEX_HOME: the one the environment names, else the default as capture.mjs works it out
+  // would fill must lie outside $CODEX_HOME: the one the environment names, else the default as capture.mjs works it out;
+  // report.mjs fills no cache
+  if (own[1] === 'report') return true
   const cache = resolved(captureCacheDir(), realCwd)
   if (!cache || underCodexHome(cache, codexHome) || underCodexHome(cache, realHome)) return false
   return true

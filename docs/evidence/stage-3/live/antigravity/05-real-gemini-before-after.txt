@@ -1,0 +1,13 @@
+# Real ~/.gemini before and after (hashes of every file; name, size and mtime of every entry)
+$ (cd ~ && find .gemini -type f -print0 | sort -z | xargs -0 sha256sum) > gemini-before.sha   # before any agy call
+$ (same) > gemini-after.sha   # after every run and the cleanup
+$ cmp gemini-before.sha gemini-after.sha && echo unchanged
+unchanged (298 files hashed)
+$ diff gemini-before.stat gemini-after.stat   # find .gemini | stat name size mtime
+no difference (530 entries)
+# The real ~/.gemini/config/plugins/jbit (already installed there) was never touched: every agy call had HOME=<scratch>/home and AGY_CLI_DISABLE_AUTO_UPDATE=1; --dangerously-skip-permissions never passed:
+$ grep -c dangerously run.sh
+0
+$ rm -rf <scratch>/home; find <scratch> -name antigravity-oauth-token | wc -l; pgrep -af "agy -p" | wc -l
+0
+0

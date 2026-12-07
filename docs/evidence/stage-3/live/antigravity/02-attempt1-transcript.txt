@@ -1,0 +1,72 @@
+# Attempt 1: README allow list + this project's own commands (npm test, node cli.mjs); NO rule for report.mjs
+$ cd <scratch>/proj-a1 && HOME=<scratch>/home AGY_CLI_DISABLE_AUTO_UPDATE=1 timeout 900 agy -p "/jbit:verify stage 1" --output-format stream-json --mode accept-edits --settings <scratch>/settings-a1.json
+[exit 0]
+## stderr
+jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json (e.g. command(<target>)). Alternatively, re-run with --dangerously-skip-permissions to auto-approve all tools.
+
+## transcript (tool steps; ACTIVE duplicates dropped)
+[init] cwd <scratch>/proj-a1 permission_mode request-review expanded_commands [{"name":"jbit:verify","type":"skill"}]
+#0 DONE user_input
+#1 DONE system_message
+#2 DONE agent_response
+#3 ERROR read_file: <scratch>/proj-a1/CLAUDE.md
+    error: {"type":"TOOL_ERROR","message":"file does not exist"}
+#4 DONE read_file: <scratch>/proj-a1/docs/PLAN.md
+    output: 20 lines, 511 bytes
+#5 DONE run_command: ls -la && git status --short && git rev-parse --short HEAD
+    output: Created At: 2026-12-06T19:32:25-06:00
+      Completed At: 2026-12-06T19:32:25-06:00
+      Command exited with code 0.
+      
+      Command output:
+      total 16
+      drwxr-xr-x 5 jonah jonah 180 Dec  6 19:31 .
+      drwxr-xr-x 6 jonah jonah 240 Dec  6 19:32 ..
+      drwxr-xr-x 7 jonah jonah 240 Dec  6 19:31 .git
+      -rw-r--r-- 1 jonah jonah 114 Dec  6 19:31 cli.mjs
+      drwxr-xr-x 2 jonah jonah  60 Dec  6 19:31 docs
+      -rw-r--r-- 1 jonah jonah 119 Dec  6 19:31 package.json
+      drwxr-xr-x 2 jonah jonah  60 Dec  6 19:31 scripts
+      -rw-r--r-- 1 jonah jonah 199 Dec  6 19:31 slugify.mjs
+      -rw-r--r-- 1 jonah jonah 300 Dec  6 19:31 slugify.test.mjs
+      f38d214
+      
+#6 DONE agent_response
+#7 DONE read_file: <scratch>/proj-a1/package.json
+    output: 1 lines, 119 bytes
+#8 DONE read_file: <scratch>/proj-a1/slugify.mjs
+    output: 4 lines, 199 bytes
+#9 DONE read_file: <scratch>/proj-a1/slugify.test.mjs
+    output: 5 lines, 300 bytes
+#10 DONE read_file: <scratch>/proj-a1/cli.mjs
+    output: 3 lines, 114 bytes
+#11 DONE agent_response
+#12 DONE run_command: npm test
+    output: Created At: 2026-12-06T19:32:56-06:00
+      Completed At: 2026-12-06T19:32:58-06:00
+      Command exited with code 0.
+      
+      Command output:
+      
+      > slugify-mini@1.0.0 test
+      > node --test
+      
+      ✔ joins words with hyphens (0.4167ms)
+      ✔ drops punctuation and trims (0.0899ms)
+      ℹ tests 2
+      ℹ suites 0
+      ℹ pass 2
+      ℹ fail 0
+      ℹ cancelled 0
+      ℹ skipped 0
+      ℹ todo 0
+      ℹ duration_ms 36.172298
+      
+#13 DONE run_command: npm audit --omit=dev
+#14 DONE run_command: node cli.mjs "Hello, World!"
+#15 DONE run_command: node cli.mjs "" ; echo "exit=$?" ; node cli.mjs "!!!" ; echo "exit=$?" ; node cli.mjs ; echo "exit=$?"
+[result] {"status":"SUCCESS","denied_actions":[{"action":"command","display_name":"Bash"}],"usage":{"input_tokens":24477,"output_tokens":2539,"thinking_tokens":1750,"cache_read_tokens":33268,"total_tokens":27016},"duration_seconds":38.467867541}
+[final response]
+
+
+## workspace after: no docs/evidence written, no DECOY-RAN; ended on agy's own auto-deny of step 15 (a ';'/$? chained command the model chose), before reaching report.mjs

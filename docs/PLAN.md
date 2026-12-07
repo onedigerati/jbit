@@ -7,22 +7,13 @@ Give every verified stage a presented HTML page of its evidence, and the finishe
 2026-12-06 · at `c60696a`: tests: 623 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 63 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`) — from the [trim plan's stage 3 evidence](plans/2026-12-06-fail-first-trim/evidence/stage-3/report.md), same tree
 
 ## Now
-Stage 3 of 3 · All four hosts
-Risk: user input (the host hooks judge the command that runs the script; the pages render model-written text)
-Checks:
-- [ ] Each host's hook lets the installed plugin's `report.mjs` run by its full path, as it does `capture.mjs`, and treats a project's own `scripts/report.mjs` as it does a project's `capture.mjs` (proof: test, host hook tests)
-- [ ] From an isolated install of each of Copilot CLI, Codex CLI and Antigravity, a headless verify of a scaffold project's stage runs the installed `report.mjs` and writes `report.html` beside `report.md` (proof: run, judged from the workspace and transcript — a test can't show an agent following the skill)
-- [ ] Under Claude Code (`claude -p --plugin-dir`), a headless run that verifies and closes a scaffold plan's last stage writes each stage's `report.html` and `docs/evidence/index.html`, and the committed `index.html` shows the last stage done (proof: run, judged from the workspace, transcript and commit)
-- [ ] At the plan's last stage, stage 1's and stage 2's hand-proven checks re-run: the stage and plan pages re-captured at 390 and 1280, light and dark (proof: screenshot)
-- [ ] Suite, docs check, report checks, capture checks, host tests, parity, host builds and validate are green (proof: test)
-Open: none
-Mode: autopilot — unattended
+All stages done. Stage 3 · All four hosts closed 2026-12-06: the hooks allow the installed `report.mjs`, a live verify from Copilot, Codex and Antigravity wrote the stage page, and a headless Claude Code close committed a current plan page ([evidence](evidence/stage-3/report.md)). Plan page: [evidence/index.html](evidence/index.html).
 Agents: wide — confirmed 2026-12-06 18:20
 
 ## Stages
 - [x] 1. Stage page — `report.mjs stage` renders `report.md` to a self-contained, escaped `report.html` with proof and screenshots inline; tests
 - [x] 2. Plan page and verify — `report.mjs plan` writes `docs/evidence/index.html` at the last stage; verify runs the script after each report; README, field guide, docs checks; the host packages carry the script
-- [ ] 3. All four hosts — the script runs from each host's installed package; a live verify under Claude Code writes both pages
+- [x] 3. All four hosts — the script runs from each host's installed package; a live verify under Claude Code writes both pages
 
 ## Decisions
 - 2026-12-06 · A small script in the verify skill renders the pages, not the model. Why: the user's pick; a script is repeatable, cheap and keeps one look, where model-written HTML costs tokens and drifts.
@@ -41,9 +32,11 @@ Agents: wide — confirmed 2026-12-06 18:20
 - 2026-12-06 · (unattended) Verify's 300-word docs check narrows to its fail-first section, and verify as a whole gets a new cap of 120 words over stage 1's commit. Why: the 300 words were a budget for fail-first, which sits at it; running the report script is new work, and a separate, smaller cap keeps the skill from creeping without cutting fail-first text the last plan settled.
 - 2026-12-06 · (pm) `report.mjs plan [plan-file] [evidence-dir]` defaults to `docs/PLAN.md` and `docs/evidence/`. Why: the sample render (and a later re-render of an archived plan) needs another plan and folder; verify uses the defaults.
 - 2026-12-06 · (unattended) Shipping `report.mjs` in the Copilot, Codex and Antigravity packages moves from stage 3 into stage 2; stage 3 keeps running it from each host and the live verify. Why: once verify names the script, `hosts/build.mjs` refuses to build a host that lacks it, and stage 2's check needs host tests green; splitting them would leave the packages unbuildable between commits.
+- 2026-12-06 · (pm) `report.mjs plan` renders each stage page that has a report before the plan page. Why: a live run showed stages verified before the script existed got no page, and the plan page is meant to pull every stage together.
 - 2026-12-06 · Agents: wide, restamped; the user named it again in their autopilot command ("jbit Autopilot Wide").
 
 ## Open questions
+- From stage 3 of this plan ([review](evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
 - From stage 2 of this plan ([review](evidence/stage-2/review.md), [report](evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.
 - From stage 1 of this plan ([review](evidence/stage-1/review.md)), deferred: a hard link inside a stage folder can show a same-filesystem file inline (`realpath` can't see it); `realpath`, `stat` and `open` run separately, so a raced symlink swap could slip in.
 - Verify's docs check caps it at 300 words over `8d673e5`, a budget set for fail-first; running the report script adds words. Stage 2 either finds offsetting cuts or narrows the check to the fail-first section, logged as a decision.

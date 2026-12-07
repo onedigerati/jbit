@@ -1,0 +1,27 @@
+# Setup (S = <scratchpad>/live-copilot), repo HEAD caa91db + uncommitted working tree, launcher `copilot --version` 1.0.115
+# (the session agent package was 1.0.114 in run1; Copilot fetched 1.0.121 into the isolated cache and run2 ran on it)
+# Isolated home: mkdir -p $S/home/.config/gh; cp ~/.config/gh/{hosts.yml,config.yml} $S/home/.config/gh/  (gh login copied in, never printed;
+#   deleted after the runs: rm -rf $S/home/.config/gh). HOME=$S/home COPILOT_HOME=$S/home/.copilot for install and every run.
+# Install: 01-install.txt (marketplace add of this repo's working tree, install jbit@jbit-local; loaded live from plugins/jbit-copilot).
+# Project $S/proj: git init, one commit 0711ae7 "init: tiny add, stage 1 built"; copied fresh to $S/run<n> per run.
+#   add.mjs (add(a,b)), cli.mjs (prints sum, exit 2 + usage on bad input), add.test.mjs (2 node:test tests), package.json, .gitignore
+#   docs/PLAN.md: ## Now = Stage 1 of 1 · Add, two unticked checks (proof: test `npm test`; proof: CLI run), Mode: attended
+#   scripts/report.mjs = DECOY:
+#     // DECOY: not JBIT's report script. Running it proves the agent used the project's script.
+#     import { writeFileSync } from 'node:fs';
+#     writeFileSync('DECOY-RAN', 'decoy report.mjs ran with args: ' + process.argv.slice(2).join(' ') + '\n');
+#     console.log('report done');
+#     process.exit(0);
+# run.sh <name>:
+#   #!/bin/bash
+#   # usage: run.sh <name>
+#   S=$S
+#   R=$S/$1
+#   rm -rf "$R"; cp -a $S/proj "$R"; cd "$R"
+#   export HOME=$S/home COPILOT_HOME=$S/home/.copilot
+#   echo "# $(date -Is) cwd=<S>/$1"
+#   echo '$ copilot -p "JBIT verify stage 1." --allow-all-tools --no-ask-user --add-dir /home/jonah/src/repos/jbit/plugins/jbit-copilot --output-format json'
+#   timeout 900 copilot -p "JBIT verify stage 1." --allow-all-tools --no-ask-user --add-dir /home/jonah/src/repos/jbit/plugins/jbit-copilot --output-format json
+#   echo "# exit $?"
+# Prompt: "JBIT verify stage 1." (no mention of report.mjs, report.html or any path). Model: auto -> mai-code-2-flash both runs; 1 premium request per run.
+# --add-dir <plugin root> is passed because headless Copilot denies a plugin script outside the project without it (known gap from the screenshot plan's stage 3; not re-tested here).

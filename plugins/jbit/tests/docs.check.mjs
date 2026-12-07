@@ -1022,13 +1022,14 @@ test('verify\'s report step runs report.mjs stage after each write of report.md,
   const text = skill('verify')
   for (const phrase of [
     'Each time you write or rewrite `report.md`, run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" stage docs/evidence/stage-<n>`: it renders `report.html` beside it, screenshots linked, never embedded.',
-    'When the stage is the last in `## Stages`, then run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`.',
+    'When the stage is the last in `## Stages`, run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" plan` once the plan is updated for the close (the stage ticked), right before the commit that closes it: it renders each stage\'s page and the plan page, `docs/evidence/index.html`.',
     'As with `capture.mjs`, run only the plugin\'s script; if it fails, say so in the reply and don\'t write a page yourself.',
     '- `report.md` and the `report.html` page rendered from it; at the plan\'s last stage, also `docs/evidence/index.html` (step 5).',
     'the report\'s path and its pages, and the evidence files written',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
   const step5 = text.slice(text.indexOf('## 5. Report'), text.indexOf('## Closing a milestone'))
   assert.ok(step5.includes('report.mjs" stage') && step5.includes('report.mjs" plan'), 'the report.mjs commands are not in verify\'s step 5')
+  assert.doesNotMatch(step5, /then run `node "\$\{CLAUDE_SKILL_DIR\}\/scripts\/report\.mjs" plan`/, 'the plan page is rendered before the stage is ticked')
 })
 
 test('the plugin README and the field guide say what the evidence pages show and that screenshots stay local', () => {

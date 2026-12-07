@@ -647,17 +647,25 @@ export function main(argv) {
     return 2
   }
   try {
-    let out
-    if (cmd === 'stage') out = writeReplacing(args[0], 'report.html', renderStage(args[0]))
-    else {
-      const [planFile = 'docs/PLAN.md', evDir = 'docs/evidence'] = args
-      const html = renderPlan(planFile, evDir)
-      let st
-      try { st = statSync(evDir) } catch { throw new Error(`no evidence folder at ${evDir}`) }
-      if (!st.isDirectory()) throw new Error(`${evDir} is not a folder`)
-      out = writeReplacing(evDir, 'index.html', html)
+    if (cmd === 'stage') {
+      console.log(`wrote ${writeReplacing(args[0], 'report.html', renderStage(args[0]))}`)
+      return 0
     }
-    console.log(`wrote ${out}`)
+    const [planFile = 'docs/PLAN.md', evDir = 'docs/evidence'] = args
+    const { stages } = parsePlan(readRegular(planFile, `no plan file at ${planFile}`))
+    let st
+    try { st = statSync(evDir) } catch { throw new Error(`no evidence folder at ${evDir}`) }
+    if (!st.isDirectory()) throw new Error(`${evDir} is not a folder`)
+    // each listed stage's page first, so the plan page links every one; a report that can't be read is skipped here,
+    // and the plan page says so
+    for (const { k } of stages) {
+      const dir = `stage-${k}`
+      if (!safeTarget(evDir, dir)) continue
+      let html
+      try { html = renderStage(join(evDir, dir)) } catch { continue }
+      console.log(`wrote ${writeReplacing(join(evDir, dir), 'report.html', html)}`)
+    }
+    console.log(`wrote ${writeReplacing(evDir, 'index.html', renderPlan(planFile, evDir))}`)
     return 0
   } catch (err) {
     console.error(`report: ${err.message}`)

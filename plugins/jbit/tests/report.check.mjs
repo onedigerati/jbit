@@ -777,13 +777,46 @@ test('plan: missing sections and stages say so; a stage with no report shows no 
   assert.doesNotMatch(stages[2], /no checks table/, 'a stage with no report says only that it has none')
 })
 
-test('plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote"', () => {
+test('plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote" it', () => {
   const p = project()
   mkdirSync(join(p.ev, 'index.html', 'occupied'), { recursive: true })
   const r = plan({ cwd: p.root })
   assert.equal(r.status, 1, r.stdout)
-  assert.doesNotMatch(r.stdout, /wrote/)
+  assert.doesNotMatch(r.stdout, /wrote .*index\.html/)
   assert.match(r.stderr, /^report: /)
   assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr)
   assert.ok(!readdirSync(p.ev).some(f => f.endsWith('.tmp')), 'no temp file left behind')
+})
+
+test('plan: the CLI renders each listed stage\'s page from its report.md before the plan page, so the plan page links every one', () => {
+  const p = project(PLAN, { html1: false })
+  const away = join(tmp, `outside-stage-${++n}`); mkdirSync(away)
+  writeFileSync(join(away, 'report.md'), '# Away\n')
+  symlinkSync(away, join(p.ev, 'stage-3'))
+  mkdirSync(join(p.ev, 'stage-9')); writeFileSync(join(p.ev, 'stage-9', 'report.md'), '# Not in the plan\n')
+  const r = plan({ cwd: p.root })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.stdout.trim().split('\n'),
+    [`wrote ${join('docs', 'evidence', 'stage-1', 'report.html')}`, `wrote ${join('docs', 'evidence', 'stage-2', 'report.html')}`, `wrote ${join('docs', 'evidence', 'index.html')}`])
+  assert.equal(readFileSync(join(p.ev, 'stage-1', 'report.html'), 'utf8'), renderStage(join(p.ev, 'stage-1')))
+  assert.equal(readFileSync(join(p.ev, 'stage-2', 'report.html'), 'utf8'), renderStage(join(p.ev, 'stage-2')))
+  assert.equal(existsSync(join(away, 'report.html')), false, 'a stage folder symlinked out is not written')
+  assert.equal(existsSync(join(p.ev, 'stage-9', 'report.html')), false, 'only the stages the plan lists')
+  const html = readFileSync(join(p.ev, 'index.html'), 'utf8')
+  assert.match(html, /<a href="stage-1\/report.html">Stage page<\/a>/)
+  assert.match(html, /<a href="stage-2\/report.html">Stage page<\/a>/)
+  assert.doesNotMatch(html, /no stage page yet/)
+})
+
+test('plan: a stage whose report.md cannot be read is skipped quietly; the plan page still says so', () => {
+  const p = project(PLAN, { html1: false })
+  const report = join(tmp, `outside-report-${++n}.md`); writeFileSync(report, '# Leaked\n')
+  rmSync(join(p.ev, 'stage-2', 'report.md')); symlinkSync(report, join(p.ev, 'stage-2', 'report.md'))
+  const r = plan({ cwd: p.root })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stderr, '')
+  assert.equal(r.stdout.trim().split('\n').length, 2, r.stdout)
+  assert.equal(existsSync(join(p.ev, 'stage-2', 'report.html')), false)
+  assert.ok(existsSync(join(p.ev, 'stage-1', 'report.html')))
+  assert.match(readFileSync(join(p.ev, 'index.html'), 'utf8'), /report.md not read: it must be a regular file of at most 2 MB/)
 })

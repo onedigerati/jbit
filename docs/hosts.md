@@ -31,7 +31,7 @@ From a local clone, use `copilot plugin marketplace add /path/to/jbit`. Copilot 
 ### Usage
 
 - Invoke skills as `/jbit:plan`, `/jbit:stage`, `/jbit:autopilot`, and so on. Bare `/plan`, `/review`, and `/autopilot` are Copilot's own commands.
-- For headless runs (`copilot -p`) that take screenshots, allow the plugin folder with `--add-dir <plugin folder>` so Copilot can run the verify skill's `capture.mjs`.
+- For headless runs (`copilot -p`) that take screenshots, allow the plugin folder with `--add-dir <plugin folder>` so Copilot can run the verify skill's `capture.mjs` and `report.mjs`.
 
 ### Known gaps
 
@@ -50,7 +50,7 @@ From a local clone, use `copilot plugin marketplace add /path/to/jbit`. Copilot 
 - **The stage hold and the secret guard inside a `task` subagent.** Only the commit gate was proven inside a subagent; in the runs meant to test the hold and the secret guard there, the model declined to delegate, so those two are unproven in a subagent.
 - **A hook that hangs or prints junk.** Copilot refuses a call when a preToolUse hook exits non-zero, but lets the call run when the hook prints something other than JSON or outlasts its 30-second timeout. The shipped hook prints only JSON and refuses by its own 25-second watchdog, so this bites only if the hook's event loop blocks.
 - **The hook's own messages.** They are the Claude hook's words and name Claude tools (Agent, Edit, Write); each skill's mapping section translates them.
-- **Running the screenshot script headless.** Skills name it as `<verify skill folder>/scripts/capture.mjs`; the model sees the skill's folder and runs the installed script, and a headless run (`copilot -p`) is denied running a file outside the project unless it allows the plugin's folder with `--add-dir <plugin folder>`. Per Copilot's docs, an interactive session asks for the path instead, and `--allow-all-paths` also allows it.
+- **Running the screenshot and report scripts headless.** Skills name them as `<verify skill folder>/scripts/capture.mjs` and `<verify skill folder>/scripts/report.mjs`; the model sees the skill's folder and runs the installed scripts, and a headless run (`copilot -p`) is denied running a file outside the project unless it allows the plugin's folder with `--add-dir <plugin folder>`. Per Copilot's docs, an interactive session asks for the path instead, and `--allow-all-paths` also allows it.
 <!-- copilot-gaps:end -->
 
 ---
@@ -129,6 +129,7 @@ agy -p "/jbit:stage" --mode accept-edits --settings jbit-agy.json
 ```json
 {"permissions":{"allow":[
   "command(node /home/you/.gemini/config/plugins/jbit/skills/verify/scripts/capture.mjs)",
+  "command(node /home/you/.gemini/config/plugins/jbit/skills/verify/scripts/report.mjs)",
   "command(git status)","command(git diff)","command(git log)","command(git show)","command(git add)",
   "command(git commit)","command(git check-ignore)","command(git rev-parse)",
   "command(ls)","command(cat)","command(head)","command(tail)","command(wc)","command(find)","command(grep)",

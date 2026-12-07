@@ -176,7 +176,9 @@ function plainWords(command, home) {
   return out
 }
 
+/** The installed verify skill's own scripts: capture.mjs (screenshots) and report.mjs (the evidence pages). */
 const CAPTURE = '/skills/verify/scripts/capture.mjs'
+const REPORT = '/skills/verify/scripts/report.mjs'
 
 /** The capture cache capture.mjs would use (its cacheDir), from the hook's own environment. */
 function captureCacheDir(env = process.env, platform = process.platform) {
@@ -187,10 +189,11 @@ function captureCacheDir(env = process.env, platform = process.platform) {
 }
 
 /**
- * The installed JBIT plugin running its own screenshot script, and nothing else: `node <PLUGIN_ROOT>/skills/verify/
- * scripts/capture.mjs <args>` (the plugin is installed under `~/.gemini/config/plugins/`, which the guard protects),
- * plain words only, no symlink inside the plugin on the way to the script, run from a folder outside the protected
- * ones, and no argument or capture cache that names or lands in one.
+ * The installed JBIT plugin running its own verify script, and nothing else: `node <PLUGIN_ROOT>/skills/verify/
+ * scripts/{capture,report}.mjs <args>` (the plugin is installed under `~/.gemini/config/plugins/`, which the guard
+ * protects), plain words only, no symlink inside the plugin on the way to the script, run from a folder outside the
+ * protected ones, and no argument (capture's `--out`, report's `stage <dir>` / `plan [plan-file] [evidence-dir]`) or
+ * capture cache that names or lands in one.
  */
 export function runsOwnCapture(command, guard, cwd, project) {
   if (!str(command) || !str(guard?.pluginRoot) || !isAbsolute(guard.pluginRoot) || !str(cwd)) return false
@@ -201,10 +204,13 @@ export function runsOwnCapture(command, guard, cwd, project) {
   const root = trim(guard.pluginRoot)
   const realRoot = resolved(root, '/')
   const script = words[1]
-  if (!realRoot || script.includes('..') || (script !== root + CAPTURE && script !== realRoot + CAPTURE)) return false
-  if (resolved(script, '/') !== realRoot + CAPTURE) return false
+  const own = [CAPTURE, REPORT].find(s => script === root + s || script === realRoot + s)
+  if (!realRoot || script.includes('..') || !own) return false
+  if (resolved(script, '/') !== realRoot + own) return false
   const names = shellNames(guard)
-  for (const arg of words.slice(2)) {
+  // `plan` falls back to docs/PLAN.md and docs/evidence for the paths left out: those are judged too
+  const args = own === REPORT && words[2] === 'plan' ? [...words.slice(2), ...['docs/PLAN.md', 'docs/evidence'].slice(Math.max(0, words.length - 3))] : words.slice(2)
+  for (const arg of args) {
     if (namesIn(names, arg)) return false
     for (const p of [arg, arg.slice(arg.indexOf('=') + 1)]) {
       if (!p) continue
@@ -212,6 +218,8 @@ export function runsOwnCapture(command, guard, cwd, project) {
       if (!at || protectedPath(at, guard)) return false
     }
   }
+  // report.mjs fills no cache
+  if (own === REPORT) return true
   const cache = resolved(captureCacheDir(), realCwd)
   return !!cache && !protectedPath(cache, guard)
 }

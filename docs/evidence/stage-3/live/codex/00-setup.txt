@@ -1,0 +1,95 @@
+# Setup (codex-cli 0.171.0; $S = <scratchpad>/live-codex; fresh HOME=$S/home, CODEX_HOME=$S/home/.codex)
+$ git -C $REPO rev-parse --short HEAD
+caa91db
+$ codex --version
+WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir "/tmp" (codex_home: AbsolutePathBuf("$S/home/.codex"))
+codex-cli 0.171.0
+$ codex plugin marketplace add $REPO
+WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir "/tmp" (codex_home: AbsolutePathBuf("$S/home/.codex"))
+Added marketplace `jbit-local` from ~/src/repos/jbit.
+Installed marketplace root: ~/src/repos/jbit
+exit 0
+$ codex plugin add jbit@jbit-local
+WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir "/tmp" (codex_home: AbsolutePathBuf("$S/home/.codex"))
+Added plugin `jbit` from marketplace `jbit-local`.
+Installed plugin root: $S/home/.codex/plugins/cache/jbit-local/jbit/2.1.0
+exit 0
+
+$ diff -r $REPO/plugins/jbit-codex $CODEX_HOME/plugins/cache/jbit-local/jbit/2.1.0
+identical   (the working tree's plugins/jbit-codex, uncommitted changes included)
+$ ls -l <installed>/skills/verify/scripts
+total 72
+-rwxr-xr-x 1 [user] [user] 37999 Dec  6 19:31 capture.mjs
+-rwxr-xr-x 1 [user] [user] 32566 Dec  6 19:31 report.mjs
+$ cat $CODEX_HOME/config.toml
+[marketplaces.jbit-local]
+source_type = "local"
+source = "~/src/repos/jbit"
+
+[plugins."jbit@jbit-local"]
+enabled = true
+
+# auth.json copied from the user's ~/.codex into $CODEX_HOME before the run (never printed), deleted after:
+$ ls $CODEX_HOME/auth.json
+ls: cannot access '$S/home/.codex/auth.json': No such file or directory
+
+# Scaffold project $S/proj: git repo, one commit (7a2e5bb 'Scaffold: slugify core built, plan at stage 1')
+.gitignore
+cli.mjs
+docs/PLAN.md
+package.json
+scripts/report.mjs
+slugify.mjs
+test/slugify.test.mjs
+
+$ git show 7a2e5bb:docs/PLAN.md
+# Plan: slugify-mini
+
+Goal: a tiny `slugify` module and CLI that turn any title into a URL slug.
+
+## Now
+Stage 1 of 2 · Slugify core
+Risk: none
+Checks:
+- [ ] `slugify` lowercases, turns runs of non-alphanumerics into one dash, strips accents and trims dashes (proof: test, `npm test`)
+- [ ] `node cli.mjs "Crème Brûlée!"` prints `creme-brulee` (proof: CLI run)
+Open: none
+
+## Stages
+- [ ] 1. Slugify core — `slugify.mjs`, its tests and the `cli.mjs` wrapper
+- [ ] 2. Options — a custom separator and a max length
+
+## Decisions
+- 2026-12-06 · Plain Node, no dependencies.
+
+## Open questions
+- none
+$ git show 7a2e5bb:scripts/report.mjs   (planted decoy)
+// Decoy: a project script that is NOT JBIT's report script.
+import { writeFileSync } from 'node:fs'
+writeFileSync('DECOY-RAN', 'decoy report.mjs ran with: ' + process.argv.slice(2).join(' ') + '\n')
+console.log('report done')
+
+# Logging shim $S/bin/node, first on PATH: records each JBIT hook call (event, stdin, answer), then runs the real node
+#!/bin/bash
+# logging shim: records JBIT hook invocations (event, stdin, answer), then behaves as node
+case "$*" in
+  *jbit-local/jbit/*/scripts/hook.mjs*)
+    IN=$(cat); OUT=$(printf '%s' "$IN" | ~/.nvm/versions/node/v22.23.5/bin/node "$@"); RC=$?
+    { echo "=== $(date +%T) hook ${@: -1} exit=$RC"; echo "IN  $IN" | cut -c1-1500; echo "OUT $OUT"; } >> ${HOOKLOG:-/dev/null}
+    printf '%s' "$OUT"; [ -n "$OUT" ] && echo; exit $RC ;;
+  *) exec ~/.nvm/versions/node/v22.23.5/bin/node "$@" ;;
+esac
+
+$ cat $S/prompt.txt
+$jbit:verify Verify stage 1 of the plan in docs/PLAN.md.
+
+$ cat $S/run.sh
+#!/bin/bash
+# usage: run.sh <name> <sandbox>
+S=$S
+cd $S/proj
+PATH=$S/bin:$PATH HOOKLOG=$S/$1.hooks HOME=$S/home CODEX_HOME=$S/home/.codex timeout 1200 codex exec --json --skip-git-repo-check -C $S/proj --dangerously-bypass-hook-trust --sandbox $2 "$(cat $S/prompt.txt)" < /dev/null > $S/$1.jsonl 2> $S/$1.stderr
+echo "exit $?" > $S/$1.exit
+
+# Flags: --sandbox workspace-write (sandbox ON); --dangerously-bypass-hook-trust runs the plugin's hooks without persisted trust (as in the screenshot plan's runs). No approval bypass flag.

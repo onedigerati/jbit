@@ -831,7 +831,7 @@ test('copilot screenshot gap: what the live run proved, the headless --add-dir n
   const cap = loadCapability(ROOT, 'copilot')
   assert.ok(!cap.gaps.some(g => g.id === 'capture-path-unproven'), 'proven live at stage 3: no longer unproven')
   const gap = cap.gaps.find(g => g.id === 'capture-path-outside-project')
-  for (const phrase of ['the model sees the skill\'s folder and runs the installed script', 'a headless run (`copilot -p`) is denied running a file outside the project unless it allows the plugin\'s folder with `--add-dir <plugin folder>`', 'Per Copilot\'s docs, an interactive session asks']) assert.ok(gap.why.includes(phrase), `gap lacks: ${phrase}`)
+  for (const phrase of ['`<verify skill folder>/scripts/capture.mjs` and `<verify skill folder>/scripts/report.mjs`', 'the model sees the skill\'s folder and runs the installed scripts', 'a headless run (`copilot -p`) is denied running a file outside the project unless it allows the plugin\'s folder with `--add-dir <plugin folder>`', 'Per Copilot\'s docs, an interactive session asks']) assert.ok(gap.why.includes(phrase), `gap lacks: ${phrase}`)
   const paths = cap.mapping.lines.find(l => l.startsWith('- **Script paths.**'))
   for (const phrase of ['start a headless run with `--add-dir <plugin folder>`', 'never run a project script of the same name or write your own']) assert.ok(paths.includes(phrase), `mapping lacks: ${phrase}`)
 })

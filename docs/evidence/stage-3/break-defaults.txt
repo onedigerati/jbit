@@ -1,0 +1,22 @@
+# break each host's plan-defaults line briefly, run its hook test, restore from a saved copy (cmp), git status as before
+$ codex: sed s/withReportDefaults(own\[1\], words.slice(2))/words.slice(2)/ hosts/codex/map.mjs
+ 1 file changed, 17 insertions(+), 6 deletions(-)
+$ node --test hosts/codex/hook.test.mjs   (failures only)
+not ok 42 - report: bare and one-argument plan are judged on the defaults report.mjs fills in (docs/PLAN.md, docs/evidence)
+  error: |-
+    bare plan in /tmp/jbit-codex-default-ev-LwfHeM
+# pass 41
+# fail 1
+$ cmp saved hosts/codex/map.mjs
+exit 0
+$ antigravity: line 212 args = words.slice(2) (defaults dropped)
+ 1 file changed, 15 insertions(+), 7 deletions(-)
+$ node --test hosts/antigravity/hook.test.mjs   (failures only)
+not ok 40 - report: bare and one-argument plan are judged on the defaults report.mjs fills in (docs/PLAN.md, docs/evidence)
+  error: 'node "$HOME/.gemini/config/plugins/jbit/skills/verify/scripts/report.mjs" plan in /tmp/jbit-agy-wF6X0i'
+# pass 39
+# fail 1
+$ cmp saved hosts/antigravity/map.mjs
+exit 0
+$ git status --short | diff <before> -
+exit 0

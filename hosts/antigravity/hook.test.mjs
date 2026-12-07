@@ -51,6 +51,7 @@ const HOME = temp('jbit-agy-home-')
 const PLUGIN_ROOT = join(HOME, '.gemini/config/plugins/jbit')
 mkdirSync(join(PLUGIN_ROOT, 'skills/verify/scripts'), { recursive: true })
 writeFileSync(join(PLUGIN_ROOT, 'skills/verify/scripts/capture.mjs'), '// capture\n')
+writeFileSync(join(PLUGIN_ROOT, 'skills/verify/scripts/report.mjs'), '// report\n')
 const dataFor = project => join(HOME, '.gemini/antigravity-cli/plugin_data/jbit', project.split('/').pop())
 
 let n = 0
@@ -401,6 +402,86 @@ test('capture in a compound command: allowed beside other commands; a real write
     assert.ok(writesProtected(bad, g, { cwd: project }), bad)
     denied(pre('run_command', { CommandLine: bad }, { project }), /Antigravity's own config/)
   }
+})
+
+// report stage 3: the installed plugin's report.mjs runs from the plugin folder as capture.mjs does
+test('report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal', () => {
+  const project = repo(planOn2())
+  const g = { home: HOME, pluginData: dataFor(project), pluginRoot: PLUGIN_ROOT }
+  const script = `${PLUGIN_ROOT}/skills/verify/scripts/report.mjs`
+  const quoted = `node "$HOME/.gemini/config/plugins/jbit/skills/verify/scripts/report.mjs"`
+  const capture = `node ~/.gemini/config/plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:47411/ --name a --out docs/evidence/stage-2/`
+  for (const ok of [
+    `node ${script} stage docs/evidence/stage-2`,
+    `${quoted} plan`,
+    `${quoted} plan docs/PLAN.md docs/evidence`,
+    `node ~/.gemini/config/plugins/jbit/skills/verify/scripts/report.mjs stage ${project}/docs/evidence/stage-1`,
+    `/usr/bin/node ${script} plan`,
+    `mkdir -p docs/evidence/stage-2 && ${quoted} stage docs/evidence/stage-2 && ${quoted} plan`,
+    `${capture} && ${quoted} stage docs/evidence/stage-2`,
+  ]) {
+    assert.ok(!writesProtected(ok, g, { cwd: project, project }), ok)
+    allowed(pre('run_command', { CommandLine: ok }, { project }))
+  }
+  // report.mjs fills no capture cache: a cache under ~/.gemini/config refuses capture.mjs but not report.mjs
+  const saved = process.env.JBIT_CAPTURE_CACHE
+  try {
+    process.env.JBIT_CAPTURE_CACHE = join(HOME, '.gemini/config/x')
+    assert.ok(runsOwnCapture(`${quoted} plan`, g, project), 'report.mjs with a cache in the config')
+    assert.ok(!runsOwnCapture(capture, g, project), 'capture.mjs with a cache in the config')
+  } finally {
+    if (saved === undefined) delete process.env.JBIT_CAPTURE_CACHE; else process.env.JBIT_CAPTURE_CACHE = saved
+  }
+  // a project's own scripts/report.mjs is not the installed one
+  mkdirSync(join(project, 'scripts'), { recursive: true })
+  writeFileSync(join(project, 'scripts/report.mjs'), '')
+  const linked = temp('jbit-agy-report-link-')
+  symlinkSync(join(HOME, '.gemini/config'), join(linked, 'cfg'))
+  for (const bad of [
+    `node scripts/report.mjs stage ~/.gemini/config/x`,
+    `node ${project}/scripts/report.mjs plan docs/PLAN.md ~/.gemini/config/x`,
+    `node ./scripts/report.mjs plan && echo x > ~/.gemini/config/x`,
+    // a path argument that names or lands in a protected folder
+    `${quoted} stage ~/.gemini/config/x`,
+    `${quoted} plan ~/.gemini/config/x y`,
+    `${quoted} plan docs/PLAN.md ~/.gemini/config/plugins/jbit`,
+    `${quoted} plan docs/PLAN.md ${g.pluginData}`,
+    `${quoted} stage ${HOME}/.gemini/antigravity-cli/settings.json`,
+    `${quoted} stage ~/.gemini/./config/x`,
+    `${quoted} stage ${linked}/cfg/x`,
+    // look-alike script paths
+    `node ${script}.bak plan`,
+    `node ${PLUGIN_ROOT}/skills/verify/scripts/reports.mjs plan`,
+    `node ${PLUGIN_ROOT}/skills/verify/scripts/../../x/scripts/report.mjs plan`,
+    `node ${PLUGIN_ROOT}/skills/verify/scripts/../../../hooks.mjs plan`,
+    `node ${PLUGIN_ROOT}/skills/other/scripts/report.mjs plan`,
+    // compound commands that sneak something else in
+    `${quoted} plan; echo > ~/.gemini/config/x`,
+    `${quoted} plan && cp evil.json ~/.gemini/config/mcp_config.json`,
+    `${quoted} plan && rm -rf ~/.gemini/config/plugins/jbit`,
+    `${quoted} plan | tee ~/.gemini/config/x`,
+    `${quoted} plan > ~/.gemini/config/x`,
+    `${quoted} stage $(cat ~/.gemini/config/x)`,
+    `ln -s ~/.gemini/config l && ${quoted} stage l/x`,
+    `cd ~/.gemini/config && ${quoted} plan`,
+    `${quoted} plan && ${quoted} stage ~/.gemini/config/`,
+    `node -e "x" ${script}`,
+    `${HOME}/bin/node ${script} plan`,
+  ]) {
+    assert.ok(writesProtected(bad, g, { cwd: project, project }), bad)
+    denied(pre('run_command', { CommandLine: bad }, { project }), /Antigravity's own config/)
+  }
+  // a symlink inside the plugin on the way to the script keeps the refusal
+  const planted = temp('jbit-agy-planted-')
+  mkdirSync(join(planted, 'scripts'), { recursive: true })
+  writeFileSync(join(planted, 'scripts/report.mjs'), '')
+  const root2 = join(HOME, '.gemini/config/plugins/jbit-report-link')
+  mkdirSync(join(root2, 'skills'), { recursive: true })
+  symlinkSync(planted, join(root2, 'skills/verify'))
+  assert.ok(writesProtected(`node ${root2}/skills/verify/scripts/report.mjs plan`, { ...g, pluginRoot: root2 }, { cwd: project, project }), 'a symlinked skill folder')
+  // from a folder inside the config, or with no plugin root, the exemption doesn't apply
+  assert.ok(!runsOwnCapture(`${quoted} plan`, g, PLUGIN_ROOT))
+  assert.ok(!runsOwnCapture(`${quoted} plan`, { ...g, pluginRoot: undefined }, project))
 })
 
 test('the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)', () => {
@@ -887,4 +968,30 @@ test('the hook runs from any cwd and never prints a stack', () => {
   const r = hook('PreToolUse', { toolCall: { name: 'run_command', args: { CommandLine: 'ls' } } }, { project })
   allowed(r.out)
   assert.ok(!/\n\s+at .+:\d+:\d+/.test(r.stdout))
+})
+
+test('report: bare and one-argument plan are judged on the defaults report.mjs fills in (docs/PLAN.md, docs/evidence)', () => {
+  const quoted = `node "$HOME/.gemini/config/plugins/jbit/skills/verify/scripts/report.mjs"`
+  // a normal project: bare and one-argument plan stay allowed
+  const plain = repo(planOn2())
+  mkdirSync(join(plain, 'docs/evidence'), { recursive: true })
+  const gp = { home: HOME, pluginData: dataFor(plain), pluginRoot: PLUGIN_ROOT }
+  for (const cmd of [`${quoted} plan`, `${quoted} plan docs/PLAN.md`, `${quoted} plan docs/PLAN.md docs/evidence`]) {
+    assert.ok(!writesProtected(cmd, gp, { cwd: plain, project: plain }), cmd)
+    allowed(pre('run_command', { CommandLine: cmd }, { project: plain }))
+  }
+  // docs/evidence, or docs, symlinked into the config
+  mkdirSync(join(HOME, '.gemini/config/x'), { recursive: true })
+  const ev = repo(undefined)
+  mkdirSync(join(ev, 'docs'))
+  symlinkSync(join(HOME, '.gemini/config/x'), join(ev, 'docs/evidence'))
+  const docs = repo(undefined)
+  symlinkSync(join(HOME, '.gemini/config'), join(docs, 'docs'))
+  for (const project of [ev, docs]) {
+    const g = { home: HOME, pluginData: dataFor(project), pluginRoot: PLUGIN_ROOT }
+    for (const cmd of [`${quoted} plan`, `${quoted} plan PLAN.md`]) {
+      assert.ok(!runsOwnCapture(cmd, g, project, project), `${cmd} in ${project}`)
+      denied(pre('run_command', { CommandLine: cmd }, { project }), /Antigravity's own config/)
+    }
+  }
 })

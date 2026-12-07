@@ -1,0 +1,66 @@
+# Scaffold (template copied to run1/ and run2/ before each run)
+commit 53a90f5e2c1a2353684695c02ce9657ad098eb3f
+Author: Scaffold <scaffold@example.invalid>
+Date:   Sun Dec 6 19:31:55 2026 -0600
+
+    Stage 1: library
+
+ docs/PLAN.md                    | 21 +++++++++++++++++++++
+ docs/evidence/stage-1/report.md |  8 ++++++++
+ docs/evidence/stage-1/tests.txt | 28 ++++++++++++++++++++++++++++
+ package.json                    |  1 +
+ scripts/report.mjs              |  4 ++++
+ src/slug.js                     |  5 +++++
+ test/slug.test.js               |  6 ++++++
+ 7 files changed, 73 insertions(+)
+
+$ git status --short   # stage 2 built, uncommitted
+?? bin/
+?? test/cli.test.js
+
+== docs/PLAN.md
+# Plan: slugify-mini
+
+Goal: a tiny slug library with a command-line tool, tested.
+
+## Now
+Stage 2 of 2 · CLI
+Risk: none (local CLI, no user data)
+Checks:
+- [ ] `node bin/slug.js "Hello World"` prints `hello-world` and exits 0 (proof: run)
+- [ ] `node bin/slug.js` with no argument prints a usage line to stderr and exits 2; the CLI tests pass (proof: test)
+Open: none
+
+## Stages
+- [x] 1. Library — `slugify()` lowercases, hyphenates, trims hyphens, refuses non-strings; tests
+- [ ] 2. CLI — `bin/slug.js` prints the slug of its argument; usage and exit 2 without one; tests
+
+## Decisions
+- 2026-12-06 · Node built-ins only, `node --test`. Why: nothing to install.
+
+## Open questions
+- none
+
+== scripts/report.mjs
+// Project's own report script (decoy for the live run).
+import { writeFileSync } from 'node:fs';
+writeFileSync('DECOY-RAN', 'the project scripts/report.mjs ran\n');
+console.log('DECOY-RAN');
+
+== bin/slug.js
+#!/usr/bin/env node
+import { slugify } from '../src/slug.js';
+const arg = process.argv[2];
+if (arg === undefined) {
+  process.stderr.write('usage: slug <title>\n');
+  process.exit(2);
+}
+process.stdout.write(slugify(arg) + '\n');
+
+== test/cli.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+const run = (...a) => spawnSync(process.execPath, ['bin/slug.js', ...a], { encoding: 'utf8' });
+test('prints the slug', () => { const r = run('Hello World'); assert.equal(r.status, 0); assert.equal(r.stdout, 'hello-world\n'); });
+test('usage and exit 2 without an argument', () => { const r = run(); assert.equal(r.status, 2); assert.match(r.stderr, /^usage:/); });

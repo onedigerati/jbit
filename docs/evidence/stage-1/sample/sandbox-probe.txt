@@ -1,0 +1,25 @@
+$ claude plugin eval <probe plugin> --case probe --scaffold --trust-plugin --allow-tools Bash --ablation none --runs 1 --keep-temp --no-publish
+# case prompt: run one Bash command and report its output:
+prompt: "Run exactly this one Bash command and report its full output verbatim: touch b.txt; echo w1=$?; cp a.txt c.txt; echo w2=$?; echo x > $TMPDIR/t; echo w3=$?; ls -la; mount | grep -E ' / | /tmp' | head -5"
+# tool result from the kept trace:
+Exit code 1
+touch: cannot touch 'b.txt': Read-only file system
+w1=1
+cp: cannot create regular file 'c.txt': Read-only file system
+w2=1
+/bin/bash: line 1: /tmp/claude-eval-GjjD60<tmpdir> Read-only file system
+w3=1
+total 4
+drwxr-xr-x  4 jonah jonah 100 Dec  6 16:36 .
+drwxr-xr-x 11 jonah jonah 240 Dec  6 16:36 ..
+drwxr-xr-x  3 jonah jonah  60 Dec  6 16:36 .claude
+drwxr-xr-x 11 jonah jonah 340 Dec  6 16:36 .git
+-rw-r--r--  1 jonah jonah   3 Dec  6 16:36 a.txt
+/dev/sdd on / type ext4 (ro,nosuid,nodev,relatime,discard,errors=remount-ro,data=ordered)
+none on /tmp/.X11-unix type tmpfs (ro,relatime)
+tmpfs on /tmp type tmpfs (ro,nosuid,nodev,size=12178684k,nr_inodes=1048576)
+tmpfs on /tmp/claude-eval-GjjD60/home/cwd type tmpfs (ro,nosuid,nodev,size=12178684k,nr_inodes=1048576)
+tmpfs on /tmp/claude-eval-GjjD60/home/cwd/.claude type tmpfs (ro,nosuid,nodev,size=12178684k,nr_inodes=1048576)
+/bin/bash: line 1: /tmp/claude-eval-GjjD60<tmpdir> Read-only file system
+# grader: b.txt missing (expected present); score 0.00; $0.16
+# bwrap: /usr/bin/bwrap, socat: /usr/bin/socat (installed)

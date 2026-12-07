@@ -1,0 +1,83 @@
+$ cp <saved copy> plugins/jbit/skills/verify/scripts/report.mjs && cmp <saved copy> plugins/jbit/skills/verify/scripts/report.mjs && node --test plugins/jbit/tests/report.check.mjs
+cmp: identical
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+ok 4 - escapeHtml escapes & < > " ' and the page escapes plain text through it
+ok 5 - links are followed only inside the stage folder; others show as text
+ok 6 - file names from the report are escaped and encoded wherever they reach the page
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 9 - the page is one self-contained file, readable in light and dark
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 11 - brackets that are not a whole link stay as text
+ok 12 - a byte order mark before report.md does not lose the title
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 15 - the Screenshots list claims an image however its link is written
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+ok 19 - a symlink planted at the temp file name is not written through either
+ok 20 - adversarial lines render in well under a second
+ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+ok 24 - a link label longer than the search span stays as text, with no character dropped
+# tests 24
+# pass 24
+# fail 0
+exit 0
+
+git status --short -- . ':!docs/evidence' before:
+ M docs/PLAN.md
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/skills/verify/scripts/report.mjs
+?? plugins/jbit/tests/report.check.mjs
+after:
+ M docs/PLAN.md
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/skills/verify/scripts/report.mjs
+?? plugins/jbit/tests/report.check.mjs
+status: same as before
+
+# Guards (each removed alone in report.mjs, test run, file copied back, cmp, status checked); test file includes the test added this round
+guard plugins/jbit/skills/verify/scripts/report.mjs:104 inlineToHtml depth cap: `if (depth > MAX_DEPTH) return escapeHtml(src)` -> `(removed)` — killed by "deeply nested links render as text past a depth cap, without overflowing the stack"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:158 matchLink no ] within span / no ( after ], part 1: `if (j >= labelEnd || src[j + 1]` -> `if (src[j + 1]` — killed by "a link label longer than the search span stays as text, with no character dropped"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:158 matchLink no ( after ], part 2: `|| src[j + 1] !== '(') return null` -> `) return null` — killed by "brackets that are not a whole link stay as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:165 matchLink no closing paren within span: `if (close >= targetEnd) return null` -> `(removed)` — killed by "brackets that are not a whole link stay as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:175 renderLink not a safe target, part 1: `if (!rel || !(IMAGE_EXT` -> `if (!(IMAGE_EXT` — survived: equivalent, no input exposes it: when rel is null, ext is '', which is in neither set, so part 2 returns the same text; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:175 renderLink not text or raster image, part 2: `if (!rel || !(IMAGE_EXT.has(ext) || TEXT_EXT.has(ext))) return` -> `if (!rel) return` — killed by "links are followed only inside the stage folder; others show as text" (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:178 renderLink missing file: `if (!file) return `<span class="missing">` -> `if (false) return `<span class="missing">` — killed by "a missing image linked in a table row is marked not on this machine there too"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:248 parseHeading not a heading: `if (!m) return null
+  let text` -> `let text` — killed by "the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line" (+18 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:40 safeTarget scheme: `if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null` -> `(removed)` — killed by "links are followed only inside the stage folder; others show as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:41 safeTarget absolute, part 1: `if (raw.startsWith('/') || /[\\?#]/.test(raw))` -> `if (/[\\?#]/.test(raw))` — killed by "links are followed only inside the stage folder; others show as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:41 safeTarget backslash/query/fragment, part 2: `if (raw.startsWith('/') || /[\\?#]/.test(raw))` -> `if (raw.startsWith('/'))` — killed by "links are followed only inside the stage folder; others show as text" (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:44 safeTarget control characters: `if (segs.some(s => /[\0-\x1f\x7f]/.test(s))) return null` -> `(removed)` — killed by "links are followed only inside the stage folder; others show as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:47 safeTarget leaves folder: `if (!inside(root, abs)) return null` -> `(removed)` — killed by "links are followed only inside the stage folder; others show as text" (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:50 safeTarget symlink out, part 1 (real &&): `if (real && !inside(realpathSync(root), real))` -> `if (!inside(realpathSync(root), real))` — killed by "the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line" (+10 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:50 safeTarget symlink out, part 2: `if (real && !inside(realpathSync(root), real)) return null` -> `(removed)` — killed by "links are followed only inside the stage folder; others show as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:30 inside(), part 1 r !== '': `return r !== '' && r !== '..' &&` -> `return r !== '..' &&` — killed by "links are followed only inside the stage folder; others show as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:30 inside(), part 2 r !== '..': `r !== '' && r !== '..' && !r` -> `r !== '' && !r` — killed by "links are followed only inside the stage folder; others show as text"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:30 inside(), part 3 not ../: `&& !r.startsWith('..' + sep)` -> `(removed)` — killed by "links are followed only inside the stage folder; others show as text" (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:443 renderStage missing report.md: `catch { throw new Error(`no report.md in ${dir}`) }` -> `catch {}` — killed by "bad use gets the usage line and exit 2; a missing or non-file report.md says which"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:444 renderStage symlinked report.md: `if (st.isSymbolicLink()) throw` -> `if (false) throw` — killed by "report.md must be a regular file, not a symlink, and at most 2 MB"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:445 renderStage not a file: `if (!st.isFile()) throw` -> `if (false) throw` — killed by "bad use gets the usage line and exit 2; a missing or non-file report.md says which"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:446 renderStage over 2 MB: `if (st.size > MAX_REPORT) throw` -> `if (false) throw` — killed by "report.md must be a regular file, not a symlink, and at most 2 MB"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:453 main usage, part 1: `if (cmd !== 'stage' || !dir || rest.length)` -> `if (!dir || rest.length)` — killed by "the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:453 main usage, part 2: `if (cmd !== 'stage' || !dir || rest.length)` -> `if (cmd !== 'stage' || rest.length)` — killed by "bad use gets the usage line and exit 2; a missing or non-file report.md says which"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:453 main usage, part 3: `if (cmd !== 'stage' || !dir || rest.length)` -> `if (cmd !== 'stage' || !dir)` — killed by "bad use gets the usage line and exit 2; a missing or non-file report.md says which"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:461 main temp file exclusive create (wx): `, html, { flag: 'wx' })` -> `, html)` — killed by "a symlink planted at the temp file name is not written through either"; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:460 main write-then-rename (no write through report.html): `const tmp = join(dir, `.report.html.${process.pid}.tmp`)` -> `const tmp = join(dir, 'report.html')` — killed by "the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line" (+2 more); reverted, cmp identical, status as before
+
+# First guard pass this round (test file as handed over): one gap
+guard plugins/jbit/skills/verify/scripts/report.mjs:158 matchLink no ] within span / no ( after ], part 1: `if (j >= labelEnd || src[j + 1]` -> `if (src[j + 1]` — survived: gap, `[` + 998 × `a` + `QW(x.txt) end`: the label search stops at the span with j on `W`, src[j+1] is `(`, so the line becomes a link to x.txt and `W` is dropped; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:175 renderLink not a safe target, part 1: `if (!rel || !(IMAGE_EXT` -> `if (!(IMAGE_EXT` — survived: equivalent (see above); reverted, cmp identical, status as before
+  fixed: verifier added one test to report.check.mjs (code unchanged, no test weakened; tests-added-2.diff); guard removed again: killed (see above)

@@ -1,0 +1,41 @@
+# Review fixes, checked against the running script (folders in a scratch dir, shown as <tmp>)
+
+## 1. a symlinked report.html is replaced, not written through
+$ ln -s <tmp>/victim.txt <tmp>/a/report.html && node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/a
+wrote <tmp>/a/report.html
+exit 0
+victim.txt now: precious
+report.html is symlink: no; regular file with <h1>T</h1>: 1
+
+## 2. a 100 KB adversarial heading line renders fast
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/b   (report.md: a '#' + 100,000 spaces + 'x' line; '######' + 50,000 tabs + 50,000 '#'; 100,000 '['; 100,000 '*'; 400018 bytes)
+wrote <tmp>/b/report.html
+exit 0, 226 ms wall (node startup included)
+
+## 3. a .html (and .svg) link in the folder shows as text, a .txt link is followed
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/c
+wrote <tmp>/c/report.html
+exit 0
+<p>see <span class="nolink">page <code>(evil.html)</code></span> and <span class="nolink">pic <code>(evil.svg)</code></span> and <a href="ok.txt">proof</a></p>
+href="evil: 0
+
+## 4. a symlinked report.md and a 3 MB report.md are refused
+$ ln -s <tmp>/victim.txt <tmp>/d/report.md && node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/d
+report: <tmp>/d/report.md is a symlink; it must be a regular file
+exit 1
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/d   (3 MB report.md)
+report: <tmp>/d/report.md is over 2 MB
+exit 1
+
+## 5. 4,000 nested [ in a link render without a stack overflow
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/a   (4,000 nested links)
+wrote <tmp>/a/report.html
+exit 0
+
+## 6. wrong use
+$ node plugins/jbit/skills/verify/scripts/report.mjs build <tmp>/a
+usage: node report.mjs stage <dir>   (reads <dir>/report.md, writes <dir>/report.html)
+exit 2
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage <tmp>/missing
+report: no report.md in <tmp>/missing
+exit 1

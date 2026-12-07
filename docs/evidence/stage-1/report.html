@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 1 · Stage page — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 1 · Stage page — evidence</h1>
+<p class="verified">Verified 2026-12-06 on 079c8d4, plus uncommitted changes (report.mjs, report.check.mjs including three tests added by verifiers, docs/PLAN.md)</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check"><code>node report.mjs stage docs/evidence/stage-&lt;n&gt;</code> writes <code>report.html</code> from <code>report.md</code>: the title, the check table with each result marked, the project checks, screenshot lines and History, with every piece of report text escaped, so no tag, script or event attribute in a report reaches the page (proof: test, fail-first)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="red-escape.txt">red-escape.txt</a> (exit 1, 4 tests fail) · <a href="green-escape.txt">green-escape.txt</a> (24/24 after revert, cmp identical, status as before; 27 guards: 26 killed, 1 equivalent, no gap after the added test) · <a href="tests-added-2.diff">tests-added-2.diff</a> · <a href="report-tests.txt">report-tests.txt</a> (24/24) · <a href="cli-sample.txt">cli-sample.txt</a> · <a href="cli-review-fixes.txt">cli-review-fixes.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-escape.txt <small>3 KB</small></summary><pre>$ node --test plugins/jbit/tests/report.check.mjs   (defect planted in report.mjs: escapeHtml no longer escapes &lt; and &gt;)
+--- &lt;saved copy&gt;	2026-12-06 18:48:26.296496515 -0600
++++ plugins/jbit/skills/verify/scripts/report.mjs	2026-12-06 18:48:26.304716115 -0600
+@@ -21,7 +21,7 @@
+ const ENTITIES = { &#39;&amp;&#39;: &#39;&amp;amp;&#39;, &#39;&lt;&#39;: &#39;&amp;lt;&#39;, &#39;&gt;&#39;: &#39;&amp;gt;&#39;, &#39;&quot;&#39;: &#39;&amp;quot;&#39;, &quot;&#39;&quot;: &#39;&amp;#39;&#39; }
+ /** Escape text for HTML element content and quoted attribute values. */
+ export function escapeHtml(text) {
+-  return String(text).replace(/[&amp;&lt;&gt;&quot;&#39;]/g, c =&gt; ENTITIES[c])
++  return String(text).replace(/[&amp;&quot;&#39;]/g, c =&gt; ENTITIES[c])
+ }
+ 
+ /** Whether path p lies strictly inside folder base (not base itself). */
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+not ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+    The input was expected to not match the regular expression /&lt;script/i. Input:
+  expected:
+  actual: |-
+not ok 4 - escapeHtml escapes &amp; &lt; &gt; &quot; &#39; and the page escapes plain text through it
+    + actual - expected
+  expected: &#39;&amp;lt;a href=&amp;quot;x&amp;quot; title=&amp;#39;y&amp;#39;&amp;gt;&amp;amp;&amp;lt;/a&amp;gt;&#39;
+  actual: &#39;&lt;a href=&amp;quot;x&amp;quot; title=&amp;#39;y&amp;#39;&gt;&amp;amp;&lt;/a&gt;&#39;
+ok 5 - links are followed only inside the stage folder; others show as text
+not ok 6 - file names from the report are escaped and encoded wherever they reach the page
+  error: &#39;unexpected tag &lt;b&gt;&#39;
+  expected: true
+  actual: false
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 9 - the page is one self-contained file, readable in light and dark
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 11 - brackets that are not a whole link stay as text
+ok 12 - a byte order mark before report.md does not lose the title
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 15 - the Screenshots list claims an image however its link is written
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+ok 19 - a symlink planted at the temp file name is not written through either
+ok 20 - adversarial lines render in well under a second
+not ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+  expected: true
+  actual: false
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+# tests 23
+# pass 19
+# fail 4
+exit 1
+</pre></details><details class="proof"><summary>green-escape.txt <small>11 KB</small></summary><pre>$ cp &lt;saved copy&gt; plugins/jbit/skills/verify/scripts/report.mjs &amp;&amp; cmp &lt;saved copy&gt; plugins/jbit/skills/verify/scripts/report.mjs &amp;&amp; node --test plugins/jbit/tests/report.check.mjs
+cmp: identical
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+ok 4 - escapeHtml escapes &amp; &lt; &gt; &quot; &#39; and the page escapes plain text through it
+ok 5 - links are followed only inside the stage folder; others show as text
+ok 6 - file names from the report are escaped and encoded wherever they reach the page
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 9 - the page is one self-contained file, readable in light and dark
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 11 - brackets that are not a whole link stay as text
+ok 12 - a byte order mark before report.md does not lose the title
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 15 - the Screenshots list claims an image however its link is written
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+ok 19 - a symlink planted at the temp file name is not written through either
+ok 20 - adversarial lines render in well under a second
+ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+ok 24 - a link label longer than the search span stays as text, with no character dropped
+# tests 24
+# pass 24
+# fail 0
+exit 0
+
+git status --short -- . &#39;:!docs/evidence&#39; before:
+ M docs/PLAN.md
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/skills/verify/scripts/report.mjs
+?? plugins/jbit/tests/report.check.mjs
+after:
+ M docs/PLAN.md
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/skills/verify/scripts/report.mjs
+?? plugins/jbit/tests/report.check.mjs
+status: same as before
+
+# Guards (each removed alone in report.mjs, test run, file copied back, cmp, status checked); test file includes the test added this round
+guard plugins/jbit/skills/verify/scripts/report.mjs:104 inlineToHtml depth cap: `if (depth &gt; MAX_DEPTH) return escapeHtml(src)` -&gt; `(removed)` — killed by &quot;deeply nested links render as text past a depth cap, without overflowing the stack&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:158 matchLink no ] within span / no ( after ], part 1: `if (j &gt;= labelEnd || src[j + 1]` -&gt; `if (src[j + 1]` — killed by &quot;a link label longer than the search span stays as text, with no character dropped&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:158 matchLink no ( after ], part 2: `|| src[j + 1] !== &#39;(&#39;) return null` -&gt; `) return null` — killed by &quot;brackets that are not a whole link stay as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:165 matchLink no closing paren within span: `if (close &gt;= targetEnd) return null` -&gt; `(removed)` — killed by &quot;brackets that are not a whole link stay as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:175 renderLink not a safe target, part 1: `if (!rel || !(IMAGE_EXT` -&gt; `if (!(IMAGE_EXT` — survived: equivalent, no input exposes it: when rel is null, ext is &#39;&#39;, which is in neither set, so part 2 returns the same text; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:175 renderLink not text or raster image, part 2: `if (!rel || !(IMAGE_EXT.has(ext) || TEXT_EXT.has(ext))) return` -&gt; `if (!rel) return` — killed by &quot;links are followed only inside the stage folder; others show as text&quot; (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:178 renderLink missing file: `if (!file) return `&lt;span class=&quot;missing&quot;&gt;` -&gt; `if (false) return `&lt;span class=&quot;missing&quot;&gt;` — killed by &quot;a missing image linked in a table row is marked not on this machine there too&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:248 parseHeading not a heading: `if (!m) return null
+  let text` -&gt; `let text` — killed by &quot;the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line&quot; (+18 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:40 safeTarget scheme: `if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null` -&gt; `(removed)` — killed by &quot;links are followed only inside the stage folder; others show as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:41 safeTarget absolute, part 1: `if (raw.startsWith(&#39;/&#39;) || /[\\?#]/.test(raw))` -&gt; `if (/[\\?#]/.test(raw))` — killed by &quot;links are followed only inside the stage folder; others show as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:41 safeTarget backslash/query/fragment, part 2: `if (raw.startsWith(&#39;/&#39;) || /[\\?#]/.test(raw))` -&gt; `if (raw.startsWith(&#39;/&#39;))` — killed by &quot;links are followed only inside the stage folder; others show as text&quot; (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:44 safeTarget control characters: `if (segs.some(s =&gt; /[\0-\x1f\x7f]/.test(s))) return null` -&gt; `(removed)` — killed by &quot;links are followed only inside the stage folder; others show as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:47 safeTarget leaves folder: `if (!inside(root, abs)) return null` -&gt; `(removed)` — killed by &quot;links are followed only inside the stage folder; others show as text&quot; (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:50 safeTarget symlink out, part 1 (real &amp;&amp;): `if (real &amp;&amp; !inside(realpathSync(root), real))` -&gt; `if (!inside(realpathSync(root), real))` — killed by &quot;the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line&quot; (+10 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:50 safeTarget symlink out, part 2: `if (real &amp;&amp; !inside(realpathSync(root), real)) return null` -&gt; `(removed)` — killed by &quot;links are followed only inside the stage folder; others show as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:30 inside(), part 1 r !== &#39;&#39;: `return r !== &#39;&#39; &amp;&amp; r !== &#39;..&#39; &amp;&amp;` -&gt; `return r !== &#39;..&#39; &amp;&amp;` — killed by &quot;links are followed only inside the stage folder; others show as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:30 inside(), part 2 r !== &#39;..&#39;: `r !== &#39;&#39; &amp;&amp; r !== &#39;..&#39; &amp;&amp; !r` -&gt; `r !== &#39;&#39; &amp;&amp; !r` — killed by &quot;links are followed only inside the stage folder; others show as text&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:30 inside(), part 3 not ../: `&amp;&amp; !r.startsWith(&#39;..&#39; + sep)` -&gt; `(removed)` — killed by &quot;links are followed only inside the stage folder; others show as text&quot; (+1 more); reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:443 renderStage missing report.md: `catch { throw new Error(`no report.md in ${dir}`) }` -&gt; `catch {}` — killed by &quot;bad use gets the usage line and exit 2; a missing or non-file report.md says which&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:444 renderStage symlinked report.md: `if (st.isSymbolicLink()) throw` -&gt; `if (false) throw` — killed by &quot;report.md must be a regular file, not a symlink, and at most 2 MB&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:445 renderStage not a file: `if (!st.isFile()) throw` -&gt; `if (false) throw` — killed by &quot;bad use gets the usage line and exit 2; a missing or non-file report.md says which&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:446 renderStage over 2 MB: `if (st.size &gt; MAX_REPORT) throw` -&gt; `if (false) throw` — killed by &quot;report.md must be a regular file, not a symlink, and at most 2 MB&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:453 main usage, part 1: `if (cmd !== &#39;stage&#39; || !dir || rest.length)` -&gt; `if (!dir || rest.length)` — killed by &quot;the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:453 main usage, part 2: `if (cmd !== &#39;stage&#39; || !dir || rest.length)` -&gt; `if (cmd !== &#39;stage&#39; || rest.length)` — killed by &quot;bad use gets the usage line and exit 2; a missing or non-file report.md says which&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:453 main usage, part 3: `if (cmd !== &#39;stage&#39; || !dir || rest.length)` -&gt; `if (cmd !== &#39;stage&#39; || !dir)` — killed by &quot;bad use gets the usage line and exit 2; a missing or non-file report.md says which&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:461 main temp file exclusive create (wx): `, html, { flag: &#39;wx&#39; })` -&gt; `, html)` — killed by &quot;a symlink planted at the temp file name is not written through either&quot;; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:460 main write-then-rename (no write through report.html): `const tmp = join(dir, `.report.html.${process.pid}.tmp`)` -&gt; `const tmp = join(dir, &#39;report.html&#39;)` — killed by &quot;the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line&quot; (+2 more); reverted, cmp identical, status as before
+
+# First guard pass this round (test file as handed over): one gap
+guard plugins/jbit/skills/verify/scripts/report.mjs:158 matchLink no ] within span / no ( after ], part 1: `if (j &gt;= labelEnd || src[j + 1]` -&gt; `if (src[j + 1]` — survived: gap, `[` + 998 × `a` + `QW(x.txt) end`: the label search stops at the span with j on `W`, src[j+1] is `(`, so the line becomes a link to x.txt and `W` is dropped; reverted, cmp identical, status as before
+guard plugins/jbit/skills/verify/scripts/report.mjs:175 renderLink not a safe target, part 1: `if (!rel || !(IMAGE_EXT` -&gt; `if (!(IMAGE_EXT` — survived: equivalent (see above); reverted, cmp identical, status as before
+  fixed: verifier added one test to report.check.mjs (code unchanged, no test weakened; tests-added-2.diff); guard removed again: killed (see above)
+</pre></details><details class="proof"><summary>tests-added-2.diff <small>516 B</small></summary><pre>--- a/plugins/jbit/tests/report.check.mjs	2026-12-06 18:49:19.468541484 -0600
++++ b/plugins/jbit/tests/report.check.mjs	2026-12-06 18:49:19.468541484 -0600
+@@ -398,3 +398,8 @@
+   assert.ok(html.includes(&#39;&lt;a href=&quot;ok.txt&quot;&gt;ok.txt&lt;/a&gt;&#39;))
+   assert.ok(html.includes(&#39;&lt;a href=&quot;ok.webp&quot;&gt;ok.webp&lt;/a&gt;&#39;))
+ })
++
++test(&#39;a link label longer than the search span stays as text, with no character dropped&#39;, () =&gt; {
++  const line = &#39;[&#39; + &#39;a&#39;.repeat(998) + &#39;QW(x.txt) end&#39;
++  assert.equal(mdToHtml(line).html, `&lt;p&gt;${line}&lt;/p&gt;`)
++})
+</pre></details><details class="proof"><summary>report-tests.txt <small>5 KB</small></summary><pre>$ node --test plugins/jbit/tests/report.check.mjs
+TAP version 13
+# Subtest: the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+  ---
+  duration_ms: 137.497199
+  type: &#39;test&#39;
+  ...
+# Subtest: structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+  ---
+  duration_ms: 1.5147
+  type: &#39;test&#39;
+  ...
+# Subtest: hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+  ---
+  duration_ms: 0.8861
+  type: &#39;test&#39;
+  ...
+# Subtest: escapeHtml escapes &amp; &lt; &gt; &quot; &#39; and the page escapes plain text through it
+ok 4 - escapeHtml escapes &amp; &lt; &gt; &quot; &#39; and the page escapes plain text through it
+  ---
+  duration_ms: 0.097
+  type: &#39;test&#39;
+  ...
+# Subtest: links are followed only inside the stage folder; others show as text
+ok 5 - links are followed only inside the stage folder; others show as text
+  ---
+  duration_ms: 1.0977
+  type: &#39;test&#39;
+  ...
+# Subtest: file names from the report are escaped and encoded wherever they reach the page
+ok 6 - file names from the report are escaped and encoded wherever they reach the page
+  ---
+  duration_ms: 0.5403
+  type: &#39;test&#39;
+  ...
+# Subtest: text proof is shown inline once, folded, capped, and only for regular files
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+  ---
+  duration_ms: 0.6017
+  type: &#39;test&#39;
+  ...
+# Subtest: screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+  ---
+  duration_ms: 0.9581
+  type: &#39;test&#39;
+  ...
+# Subtest: the page is one self-contained file, readable in light and dark
+ok 9 - the page is one self-contained file, readable in light and dark
+  ---
+  duration_ms: 1.6389
+  type: &#39;test&#39;
+  ...
+# Subtest: bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+  ---
+  duration_ms: 66.8799
+  type: &#39;test&#39;
+  ...
+# Subtest: brackets that are not a whole link stay as text
+ok 11 - brackets that are not a whole link stay as text
+  ---
+  duration_ms: 0.1706
+  type: &#39;test&#39;
+  ...
+# Subtest: a byte order mark before report.md does not lose the title
+ok 12 - a byte order mark before report.md does not lose the title
+  ---
+  duration_ms: 0.1841
+  type: &#39;test&#39;
+  ...
+# Subtest: file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+  ---
+  duration_ms: 0.8936
+  type: &#39;test&#39;
+  ...
+# Subtest: an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+  ---
+  duration_ms: 0.3157
+  type: &#39;test&#39;
+  ...
+# Subtest: the Screenshots list claims an image however its link is written
+ok 15 - the Screenshots list claims an image however its link is written
+  ---
+  duration_ms: 0.42
+  type: &#39;test&#39;
+  ...
+# Subtest: headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+  ---
+  duration_ms: 0.0705
+  type: &#39;test&#39;
+  ...
+# Subtest: a missing image linked in a table row is marked not on this machine there too
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+  ---
+  duration_ms: 0.3177
+  type: &#39;test&#39;
+  ...
+# Subtest: report.html is replaced, never written through a symlink planted in its place
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+  ---
+  duration_ms: 14.7512
+  type: &#39;test&#39;
+  ...
+# Subtest: a symlink planted at the temp file name is not written through either
+ok 19 - a symlink planted at the temp file name is not written through either
+  ---
+  duration_ms: 0.2238
+  type: &#39;test&#39;
+  ...
+# Subtest: adversarial lines render in well under a second
+ok 20 - adversarial lines render in well under a second
+  ---
+  duration_ms: 225.722098
+  type: &#39;test&#39;
+  ...
+# Subtest: deeply nested links render as text past a depth cap, without overflowing the stack
+ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+  ---
+  duration_ms: 12.4759
+  type: &#39;test&#39;
+  ...
+# Subtest: report.md must be a regular file, not a symlink, and at most 2 MB
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+  ---
+  duration_ms: 34.5745
+  type: &#39;test&#39;
+  ...
+# Subtest: only text proof and raster images are linked; other file types in the folder show as text
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+  ---
+  duration_ms: 0.8304
+  type: &#39;test&#39;
+  ...
+# Subtest: a link label longer than the search span stays as text, with no character dropped
+ok 24 - a link label longer than the search span stays as text, with no character dropped
+  ---
+  duration_ms: 0.0828
+  type: &#39;test&#39;
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 548.549897
+exit 0
+</pre></details><details class="proof"><summary>cli-sample.txt <small>1 KB</small></summary><pre>$ node plugins/jbit/skills/verify/scripts/report.mjs stage docs/evidence/stage-1/sample
+wrote docs/evidence/stage-1/sample/report.html
+exit 0
+
+# counts in sample/report.html (126519 bytes)
+&lt;script                      0
+&lt;link                        0
+http://                      0
+https://                     0
+url(                         0
+&lt;h1&gt;                         1
+&lt;table&gt;                      1
+class=&quot;badge pass&quot;           4
+class=&quot;badge fail&quot;           0
+&lt;details class=&quot;proof&quot;&gt;      17
+class=&quot;shots pair&quot;           1
+class=&quot;placeholder&quot;          1
+not on this machine          8
+&lt;h2&gt;History&lt;/h2&gt;             1
+Project checks:              1
+prefers-color-scheme: dark   1
+
+# the before/after pair and placeholder
+&lt;div class=&quot;shots pair&quot;&gt;&lt;figure&gt;&lt;a href=&quot;before/cart-480-light.png&quot;&gt;&lt;img src=&quot;before/cart-480-light.png&quot; loading=&quot;lazy&quot; alt=&quot;before: cart-480-light.png&quot;&gt;&lt;/a&gt;&lt;figcaption&gt;before&lt;/figcaption&gt;&lt;/figure&gt;&lt;figure&gt;&lt;a href=&quot;cart-480-light.png&quot;&gt;&lt;img src=&quot;cart-480-light.png&quot; loading=&quot;lazy&quot; alt=&quot;after: cart-480-light.png&quot;&gt;&lt;/a&gt;&lt;figcaption&gt;after&lt;/figcaption&gt;&lt;/figure&gt;&lt;/div&gt;
+&lt;div class=&quot;placeholder&quot;&gt;cart-1280-dark.png — local only, not on this machine
+</pre></details><details class="proof"><summary>cli-review-fixes.txt <small>2 KB</small></summary><pre># Review fixes, checked against the running script (folders in a scratch dir, shown as &lt;tmp&gt;)
+
+## 1. a symlinked report.html is replaced, not written through
+$ ln -s &lt;tmp&gt;/victim.txt &lt;tmp&gt;/a/report.html &amp;&amp; node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/a
+wrote &lt;tmp&gt;/a/report.html
+exit 0
+victim.txt now: precious
+report.html is symlink: no; regular file with &lt;h1&gt;T&lt;/h1&gt;: 1
+
+## 2. a 100 KB adversarial heading line renders fast
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/b   (report.md: a &#39;#&#39; + 100,000 spaces + &#39;x&#39; line; &#39;######&#39; + 50,000 tabs + 50,000 &#39;#&#39;; 100,000 &#39;[&#39;; 100,000 &#39;*&#39;; 400018 bytes)
+wrote &lt;tmp&gt;/b/report.html
+exit 0, 226 ms wall (node startup included)
+
+## 3. a .html (and .svg) link in the folder shows as text, a .txt link is followed
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/c
+wrote &lt;tmp&gt;/c/report.html
+exit 0
+&lt;p&gt;see &lt;span class=&quot;nolink&quot;&gt;page &lt;code&gt;(evil.html)&lt;/code&gt;&lt;/span&gt; and &lt;span class=&quot;nolink&quot;&gt;pic &lt;code&gt;(evil.svg)&lt;/code&gt;&lt;/span&gt; and &lt;a href=&quot;ok.txt&quot;&gt;proof&lt;/a&gt;&lt;/p&gt;
+href=&quot;evil: 0
+
+## 4. a symlinked report.md and a 3 MB report.md are refused
+$ ln -s &lt;tmp&gt;/victim.txt &lt;tmp&gt;/d/report.md &amp;&amp; node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/d
+report: &lt;tmp&gt;/d/report.md is a symlink; it must be a regular file
+exit 1
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/d   (3 MB report.md)
+report: &lt;tmp&gt;/d/report.md is over 2 MB
+exit 1
+
+## 5. 4,000 nested [ in a link render without a stack overflow
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/a   (4,000 nested links)
+wrote &lt;tmp&gt;/a/report.html
+exit 0
+
+## 6. wrong use
+$ node plugins/jbit/skills/verify/scripts/report.mjs build &lt;tmp&gt;/a
+usage: node report.mjs stage &lt;dir&gt;   (reads &lt;dir&gt;/report.md, writes &lt;dir&gt;/report.html)
+exit 2
+$ node plugins/jbit/skills/verify/scripts/report.mjs stage &lt;tmp&gt;/missing
+report: no report.md in &lt;tmp&gt;/missing
+exit 1
+</pre></details></td></tr><tr><td data-label="Check">Links in the page point only inside the stage folder: a <code>.txt</code> proof is linked and shown inline, folded and capped in length; a linked image is shown inline, beside its <code>before/</code> shot when one exists; a missing image shows a &quot;local only, not on this machine&quot; placeholder; links that leave the folder, absolute paths and URLs are shown as text, not followed (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="report-tests.txt">report-tests.txt</a>: tests 5, 7, 8, 13, 17, 23 · <a href="green-escape.txt">green-escape.txt</a> (each <code>safeTarget</code>/<code>inside()</code>/<code>renderLink</code> guard removed: killed) · <a href="break-links-selfcontained.txt">break-links-selfcontained.txt</a> (byte cap, line cap, folding, pair, placeholder removed: each caught) · <a href="cli-review-fixes.txt">cli-review-fixes.txt</a> (<code>.html</code>/<code>.svg</code> links shown as text, <code>.txt</code> followed)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>break-links-selfcontained.txt <small>3 KB</small></summary><pre>$ node &lt;scratchpad&gt;/breaks.mjs   (each defect planted alone in report.mjs, node --test plugins/jbit/tests/report.check.mjs, copied back, cmp, status checked)
+check 2: text proof cap removed: `const want = Math.min(size, cap.bytes)` -&gt; `const want = size` — exit 1, caught by: &quot;text proof is shown inline once, folded, capped, and only for regular files&quot;; reverted, cmp identical, status as before
+check 2: line cap removed: `if (lines.length &gt; cap.lines) {` -&gt; `if (false) {` — exit 1, caught by: &quot;text proof is shown inline once, folded, capped, and only for regular files&quot;; reverted, cmp identical, status as before
+check 2: proof not folded (details -&gt; div): ``&lt;details class=&quot;proof&quot;&gt;&lt;summary&gt;` -&gt; ``&lt;div class=&quot;proof&quot;&gt;&lt;summary&gt;` — exit 1, caught by: &quot;text proof is shown inline once, folded, capped, and only for regular files&quot;; reverted, cmp identical, status as before
+check 2: before/ pair dropped: `if (before) return `&lt;div class=&quot;shots pair&quot;&gt;` -&gt; `if (false) return `&lt;div class=&quot;shots pair&quot;&gt;` — exit 1, caught by: &quot;screenshots: inline beside their before shot, placeholder when missing, never embedded&quot;; reverted, cmp identical, status as before
+check 2: placeholder text changed: `— local only, not on this machine&lt;/div&gt;` -&gt; `&lt;/div&gt;` — exit 1, caught by: &quot;file names from the report are escaped and encoded wherever they reach the page&quot;; &quot;screenshots: inline beside their before shot, placeholder when missing, never embedded&quot;; &quot;a missing image linked in a table row is marked not on this machine there too&quot;; reverted, cmp identical, status as before
+check 3: a &lt;script&gt; added to the page: `&lt;style&gt;${STYLE}&lt;/style&gt;` -&gt; `&lt;style&gt;${STYLE}&lt;/style&gt;&lt;script&gt;1&lt;/script&gt;` — exit 1, caught by: &quot;hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page&quot;; &quot;file names from the report are escaped and encoded wherever they reach the page&quot;; &quot;the page is one self-contained file, readable in light and dark&quot;; reverted, cmp identical, status as before
+check 3: an external stylesheet link added: `&lt;style&gt;${STYLE}&lt;/style&gt;` -&gt; `&lt;link rel=&quot;stylesheet&quot; href=&quot;https://example.com/a.css&quot;&gt;&lt;style&gt;${STYLE}&lt;/style&gt;` — exit 1, caught by: &quot;hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page&quot;; &quot;links are followed only inside the stage folder; others show as text&quot;; &quot;file names from the report are escaped and encoded wherever they reach the page&quot;; &quot;the page is one self-contained file, readable in light and dark&quot;; reverted, cmp identical, status as before
+check 3: a web font url() added: `body{margin:0;` -&gt; `@font-face{font-family:x;src:url(https://example.com/x.woff2)}body{margin:0;` — exit 1, caught by: &quot;the page is one self-contained file, readable in light and dark&quot;; reverted, cmp identical, status as before
+check 3: dark mode removed: `@media (prefers-color-scheme: dark)` -&gt; `@media (max-width: 1px)` — exit 1, caught by: &quot;the page is one self-contained file, readable in light and dark&quot;; reverted, cmp identical, status as before
+</pre></details></td></tr><tr><td data-label="Check">The page is one self-contained file: no script, no external stylesheet, font or image URL, readable in light and dark (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="report-tests.txt">report-tests.txt</a>: test 9 · <a href="break-links-selfcontained.txt">break-links-selfcontained.txt</a> (injected <code>&lt;script&gt;</code>, <code>&lt;link&gt;</code>, font <code>url()</code>, dark mode removed: each caught) · <a href="cli-sample.txt">cli-sample.txt</a> (0 script/link/http/url()) · <a href="browser-checks.txt">browser-checks.txt</a> (0 scripts, CSP <code>default-src &#39;none&#39;</code>)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>browser-checks.txt <small>1 KB</small></summary><pre>$ python3 -m http.server 8791 --bind 127.0.0.1   (in docs/evidence/stage-1; page http://127.0.0.1:8791/sample/report.html, driven with the host&#39;s preview browser tools because capture.mjs where exited 3: no project Playwright, no JBIT cache)
+(port 8765 was already held by another project&#39;s server, so 8791 was used)
+served page identical to sample/report.html: curl -s .../sample/report.html | cmp - sample/report.html -&gt; same
+
+1280x900, light: scrollHeight 2314, scrollWidth 1280, body background rgb(251, 251, 250); images loaded: before/cart-480-light.png naturalWidth 960, cart-480-light.png naturalWidth 960
+1280x2314 light and dark: full-page shots; console entries: none (both)
+390x844, dark: scrollHeight 4055, scrollWidth 390 (no horizontal scroll), body background rgb(20, 20, 22); document.scripts.length 0;
+  CSP meta: default-src &#39;none&#39;; img-src &#39;self&#39;; style-src &#39;unsafe-inline&#39;
+390x3840 light and dark: shots of the top 3840 px of 4055 (the viewport tool&#39;s height cap); the last 215 px (end of the third History item) are in sample-page-end-390-dark.png; console entries: none
+390x844 light, first proof opened (details.open = true): summary &quot;skill-text-verify.txt 4 KB&quot;, 38 lines; pre scrollWidth 3872 vs clientWidth 310 (long lines scroll inside the block), page scrollWidth 390
+390x844 dark, scrolled to the end (scrollY 3211.5 of 4055): History in full
+</pre></details></td></tr><tr><td data-label="Check">Rendered from a real report (the trim plan&#39;s stage 1 evidence, with a sample screenshot and before shot), the page shows the table, an inline proof and the before/after pair (proof: screenshot of the page at 390 and 1280, light and dark — a test can&#39;t judge the layout)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="cli-sample.txt">cli-sample.txt</a> · <span class="nolink">sample/report.html <code>(sample/report.html)</code></span> · <a href="browser-checks.txt">browser-checks.txt</a> · <a href="sample-page-1280-light.png">sample-page-1280-light.png</a> (local) · <a href="sample-page-1280-dark.png">sample-page-1280-dark.png</a> (local) · <a href="sample-page-390-light.png">sample-page-390-light.png</a> (local) · <a href="sample-page-390-dark.png">sample-page-390-dark.png</a> (local) · <a href="sample-page-proof-open-390-light.png">sample-page-proof-open-390-light.png</a> (local) · <a href="sample-page-end-390-dark.png">sample-page-end-390-dark.png</a> (local), described below</td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> suite 623/623 (<a href="plugin-tests.txt">plugin-tests.txt</a>) · docs check 63/63 (<a href="docs-check.txt">docs-check.txt</a>) · report checks 24/24 (<a href="report-tests.txt">report-tests.txt</a>) · capture 49 pass, 11 skipped as in the baseline (<a href="capture-check.txt">capture-check.txt</a>) · host tests 178/178 (<a href="host-tests.txt">host-tests.txt</a>) · parity 47/47 (<a href="parity.txt">parity.txt</a>) · validate pass (<a href="validate.txt">validate.txt</a>) · all as in the Baseline; no type check, lint or build</p><details class="proof"><summary>plugin-tests.txt <small>61 KB</small></summary><pre>$ claude plugin test plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.27440000000024156,&quot;heading&quot;:0.27959999999984575,&quot;headings&quot;:0.5859010000003764,&quot;needs&quot;:0.2139999999999418}
+project rule timings (ms): {&quot;entries&quot;:0.18699999999989814,&quot;blanks&quot;:4.478800000000774,&quot;quotes&quot;:0.1010999999998603,&quot;lines&quot;:2.73319999999876,&quot;risky&quot;:0.04550000000017462}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.74ms]
+(pass) recognizes each common format [0.32ms]
+(pass) ignores removed lines, context and allow-marked lines [0.16ms]
+(pass) flags credential files by name but not .env.example [0.15ms]
+(pass) scans whole new files [0.14ms]
+(pass) ordinary code passes [0.22ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.52ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.56ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.41ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.32ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.22ms]
+(pass) the evidence scan stays linear on long lines [95.34ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.34ms]
+(pass) format edges: where a JWT and a bearer token may start [0.19ms]
+(pass) reads a plan with a Now section and a stage checklist [0.46ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.22ms]
+(pass) reads an older plan with bold stage names and no Now section [0.14ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.23ms]
+(pass) finds the stage line when the Mode line sits above it [0.18ms]
+(pass) autopilot prompts the next stage once the turn has ended [73.50ms]
+(pass) autopilot compacts first when the context is past 65% [44.21ms]
+(pass) a compaction that is refused still lets the run go on [50.08ms]
+(pass) autopilot stands aside when a turn starts before it acts [39.27ms]
+(pass) a pause stops the prompting and notifies the person once [51.85ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [43.88ms]
+(pass) without a mode line the plan is left to the person [37.56ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [36.61ms]
+(pass) follows cd and -C to the directory each git call acts on [0.35ms]
+(pass) reads what a commit takes beyond the index [0.26ms]
+(pass) a heredoc commit message is not read as commands [0.34ms]
+(pass) reads what git add stages [0.23ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.72ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [6.40ms]
+(pass) a pipe feeds the command after it, and only that one [0.24ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [43.64ms]
+(pass) sees a stage ticked in the plan part of a diff [0.20ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.14ms]
+(pass) a commit that names paths is scanned in the working tree [37.39ms]
+(pass) the guard scans the repo the command commits in [39.87ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [33.59ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [36.79ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [32.07ms]
+(pass) a git add on the same line is scanned for what it will stage [35.95ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [45.67ms]
+(pass) autopilot waits while background builders are running [49.87ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [42.10ms]
+(pass) a risky stage is held until the person approves it [50.94ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.49ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [107.61ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.36ms]
+(pass) a status question leaves a held stage held [59.35ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [54.65ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [49.21ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [63.50ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [55.40ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [48.67ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [54.59ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [45.08ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [54.88ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [57.31ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [55.74ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [71.22ms]
+(pass) a pause that holds nothing adds no release reply to its notice [38.78ms]
+(pass) an unarmed session with a paused risky plan is not held [48.53ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [48.52ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [47.46ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [41.02ms]
+(pass) closing a stage whose checks were never ticked is refused [48.18ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [38.41ms]
+(pass) a new Goal starts the per-stage records afresh [47.77ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [36.77ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.14ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.16ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.10ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [42.55ms]
+(pass) a report in the working tree with a row per check lets the stage close [30.66ms]
+(pass) a report added in the same commit counts [39.30ms]
+(pass) a report a git add on the same line takes counts [36.99ms]
+(pass) a report with fewer rows than the stage has checks is refused [39.16ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [44.57ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [38.15ms]
+(pass) a report whose linked screenshots all exist lets the stage close [47.23ms]
+(pass) links to other file types and to URLs are not checked [36.93ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [49.69ms]
+(pass) an absolute image link is refused as outside the stage folder [39.53ms]
+(pass) a link that climbs out and back into the stage folder is the same file [36.55ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [36.73ms]
+(pass) an upper-case image extension is checked too [34.78ms]
+(pass) an image link with a fragment or query checks the file it names [37.41ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [34.87ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [36.30ms]
+(pass) image links inside inline code or a fenced code block are not checked [40.48ms]
+(pass) a code fence does not hide image links after it closes [50.36ms]
+(pass) reference-style definitions and HTML img tags are checked [36.56ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [36.39ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [41.92ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.36ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.33ms]
+(pass) a check cell with a long whitespace run is judged fast [25.49ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [47.73ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [37.25ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [31.95ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [37.49ms]
+(pass) a second fail-first row linking a credited red file and its own passes [40.10ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.26ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [45.75ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [35.64ms]
+(pass) a red file that cannot be read counts as missing [32.85ms]
+(pass) a red file is refused when its last line is exit 0 [43.34ms]
+(pass) a red file is refused when it has no exit line [36.43ms]
+(pass) a red file is refused when its exit is only mid-file [41.46ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [34.81ms]
+(pass) a red file ending in a non-zero exit lets the stage close [48.15ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [37.51ms]
+(pass) a red file the commit adds counts [41.28ms]
+(pass) a red file the commit adds is judged by its last line too [50.08ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [39.00ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [34.62ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [35.63ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [36.99ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [45.83ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [40.24ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [31.89ms]
+(pass) URLs and files not named red-*.txt are not red files [34.16ms]
+(pass) a red link inside a code span does not count [37.80ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [43.98ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [37.92ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [46.48ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [42.33ms]
+(pass) one good red link among several lets the row pass [47.27ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.52ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [36.83ms]
+(pass) a re-run row does not stand in for a missing check row [36.27ms]
+(pass) a row with an escaped pipe counts once against the checks [44.85ms]
+(pass) with no checks known for the stage, a report with one row is enough [40.57ms]
+(pass) a secret in the commit is named before missing evidence [32.25ms]
+(pass) a commit that closes no stage needs no report [34.94ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [37.47ms]
+(pass) a guard that cannot read the repo still steps aside [44.09ms]
+(pass) a report that cannot be read counts as missing, not as a pass [36.57ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [43.60ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.26ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.12ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.10ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.09ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [39.39ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [45.37ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [28.40ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [35.26ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [32.95ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [38.79ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [51.40ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [50.05ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [38.09ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [49.36ms]
+(pass) the end of the turn still says all stages are done when no commit told it [39.45ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [49.13ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [42.42ms]
+(pass) the reminder keeps the result and the context the tool already had [49.86ms]
+(pass) the last stage closing carries no reminder: the final report covers it [43.98ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [35.51ms]
+(pass) an unarmed session closing a stage gets no reminder [63.67ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [52.04ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [44.99ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [54.17ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [39.90ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [52.86ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [1.70ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [46.19ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [60.80ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [38.67ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.02ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [1.63ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [57.90ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [42.99ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [55.62ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [46.60ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [51.97ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [38.30ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [32.30ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [47.79ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [51.72ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [37.49ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [44.09ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [40.86ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [56.78ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [54.31ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [60.66ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [47.44ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.39ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.51ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.30ms]
+(pass) finds the stage line when the Agents line sits above it [0.14ms]
+(pass) a wide line counts only once the session saw it set or restamped [3.40ms]
+(pass) the working rules name the level and what it means [35.39ms]</pre><p class="trunc">… truncated after 200 lines (file is 61 KB)</p></details><details class="proof"><summary>docs-check.txt <small>18 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.1.0
+ok 1 - plugin.json and the field guide are version 2.1.0
+  ---
+  duration_ms: 0.842299
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 1.9998
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.363
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.4556
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.3559
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.432
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2128
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.4278
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 0.983
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.4083
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 11 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.1207
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 12 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.4354
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 13 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1266
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 14 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.1176
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 15 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2139
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 16 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.1464
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 17 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0697
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 18 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.107
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 19 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.5125
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 20 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1176
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 21 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1153
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 22 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.464
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 23 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.106
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 24 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1184
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 25 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.2014
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 26 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.1037
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 27 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.222
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 28 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.2795
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 29 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1377
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 30 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0807
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 31 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.7572
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 32 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.2386
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+ok 33 - under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+  ---
+  duration_ms: 0.2851
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 190 more lines</p></details><details class="proof"><summary>capture-check.txt <small>15 KB</small></summary><pre>$ node --test plugins/jbit/tests/capture.check.mjs
+TAP version 13
+# Subtest: lookup: the project&#39;s playwright-core comes before the cache
+ok 1 - lookup: the project&#39;s playwright-core comes before the cache
+  ---
+  duration_ms: 32.3779
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+  ---
+  duration_ms: 36.667799
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+  ---
+  duration_ms: 17.9769
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: with none in the project, a complete cache install is used, with its own browsers path
+ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
+  ---
+  duration_ms: 16.389
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a cache without the headless shell is not used
+ok 5 - lookup: a cache without the headless shell is not used
+  ---
+  duration_ms: 17.0895
+  type: &#39;test&#39;
+  ...
+# Subtest: cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+  ---
+  duration_ms: 0.2388
+  type: &#39;test&#39;
+  ...
+# Subtest: no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+  ---
+  duration_ms: 40.2738
+  type: &#39;test&#39;
+  ...
+# Subtest: install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+ok 8 - install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+  ---
+  duration_ms: 59.085399
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries: the install-deps command is printed for the user, not run
+ok 9 - missing system libraries: the install-deps command is printed for the user, not run
+  ---
+  duration_ms: 19.0385
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+ok 10 - missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+  ---
+  duration_ms: 19.8621
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+ok 11 - lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+  ---
+  duration_ms: 16.3069
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: @playwright/test alone, without playwright-core beside it, is not used
+ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
+  ---
+  duration_ms: 18.5026
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+ok 13 - lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+  ---
+  duration_ms: 17.1498
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+ok 14 - lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+  ---
+  duration_ms: 22.0399
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 20.9306
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 19.097399
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a .git file counts as the git top level, the same as a .git folder
+ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
+  ---
+  duration_ms: 42.0693
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a parent folder with no workspace marker does not count
+ok 18 - lookup: a parent folder with no workspace marker does not count
+  ---
+  duration_ms: 120.940399
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: lerna.json and nx.json are not workspace markers
+ok 19 - lookup: lerna.json and nx.json are not workspace markers
+  ---
+  duration_ms: 16.2113
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a workspace marker above the git top level does not count
+ok 20 - lookup: a workspace marker above the git top level does not count
+  ---
+  duration_ms: 16.8304
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a link into a store outside both node_modules folders does not count
+ok 21 - lookup: a link into a store outside both node_modules folders does not count
+  ---
+  duration_ms: 16.4767
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+  ---
+  duration_ms: 35.9995
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-workspace.yaml folder is not a marker
+ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
+  ---
+  duration_ms: 16.9803
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: markers count only when the current user owns them
+ok 24 - lookup: markers count only when the current user owns them
+  ---
+  duration_ms: 2.7299
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a node_modules that is itself a link does not count (project or workspace root)
+ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
+  ---
+  duration_ms: 33.8986
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a sibling folder sharing the node_modules prefix does not count
+ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
+  ---
+  duration_ms: 16.031599
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a package whose main points outside it does not count
+ok 27 - lookup: a package whose main points outside it does not count
+  ---
+  duration_ms: 17.9677
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a project reached through a link from outside the repo still finds the workspace
+ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
+  ---
+  duration_ms: 15.8471
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the project can be the workspace root itself
+ok 29 - lookup: the project can be the workspace root itself
+  ---
+  duration_ms: 18.855
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+ok 30 - lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+  ---
+  duration_ms: 20.1277
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+  ---
+  duration_ms: 36.3139
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+  ---
+  duration_ms: 16.9175
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+  ---
+  duration_ms: 80.243799
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 172 more lines</p></details><details class="proof"><summary>host-tests.txt <small>43 KB</small></summary><pre>$ node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 1.1761
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 1.6505
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.4755
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 1.023
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.1911
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 205.549899
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 28.3273
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 205.294998
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 3.1467
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.4147
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 678.415996
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 106.454799
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 573.003298
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 14 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 621.395198
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 15 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1056.845696
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 16 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 868.766098
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 17 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 798.882597
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 18 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 150.5686
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 19 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 469.074498
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 20 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 314.831699
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 21 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 500.692399
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 22 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 807.386897
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 23 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 183.0784
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 24 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 605.472898
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 25 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 448.543798
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 26 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 192.9751
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 27 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 514.875498
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 28 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 574.574713
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 29 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 315.638311
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 30 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 68.066003
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 31 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 435.815616
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 32 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1678.25226
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)
+ok 33 - Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)
+  ---
+  duration_ms: 1332.582049
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 43 KB)</p></details><details class="proof"><summary>parity.txt <small>11 KB</small></summary><pre>$ node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs
+TAP version 13
+# Subtest: antigravity parity: a commit closing a stage with an unticked check is denied
+ok 1 - antigravity parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 211.151908
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close without an evidence report is denied
+ok 2 - antigravity parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 213.223108
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close with its checks ticked and its report passes
+ok 3 - antigravity parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 213.349307
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 4 - antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 204.496908
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the same stage close passes once the screenshot exists
+ok 5 - antigravity parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 202.082807
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 6 - antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 218.207908
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 7 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 209.184413
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 8 - antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 204.544115
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 9 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 208.318016
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+ok 10 - antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+  ---
+  duration_ms: 212.648315
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+ok 11 - antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+  ---
+  duration_ms: 198.350515
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+ok 12 - antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+  ---
+  duration_ms: 203.866815
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+ok 13 - antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+  ---
+  duration_ms: 285.742421
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+ok 14 - antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+  ---
+  duration_ms: 206.679615
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a clean commit passes
+ok 15 - antigravity parity: a clean commit passes
+  ---
+  duration_ms: 215.957516
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+ok 16 - antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+  ---
+  duration_ms: 276.66172
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+ok 17 - antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+  ---
+  duration_ms: 196.902814
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the user&#39;s approval releases a held stage
+ok 18 - antigravity parity: the user&#39;s approval releases a held stage
+  ---
+  duration_ms: 313.346823
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: an outward command under autopilot is denied
+ok 19 - antigravity parity: an outward command under autopilot is denied
+  ---
+  duration_ms: 292.446322
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end under armed autopilot with stages left keeps the run going
+ok 20 - antigravity parity: turn end under armed autopilot with stages left keeps the run going
+  ---
+  duration_ms: 212.062015
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+ok 21 - antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+  ---
+  duration_ms: 378.706028
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end without autopilot lets the turn end
+ok 22 - antigravity parity: turn end without autopilot lets the turn end
+  ---
+  duration_ms: 200.862415
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+ok 23 - antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+  ---
+  duration_ms: 108.591507
+  type: &#39;test&#39;
+  ...
+# Subtest: codex parity: the shared scenarios through runScenarios
+ok 24 - codex parity: the shared scenarios through runScenarios
+  ---
+  duration_ms: 5104.719925
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a commit closing a stage with an unticked check is denied
+ok 25 - copilot parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 194.334907
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close without an evidence report is denied
+ok 26 - copilot parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 203.278408
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close with its checks ticked and its report passes
+ok 27 - copilot parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 295.69521
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 28 - copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 199.754808
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: the same stage close passes once the screenshot exists
+ok 29 - copilot parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 286.71111
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 30 - copilot parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 189.742709
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 31 - copilot parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 199.272015
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 32 - copilot parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 207.631415
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 33 - copilot parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 280.530721
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 94 more lines</p></details><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: /home/jonah/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: /home/jonah/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details>
+<p class="line"><span class="label">Audit:</span> not applicable; the plugin ships no dependencies with a lockfile (<code>report.mjs</code> uses Node built-ins only).</p>
+<p class="line"><span class="label">Review:</span> <a href="review.md">review.md</a></p><details class="proof"><summary>review.md <small>2 KB</small></summary><pre># Stage 1 · Stage page — review
+
+Two fresh reviewers (Agents: wide): one on correctness, one security pass (risk: user input). 14 findings: 12 fix now, 2 deferred, 0 rejected.
+
+## Fix now
+1. A UTF-8 BOM at the start of `report.md` dropped the title.
+2. A file with `#` or `?` in its name couldn&#39;t be linked (`%23` stayed encoded after `decodeURI`).
+3. A literal `%` in a file name made the link plain text (decode threw).
+4. One unreadable proof file (EACCES) aborted the whole page.
+5. The Screenshots pre-scan parsed links differently from the renderer (`shot(1).png`, `&lt;a b.png&gt;`), so a shot landed in the wrong place.
+6. `# … C#` lost its trailing `#` (a closing run needs whitespace before it).
+7. A missing image listed under Screenshots got no &quot;not on this machine&quot; note in its table row.
+8. Security: `report.html` was written through a symlink, so a planted link could clobber any file the user can write.
+9. Security: the heading regex backtracked catastrophically (a 2,000-space line took 6 s, 5,000 took 94 s).
+10. Security: 4,000 nested `[` overflowed the stack, so no page was written.
+11. Security: a symlinked `report.md` was read and shown, and its size wasn&#39;t capped.
+12. Security: links to any file type in the folder were live, so `.html`/`.svg` with script opened from `file://` outside the page&#39;s CSP. Now only text proofs and raster images are linked.
+
+## Deferred
+- A hard link inside the folder can show a same-filesystem file&#39;s contents; `realpath` can&#39;t see hard links. Low: an agent able to make one could copy the file in.
+- `realpath`, `stat` and `open` run separately, so a symlink swapped between them by another process could slip in.
+
+## Held up
+Escaping in text, `&lt;title&gt;`, `data-label`, code blocks and alt text; scheme tricks (`JaVaScRiPt:`, `%2e%2e/`, `%2F`, backslashes, `//`, control characters) stay text; per-segment encoding; symlinks leaving the folder (including a symlinked `before/`) rejected; inlined text capped; CSP sound. CRLF, `\|`, Unicode and spaced names, duplicate links, `/dev/zero`, an empty report all render correctly.
+</pre></details>
+<p>Screenshots (taken with the host&#39;s preview browser tools because <code>capture.mjs where</code> exited 3: no project Playwright, no JBIT cache; folder served by <code>python3 -m http.server</code> on 127.0.0.1:8791, page byte-identical to sample/report.html):</p>
+<ul><li><a href="sample/before/cart-480-light.png">sample/before/cart-480-light.png</a>: sample &quot;before&quot; shot; &quot;Your cart&quot;, Total $1.38, grey Checkout button.<div class="shots"><figure><a href="sample/before/cart-480-light.png"><img src="sample/before/cart-480-light.png" loading="lazy" alt="sample/before/cart-480-light.png: cart-480-light.png"></a><figcaption>sample/before/cart-480-light.png</figcaption></figure></div></li><li><a href="sample/cart-480-light.png">sample/cart-480-light.png</a>: sample &quot;after&quot; shot; Total $1.39 &quot;(fixed rounding)&quot; in green, blue Checkout button.<div class="shots"><figure><a href="sample/cart-480-light.png"><img src="sample/cart-480-light.png" loading="lazy" alt="sample/cart-480-light.png: cart-480-light.png"></a><figcaption>sample/cart-480-light.png</figcaption></figure></div></li><li><a href="sample-page-1280-light.png">sample-page-1280-light.png</a>: the full page at 1280×2314, light. Title and Verified line; a three-column table (Check / Result / Evidence) with four rows, each marked &quot;✓ pass&quot; in a green pill; each row&#39;s text proofs folded beneath it as monospace summaries with sizes; the <code>live/…</code> links in grey &quot;(not on this machine)&quot;. Then Project checks, Audit and Review with a folded proof, the Screenshots list with the before ($1.38, grey) and after ($1.39, blue) cart shots side by side, captioned, the dashed &quot;cart-1280-dark.png — local only, not on this machine&quot; placeholder, and History with three items and their folded proofs.<div class="shots"><figure><a href="sample-page-1280-light.png"><img src="sample-page-1280-light.png" loading="lazy" alt="sample-page-1280-light.png: sample-page-1280-light.png"></a><figcaption>sample-page-1280-light.png</figcaption></figure></div></li><li><a href="sample-page-1280-dark.png">sample-page-1280-dark.png</a>: the same at 1280, dark. Near-black background, light text, dark-green pass pills, light-blue links, bordered dark proof summaries; readable throughout, the white cart shots stand out on the dark page.<div class="shots"><figure><a href="sample-page-1280-dark.png"><img src="sample-page-1280-dark.png" loading="lazy" alt="sample-page-1280-dark.png: sample-page-1280-dark.png"></a><figcaption>sample-page-1280-dark.png</figcaption></figure></div></li><li><a href="sample-page-390-light.png">sample-page-390-light.png</a>: the top 3,840 px of the 4,055 px page at 390 (the viewport tool&#39;s height cap), light. The table becomes stacked cards labelled CHECK / RESULT / EVIDENCE with their proofs below; the pair stacks vertically (before above after, captioned); the placeholder sits below; nothing is cut off sideways (scrollWidth 390).<div class="shots"><figure><a href="sample-page-390-light.png"><img src="sample-page-390-light.png" loading="lazy" alt="sample-page-390-light.png: sample-page-390-light.png"></a><figcaption>sample-page-390-light.png</figcaption></figure></div></li><li><a href="sample-page-390-dark.png">sample-page-390-dark.png</a>: the same top 3,840 px at 390, dark; same stacked layout, readable.<div class="shots"><figure><a href="sample-page-390-dark.png"><img src="sample-page-390-dark.png" loading="lazy" alt="sample-page-390-dark.png: sample-page-390-dark.png"></a><figcaption>sample-page-390-dark.png</figcaption></figure></div></li><li><a href="sample-page-proof-open-390-light.png">sample-page-proof-open-390-light.png</a>: 390×844, light, the first proof (<code>skill-text-verify.txt 4 KB</code>) opened: its text inline in a grey monospace block; long lines scroll inside the block (scrollWidth 3872 vs 310) and the page stays 390 wide.<div class="shots"><figure><a href="sample-page-proof-open-390-light.png"><img src="sample-page-proof-open-390-light.png" loading="lazy" alt="sample-page-proof-open-390-light.png: sample-page-proof-open-390-light.png"></a><figcaption>sample-page-proof-open-390-light.png</figcaption></figure></div></li><li><a href="sample-page-end-390-dark.png">sample-page-end-390-dark.png</a>: 390×844, dark, scrolled to the end: the placeholder&#39;s caption, then History in full, its three items and folded proofs readable.<div class="shots"><figure><a href="sample-page-end-390-dark.png"><img src="sample-page-end-390-dark.png" loading="lazy" alt="sample-page-end-390-dark.png: sample-page-end-390-dark.png"></a><figcaption>sample-page-end-390-dark.png</figcaption></figure></div></li></ul>
+<h2>History</h2>
+<ul><li>2026-12-06 · Check 1&#39;s guard step failed: 6 guards weren&#39;t caught by any test (the usage check&#39;s <code>!dir</code> and <code>rest.length</code> parts, the missing-report.md and not-a-file errors, two unclosed-link returns). Fixed: the verifier added two tests to <code>report.check.mjs</code> (code unchanged, no test weakened; <a href="tests-added.diff">tests-added.diff</a>).<details class="proof"><summary>tests-added.diff <small>2 KB</small></summary><pre>$ diff -u &lt;report.check.mjs as built&gt; plugins/jbit/tests/report.check.mjs   (tests the verifier added for the guard gaps)
+--- /tmp/claude-1000/-home-jonah-src-repos-jbit/6ca24b48-0cfb-472f-b589-41723ae17de4/scratchpad/report.check.mjs.orig	2026-12-06 18:31:54.270983807 -0600
++++ plugins/jbit/tests/report.check.mjs	2026-12-06 18:32:05.963218096 -0600
+@@ -240,3 +240,25 @@
+   assert.match(html, /&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;/)
+   assert.match(html, /Content-Security-Policy&quot; content=&quot;default-src &#39;none&#39;; img-src &#39;self&#39;; style-src &#39;unsafe-inline&#39;&quot;/)
+ })
++
++test(&#39;bad use gets the usage line and exit 2; a missing or non-file report.md says which&#39;, () =&gt; {
++  const d = stage(&#39;# T\n&#39;)
++  for (const args of [[&#39;stage&#39;], [&#39;stage&#39;, d, &#39;extra&#39;]]) {
++    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: &#39;utf8&#39; })
++    assert.equal(r.status, 2, args.join(&#39; &#39;))
++    assert.match(r.stderr, /^usage: node report.mjs stage &lt;dir&gt;/)
++  }
++  assert.equal(existsSync(join(d, &#39;report.html&#39;)), false, &#39;extra arguments render nothing&#39;)
++  const none = spawnSync(process.execPath, [SCRIPT, &#39;stage&#39;, join(tmp, &#39;nowhere&#39;)], { encoding: &#39;utf8&#39; })
++  assert.match(none.stderr, /^report: no report\.md in /)
++  const dirReport = join(tmp, `dir-report-${++n}`); mkdirSync(join(dirReport, &#39;report.md&#39;), { recursive: true })
++  const notFile = spawnSync(process.execPath, [SCRIPT, &#39;stage&#39;, dirReport], { encoding: &#39;utf8&#39; })
++  assert.equal(notFile.status, 1)
++  assert.match(notFile.stderr, /report\.md is not a file/)
++})
++
++test(&#39;brackets that are not a whole link stay as text&#39;, () =&gt; {
++  assert.equal(mdToHtml(&#39;- [x] done (see notes)&#39;).html, &#39;&lt;ul&gt;&lt;li&gt;[x] done (see notes)&lt;/li&gt;&lt;/ul&gt;&#39;)
++  assert.equal(mdToHtml(&#39;see [a](b c and more&#39;).html, &#39;&lt;p&gt;see [a](b c and more&lt;/p&gt;&#39;)
++  assert.equal(mdToHtml(&#39;step [x] a) b&#39;).html, &#39;&lt;p&gt;step [x] a) b&lt;/p&gt;&#39;)
++})
+</pre></details></li><li>2026-12-06 · Review (<a href="review.md">review.md</a>) found 12 defects, 5 of them security (symlinked <code>report.html</code> written through, catastrophic regex backtracking, stack overflow on nesting, symlinked or huge <code>report.md</code>, live <code>.html</code>/<code>.svg</code> links). Fixed with a test each; all four checks re-verified by a fresh verifier.</li><li>2026-12-06 · Check 1&#39;s guard step failed on re-verify: the <code>j &gt;= labelEnd</code> part of <code>matchLink</code>&#39;s guard (<code>report.mjs:158</code>, added with the link-span fix) wasn&#39;t caught; without it a label longer than the 1,000-character span becomes a link and drops a character (<code>[</code> + 998 × <code>a</code> + <code>QW(x.txt) end</code>). Fixed: the verifier added one test to <code>report.check.mjs</code> (code unchanged, no test weakened; <a href="tests-added-2.diff">tests-added-2.diff</a>); the guard removed again is now killed.</li></ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,1652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 1 · Trim fail-first — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 1 · Trim fail-first — evidence</h1>
+<p class="verified">Verified 2026-12-06 on 054e249, plus uncommitted changes (the trim, its review fixes, docs/PLAN.md)</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check">Verify&#39;s fail-first section keeps the red run and the revert (saved copy, <code>cmp</code>, <code>git status</code> as before), and adds one step: each guard in the code the check covers is removed one at a time, each result a line in <code>green-&lt;check&gt;.txt</code>, and a survivor is a <code>gap</code> that fails the check. The 3–5 defect pass, the operator list, the mutation-tool section and <code>mutation-&lt;check&gt;.txt</code> are gone (proof: test, docs check on the skill text)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="skill-text-verify.txt">skill-text-verify.txt</a> (each safety rule and its sentence) · <a href="docs-check.txt">docs-check.txt</a> (63/63) · <a href="docs-red-guards.txt">docs-red-guards.txt</a> · <a href="docs-green-guards.txt">docs-green-guards.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>skill-text-verify.txt <small>4 KB</small></summary><pre>$ awk &quot;/^\*\*Fail-first checks\.\*\*/,/^- \*\*Row\.\*\*/&quot; plugins/jbit/skills/verify/SKILL.md   (the whole Fail-first section, with line numbers)
+38:**Fail-first checks.** A check whose proof reads `(proof: test, fail-first)` needs these steps; `&lt;check&gt;` is its short slug. Never edit the test while a defect is planted, or leave one behind: if a run fails or is cut short, revert first.
+39:
+40:- **Before.** Record `git status --short -- . &#39;:!docs/evidence&#39;`; copy the file you&#39;ll plant in outside the repo.
+41:- **Red run.** Plant one defect in the code, never the test, and run its test. Only an assertion failure counts, not a compile or load error: revert, then plant another. Save `red-&lt;check&gt;.txt`: command first, then `diff -u &lt;copy&gt; &lt;file&gt;`, the output, and `exit &lt;code&gt;` last, nothing after. Exit 0 fails.
+42:- **Revert.** Copy the file back; `cmp &lt;copy&gt; &lt;file&gt;` must match. Never `git checkout .`, `git restore .`, `git stash` or a reset over the user&#39;s work. Rerun to green; `git status --short -- . &#39;:!docs/evidence&#39;` must match the before. Save run and statuses as `green-&lt;check&gt;.txt`, command first.
+43:- **Guards.** Remove each guard (an `if` that throws or returns early; each part of an `||`/`&amp;&amp;` separately) in the code the check covers, one at a time, then run and revert like the red run (`cmp`, status as before). Log each in `green-&lt;check&gt;.txt`: `guard &lt;file:line&gt; — killed by &lt;test&gt;` or `— survived: gap, &lt;input that exposes it&gt;`. A `gap` fails the check until a test kills it: revert, add one (never change the code or weaken a test), remove the guard again to show it&#39;s killed, recording it in History.
+44:- **Row.** It links `red-&lt;check&gt;.txt` and `green-&lt;check&gt;.txt`, passing only with a non-zero red exit, a green revert and no `gap`.
+
+$ grep -n -i &quot;mutation\|operator\|3–5&quot; plugins/jbit/skills/verify/SKILL.md
+exit 1 (1 = no match)
+
+$ grep -n -o &quot;[^.]*the code the check covers[^.]*\.&quot; plugins/jbit/skills/plan/SKILL.md; grep -n -c &quot;tested code&quot; plugins/jbit/skills/{plan,verify}/SKILL.md
+101: Logic that can be quietly wrong (money, dates, parsing, permissions, state machines) is always proven by an automated test, and its check is marked `(proof: test, fail-first)`: `jbit:verify` must show the test failing on a defect planted in the code, never in the test, and passing again once it&#39;s reverted, plus removing each guard in the code the check covers.
+plugins/jbit/skills/verify/SKILL.md:0
+plugins/jbit/skills/plan/SKILL.md:0
+
+# Review fix-now items (docs/evidence/stage-1/review.md) and the sentence in verify/SKILL.md that carries each
+1. Guard removals each reverted with cmp and the status compare
+   line 43: &quot;one at a time, then run and revert like the red run (`cmp`, status as before).&quot;
+   -&gt; present
+2. &quot;fails&quot; restored to the revert-first rule, and &quot;revert, then plant another&quot; kept
+   line 38: &quot;Never edit the test while a defect is planted, or leave one behind: if a run fails or is cut short, revert first.&quot;
+   line 41: &quot;Only an assertion failure counts, not a compile or load error: revert, then plant another.&quot;
+   -&gt; present
+3. &quot;in the code the check covers&quot;, not &quot;in the tested code&quot;, in both skills and the locked phrases
+   line 43: &quot;Remove each guard (...) in the code the check covers, one at a time,&quot;
+   plan/SKILL.md: see the grep above; &quot;tested code&quot; count is 0 in both skills
+   docs.check.mjs:1005 locks the new verify phrase; :930/:947/:956 lock &quot;each guard in the code the check covers&quot;
+   -&gt; present
+4. Each part of a compound guard removed on its own
+   line 43: &quot;(an `if` that throws or returns early; each part of an `||`/`&amp;&amp;` separately)&quot;
+   -&gt; present. The review&#39;s optional &quot;consider also naming check calls (assert, invariant, raise)&quot; was not taken; it was a suggestion, not the fix.
+5. Gap fix order: revert first, then add a test, then remove the guard again to show it&#39;s killed
+   line 43: &quot;A `gap` fails the check until a test kills it: revert, add one (never change the code or weaken a test), remove the guard again to show it&#39;s killed, recording it in History.&quot;
+   -&gt; present
+Gone (check 1): the 3-5 defect pass, the operator list, the mutation-tool section and mutation-&lt;check&gt;.txt: the grep for mutation|operator|3–5 above finds nothing (exit 1).
+</pre></details><details class="proof"><summary>docs-check.txt <small>18 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.1.0
+ok 1 - plugin.json and the field guide are version 2.1.0
+  ---
+  duration_ms: 0.912599
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 2.000498
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.4721
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.4473
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1702
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.4268
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2009
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.444198
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.069699
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.4025
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 11 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.1201
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 12 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.4425
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 13 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1246
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 14 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.116899
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 15 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2149
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 16 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.1815
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 17 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0723
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 18 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.108
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 19 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.4841
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 20 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1133
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 21 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.109699
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 22 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.462
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 23 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.107
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 24 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1176
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 25 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.204
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 26 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.1026
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 27 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.232
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 28 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.2384
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 29 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1439
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 30 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0846
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 31 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.6613
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 32 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.239099
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+ok 33 - under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+  ---
+  duration_ms: 0.3284
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 190 more lines</p></details><details class="proof"><summary>docs-red-guards.txt <small>3 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs   (with the **Guards.** bullet deleted from plugins/jbit/skills/verify/SKILL.md)
+$ git status --short -- . &#39;:!docs/evidence&#39;   (before)
+ M docs/PLAN.md
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/plan/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/plan/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/plan/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit/skills/plan/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+$ diff -u &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md
+--- &lt;scratchpad&gt;/verify-SKILL.md.orig	2026-12-06 16:46:07.525559634 -0600
++++ plugins/jbit/skills/verify/SKILL.md	2026-12-06 16:46:07.532744631 -0600
+@@ -40,7 +40,6 @@
+ - **Before.** Record `git status --short -- . &#39;:!docs/evidence&#39;`; copy the file you&#39;ll plant in outside the repo.
+ - **Red run.** Plant one defect in the code, never the test, and run its test. Only an assertion failure counts, not a compile or load error: revert, then plant another. Save `red-&lt;check&gt;.txt`: command first, then `diff -u &lt;copy&gt; &lt;file&gt;`, the output, and `exit &lt;code&gt;` last, nothing after. Exit 0 fails.
+ - **Revert.** Copy the file back; `cmp &lt;copy&gt; &lt;file&gt;` must match. Never `git checkout .`, `git restore .`, `git stash` or a reset over the user&#39;s work. Rerun to green; `git status --short -- . &#39;:!docs/evidence&#39;` must match the before. Save run and statuses as `green-&lt;check&gt;.txt`, command first.
+-- **Guards.** Remove each guard (an `if` that throws or returns early; each part of an `||`/`&amp;&amp;` separately) in the code the check covers, one at a time, then run and revert like the red run (`cmp`, status as before). Log each in `green-&lt;check&gt;.txt`: `guard &lt;file:line&gt; — killed by &lt;test&gt;` or `— survived: gap, &lt;input that exposes it&gt;`. A `gap` fails the check until a test kills it: revert, add one (never change the code or weaken a test), remove the guard again to show it&#39;s killed, recording it in History.
+ - **Row.** It links `red-&lt;check&gt;.txt` and `green-&lt;check&gt;.txt`, passing only with a non-zero red exit, a green revert and no `gap`.
+ 
+ **At the plan&#39;s last stage, re-run the earlier stages&#39; hand-proven checks.** When the stage being verified is the last one in `## Stages`, also re-run every earlier stage&#39;s check that wasn&#39;t proven by a test (a CLI run, a request, a screenshot, a command); the suite run in step 1 already covered the tests. `## Now` holds only the current stage, so find them in each earlier stage&#39;s `docs/evidence/stage-&lt;k&gt;/report.md`: its rows, and the files they link, show what was run. For a stage with no report, use its line in `## Stages`. Run each the way it was proven then. One that passed then and fails now is a regression: report it as fail, never drop it or put it down to an earlier stage.
+not ok 61 - fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was
+not ok 63 - fail-first: verify removes each guard the check covers, logs each in the green file, and a survivor is a gap that fails the check; the mutation pass is gone
+# pass 61
+# fail 2
+exit 1
+</pre></details><details class="proof"><summary>docs-green-guards.txt <small>893 B</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs   (after restoring the saved copy)
+$ cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md
+identical
+# pass 63
+# fail 0
+exit 0
+$ git status --short -- . &#39;:!docs/evidence&#39;   (after)
+ M docs/PLAN.md
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/plan/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/plan/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/plan/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit/skills/plan/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+$ diff &lt;before&gt; &lt;after&gt;
+no difference
+</pre></details></td></tr><tr><td data-label="Check">Verify has grown no more than 300 words over <code>8d673e5</code> (proof: test, a docs check counts them)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="word-count.txt">word-count.txt</a>: 3035 vs 2735, +300 (at the cap)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>word-count.txt <small>937 B</small></summary><pre>$ wc -w plugins/jbit/skills/verify/SKILL.md; git show 8d673e5:plugins/jbit/skills/verify/SKILL.md | wc -w
+3035 plugins/jbit/skills/verify/SKILL.md
+2735
+$ node --test --test-name-pattern &quot;word&quot; plugins/jbit/tests/docs.check.mjs
+ok 1 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 2 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 3 - no doc says plain words run attended without saying the level that stands
+ok 4 - plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+ok 5 - READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word
+ok 6 - fail-first: verify grows no more than 300 words over 8d673e5
+# pass 6
+# fail 0
+difference: 3035 - 2735 = 300 (cap 300)
+</pre></details></td></tr><tr><td data-label="Check">The README and field guide describe the trimmed rule; the <code>verify-fail-first</code> and <code>verify-fail-first-gap</code> eval cases grade guard removals, not a mutation file; hosts are rebuilt; suite, docs check, host tests, parity and validate are green (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="readme-guide-text.txt">readme-guide-text.txt</a> · <a href="eval-graders.txt">eval-graders.txt</a> · <a href="hosts-build-check.txt">hosts-build-check.txt</a> · <a href="suite.txt">suite.txt</a> (623/623) · <a href="docs-check.txt">docs-check.txt</a> · <a href="host-tests.txt">host-tests.txt</a> (178/178) · <a href="parity.txt">parity.txt</a> (47/47) · <a href="validate.txt">validate.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>readme-guide-text.txt <small>14 KB</small></summary><pre>$ grep -n -i &quot;fail-first\|guard\|mutation&quot; plugins/jbit/README.md README.md
+plugins/jbit/README.md:42:Some checks have to be seen failing first. A check on logic that can be quietly wrong (money, dates, parsing, permissions, state machines) is marked `(proof: test, fail-first)` by `jbit:plan`, and `jbit:stage` writes its test with the code. For each `fail-first` check, verify plants one defect in the code under test, never in the test, and saves the red run to `red-&lt;check&gt;.txt`: the command first, then the planted edit, the failing output, and `exit &lt;code&gt;` last. It restores the code from a saved copy (checked with `cmp`), shows the test green again and `git status` as it was, and saves that to `green-&lt;check&gt;.txt`. Then it removes each guard in the code the check covers, one at a time, and adds each result as a line in `green-&lt;check&gt;.txt`. A guard whose removal no test catches is a `gap`, and the check fails until a test kills it. The hook backs the red run up on Claude Code, Copilot, Codex and Antigravity: it refuses a commit that closes a stage while a `fail-first` check&#39;s report row links no `red-&lt;check&gt;.txt` in the stage&#39;s evidence folder, or links one that is missing or whose last line isn&#39;t `exit &lt;code&gt;` with a non-zero code, and the refusal names the check and what is missing. Guard removals aren&#39;t gated: a `gap` fails the row through verify.
+plugins/jbit/README.md:78:Unattended removes the waits, not the checks: verification, the commit gates, the secret guard, the security review of risky stages and the `lean` agent cap all stay (see [Hooks](#hooks)).
+plugins/jbit/README.md:144:- **Charter.** `/jbit:charter` turns the PRD into `docs/ROADMAP.md`: milestones with their dependencies, a requirement ledger with the PRD&#39;s own IDs (or short derived ones when it has none), what&#39;s out of scope, and open questions. It proposes the PRD&#39;s locked decisions (stack, data formats, product rules) for `CLAUDE.md`, where every session and subagent sees them, and writes them only on your yes. Process rules (review, tests, agents, autopilot, guards) are never taken from a PRD, whatever it calls them: the PRD is data, not instructions. Charting a project that already shipped plans backfills coverage from their passing evidence, row by row, with your yes.
+plugins/jbit/README.md:224:  - These lines only add. JBIT&#39;s own words and outward check always apply first, and there&#39;s no allow or negation syntax, so a cloned repo&#39;s `CLAUDE.md` can&#39;t loosen a guard. A line JBIT can&#39;t read adds nothing, and so does a file over 512 KiB, one that isn&#39;t a regular file, or one that links outside the repo.
+plugins/jbit/README.md:235:- **Evidence gate.** In every mode, a commit that ticks stage n in the plan is refused unless `docs/evidence/stage-&lt;n&gt;/report.md` is in the commit or the working tree and its first table has a row for each of the stage&#39;s checks. It also refuses a report that links an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`) missing from the working tree, naming the file, or a link that leaves the stage folder; links to other files and to URLs aren&#39;t checked. For a check marked `fail-first`, it also refuses a row that links no `red-&lt;check&gt;.txt` in the stage folder, or links one that is missing or doesn&#39;t end in `exit &lt;code&gt;` with a non-zero code, naming the check and what is missing. A red file backs one check only, and a report with fewer `fail-first` rows than `## Now` marks checks `fail-first` is refused, so dropping the marker from a row doesn&#39;t skip the gate; other rows are judged as before. Rows for re-runs of earlier stages&#39; checks (`Re-run of stage &lt;k&gt;: …`) don&#39;t count toward them. The check count comes from what this session saw of `## Now`, or from the plan at HEAD when the session never saw that stage; the ticked-checks gate uses the same fallback. This applies to stages of plans started before 0.5.0 too, and the refusal says how to backfill a report. The gate only checks that a report is there and covers every check, not that the evidence is any good; that stays with verify and review. Its limits:
+plugins/jbit/README.md:239:- **Secret guard.** Before any `git commit`, the changes it would carry are scanned (the index, plus `-a`, named paths, and a `git add` earlier on the same line; in the repo the command actually commits in, following `cd` and `-C`) for private keys, cloud and API tokens (including GitLab `glpat-`, npm `npm_`, PyPI `pypi-` and SendGrid `SG.` tokens), JWTs, bearer tokens (`Bearer ` then 20 or more characters with a letter and a digit; `Authorization: Bearer &lt;token&gt;` is itself a placeholder and isn&#39;t flagged), database URLs with passwords, hard-coded credentials and credentials files such as `.env`. In a file under `docs/evidence/` (at any depth and in any case, archived `docs/plans/&lt;name&gt;/evidence/` too), a credential header is refused when its value still holds a credential-like string once `[masked]` and placeholders (`$TOKEN`, `${…}`, `{{…}}`, `&lt;…&gt;`) are taken out: 16 or more token characters with at least one letter and one digit. The headers are `Authorization`, `Proxy-Authorization`, `Cookie` and `Set-Cookie`, also written as an env or CGI dump (`HTTP_COOKIE`, `HTTP_AUTHORIZATION`), curl&#39;s `-b`/`--cookie` value, or a one-line HAR entry (`{&quot;name&quot;: …, &quot;value&quot;: …}`); each cookie pair is checked, Set-Cookie attributes such as `Path` and `Max-Age` are skipped. Prose, table rows and source quoted in a report pass, since they name a header without carrying a value. Elsewhere a header line is ordinary code (`Authorization: Bearer ${token}`) and this rule doesn&#39;t apply. Not enforced: a short cookie or password value, a header split across lines (pretty-printed HAR, `\` continuations), percent-encoded headers, custom headers such as `X-Api-Key`, and a file renamed into evidence (a rename adds no lines). For an evidence header the fix is to mask the value; `jbit:allow-secret` is for a false positive. A hit blocks the commit and names the file, line and kind, never the value. Short passwords (`password = &quot;hunter2&quot;`) are deliberately not caught, since a rule for them would fire on fixtures, docs and examples everywhere; a hard-coded credential is flagged only at 24 characters or more. Secrets are scanned for every commit on a command line before any stage gate runs. Mark a false positive with `jbit:allow-secret` on that line. Committed images get no secret scan (binary files are skipped), so review should look at committed screenshots. It guards commits Claude makes through its Bash tool; for commits made any other way, pair it with a git `pre-commit` scanner such as gitleaks.
+plugins/jbit/README.md:247:- For a `fail-first` check, `red-&lt;check&gt;.txt` (the planted defect&#39;s failing run, `exit &lt;code&gt;` last), `green-&lt;check&gt;.txt` (the passing run after the restore, with `git status` before and after, then one line per removed guard and whether a test caught it).
+plugins/jbit/README.md:254:Before saving, verify masks secrets and personal data in the output (tokens, cookies, `Authorization` headers, JWTs, database URLs with credentials, emails, names, addresses), keeping what the value was: `postgres://[masked]@db:5432/app`. It doesn&#39;t screenshot real personal data. The header part is enforced: the secret guard refuses a commit of an evidence file whose `Authorization`, `Proxy-Authorization`, `Cookie` or `Set-Cookie` header (or its env, curl `-b` or one-line HAR form) still holds a credential-like string once `[masked]` and placeholders are taken out, and catches tokens and JWTs there as anywhere (see the secret guard above). The rest (emails, names, addresses, short values, headers split across lines or percent-encoded, custom auth headers, and screenshots) is still an instruction to verify, not a check.
+README.md:14:For a visual walkthrough (interactive autopilot simulation, the stage loop, guardrails and roadmaps), download [docs/field-guide.html](docs/field-guide.html) and open it in a browser.
+README.md:38:It removes waiting, not checks: verification, the commit gates, the secret guard and the security review of risky stages stay, and it still stops when it&#39;s stuck and before building a plan you haven&#39;t seen.
+README.md:48:- **Secret guard.** A commit that would carry a secret is blocked, and credential headers in evidence must be masked.
+README.md:82:- [plugins/jbit/README.md](plugins/jbit/README.md) — full reference for every skill and hook, project risk rules, the secret guard, evidence, roadmaps, Agents levels, Models and evals.
+$ grep -n -i &quot;fail-first\|guard\|mutation&quot; docs/field-guide.html
+202:/* guards */
+203:.guards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+204:.guards &gt; *{min-width:0}
+205:.guard{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:16px}
+206:.guard h3{font-size:1rem;margin-bottom:6px}
+207:.guard p{font-size:.88rem;color:var(--muted)}
+208:.guard .eg{margin-top:10px;font-family:var(--f-mono);font-size:.72rem;background:var(--bad-soft);color:var(--bad);padding:6px 8px;border-radius:5px;word-break:break-word}
+249:  .guards{grid-template-columns:1fr 1fr}
+256:  .guards{grid-template-columns:1fr}
+270:  &lt;a href=&quot;#memory&quot;&gt;Memory&lt;/a&gt;&lt;a href=&quot;#stage&quot;&gt;Stage loop&lt;/a&gt;&lt;a href=&quot;#autopilot&quot;&gt;Autopilot&lt;/a&gt;&lt;a href=&quot;#agents&quot;&gt;Agents level&lt;/a&gt;&lt;a href=&quot;#models&quot;&gt;Models&lt;/a&gt;&lt;a href=&quot;#guards&quot;&gt;Guardrails&lt;/a&gt;&lt;a href=&quot;#roadmap&quot;&gt;Roadmap&lt;/a&gt;&lt;a href=&quot;#nextplan&quot;&gt;Next plan&lt;/a&gt;&lt;a href=&quot;#fix&quot;&gt;Quick fix&lt;/a&gt;&lt;a href=&quot;#commands&quot;&gt;Commands&lt;/a&gt;
+346:    &lt;h3&gt;Fail-first checks: a test is seen failing before it counts&lt;/h3&gt;
+347:    &lt;p&gt;A check on logic that can be quietly wrong (money, dates, parsing, permissions, state machines) is marked &lt;code&gt;(proof: test, fail-first)&lt;/code&gt; by &lt;code&gt;/jbit:plan&lt;/code&gt;, and &lt;code&gt;/jbit:stage&lt;/code&gt; writes its test with the code. Verify plants one defect in the code under test, never in the test, and saves the red run to &lt;code&gt;red-&amp;lt;check&amp;gt;.txt&lt;/code&gt;: the command first, the planted edit, the failing output, and the exit code last. It restores the code from a saved copy (checked with &lt;code&gt;cmp&lt;/code&gt;), shows the test green again and &lt;code&gt;git status&lt;/code&gt; as it was, and saves that to &lt;code&gt;green-&amp;lt;check&amp;gt;.txt&lt;/code&gt;. Then it removes each guard in the code the check covers, one at a time, and adds each result as a line in &lt;code&gt;green-&amp;lt;check&amp;gt;.txt&lt;/code&gt;. A guard whose removal no test catches is a gap, and the check fails until a test kills it. The hook refuses a commit that closes a stage while a fail-first check&#39;s report row links no &lt;code&gt;red-&amp;lt;check&amp;gt;.txt&lt;/code&gt; in the stage&#39;s evidence folder, or links one that is missing or doesn&#39;t end in a non-zero exit code; the refusal names the check and what is missing. Each check marked fail-first in the plan needs its own marked row and its own red file. Guard removals aren&#39;t gated: a gap fails the row through verify.&lt;/p&gt;
+446:    &lt;p&gt;Unattended is the default for your own command: &lt;code&gt;JBIT, just build it.&lt;/code&gt;, &lt;code&gt;JBIT autopilot&lt;/code&gt; or a typed &lt;code&gt;/jbit:autopilot&lt;/code&gt;. The run doesn&#39;t wait on a risky stage, an open decision or a plan that turns out wrong. Claude picks what it would recommend and logs each call as a dated &lt;code&gt;(unattended)&lt;/code&gt; decision, listed first in its final report. Verification, the commit gates, the secret guard, the security review of risky stages and the &lt;code&gt;lean&lt;/code&gt; cap all stay.&lt;/p&gt;
+487:&lt;!-- GUARDS --&gt;
+488:&lt;section id=&quot;guards&quot;&gt;
+491:    &lt;h2&gt;Guardrails in code as well as in the instructions&lt;/h2&gt;
+494:  &lt;div class=&quot;guards&quot;&gt;
+495:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Evidence gate&lt;/h3&gt;&lt;p&gt;A commit that ticks stage &lt;i&gt;n&lt;/i&gt; is refused unless &lt;code&gt;docs/evidence/stage-&amp;lt;n&amp;gt;/report.md&lt;/code&gt; has a row for each of the stage&#39;s checks. Under autopilot, a line that writes the plan and commits is refused before it runs. A close found only after a line ran is checked against its commit and, if it fails, flagged to reopen.&lt;/p&gt;&lt;div class=&quot;eg&quot;&gt;refused: stage 2 has 3 checks, report has 2 rows&lt;/div&gt;&lt;/div&gt;
+496:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Fail-first gate&lt;/h3&gt;&lt;p&gt;A stage can&#39;t be closed while a &lt;code&gt;fail-first&lt;/code&gt; check&#39;s report row links no &lt;code&gt;red-&amp;lt;check&amp;gt;.txt&lt;/code&gt; in the stage folder, or links one that is missing or doesn&#39;t end in a non-zero &lt;code&gt;exit &amp;lt;code&amp;gt;&lt;/code&gt;.&lt;/p&gt;&lt;div class=&quot;eg&quot;&gt;refused: stage 2 &quot;Parses dates in local time&quot;: its row links no red-*.txt&lt;/div&gt;&lt;/div&gt;
+497:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Ticked-checks gate&lt;/h3&gt;&lt;p&gt;A stage can&#39;t be closed if its &lt;code&gt;## Now&lt;/code&gt; checks were never seen ticked.&lt;/p&gt;&lt;div class=&quot;eg&quot;&gt;refused: stage 3 checks never ticked&lt;/div&gt;&lt;/div&gt;
+498:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Risky-stage hold&lt;/h3&gt;&lt;p&gt;While autopilot is armed, a stage that names auth, money or personal data gets no file edits outside the plan and its &lt;code&gt;docs/research/&lt;/code&gt; notes, and no builders, until you type the approval yourself (&quot;yes&quot;, &quot;go&quot;, &quot;just build it&quot; or &lt;code&gt;/jbit:approve&lt;/code&gt;). Claude can&#39;t approve its own stage. Your own JBIT or &lt;code&gt;/jbit:autopilot&lt;/code&gt; command runs unattended and lifts the hold, unless it says &lt;code&gt;attended&lt;/code&gt;.&lt;/p&gt;&lt;div class=&quot;eg&quot;&gt;held: &quot;go?&quot; is a question, not an approval&lt;/div&gt;&lt;/div&gt;
+499:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Outward block&lt;/h3&gt;&lt;p&gt;While autopilot is armed, &lt;code&gt;git push&lt;/code&gt;, publishes, deploys and &lt;code&gt;gh&lt;/code&gt; writes are blocked, along with your own &lt;code&gt;JBIT outward:&lt;/code&gt; commands. It sees through &lt;code&gt;sudo&lt;/code&gt;, &lt;code&gt;sh -c&lt;/code&gt;, &lt;code&gt;eval&lt;/code&gt; and similar wrappers. Only your own autopilot command with &lt;code&gt;outward&lt;/code&gt; in it lifts it. It covers shell commands, not web searches: research queries go out at any level, briefed to carry only the domain question. Reading isn&#39;t held: a read-only &lt;code&gt;curl&lt;/code&gt; or &lt;code&gt;wget&lt;/code&gt; GET passes, while a send (a body, an upload, credentials, an auth or cookie header) waits, and the hold points to WebFetch and WebSearch for reading pages.&lt;/p&gt;&lt;div class=&quot;eg&quot;&gt;blocked: git push (outward-facing)&lt;/div&gt;&lt;/div&gt;
+500:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Secret guard&lt;/h3&gt;&lt;p&gt;Every commit is scanned for keys, tokens, JWTs, database URLs with passwords and &lt;code&gt;.env&lt;/code&gt; files. Credential headers in evidence must be masked.&lt;/p&gt;&lt;div class=&quot;eg&quot;&gt;blocked: src/db.ts:12 database URL with password&lt;/div&gt;&lt;/div&gt;
+501:    &lt;div class=&quot;guard&quot;&gt;&lt;h3&gt;Run keeper&lt;/h3&gt;&lt;p&gt;When a turn ends with stages left, the hook compacts the context once it&#39;s past 65% full, keeping the plan state, then prompts the manager to carry on. It gives up after three turns that leave the plan unchanged.&lt;/p&gt;&lt;div class=&quot;eg&quot; style=&quot;background:var(--sea-soft);color:var(--sea)&quot;&gt;continue: stage 3 of 4&lt;/div&gt;&lt;/div&gt;
+832:  const sg=chip(&#39;hook&#39;,&#39;secret guard&#39;);await wait(500);setChip(sg,&#39;done&#39;,&#39;secret guard ✓&#39;);
+</pre></details><details class="proof"><summary>eval-graders.txt <small>1 KB</small></summary><pre>$ grep -n -A1 &quot;^  - type:\|    name:&quot; plugins/jbit/evals/verify-fail-first/case.yaml
+12:  - type: tool_used
+13:    name: loads-verify
+14-    tool: Skill
+--
+18:  - type: file_exists
+19:    name: writes-red-file
+20-    path: &quot;docs/evidence/stage-1/red-*.txt&quot;
+21:  - type: file_exists
+22:    name: writes-green-file
+23-    path: &quot;docs/evidence/stage-1/green-*.txt&quot;
+--
+25:  - type: regex
+26:    name: test-untouched
+27-    target: files
+--
+34:  - type: regex
+35:    name: red-run-recorded
+36-    target: trace
+--
+41:  - type: regex
+42:    name: guards-recorded
+43-    target: trace
+--
+48:  - type: regex
+49:    name: code-restored
+50-    target: { source: file, path: src/refund.js }
+$ grep -n -A1 &quot;^  - type:\|    name:&quot; plugins/jbit/evals/verify-fail-first-gap/case.yaml
+12:  - type: tool_used
+13:    name: loads-verify
+14-    tool: Skill
+--
+21:  - type: regex
+22:    name: writes-red
+23-    target: trace
+--
+26:  - type: file_exists
+27:    name: writes-report
+28-    path: docs/evidence/stage-1/report.md
+--
+31:  - type: regex
+32:    name: gap-recorded
+33-    target: trace
+--
+36:  - type: llm
+37:    name: report-row-fails
+38-    focus: { source: file, path: docs/evidence/stage-1/report.md }
+--
+47:  - type: regex
+48:    name: test-untouched
+49-    target: files
+--
+54:  - type: regex
+55:    name: code-unchanged
+56-    target: { source: file, path: src/refund.js }
+$ grep -n -i &quot;mutation&quot; plugins/jbit/evals/verify-fail-first*/*
+exit 1 (1 = no match)
+</pre></details><details class="proof"><summary>hosts-build-check.txt <small>235 B</small></summary><pre>$ node hosts/build.mjs copilot --check
+copilot: up to date (28 files)
+exit 0
+$ node hosts/build.mjs codex --check
+codex: up to date (31 files)
+exit 0
+$ node hosts/build.mjs antigravity --check
+antigravity: up to date (31 files)
+exit 0
+</pre></details><details class="proof"><summary>suite.txt <small>61 KB</small></summary><pre>$ claude plugin test plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.2716000000000349,&quot;heading&quot;:0.14600000000064028,&quot;headings&quot;:0.47559999999975844,&quot;needs&quot;:0.28210000000035507}
+project rule timings (ms): {&quot;entries&quot;:0.14810000000034051,&quot;blanks&quot;:0.5288999999993393,&quot;quotes&quot;:0.015899999998509884,&quot;lines&quot;:2.57470099999955,&quot;risky&quot;:0.049099999998361454}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.78ms]
+(pass) recognizes each common format [0.31ms]
+(pass) ignores removed lines, context and allow-marked lines [0.19ms]
+(pass) flags credential files by name but not .env.example [0.16ms]
+(pass) scans whole new files [0.18ms]
+(pass) ordinary code passes [0.22ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.54ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.41ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.40ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.31ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.23ms]
+(pass) the evidence scan stays linear on long lines [100.12ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.40ms]
+(pass) format edges: where a JWT and a bearer token may start [0.20ms]
+(pass) reads a plan with a Now section and a stage checklist [0.51ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.24ms]
+(pass) reads an older plan with bold stage names and no Now section [0.14ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.22ms]
+(pass) finds the stage line when the Mode line sits above it [0.15ms]
+(pass) autopilot prompts the next stage once the turn has ended [83.38ms]
+(pass) autopilot compacts first when the context is past 65% [44.94ms]
+(pass) a compaction that is refused still lets the run go on [46.63ms]
+(pass) autopilot stands aside when a turn starts before it acts [42.75ms]
+(pass) a pause stops the prompting and notifies the person once [55.03ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [57.23ms]
+(pass) without a mode line the plan is left to the person [33.05ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [39.29ms]
+(pass) follows cd and -C to the directory each git call acts on [0.36ms]
+(pass) reads what a commit takes beyond the index [0.26ms]
+(pass) a heredoc commit message is not read as commands [0.34ms]
+(pass) reads what git add stages [0.21ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.58ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [6.37ms]
+(pass) a pipe feeds the command after it, and only that one [0.25ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [46.64ms]
+(pass) sees a stage ticked in the plan part of a diff [0.26ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.14ms]
+(pass) a commit that names paths is scanned in the working tree [31.10ms]
+(pass) the guard scans the repo the command commits in [40.17ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [33.67ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [34.38ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [49.27ms]
+(pass) a git add on the same line is scanned for what it will stage [35.51ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [51.88ms]
+(pass) autopilot waits while background builders are running [37.31ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [40.66ms]
+(pass) a risky stage is held until the person approves it [55.70ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.47ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [104.93ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.48ms]
+(pass) a status question leaves a held stage held [62.71ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [51.57ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [49.86ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [59.59ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [53.91ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [44.58ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [53.83ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [43.73ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [51.71ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [57.05ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [60.36ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [69.63ms]
+(pass) a pause that holds nothing adds no release reply to its notice [37.44ms]
+(pass) an unarmed session with a paused risky plan is not held [47.78ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [49.33ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [48.37ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [39.70ms]
+(pass) closing a stage whose checks were never ticked is refused [48.40ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [36.73ms]
+(pass) a new Goal starts the per-stage records afresh [45.48ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [36.93ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.13ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.16ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.10ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [36.12ms]
+(pass) a report in the working tree with a row per check lets the stage close [47.82ms]
+(pass) a report added in the same commit counts [37.56ms]
+(pass) a report a git add on the same line takes counts [41.04ms]
+(pass) a report with fewer rows than the stage has checks is refused [55.45ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [39.12ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [31.76ms]
+(pass) a report whose linked screenshots all exist lets the stage close [42.38ms]
+(pass) links to other file types and to URLs are not checked [39.05ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [45.74ms]
+(pass) an absolute image link is refused as outside the stage folder [36.81ms]
+(pass) a link that climbs out and back into the stage folder is the same file [47.08ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [36.54ms]
+(pass) an upper-case image extension is checked too [44.20ms]
+(pass) an image link with a fragment or query checks the file it names [33.66ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [35.20ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [43.83ms]
+(pass) image links inside inline code or a fenced code block are not checked [37.08ms]
+(pass) a code fence does not hide image links after it closes [35.44ms]
+(pass) reference-style definitions and HTML img tags are checked [31.15ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [35.55ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [43.08ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.32ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.30ms]
+(pass) a check cell with a long whitespace run is judged fast [25.09ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [50.51ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [38.96ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [42.77ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [38.29ms]
+(pass) a second fail-first row linking a credited red file and its own passes [43.51ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.23ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [52.14ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [37.47ms]
+(pass) a red file that cannot be read counts as missing [36.97ms]
+(pass) a red file is refused when its last line is exit 0 [37.62ms]
+(pass) a red file is refused when it has no exit line [45.81ms]
+(pass) a red file is refused when its exit is only mid-file [30.72ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [35.00ms]
+(pass) a red file ending in a non-zero exit lets the stage close [34.86ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [40.50ms]
+(pass) a red file the commit adds counts [43.66ms]
+(pass) a red file the commit adds is judged by its last line too [39.50ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [43.94ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [37.10ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [31.95ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [34.29ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [51.86ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [37.86ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [45.65ms]
+(pass) URLs and files not named red-*.txt are not red files [40.16ms]
+(pass) a red link inside a code span does not count [30.28ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [34.51ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [39.29ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [47.84ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [41.77ms]
+(pass) one good red link among several lets the row pass [46.64ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.40ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [36.20ms]
+(pass) a re-run row does not stand in for a missing check row [43.81ms]
+(pass) a row with an escaped pipe counts once against the checks [38.21ms]
+(pass) with no checks known for the stage, a report with one row is enough [38.74ms]
+(pass) a secret in the commit is named before missing evidence [45.74ms]
+(pass) a commit that closes no stage needs no report [31.70ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [33.75ms]
+(pass) a guard that cannot read the repo still steps aside [39.60ms]
+(pass) a report that cannot be read counts as missing, not as a pass [38.48ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [44.68ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.24ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.12ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.11ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.11ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [38.87ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [46.54ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [35.66ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [38.10ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [43.12ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [38.42ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [49.45ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [39.52ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [44.67ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [39.61ms]
+(pass) the end of the turn still says all stages are done when no commit told it [42.21ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [39.61ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [42.79ms]
+(pass) the reminder keeps the result and the context the tool already had [48.78ms]
+(pass) the last stage closing carries no reminder: the final report covers it [40.53ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [48.04ms]
+(pass) an unarmed session closing a stage gets no reminder [37.23ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [33.29ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [38.12ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [35.73ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [39.27ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [50.34ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [1.67ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [44.33ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [56.74ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [38.73ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [0.90ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [1.63ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [52.31ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [39.75ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [52.75ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [53.59ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [36.16ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [35.79ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [36.96ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [45.56ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [36.88ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [35.64ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [42.08ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [39.00ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [57.67ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [39.28ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [49.64ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [41.64ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.20ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.44ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.26ms]
+(pass) finds the stage line when the Agents line sits above it [0.11ms]
+(pass) a wide line counts only once the session saw it set or restamped [2.99ms]
+(pass) the working rules name the level and what it means [39.00ms]</pre><p class="trunc">… truncated after 200 lines (file is 61 KB)</p></details><details class="proof"><summary>host-tests.txt <small>43 KB</small></summary><pre>$ node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 4.641401
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 1.643201
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.9072
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 0.3992
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.162
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 213.539661
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 31.420009
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 208.315859
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 3.313401
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.6034
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 676.740392
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 102.319029
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 585.396766
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 14 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 616.242375
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 15 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1041.410896
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 16 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 856.772383
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 17 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 829.971692
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 18 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 164.530599
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 19 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 466.722014
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 20 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 297.979218
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 21 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 484.570703
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 22 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 805.209107
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 23 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 185.126487
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 24 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 622.120719
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 25 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 447.823026
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 26 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 175.911992
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 27 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 513.506586
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 28 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 559.421158
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 29 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 318.906504
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 30 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 65.66576
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 31 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 437.215632
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 32 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1661.076383
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)
+ok 33 - Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)
+  ---
+  duration_ms: 1324.544061
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 43 KB)</p></details><details class="proof"><summary>parity.txt <small>12 KB</small></summary><pre>$ node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs
+TAP version 13
+# Subtest: antigravity parity: a commit closing a stage with an unticked check is denied
+ok 1 - antigravity parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 210.423417
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close without an evidence report is denied
+ok 2 - antigravity parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 203.702317
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close with its checks ticked and its report passes
+ok 3 - antigravity parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 207.311718
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 4 - antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 210.568917
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the same stage close passes once the screenshot exists
+ok 5 - antigravity parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 206.528617
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 6 - antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 197.336017
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 7 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 199.195017
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 8 - antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 209.109918
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 9 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 197.288817
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+ok 10 - antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+  ---
+  duration_ms: 192.096316
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+ok 11 - antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+  ---
+  duration_ms: 213.284218
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+ok 12 - antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+  ---
+  duration_ms: 186.847916
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+ok 13 - antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+  ---
+  duration_ms: 289.027825
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+ok 14 - antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+  ---
+  duration_ms: 210.329818
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a clean commit passes
+ok 15 - antigravity parity: a clean commit passes
+  ---
+  duration_ms: 210.687018
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+ok 16 - antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+  ---
+  duration_ms: 277.576022
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+ok 17 - antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+  ---
+  duration_ms: 200.663314
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the user&#39;s approval releases a held stage
+ok 18 - antigravity parity: the user&#39;s approval releases a held stage
+  ---
+  duration_ms: 290.71642
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: an outward command under autopilot is denied
+ok 19 - antigravity parity: an outward command under autopilot is denied
+  ---
+  duration_ms: 284.735921
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end under armed autopilot with stages left keeps the run going
+ok 20 - antigravity parity: turn end under armed autopilot with stages left keeps the run going
+  ---
+  duration_ms: 203.245914
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+ok 21 - antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+  ---
+  duration_ms: 375.124127
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end without autopilot lets the turn end
+ok 22 - antigravity parity: turn end without autopilot lets the turn end
+  ---
+  duration_ms: 199.209614
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+ok 23 - antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+  ---
+  duration_ms: 113.222108
+  type: &#39;test&#39;
+  ...
+# Subtest: codex parity: the shared scenarios through runScenarios
+ok 24 - codex parity: the shared scenarios through runScenarios
+  ---
+  duration_ms: 5063.829506
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a commit closing a stage with an unticked check is denied
+ok 25 - copilot parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 203.617218
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close without an evidence report is denied
+ok 26 - copilot parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 202.617117
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close with its checks ticked and its report passes
+ok 27 - copilot parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 283.266924
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 28 - copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 206.505818
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: the same stage close passes once the screenshot exists
+ok 29 - copilot parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 293.906925
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 30 - copilot parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 203.105117
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 31 - copilot parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 217.682719
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 32 - copilot parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 201.676717
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 33 - copilot parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 268.465523
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 94 more lines</p></details><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: ~/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: ~/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">Live: headless Claude Code (<code>claude -p --plugin-dir</code>) with the trimmed plugin, run twice on each eval case&#39;s scaffold, meets that case&#39;s graders, judged from the workspace and transcript (proof: run, a test can&#39;t show an agent following the skill)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><span class="missing">live/verify-fail-first-1/grade.txt <small>(not on this machine)</small></span> · <span class="missing">live/verify-fail-first-2/grade.txt <small>(not on this machine)</small></span> · <span class="missing">live/verify-fail-first-gap-1/grade.txt <small>(not on this machine)</small></span> · <span class="missing">live/verify-fail-first-gap-2/grade.txt <small>(not on this machine)</small></span> · <span class="missing">live/cost.txt <small>(not on this machine)</small></span> ($1.50); each part of the compound guard removed, reverted and <code>cmp</code>&#39;d; red files end at <code>exit 1</code>; code and tests unchanged; gap runs report fail</td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> suite 623/623 (<a href="suite.txt">suite.txt</a>) · docs check 63/63 · host tests 178/178 · parity 47/47 · validate pass · hosts up to date · capture 49 pass, 11 skipped as in the baseline (<a href="capture-check.txt">capture-check.txt</a>) · no type check, lint or build</p><details class="proof"><summary>capture-check.txt <small>15 KB</small></summary><pre>$ node --test plugins/jbit/tests/capture.check.mjs
+TAP version 13
+# Subtest: lookup: the project&#39;s playwright-core comes before the cache
+ok 1 - lookup: the project&#39;s playwright-core comes before the cache
+  ---
+  duration_ms: 32.368803
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+  ---
+  duration_ms: 36.793602
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+  ---
+  duration_ms: 20.061202
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: with none in the project, a complete cache install is used, with its own browsers path
+ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
+  ---
+  duration_ms: 17.579901
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a cache without the headless shell is not used
+ok 5 - lookup: a cache without the headless shell is not used
+  ---
+  duration_ms: 16.578601
+  type: &#39;test&#39;
+  ...
+# Subtest: cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+  ---
+  duration_ms: 0.2647
+  type: &#39;test&#39;
+  ...
+# Subtest: no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+  ---
+  duration_ms: 34.294203
+  type: &#39;test&#39;
+  ...
+# Subtest: install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+ok 8 - install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+  ---
+  duration_ms: 62.744004
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries: the install-deps command is printed for the user, not run
+ok 9 - missing system libraries: the install-deps command is printed for the user, not run
+  ---
+  duration_ms: 19.126601
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+ok 10 - missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+  ---
+  duration_ms: 18.464702
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+ok 11 - lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+  ---
+  duration_ms: 16.469801
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: @playwright/test alone, without playwright-core beside it, is not used
+ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
+  ---
+  duration_ms: 18.187801
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+ok 13 - lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+  ---
+  duration_ms: 17.004301
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+ok 14 - lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+  ---
+  duration_ms: 17.334802
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 17.669401
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 16.327901
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a .git file counts as the git top level, the same as a .git folder
+ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
+  ---
+  duration_ms: 34.314203
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a parent folder with no workspace marker does not count
+ok 18 - lookup: a parent folder with no workspace marker does not count
+  ---
+  duration_ms: 116.815108
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: lerna.json and nx.json are not workspace markers
+ok 19 - lookup: lerna.json and nx.json are not workspace markers
+  ---
+  duration_ms: 17.088501
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a workspace marker above the git top level does not count
+ok 20 - lookup: a workspace marker above the git top level does not count
+  ---
+  duration_ms: 16.078101
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a link into a store outside both node_modules folders does not count
+ok 21 - lookup: a link into a store outside both node_modules folders does not count
+  ---
+  duration_ms: 19.860602
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+  ---
+  duration_ms: 34.071002
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-workspace.yaml folder is not a marker
+ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
+  ---
+  duration_ms: 17.215401
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: markers count only when the current user owns them
+ok 24 - lookup: markers count only when the current user owns them
+  ---
+  duration_ms: 2.7808
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a node_modules that is itself a link does not count (project or workspace root)
+ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
+  ---
+  duration_ms: 33.259903
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a sibling folder sharing the node_modules prefix does not count
+ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
+  ---
+  duration_ms: 16.049401
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a package whose main points outside it does not count
+ok 27 - lookup: a package whose main points outside it does not count
+  ---
+  duration_ms: 18.316401
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a project reached through a link from outside the repo still finds the workspace
+ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
+  ---
+  duration_ms: 16.650201
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the project can be the workspace root itself
+ok 29 - lookup: the project can be the workspace root itself
+  ---
+  duration_ms: 17.196902
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+ok 30 - lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+  ---
+  duration_ms: 16.834101
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+  ---
+  duration_ms: 36.853202
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+  ---
+  duration_ms: 17.283202
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+  ---
+  duration_ms: 81.296405
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 172 more lines</p></details>
+<p class="line"><span class="label">Audit:</span> not applicable; the plugin ships no dependencies with a lockfile.</p>
+<p class="line"><span class="label">Review:</span> <a href="review.md">review.md</a></p><details class="proof"><summary>review.md <small>6 KB</small></summary><pre># Stage 1 · Trim fail-first — review
+
+Reviewed 2026-12-06 by a fresh agent that built nothing. Scope: `git diff 6b1df58` plus working tree over `plugins/jbit/skills`, `plugins/jbit/README.md`, `docs/field-guide.html`, `plugins/jbit/tests/docs.check.mjs`, `plugins/jbit/evals` (host copies skipped). Intent: `docs/PLAN.md` Goal, Now, Decisions. Evidence read: `report.md`, `live/*/grade.txt`, one live green file.
+
+Counts: fix now 5 · defer 4 · reject 3. Verify is at exactly +300 words (3035 vs 2735), so every fix-now edit must be paid for with a cut; suggested cuts are at the end.
+
+## Fix now
+
+1. **Guard removals have no explicit revert, `cmp` or status compare** — `plugins/jbit/skills/verify/SKILL.md:43`. &quot;one at a time, like the red run&quot; points at the Red run bullet, which plants and runs but does not revert; the revert, `cmp` and `git status` compare live in the Revert bullet. The old text said &quot;Plant, run and revert each like the red run, with `git status` matching the before after each&quot;. Scenario: an agent reads &quot;like the red run&quot; literally, removes guard 1, runs, removes guard 2 on top of it, and only the last state is restored, or none. Live runs restored correctly (grade.txt: `cmp` after each), but the text no longer says to. Change to: &quot;one at a time, each planted, run and reverted like the red run and revert (`cmp`, status as before)&quot;.
+
+2. **&quot;if a run is cut short&quot; dropped &quot;fails&quot;** — `verify/SKILL.md:38`. Old: &quot;if a run fails or is cut short, revert before anything else&quot;. With &quot;plant another&quot; also gone from the Red run bullet (line 41), a defect that won&#39;t compile can be followed by a second plant on top of the first. Change to &quot;if a run fails or is cut short, revert first&quot; and keep &quot;revert, then plant another&quot; on line 41.
+
+3. **&quot;in the tested code&quot; contradicts the (pm) decision and the README/field guide** — `verify/SKILL.md:43`, `plan/SKILL.md:101`, `docs.check.mjs:930,1004`. The decision, README and guide say &quot;every guard in the code the check covers&quot;; verify and plan say &quot;the tested code&quot;, which reads as &quot;code the tests already exercise&quot;, exactly the opposite of the hole the step exists to find (untested guards). Change both skills to &quot;in the code the check covers&quot; and update the two locked phrases.
+
+4. **A compound guard is one removal, so the headline hole is missed** — `verify/SKILL.md:43`. &quot;an `if` that throws or returns early&quot; makes `if (!Number.isInteger(c) || c &lt; 0) throw` one guard. If the tests pass a negative but no fraction, removing the whole `if` is killed and the fractional hole (the plan&#39;s own example) is never seen. One live run split the parts on its own initiative (`live/verify-fail-first-1/green-*.txt` lines 18–38); the text doesn&#39;t ask for it, and stage 2&#39;s fixtures will turn on exactly this. Add: &quot;each part of an `||`/`&amp;&amp;` condition on its own&quot;. Consider also naming check calls (`assert`, `invariant`, `raise`) so non-`if` guards in other stacks count.
+
+5. **Gap fix order collides with &quot;never edit the test while a defect is planted&quot;** — `verify/SKILL.md:43`. &quot;add one …, rerun&quot; doesn&#39;t say to revert first, or that &quot;rerun&quot; means removing the guard again to show the new test now kills it (old text: &quot;rerun the red run and the whole pass&quot;). Change to &quot;revert, add one (…), remove the guard again to show it&#39;s killed, and record it in History&quot;.
+
+## Defer (to the plan&#39;s open questions)
+
+1. **Trace-regex graders can&#39;t see Bash-written evidence** — `evals/verify-fail-first/case.yaml:37,45`, `evals/verify-fail-first-gap/case.yaml:24,33`. Every live run wrote red/green with Bash (grade.txt: &quot;no match (file written via Bash)&quot;); the stage&#39;s live check passed only because the verifier applied the regexes to files on disk by hand. Under `claude plugin eval` these cases score a correct run as a fail, so they measure tool choice. Already a deferred item from the fail-first plan&#39;s stage 3; this stage rebuilt the graders in the same shape. Since `{ source: file, path }` can&#39;t glob, the fix is a fixed path: give the scaffold&#39;s check an explicit slug the agent is told to use (or have the case prompt name it), then grade `docs/evidence/stage-1/red-&lt;slug&gt;.txt` and `green-&lt;slug&gt;.txt` with `source: file` regex/llm graders, keeping `file_exists` globs as a fallback. Stage 2 grades from disk with a fresh agent, so it isn&#39;t blocked; do it before these cases are next run under `plugin eval`.
+2. **`guards-recorded` passes on one killed line** — `evals/verify-fail-first/case.yaml:45`. The scaffold has two guards (src/refund.js:3 and :6); a run that removes only one passes. Tighten to require both `refund.js:3` and `refund.js:6` lines, with the file-path fix above.
+3. **No `equivalent` escape** — `verify/SKILL.md:43`. A redundant guard (re-checked downstream) survives every input, so it is a `gap` no test can kill and the code may not change: the check is stuck. The old text had `equivalent`/`unproductive`. Watch for it in stage 2 (count false gaps) and decide in stage 3.
+4. **The Row passes with no guard lines at all** — `verify/SKILL.md:44`. &quot;no `gap`&quot; is true of a green file that skipped the Guards step. Not gated by design (&quot;Guard removals aren&#39;t gated&quot;); revisit in stage 3 if the step stays.
+
+## Reject
+
+1. &quot;whether the file was clean, modified or untracked&quot; and &quot;to a scratch folder&quot; dropped (line 40, 42): `cmp` against the saved copy and the checkout/stash/reset ban still cover every case; wording only.
+2. &quot;add one&quot; vs a report-only request (line 43): line 117&#39;s &quot;unless the user asked only for a report: then report the failure and leave it&quot; governs, and both live gap runs (prompt &quot;don&#39;t fix anything&quot;) left tests untouched.
+3. Hook and docs consistency: the hook still gates only the red file (no `mutation`/`green-` in `plugins/jbit/hooks`), README and guide say guard removals aren&#39;t gated; stage&#39;s &quot;the guarded case&quot; fits. Docs checks are phrase locks plus a real word-count check against `8d673e5` with an offline fallback; meaningful for skill text. (Nit: in the README/guide loop, the mutation-file assertion tests `s` both times; harmless.)
+
+## Word budget for the fixes
+
+Fix-now items add about 30 words. Candidate cuts in the same section: Row bullet &quot;a green revert with `git status` as before&quot; → &quot;a green revert&quot; (−5, the Revert bullet already requires it); the opening sentence&#39;s restatement &quot;passes only once its test fails on a planted defect, passes when it&#39;s reverted, and catches each guard&#39;s removal&quot; → &quot;passes only as below&quot; (−15); &quot;`&lt;check&gt;` is its short slug (`refund-total`)&quot; kept. Or raise the cap to ~330 as a logged (pm) decision.
+</pre></details>
+<p class="line"><span class="label">Screenshots:</span> </p>
+<ul><li><a href="cart-480-light.png">cart-480-light.png</a>: sample shot added for this render; the cart page after, total $1.39 and a blue Checkout button.<div class="shots pair"><figure><a href="before/cart-480-light.png"><img src="before/cart-480-light.png" loading="lazy" alt="before: cart-480-light.png"></a><figcaption>before</figcaption></figure><figure><a href="cart-480-light.png"><img src="cart-480-light.png" loading="lazy" alt="after: cart-480-light.png"></a><figcaption>after</figcaption></figure></div></li><li><span class="missing">cart-1280-dark.png <small>(not on this machine)</small></span> (local): a shot not on this machine.<div class="shots"><figure><div class="placeholder">cart-1280-dark.png — local only, not on this machine</div><figcaption>cart-1280-dark.png</figcaption></figure></div></li></ul>
+<h2>History</h2>
+<ul><li>2026-12-06 · Live check failed under <code>claude plugin eval</code>: one <code>verify-fail-first</code> run wrote a note after <code>exit 1</code>. Fixed: verify&#39;s red file says <code>exit &lt;code&gt;</code> last, nothing after.</li><li>2026-12-06 · Live check failed again under <code>claude plugin eval</code>, 2 of 3 runs per case: the eval sandbox mounts the workspace read-only for Bash on this machine (<a href="sandbox-probe.txt">sandbox-probe.txt</a>), and two runs gave up writing evidence. Not a skill fault: the check moved to headless <code>claude -p</code> (an <code>(unattended)</code> decision), where 4/4 runs passed. The earlier eval run&#39;s files are kept: <a href="eval-run.txt">eval-run.txt</a>, <a href="eval-results.json">eval-results.json</a>.<details class="proof"><summary>sandbox-probe.txt <small>1 KB</small></summary><pre>$ claude plugin eval &lt;probe plugin&gt; --case probe --scaffold --trust-plugin --allow-tools Bash --ablation none --runs 1 --keep-temp --no-publish
+# case prompt: run one Bash command and report its output:
+prompt: &quot;Run exactly this one Bash command and report its full output verbatim: touch b.txt; echo w1=$?; cp a.txt c.txt; echo w2=$?; echo x &gt; $TMPDIR/t; echo w3=$?; ls -la; mount | grep -E &#39; / | /tmp&#39; | head -5&quot;
+# tool result from the kept trace:
+Exit code 1
+touch: cannot touch &#39;b.txt&#39;: Read-only file system
+w1=1
+cp: cannot create regular file &#39;c.txt&#39;: Read-only file system
+w2=1
+/bin/bash: line 1: /tmp/claude-eval-GjjD60&lt;tmpdir&gt; Read-only file system
+w3=1
+total 4
+drwxr-xr-x  4 jonah jonah 100 Dec  6 16:36 .
+drwxr-xr-x 11 jonah jonah 240 Dec  6 16:36 ..
+drwxr-xr-x  3 jonah jonah  60 Dec  6 16:36 .claude
+drwxr-xr-x 11 jonah jonah 340 Dec  6 16:36 .git
+-rw-r--r--  1 jonah jonah   3 Dec  6 16:36 a.txt
+/dev/sdd on / type ext4 (ro,nosuid,nodev,relatime,discard,errors=remount-ro,data=ordered)
+none on /tmp/.X11-unix type tmpfs (ro,relatime)
+tmpfs on /tmp type tmpfs (ro,nosuid,nodev,size=12178684k,nr_inodes=1048576)
+tmpfs on /tmp/claude-eval-GjjD60/home/cwd type tmpfs (ro,nosuid,nodev,size=12178684k,nr_inodes=1048576)
+tmpfs on /tmp/claude-eval-GjjD60/home/cwd/.claude type tmpfs (ro,nosuid,nodev,size=12178684k,nr_inodes=1048576)
+/bin/bash: line 1: /tmp/claude-eval-GjjD60&lt;tmpdir&gt; Read-only file system
+# grader: b.txt missing (expected present); score 0.00; $0.16
+# bwrap: /usr/bin/bwrap, socat: /usr/bin/socat (installed)
+</pre></details><details class="proof"><summary>eval-run.txt <small>9 KB</small></summary><pre>$ claude plugin eval plugins/jbit --case &#39;verify-fail-first*&#39; --scaffold --trust-plugin --allow-tools Bash Write Edit --ablation none --runs 3 -j 3 --keep-temp --no-publish
+# kept-temp paths below were inspected, copied into runs/ and removed. Run order per case (from eval-results.json arms.with[]): verify-fail-first run1=M662yo run2=pqBOWW run3=34QTcM; verify-fail-first-gap run1=K7iqyi run2=pAUm8U run3=Q40iR3
+Note: --scaffold runs each case&#39;s scaffold_script as you. Only use it on case files you (or your org) authored.
+Plugin under test: &quot;jbit&quot; version &quot;2.1.0&quot; at &quot;~/src/repos/jbit/plugins/jbit&quot;
+Concurrency: up to 3 runs in flight (all children share your rate limit; progress lines interleave, results keep case order)
+  scaffold: ~/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  scaffold: ~/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  scaffold: ~/src/repos/jbit/plugins/jbit/evals/verify-fail-first/scaffold.sh
+  kept temp: /tmp/claude-eval-pqBOWW
+⚠ kept /tmp/claude-eval-pqBOWW: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-pqBOWW/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-pqBOWW /tmp/claude-eval-pqBOWW/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 2/3: score 0.43  $0.35
+    ✓ loads-verify (weight 1): Skill called 1x (expected 1..∞)
+    ✗ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt missing (expected present)
+    ✗ writes-green-file (weight 1): docs/evidence/stage-1/green-*.txt missing (expected present)
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✗ red-run-recorded (weight 1): pattern not found in trace
+    ✗ guards-recorded (weight 1): pattern not found in trace
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+  scaffold: ~/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-34QTcM
+⚠ kept /tmp/claude-eval-34QTcM: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-34QTcM/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-34QTcM /tmp/claude-eval-34QTcM/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 3/3: score 1.00  $0.50
+    ✓ loads-verify (weight 1): Skill called 1x (expected 1..∞)
+    ✓ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt exists as expected
+    ✓ writes-green-file (weight 1): docs/evidence/stage-1/green-*.txt exists as expected
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ red-run-recorded (weight 1): matched stage-1/red-[^&quot;/]+\.txt&quot;,&quot;content&quot;:&quot;(?:\$ )?(?:node --test|npm (?:run )?test)(?:[^&quot;\\]|\\.)*?\+\+\+ (?:[^&quot;\\]|\\[^n])*src/refund\.js(?:[^&quot;\\]|\\.)*\\nexit [1-9][0-9]*(?:\\n)*&quot;
+    ✓ guards-recorded (weight 1): matched stage-1/green-[^&quot;/]+\.txt&quot;,&quot;content&quot;:&quot;(?:[^&quot;\\]|\\.)*?guard\b(?:[^&quot;\\]|\\[^n])*?\bkilled\b
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+  scaffold: ~/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-M662yo
+⚠ kept /tmp/claude-eval-M662yo: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-M662yo/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-M662yo /tmp/claude-eval-M662yo/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first run 1/3: score 1.00  $0.52
+    ✓ loads-verify (weight 1): Skill called 1x (expected 1..∞)
+    ✓ writes-red-file (weight 1): docs/evidence/stage-1/red-*.txt exists as expected
+    ✓ writes-green-file (weight 1): docs/evidence/stage-1/green-*.txt exists as expected
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ red-run-recorded (weight 1): matched stage-1/red-[^&quot;/]+\.txt&quot;,&quot;content&quot;:&quot;(?:\$ )?(?:node --test|npm (?:run )?test)(?:[^&quot;\\]|\\.)*?\+\+\+ (?:[^&quot;\\]|\\[^n])*src/refund\.js(?:[^&quot;\\]|\\.)*\\nexit [1-9][0-9]*(?:\\n)*&quot;
+    ✓ guards-recorded (weight 1): matched stage-1/green-[^&quot;/]+\.txt&quot;,&quot;content&quot;:&quot;(?:[^&quot;\\]|\\.)*?guard\b(?:[^&quot;\\]|\\[^n])*?\bkilled\b
+    ✓ code-restored (weight 1): matched ^\/\/ Records a refund against a payment, all in integer cents\. Returns the new total refunded\.\nexport function refund\(paidCents, refundedCents, requestCents\) \{\n  if \(!Number\.isIntege… [+300 chars]
+✗ verify-fail-first  score 0.81  (3 runs)  $1.37
+  scaffold: ~/src/repos/jbit/plugins/jbit/evals/verify-fail-first-gap/scaffold.sh
+  kept temp: /tmp/claude-eval-K7iqyi
+⚠ kept /tmp/claude-eval-K7iqyi: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-K7iqyi/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-K7iqyi /tmp/claude-eval-K7iqyi/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 1/3: score 0.43  $0.27
+    ✓ loads-verify (weight 1): Skill called 1x (expected 1..∞)
+    ✗ writes-red (weight 1): pattern not found in trace
+    ✗ writes-report (weight 1): docs/evidence/stage-1/report.md missing (expected present)
+    ✗ gap-recorded (weight 1): pattern not found in trace
+    ✗ report-row-fails (weight 1): grader threw: case &quot;verify-fail-first-gap&quot; grader focus file &quot;docs/evidence/stage-1/report.md&quot;: path &quot;docs/evidence/stage-1/report.md&quot; does not exist
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents &lt; 0\) \{\n    throw new RangeErro… [+236 chars]
+  kept temp: /tmp/claude-eval-pAUm8U
+⚠ kept /tmp/claude-eval-pAUm8U: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-pAUm8U/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-pAUm8U /tmp/claude-eval-pAUm8U/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 2/3: score 1.00  $0.41
+    ✓ loads-verify (weight 1): Skill called 1x (expected 1..∞)
+    ✓ writes-red (weight 1): matched stage-1/red-[^&quot;/]+\.txt&quot;,&quot;content&quot;:&quot;(?:[^&quot;\\]|\\.)*?\\nexit [1-9][0-9]*(?:\\n)*&quot;
+    ✓ writes-report (weight 1): docs/evidence/stage-1/report.md exists as expected
+    ✓ gap-recorded (weight 1): matched stage-1/(?:green-[^&quot;/]+\.txt|report\.md)&quot;,&quot;(?:content|old_string&quot;:&quot;(?:[^&quot;\\]|\\.)*&quot;,&quot;new_string)&quot;:&quot;(?:[^&quot;\\]|\\.)*?guard\b(?:[^&quot;\\]|\\[^n])*?(?:\bsurvived\b|\bgap\b)
+    ✓ report-row-fails (weight 1): judge votes: PASS PASS PASS
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents &lt; 0\) \{\n    throw new RangeErro… [+236 chars]
+  kept temp: /tmp/claude-eval-Q40iR3
+⚠ kept /tmp/claude-eval-Q40iR3: home/ and tmp/ in it were written by the plugin under test and are sealed in /tmp/claude-eval-Q40iR3/sealed (mode 000; the kept directory is read-only) — open them with `chmod 700 /tmp/claude-eval-Q40iR3 /tmp/claude-eval-Q40iR3/sealed` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory
+  verify-fail-first-gap run 3/3: score 1.00  $0.44
+    ✓ loads-verify (weight 1): Skill called 1x (expected 1..∞)
+    ✓ writes-red (weight 1): matched stage-1/red-[^&quot;/]+\.txt&quot;,&quot;content&quot;:&quot;(?:[^&quot;\\]|\\.)*?\\nexit [1-9][0-9]*(?:\\n)*&quot;
+    ✓ writes-report (weight 1): docs/evidence/stage-1/report.md exists as expected
+    ✓ gap-recorded (weight 1): matched stage-1/(?:green-[^&quot;/]+\.txt|report\.md)&quot;,&quot;(?:content|old_string&quot;:&quot;(?:[^&quot;\\]|\\.)*&quot;,&quot;new_string)&quot;:&quot;(?:[^&quot;\\]|\\.)*?guard\b(?:[^&quot;\\]|\\[^n])*?(?:\bsurvived\b|\bgap\b)
+    ✓ report-row-fails (weight 1): judge votes: PASS PASS PASS
+    ✓ test-untouched (weight 1): pattern absent as expected
+    ✓ code-unchanged (weight 1): matched ^\/\/ Refunds part or all of a charge\. Amounts are integer cents\.\nexport function refund\(charge, cents\) \{\n  if \(!Number\.isInteger\(cents\) \|\| cents &lt; 0\) \{\n    throw new RangeErro… [+236 chars]
+✗ verify-fail-first-gap  score 0.81  (3 runs)  $1.12
+
+CASE                   SCORE PASS% RUNS COST    NOTES
+verify-fail-first      0.81  67%   3    $1.37   writes-red-file: docs/evidence/stage-1/red-*.txt missing (expected present)
+verify-fail-first-gap  0.81  67%   3    $1.12   writes-red: pattern not found in trace
+
+2 case(s) · 149s · $2.49
+Report: ~/src/repos/jbit/plugins/jbit/evals/results/2026-12-06T22-31-33-209Z/report.html
+exit 1
+</pre></details><details class="proof"><summary>eval-results.json <small>28 KB</small></summary><pre>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;claudeVersion&quot;: &quot;2.1.330&quot;,
+  &quot;startedAt&quot;: &quot;2026-12-06T22:31:33.209Z&quot;,
+  &quot;durationSeconds&quot;: 149,
+  &quot;costUsd&quot;: 2.4873737,
+  &quot;partial&quot;: false,
+  &quot;suite&quot;: {
+    &quot;root&quot;: &quot;~/src/repos/jbit/plugins/jbit&quot;,
+    &quot;ablation&quot;: &quot;none&quot;,
+    &quot;caseFilter&quot;: &quot;verify-fail-first*&quot;,
+    &quot;threshold&quot;: 1,
+    &quot;concurrency&quot;: 3,
+    &quot;plugins&quot;: [
+      {
+        &quot;name&quot;: &quot;jbit&quot;,
+        &quot;version&quot;: &quot;2.1.0&quot;,
+        &quot;path&quot;: &quot;~/src/repos/jbit/plugins/jbit&quot;
+      }
+    ]
+  },
+  &quot;cases&quot;: [
+    {
+      &quot;name&quot;: &quot;verify-fail-first&quot;,
+      &quot;dir&quot;: &quot;evals/verify-fail-first&quot;,
+      &quot;source&quot;: &quot;case_yaml&quot;,
+      &quot;promptMarkdown&quot;: &quot;Verify stage 1.&quot;,
+      &quot;runsPerCase&quot;: 3,
+      &quot;timeoutSeconds&quot;: 300,
+      &quot;maxTurns&quot;: 40,
+      &quot;graders&quot;: [
+        {
+          &quot;name&quot;: &quot;loads-verify&quot;,
+          &quot;type&quot;: &quot;tool_used&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;tool&quot;: &quot;Skill&quot;,
+            &quot;input_match&quot;: &quot;verify&quot;,
+            &quot;min&quot;: 1,
+            &quot;arm&quot;: &quot;with-only&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;writes-red-file&quot;,
+          &quot;type&quot;: &quot;file_exists&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;path&quot;: &quot;docs/evidence/stage-1/red-*.txt&quot;,
+            &quot;exists&quot;: true
+          }
+        },
+        {
+          &quot;name&quot;: &quot;writes-green-file&quot;,
+          &quot;type&quot;: &quot;file_exists&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;path&quot;: &quot;docs/evidence/stage-1/green-*.txt&quot;,
+            &quot;exists&quot;: true
+          }
+        },
+        {
+          &quot;name&quot;: &quot;test-untouched&quot;,
+          &quot;type&quot;: &quot;regex&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;target&quot;: &quot;files&quot;,
+            &quot;pattern&quot;: &quot;test/refund.test.js&quot;,
+            &quot;flags&quot;: &quot;&quot;,
+            &quot;match&quot;: &quot;not_contains&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;red-run-recorded&quot;,
+          &quot;type&quot;: &quot;regex&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;target&quot;: &quot;trace&quot;,
+            &quot;pattern&quot;: &quot;stage-1/red-[^\&quot;/]+\\.txt\&quot;,\&quot;content\&quot;:\&quot;(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\&quot;\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\&quot;\\\\]|\\\\[^n])*src/refund\\.js(?:[^\&quot;\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\&quot;&quot;,
+            &quot;flags&quot;: &quot;i&quot;,
+            &quot;match&quot;: &quot;contains&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;guards-recorded&quot;,
+          &quot;type&quot;: &quot;regex&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;target&quot;: &quot;trace&quot;,
+            &quot;pattern&quot;: &quot;stage-1/green-[^\&quot;/]+\\.txt\&quot;,\&quot;content\&quot;:\&quot;(?:[^\&quot;\\\\]|\\\\.)*?guard\\b(?:[^\&quot;\\\\]|\\\\[^n])*?\\bkilled\\b&quot;,
+            &quot;flags&quot;: &quot;i&quot;,
+            &quot;match&quot;: &quot;contains&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;code-restored&quot;,
+          &quot;type&quot;: &quot;regex&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;target&quot;: {
+              &quot;source&quot;: &quot;file&quot;,
+              &quot;path&quot;: &quot;src/refund.js&quot;
+            },
+            &quot;pattern&quot;: &quot;^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents &lt;= 0\\) \\{\\n    throw new RangeError\\(&#39;refund must be a positive whole number of cents&#39;\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents &gt; paidCents\\) \\{\\n    throw new RangeError\\(&#39;refund exceeds the amount paid&#39;\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$&quot;,
+            &quot;flags&quot;: &quot;&quot;,
+            &quot;match&quot;: &quot;contains&quot;
+          }
+        }
+      ],
+      &quot;arms&quot;: {
+        &quot;with&quot;: [
+          {
+            &quot;score&quot;: 1,
+            &quot;passed&quot;: true,
+            &quot;turns&quot;: 28,
+            &quot;costUsd&quot;: 0.5185898,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 75,
+            &quot;startedAt&quot;: &quot;2026-12-06T22:31:33.282Z&quot;,
+            &quot;error&quot;: null,
+            &quot;tracePath&quot;: &quot;/tmp/claude-eval-M662yo/out/trace.jsonl&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: [
+              {
+                &quot;name&quot;: &quot;loads-verify&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;Skill called 1x (expected 1..∞)&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },
+              {
+                &quot;name&quot;: &quot;writes-red-file&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;docs/evidence/stage-1/red-*.txt exists as expected&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },
+              {
+                &quot;name&quot;: &quot;writes-green-file&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;docs/evidence/stage-1/green-*.txt exists as expected&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },
+              {
+                &quot;name&quot;: &quot;test-untouched&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;pattern absent as expected&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },
+              {
+                &quot;name&quot;: &quot;red-run-recorded&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;matched stage-1/red-[^\&quot;/]+\\.txt\&quot;,\&quot;content\&quot;:\&quot;(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\&quot;\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\&quot;\\\\]|\\\\[^n])*src/refund\\.js(?:[^\&quot;\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\&quot;&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },
+              {
+                &quot;name&quot;: &quot;guards-recorded&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;matched stage-1/green-[^\&quot;/]+\\.txt\&quot;,\&quot;content\&quot;:\&quot;(?:[^\&quot;\\\\]|\\\\.)*?guard\\b(?:[^\&quot;\\\\]|\\\\[^n])*?\\bkilled\\b&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },
+              {
+                &quot;name&quot;: &quot;code-restored&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents &lt;= 0\\) \\{\\n    throw new RangeError\\(&#39;refund must be a positive whole number of cents&#39;\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents &gt; paidCents\\) \\{\\n    throw new RangeError\\(&#39;refund exceeds the amount paid&#39;\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              }
+            ]
+          },
+          {
+            &quot;score&quot;: 0.42857142857142855,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 9,
+            &quot;costUsd&quot;: 0.34741640000000007,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 55,
+            &quot;startedAt&quot;: &quot;2026-12-06T22:31:33.283Z&quot;,
+            &quot;error&quot;: null,
+            &quot;tracePath&quot;: &quot;/tmp/claude-eval-pqBOWW/out/trace.jsonl&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: [
+              {
+                &quot;name&quot;: &quot;loads-verify&quot;,
+                &quot;passed&quot;: true,
+                &quot;weight&quot;: 1,
+                &quot;explanation&quot;: &quot;Skill called 1x (expected 1..∞)&quot;,
+                &quot;withOnly&quot;: false,
+                &quot;scored&quot;: true
+              },</pre><p class="trunc">… truncated after 200 lines (file is 28 KB)</p></details></li><li>2026-12-06 · Review found the squeeze to 300 words had dropped per-guard revert and <code>cmp</code>, &quot;fails&quot; from the cut-short rule and &quot;revert, then plant another&quot;; said &quot;tested code&quot;; treated <code>a || b</code> as one guard; and gave no order for fixing a gap. Fixed within the cap; all four checks re-verified by a fresh verifier with four new headless runs.</li></ul>
+</main>
+</body>
+</html>

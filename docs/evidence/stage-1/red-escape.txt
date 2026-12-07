@@ -1,0 +1,50 @@
+$ node --test plugins/jbit/tests/report.check.mjs   (defect planted in report.mjs: escapeHtml no longer escapes < and >)
+--- <saved copy>	2026-12-06 18:48:26.296496515 -0600
++++ plugins/jbit/skills/verify/scripts/report.mjs	2026-12-06 18:48:26.304716115 -0600
+@@ -21,7 +21,7 @@
+ const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+ /** Escape text for HTML element content and quoted attribute values. */
+ export function escapeHtml(text) {
+-  return String(text).replace(/[&<>"']/g, c => ENTITIES[c])
++  return String(text).replace(/[&"']/g, c => ENTITIES[c])
+ }
+ 
+ /** Whether path p lies strictly inside folder base (not base itself). */
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+not ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+    The input was expected to not match the regular expression /<script/i. Input:
+  expected:
+  actual: |-
+not ok 4 - escapeHtml escapes & < > " ' and the page escapes plain text through it
+    + actual - expected
+  expected: '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;'
+  actual: '<a href=&quot;x&quot; title=&#39;y&#39;>&amp;</a>'
+ok 5 - links are followed only inside the stage folder; others show as text
+not ok 6 - file names from the report are escaped and encoded wherever they reach the page
+  error: 'unexpected tag <b>'
+  expected: true
+  actual: false
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 9 - the page is one self-contained file, readable in light and dark
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 11 - brackets that are not a whole link stay as text
+ok 12 - a byte order mark before report.md does not lose the title
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 15 - the Screenshots list claims an image however its link is written
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+ok 19 - a symlink planted at the temp file name is not written through either
+ok 20 - adversarial lines render in well under a second
+not ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+  expected: true
+  actual: false
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+# tests 23
+# pass 19
+# fail 4
+exit 1

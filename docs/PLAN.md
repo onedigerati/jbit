@@ -7,18 +7,20 @@ Give every verified stage a presented HTML page of its evidence, and the finishe
 2026-12-06 · at `c60696a`: tests: 623 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 63 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`) — from the [trim plan's stage 3 evidence](plans/2026-12-06-fail-first-trim/evidence/stage-3/report.md), same tree
 
 ## Now
-Stage 1 of 3 · Stage page
-Risk: user input (the script turns model-written report text into HTML)
+Stage 2 of 3 · Plan page and verify
+Risk: user input (the plan page turns plan and report text into HTML)
 Checks:
-- [ ] `node report.mjs stage docs/evidence/stage-<n>` writes `report.html` from `report.md`: the title, the check table with each result marked, the project checks, screenshot lines and History, with every piece of report text escaped, so no tag, script or event attribute in a report reaches the page (proof: test, fail-first)
-- [ ] Links in the page point only inside the stage folder: a `.txt` proof is linked and shown inline, folded and capped in length; a linked image is shown inline, beside its `before/` shot when one exists; a missing image shows a "local only, not on this machine" placeholder; links that leave the folder, absolute paths and URLs are shown as text, not followed (proof: test)
-- [ ] The page is one self-contained file: no script, no external stylesheet, font or image URL, readable in light and dark (proof: test)
-- [ ] Rendered from a real report (the trim plan's stage 1 evidence, with a sample screenshot and before shot), the page shows the table, an inline proof and the before/after pair (proof: screenshot of the page at 390 and 1280, light and dark — a test can't judge the layout)
+- [ ] `node report.mjs plan` writes `docs/evidence/index.html` from `docs/PLAN.md` and each `docs/evidence/stage-<k>/report.md`: the Goal, each stage in `## Stages` with its checks and each one's result from its report, a link to each stage's `report.html` (a stage with no report says so), the Decisions and the Open questions, with every piece of text escaped and links kept inside `docs/evidence/`, as on the stage page (proof: test, fail-first)
+- [ ] Verify's report step runs `report.mjs stage` each time it writes or rewrites `report.md`, and `report.mjs plan` when the stage verified is the plan's last; the README and field guide say what the pages show and that screenshots stay local; docs checks pin that text (proof: test, docs check)
+- [ ] Verify's fail-first section grows no more than 300 words over `8d673e5`, and verify as a whole no more than 120 words over stage 1's commit (proof: test, a docs check counts them)
+- [ ] Rendered from the fail-first trim plan (its archived plan file and three stage reports), the plan page shows the Goal, each stage with its results and a link to its page, the decisions and what's open (proof: screenshot of the page at 390 and 1280, light and dark — a test can't judge the layout)
+- [ ] Suite, docs check, report checks, capture checks, host tests, parity and validate are green (proof: test)
 Open: none
-Agents: wide — confirmed 2026-12-06 16:24
+Mode: autopilot — unattended
+Agents: wide — confirmed 2026-12-06 18:20
 
 ## Stages
-- [ ] 1. Stage page — `report.mjs stage` renders `report.md` to a self-contained, escaped `report.html` with proof and screenshots inline; tests
+- [x] 1. Stage page — `report.mjs stage` renders `report.md` to a self-contained, escaped `report.html` with proof and screenshots inline; tests
 - [ ] 2. Plan page and verify — `report.mjs plan` writes `docs/evidence/index.html` at the last stage; verify runs the script after each report; README, field guide, docs checks
 - [ ] 3. All four hosts — the script ships in the Copilot, Codex and Antigravity packages and runs from each; host tests; a live verify under Claude Code writes both pages
 
@@ -35,8 +37,13 @@ Agents: wide — confirmed 2026-12-06 16:24
 - 2026-12-06 · (pm) Stage 1's escaping check is `fail-first`: turning report text into HTML is parsing that can be quietly wrong.
 - 2026-12-06 · (pm) Scale: three stages, one plan; no charter. No research: nothing outside the repo changes this plan.
 - 2026-12-06 · Agents: wide, carried; the user named it in this session ("JBIT autopilot wide").
+- 2026-12-06 · (pm) The pages link only text proofs (`.txt`, `.log`, `.json`, `.md`, `.diff`, `.patch`) and raster images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`); any other file in the folder shows as text. Why: stage 1's security review found a linked `.html` or `.svg` opens script from `file://`, outside the page's CSP.
+- 2026-12-06 · (unattended) Verify's 300-word docs check narrows to its fail-first section, and verify as a whole gets a new cap of 120 words over stage 1's commit. Why: the 300 words were a budget for fail-first, which sits at it; running the report script is new work, and a separate, smaller cap keeps the skill from creeping without cutting fail-first text the last plan settled.
+- 2026-12-06 · (pm) `report.mjs plan [plan-file] [evidence-dir]` defaults to `docs/PLAN.md` and `docs/evidence/`. Why: the sample render (and a later re-render of an archived plan) needs another plan and folder; verify uses the defaults.
+- 2026-12-06 · Agents: wide, restamped; the user named it again in their autopilot command ("jbit Autopilot Wide").
 
 ## Open questions
+- From stage 1 of this plan ([review](evidence/stage-1/review.md)), deferred: a hard link inside a stage folder can show a same-filesystem file inline (`realpath` can't see it); `realpath`, `stat` and `open` run separately, so a raced symlink swap could slip in.
 - Verify's docs check caps it at 300 words over `8d673e5`, a budget set for fail-first; running the report script adds words. Stage 2 either finds offsetting cuts or narrows the check to the fail-first section, logged as a decision.
 - From stage 1 ([report](plans/2026-12-06-fail-first-trim/evidence/stage-1/report.md), [review](plans/2026-12-06-fail-first-trim/evidence/stage-1/review.md)), deferred:
   - The eval cases' trace-regex graders see only Write and Edit, but the headless runs wrote evidence with Bash; give the fixtures a fixed check slug and grade the files on disk.

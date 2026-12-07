@@ -1,0 +1,29 @@
+$ diff -u <report.check.mjs as built> plugins/jbit/tests/report.check.mjs   (tests the verifier added for the guard gaps)
+--- /tmp/claude-1000/-home-jonah-src-repos-jbit/6ca24b48-0cfb-472f-b589-41723ae17de4/scratchpad/report.check.mjs.orig	2026-12-06 18:31:54.270983807 -0600
++++ plugins/jbit/tests/report.check.mjs	2026-12-06 18:32:05.963218096 -0600
+@@ -240,3 +240,25 @@
+   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/)
+   assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"/)
+ })
++
++test('bad use gets the usage line and exit 2; a missing or non-file report.md says which', () => {
++  const d = stage('# T\n')
++  for (const args of [['stage'], ['stage', d, 'extra']]) {
++    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' })
++    assert.equal(r.status, 2, args.join(' '))
++    assert.match(r.stderr, /^usage: node report.mjs stage <dir>/)
++  }
++  assert.equal(existsSync(join(d, 'report.html')), false, 'extra arguments render nothing')
++  const none = spawnSync(process.execPath, [SCRIPT, 'stage', join(tmp, 'nowhere')], { encoding: 'utf8' })
++  assert.match(none.stderr, /^report: no report\.md in /)
++  const dirReport = join(tmp, `dir-report-${++n}`); mkdirSync(join(dirReport, 'report.md'), { recursive: true })
++  const notFile = spawnSync(process.execPath, [SCRIPT, 'stage', dirReport], { encoding: 'utf8' })
++  assert.equal(notFile.status, 1)
++  assert.match(notFile.stderr, /report\.md is not a file/)
++})
++
++test('brackets that are not a whole link stay as text', () => {
++  assert.equal(mdToHtml('- [x] done (see notes)').html, '<ul><li>[x] done (see notes)</li></ul>')
++  assert.equal(mdToHtml('see [a](b c and more').html, '<p>see [a](b c and more</p>')
++  assert.equal(mdToHtml('step [x] a) b').html, '<p>step [x] a) b</p>')
++})

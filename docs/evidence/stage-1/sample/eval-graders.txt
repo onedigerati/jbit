@@ -1,0 +1,57 @@
+$ grep -n -A1 "^  - type:\|    name:" plugins/jbit/evals/verify-fail-first/case.yaml
+12:  - type: tool_used
+13:    name: loads-verify
+14-    tool: Skill
+--
+18:  - type: file_exists
+19:    name: writes-red-file
+20-    path: "docs/evidence/stage-1/red-*.txt"
+21:  - type: file_exists
+22:    name: writes-green-file
+23-    path: "docs/evidence/stage-1/green-*.txt"
+--
+25:  - type: regex
+26:    name: test-untouched
+27-    target: files
+--
+34:  - type: regex
+35:    name: red-run-recorded
+36-    target: trace
+--
+41:  - type: regex
+42:    name: guards-recorded
+43-    target: trace
+--
+48:  - type: regex
+49:    name: code-restored
+50-    target: { source: file, path: src/refund.js }
+$ grep -n -A1 "^  - type:\|    name:" plugins/jbit/evals/verify-fail-first-gap/case.yaml
+12:  - type: tool_used
+13:    name: loads-verify
+14-    tool: Skill
+--
+21:  - type: regex
+22:    name: writes-red
+23-    target: trace
+--
+26:  - type: file_exists
+27:    name: writes-report
+28-    path: docs/evidence/stage-1/report.md
+--
+31:  - type: regex
+32:    name: gap-recorded
+33-    target: trace
+--
+36:  - type: llm
+37:    name: report-row-fails
+38-    focus: { source: file, path: docs/evidence/stage-1/report.md }
+--
+47:  - type: regex
+48:    name: test-untouched
+49-    target: files
+--
+54:  - type: regex
+55:    name: code-unchanged
+56-    target: { source: file, path: src/refund.js }
+$ grep -n -i "mutation" plugins/jbit/evals/verify-fail-first*/*
+exit 1 (1 = no match)

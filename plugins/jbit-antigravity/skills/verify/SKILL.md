@@ -57,6 +57,7 @@ Whenever a plan stage is verified, write its evidence, including when the user a
 
 - Command output that proves a check (test run, CLI run, request and response) as a text file, one per proof, named for what it shows: `tests.txt`, `cli-sample.txt`, `curl-bad-input.txt`. Put the command on the first line.
 - For each `fail-first` check, `red-<check>.txt` and `green-<check>.txt` (step 3).
+- `report.md` and the `report.html` page rendered from it; at the plan's last stage, also `docs/evidence/index.html` (step 5).
 - Screenshots, named by the script, and Playwright traces and videos.
 - A UI stage's "before" shots, which `jbit:stage` takes before building, sit in `before/` with the same names as the after shots. Run `compare docs/evidence/stage-<n>/before docs/evidence/stage-<n>` to show what changed: a change there is expected, not a fail. Its exit 1 is expected too; read its per-file lines. A new screen has no before shot and a removed one has no after shot: say so in the report, not as a fail.
 
@@ -114,7 +115,9 @@ Screenshots:
 - Link every file you saved. Mark each one git ignores as `(local)`: `git check-ignore -q <file>` succeeds for those.
 - Re-verifying a stage overwrites its report and output files. Keep earlier failures and their fixes as one line each under History; leave History out if nothing ever failed.
 
-Then, if the stage verified is the one in `## Now`, tick each check there that passed (`- [x]`). In the reply, give the table, the project checks and audit in one line each, the report's path, and the evidence files written, including a newly created `.gitignore`. If anything failed, fix it, re-verify the affected checks (after a verifier agent, with a fresh one, and its table replaces the report), and report both the failure and the fix, unless the user asked only for a report: then report the failure and leave it. Only when everything passes, re-runs included, is the stage verified.
+Each time you write or rewrite `report.md`, run `node "<this skill's folder>/scripts/report.mjs" stage docs/evidence/stage-<n>`: it renders `report.html` beside it, screenshots linked, never embedded. When the stage is the last in `## Stages`, then run `node "<this skill's folder>/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`. Both are committed with the report. As with `capture.mjs`, run only the plugin's script; if it fails, say so in the reply and don't write a page yourself.
+
+Then, if the stage verified is the one in `## Now`, tick each check there that passed (`- [x]`). In the reply, give the table, the project checks and audit in one line each, the report's path and its pages, and the evidence files written, including a newly created `.gitignore`. If anything failed, fix it, re-verify the affected checks (after a verifier agent, with a fresh one, and its table replaces the report), and report both the failure and the fix, unless the user asked only for a report: then report the failure and leave it. Only when everything passes, re-runs included, is the stage verified.
 
 ## Closing a milestone
 

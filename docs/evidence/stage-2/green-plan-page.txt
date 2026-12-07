@@ -1,0 +1,293 @@
+node --test plugins/jbit/tests/report.check.mjs   (after reverting the planted defect)
+before: git status --short -- . ':!docs/evidence'
+ M docs/PLAN.md
+M  docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+MM plugins/jbit/README.md
+ M plugins/jbit/skills/stage/SKILL.md
+M  plugins/jbit/skills/verify/SKILL.md
+MM plugins/jbit/skills/verify/scripts/report.mjs
+MM plugins/jbit/tests/docs.check.mjs
+MM plugins/jbit/tests/report.check.mjs
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit-antigravity/skills/verify/scripts/report.mjs
+?? plugins/jbit-codex/skills/verify/scripts/report.mjs
+?? plugins/jbit-copilot/skills/verify/scripts/report.mjs
+?? plugins/jbit/evals-ablation/
+
+revert: cp <copy>/report.mjs plugins/jbit/skills/verify/scripts/report.mjs; cmp <copy>/report.mjs plugins/jbit/skills/verify/scripts/report.mjs
+cmp: match
+
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+ok 4 - escapeHtml escapes & < > " ' and the page escapes plain text through it
+ok 5 - links are followed only inside the stage folder; others show as text
+ok 6 - file names from the report are escaped and encoded wherever they reach the page
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 9 - the page is one self-contained file, readable in light and dark
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 11 - brackets that are not a whole link stay as text
+ok 12 - a byte order mark before report.md does not lose the title
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 15 - the Screenshots list claims an image however its link is written
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+ok 19 - a symlink planted at the temp file name is not written through either
+ok 20 - adversarial lines render in well under a second
+ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+ok 24 - a link label longer than the search span stays as text, with no character dropped
+ok 25 - plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line
+ok 26 - plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions
+ok 27 - plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page
+ok 28 - plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text
+ok 29 - plan: a stage page or report symlinked out of the folder is neither linked nor read
+ok 30 - plan: the plan file must be a regular file, not a symlink, and at most 2 MB
+ok 31 - plan: index.html is replaced, never written through a symlink planted in its place
+ok 32 - plan: the page is one self-contained file, readable in light and dark
+ok 33 - plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not
+ok 34 - plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end
+ok 35 - plan: the plan page links a screenshot, it does not embed it
+ok 36 - plan: only top-level stage lines count; a repeated number keeps the first and costs nothing
+ok 37 - plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more
+ok 38 - a text proof marked (local) is linked but never inlined, wherever else it is linked
+ok 39 - plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text
+ok 40 - plan: missing sections and stages say so; a stage with no report shows no checks-table note
+ok 41 - plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote"
+# tests 41
+# pass 41
+# fail 0
+exit 0
+
+after: git status --short -- . ':!docs/evidence'
+ M docs/PLAN.md
+M  docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+MM plugins/jbit/README.md
+ M plugins/jbit/skills/stage/SKILL.md
+M  plugins/jbit/skills/verify/SKILL.md
+MM plugins/jbit/skills/verify/scripts/report.mjs
+MM plugins/jbit/tests/docs.check.mjs
+MM plugins/jbit/tests/report.check.mjs
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit-antigravity/skills/verify/scripts/report.mjs
+?? plugins/jbit-codex/skills/verify/scripts/report.mjs
+?? plugins/jbit-copilot/skills/verify/scripts/report.mjs
+?? plugins/jbit/evals-ablation/
+status: same as before
+repo docs/evidence/index.html exists: no
+
+== Guards: each removed one at a time from plugins/jbit/skills/verify/scripts/report.mjs (plan code and helpers), the report checks run, then reverted ==
+Harness: node <scratch>/guards.mjs <copy>/report.mjs guards.json — per guard: write the mutant, run node --test plugins/jbit/tests/report.check.mjs from the repo root, copy the original back, cmp, compare git status --short -- . ':!docs/evidence' with the before, and check the repo's docs/evidence (outside stage-2) is unchanged and has no index.html.
+
+-- First sweep (as built, 38 tests): 45 of 52 killed. Survived as gaps:
+guard report.mjs:499 (writeReplacing rethrow) — survived
+    removed: "rmSync(tmp, { force: true }); throw err }" -> "rmSync(tmp, { force: true }) }"
+guard report.mjs:527 (parsePlan fence close) — survived
+    removed: "if (line.trim().startsWith(fence)) fence = null" -> "fence = null"
+guard report.mjs:601 (stageHtml checks md) — survived
+    removed: "if (md !== null) {\n    const { rows: found" -> "if (true) {\n    const { rows: found"
+guard report.mjs:625 (renderPlan section none) — survived
+    removed: "return src?.trim() ? mdToHtml(src, opts).html : '<p class=\"missing\">none</p>'" -> "return mdToHtml(src ?? '', opts).html"
+guard report.mjs:631 (renderPlan no stages) — survived
+    removed: "plan.stages.length ? plan.stages.map" -> "true ? plan.stages.map"
+Fixed: three tests added by the verifier (tests-added-2.diff), none weakened, no code changed:
+  plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text  (input: a fence whose first line is code, then ## Stages and a stage line)
+  plan: missing sections and stages say so; a stage with no report shows no checks-table note  (input: a plan with only a Goal; a stage with no report.md)
+  plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote"  (input: index.html is a non-empty folder)
+
+-- Final sweep (41 tests): 50 of 52 killed
+guard report.mjs:60 (targetSegs scheme) — killed by `links are followed only inside the stage folder; others show as text`
+    removed: "if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:61 (targetSegs absolute) — killed by `links are followed only inside the stage folder; others show as text`
+    removed: "if (raw.startsWith('/') || /[\\\\?#]/.test(raw)) return null" -> "if (/[\\\\?#]/.test(raw)) return null"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:61 (targetSegs backslash/query/fragment) — killed by `links are followed only inside the stage folder; others show as text`, `file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`
+    removed: "if (raw.startsWith('/') || /[\\\\?#]/.test(raw)) return null" -> "if (raw.startsWith('/')) return null"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:64 (targetSegs control chars) — killed by `links are followed only inside the stage folder; others show as text`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`
+    removed: "if (segs.some(s => /[\\0-\\x1f\\x7f]/.test(s))) return null" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:53 (rebaseTarget !segs) — killed by `plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`
+    removed: "  if (!segs) return null\n  return containedRel(resolve(dir), resolve(from, ...segs))" -> "  return containedRel(resolve(dir), resolve(from, ...segs))"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:70 (containedRel inside) — killed by `links are followed only inside the stage folder; others show as text`, `file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused`, `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`
+    removed: "if (!inside(root, abs)) return null" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:73 (containedRel real &&) — killed by `the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line`, `structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history`, `hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page`, `links are followed only inside the stage folder; others show as text`, `file names from the report are escaped and encoded wherever they reach the page`, `screenshots: inline beside their before shot, placeholder when missing, never embedded`, `the page is one self-contained file, readable in light and dark`, `the Screenshots list claims an image however its link is written`, `a missing image linked in a table row is marked not on this machine there too`, `deeply nested links render as text past a depth cap, without overflowing the stack`, `only text proof and raster images are linked; other file types in the folder show as text`, `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`, `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`, `plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`, `plan: a stage page or report symlinked out of the folder is neither linked nor read`, `plan: index.html is replaced, never written through a symlink planted in its place`, `plan: the page is one self-contained file, readable in light and dark`, `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`, `plan: the plan page links a screenshot, it does not embed it`, `plan: only top-level stage lines count; a repeated number keeps the first and costs nothing`, `plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more`, `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: "if (real && !inside(realpathSync(root), real)) return null" -> "if (!inside(realpathSync(root), real)) return null"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:73 (containedRel symlink out) — killed by `links are followed only inside the stage folder; others show as text`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`, `plan: a stage page or report symlinked out of the folder is neither linked nor read`
+    removed: "if (real && !inside(realpathSync(root), real)) return null" -> "if (real) {}"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:488 (readRegular missing) — killed by `bad use gets the usage line and exit 2; a missing or non-file report.md says which`, `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`, `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`
+    removed: "try { st = lstatSync(path) } catch { throw new Error(missing) }" -> "try { st = lstatSync(path) } catch { }"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:489 (readRegular symlink) — killed by `report.md must be a regular file, not a symlink, and at most 2 MB`, `plan: the plan file must be a regular file, not a symlink, and at most 2 MB`
+    removed: "if (st.isSymbolicLink()) throw new Error(`${path} is a symlink; it must be a regular file`)" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:490 (readRegular not file) — killed by `bad use gets the usage line and exit 2; a missing or non-file report.md says which`, `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`
+    removed: "if (!st.isFile()) throw new Error(`${path} is not a file`)" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:491 (readRegular size) — killed by `report.md must be a regular file, not a symlink, and at most 2 MB`, `plan: the plan file must be a regular file, not a symlink, and at most 2 MB`
+    removed: "if (st.size > MAX_REPORT) throw new Error(`${path} is over 2 MB`)" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:499 (writeReplacing rethrow) — killed by `plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote"`
+    removed: "rmSync(tmp, { force: true }); throw err }" -> "rmSync(tmp, { force: true }) }"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:498 (writeReplacing wx flag) — killed by `a symlink planted at the temp file name is not written through either`
+    removed: "writeFileSync(tmp, html, { flag: 'wx' })" -> "writeFileSync(tmp, html)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:527 (parsePlan inside fence) — killed by `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`, `plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text`
+    removed: "if (fence) { if (line.trim().startsWith(fence)) fence = null }\n    else if (f) fence = f[1]\n    else {" -> "if (fence && false) { if (line.trim().startsWith(fence)) fence = null }\n    else if (f) fence = f[1]\n    if (true) {"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:527 (parsePlan fence close) — killed by `plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text`
+    removed: "if (line.trim().startsWith(fence)) fence = null" -> "fence = null"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:528 (parsePlan fence open) — killed by `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`, `plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text`
+    removed: "else if (f) fence = f[1]" -> "else if (false) fence = f[1]"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:531 (parsePlan H1 level) — killed by `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`
+    removed: "if (h?.level === 1 && title === null && cur === null)" -> "if (h && title === null && cur === null)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:531 (parsePlan H1 first) — killed by `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`
+    removed: "if (h?.level === 1 && title === null && cur === null)" -> "if (h?.level === 1 && cur === null)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:531 (parsePlan H1 before section) — killed by `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`
+    removed: "if (h?.level === 1 && title === null && cur === null)" -> "if (h?.level === 1 && title === null)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:532 (parsePlan H2) — killed by `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`
+    removed: "if (h?.level === 2) { cur" -> "if (h) { cur"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:532 (parsePlan section repeat) — survived
+    removed: "if (!sections.has(cur)) sections.set(cur, [])" -> "sections.set(cur, [])"
+    exit 0 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:540 (parsePlan top-level only) — killed by `plan: only top-level stage lines count; a repeated number keeps the first and costs nothing`
+    removed: "/^[-*+]\\s+\\[([ xX])\\]" -> "/^\\s*[-*+]\\s+\\[([ xX])\\]"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:541 (parsePlan !m) — killed by `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`, `plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not`, `plan: only top-level stage lines count; a repeated number keeps the first and costs nothing`, `plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more`, `plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text`
+    removed: "if (!m) continue" -> "if (!m) { stages.push({ k: '?', done: false, name: line, summary: '' }); continue }"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:543 (parsePlan repeat skip) — killed by `plan: only top-level stage lines count; a repeated number keeps the first and costs nothing`
+    removed: "if (seen.has(k)) continue" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:545 (parsePlan MAX_STAGES) — killed by `plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more`
+    removed: "if (stages.length >= MAX_STAGES) { more++; continue }" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:559 (reportChecks starts with |) — killed by `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`
+    removed: "if (!ls[i].trim().startsWith('|') || !isSepRow(ls[i + 1])) continue" -> "if (!isSepRow(ls[i + 1])) continue"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:559 (reportChecks sep row) — killed by `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`
+    removed: "if (!ls[i].trim().startsWith('|') || !isSepRow(ls[i + 1])) continue" -> "if (!ls[i].trim().startsWith('|')) continue"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:562 (reportChecks no Check col) — killed by `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`
+    removed: "if (ci < 0 || ri < 0) continue" -> "if (ri < 0) continue"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:562 (reportChecks no Result col) — killed by `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`
+    removed: "if (ci < 0 || ri < 0) continue" -> "if (ci < 0) continue"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:565 (reportChecks table end) — killed by `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`, `plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more`
+    removed: "j < ls.length && ls[j].trim().startsWith('|')" -> "j < ls.length"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:566 (reportChecks MAX_ROWS) — killed by `plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more`
+    removed: "if (rows.length >= max) { more++; continue }" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:578 (evidenceFile regular) — killed by `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`, `plan: a stage page or report symlinked out of the folder is neither linked nor read`, `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: "return regularFile(evDir, r) ? r : null" -> "return r"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:591 (stageHtml folder inside) — killed by `plan: a stage page or report symlinked out of the folder is neither linked nor read`
+    removed: "if (safeTarget(evDir, dir)) {" -> "if (true) {"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:593 (stageHtml err.message) — killed by `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`
+    removed: "if (err.message) unread" -> "unread"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:597 (stageHtml page link) — killed by `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`, `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`, `plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`, `plan: a stage page or report symlinked out of the folder is neither linked nor read`, `plan: index.html is replaced, never written through a symlink planted in its place`, `plan: the page is one self-contained file, readable in light and dark`, `plan: a stage's checks come from its first real table with Check and Result columns, and stop at the table's end`, `plan: the plan page links a screenshot, it does not embed it`, `plan: only top-level stage lines count; a repeated number keeps the first and costs nothing`, `plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more`, `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: "const link = page ?" -> "const link = `${dir}/report.html` ?"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:598 (stageHtml md !== null link) — killed by `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`, `plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text`, `plan: a stage page or report symlinked out of the folder is neither linked nor read`, `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: ": md !== null ? `<a href" -> ": true ? `<a href"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:601 (stageHtml checks md) — killed by `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: "if (md !== null) {\n    const { rows: found" -> "if (true) {\n    const { rows: found"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:625 (renderPlan section none) — killed by `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: "return src?.trim() ? mdToHtml(src, opts).html : '<p class=\"missing\">none</p>'" -> "return mdToHtml(src ?? '', opts).html"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:631 (renderPlan no stages) — killed by `plan: missing sections and stages say so; a stage with no report shows no checks-table note`
+    removed: "plan.stages.length ? plan.stages.map" -> "true ? plan.stages.map"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:621 (renderPlan proof false) — killed by `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`, `plan: the plan page links a screenshot, it does not embed it`
+    removed: "link: t => rebaseTarget(from, evDir, t), proof: false }" -> "link: t => rebaseTarget(from, evDir, t) }"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:203 (renderLink proof images) — killed by `plan: the plan page links a screenshot, it does not embed it`
+    removed: "if (ctx.proof !== false && IMAGE_EXT.has(ext)" -> "if (IMAGE_EXT.has(ext)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:205 (renderLink proof text) — killed by `plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions`
+    removed: "if (ctx.proof !== false && TEXT_EXT.has(ext)" -> "if (TEXT_EXT.has(ext)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:207 (renderLink local not inlined) — killed by `a text proof marked (local) is linked but never inlined, wherever else it is linked`
+    removed: "if (ctx.local.has(rel)) {" -> "if (false) {"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:245 (linkTargets onlyLocal) — killed by `hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page`, `links are followed only inside the stage folder; others show as text`, `file names from the report are escaped and encoded wherever they reach the page`, `text proof is shown inline once, folded, capped, and only for regular files`, `file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused`, `an unreadable proof file is marked unreadable and the rest of the page still renders`, `a text proof marked (local) is linked but never inlined, wherever else it is linked`
+    removed: "if (!onlyLocal || LOCAL.test(src.slice(m.end, m.end + 12)))" -> "if (true)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:245 (linkTargets LOCAL) — killed by `a text proof marked (local) is linked but never inlined, wherever else it is linked`
+    removed: "if (!onlyLocal || LOCAL.test(src.slice(m.end, m.end + 12)))" -> "if (!onlyLocal)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:309 (mdToHtml local set dir) — killed by `a text proof marked (local) is linked but never inlined, wherever else it is linked`
+    removed: "if (opts.dir) for (const l of lines) for (const t of linkTargets(l, true))" -> "if (false) for (const l of lines) for (const t of linkTargets(l, true))"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:309 (mdToHtml local set r) — survived
+    removed: "if (r) local.add(r) }" -> "local.add(r) }"
+    exit 0 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:644 (main plan arg count) — killed by `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`
+    removed: "cmd === 'plan' && args.length <= 2 && args.every(Boolean)" -> "cmd === 'plan' && args.every(Boolean)"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:644 (main plan empty arg) — killed by `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`
+    removed: "cmd === 'plan' && args.length <= 2 && args.every(Boolean)" -> "cmd === 'plan' && args.length <= 2"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:656 (main plan no ev folder) — killed by `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`
+    removed: "try { st = statSync(evDir) } catch { throw new Error(`no evidence folder at ${evDir}`) }" -> "try { st = statSync(evDir) } catch { }"
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+guard report.mjs:657 (main plan ev not folder) — killed by `plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line`
+    removed: "if (!st.isDirectory()) throw new Error(`${evDir} is not a folder`)" -> ""
+    exit 1 · cmp match · status as before · repo docs/evidence untouched
+
+-- The two that survive are not guards as verify defines them (an if that throws or returns early, or a part of an ||/&&): each is an if that neither throws nor returns.
+  report.mjs:532 if (!sections.has(cur)) — not a guard: it keeps a repeated '## X' section's earlier lines. Untested behaviour (a plan with two '## Decisions' headings would show only the second if it changed); noted, no test added.
+  report.mjs:309 if (r) local.add(r) — not a guard: a redundant null filter (local.has is only asked with a non-null rel; renderLink returns earlier on !rel), the same shape as stage 1's 'if (r) listed.add(r)' on line 307. No input can tell it apart.
+No gap.

@@ -790,7 +790,7 @@ test('codex: a package whose adapter fails to import still denies a PreToolUse w
 
 // ---- skill script paths ----
 
-test('no ${CLAUDE_ text is left anywhere in a generated skill, and the capture script ships beside the verify skill', () => {
+test('no ${CLAUDE_ text is left anywhere in a generated skill, and the capture and report scripts ship beside the verify skill', () => {
   for (const host of ['copilot', 'codex']) {
     const { files } = generate({ src: ROOT, host })
     const pkg = loadCapability(ROOT, host).pluginDir
@@ -799,6 +799,11 @@ test('no ${CLAUDE_ text is left anywhere in a generated skill, and the capture s
     for (const [file, text] of skills) assert.ok(!text.includes('${CLAUDE_'), `${host}: ${file} still has \${CLAUDE_ text`)
     const capture = files.get(`${pkg}/skills/verify/scripts/capture.mjs`)
     assert.equal(capture, readFileSync(join(ROOT, 'plugins/jbit/skills/verify/scripts/capture.mjs'), 'utf8'), `${host}: capture.mjs isn't copied unchanged`)
+    const report = files.get(`${pkg}/skills/verify/scripts/report.mjs`)
+    assert.equal(report, readFileSync(join(ROOT, 'plugins/jbit/skills/verify/scripts/report.mjs'), 'utf8'), `${host}: report.mjs isn't copied unchanged`)
+    const verify = files.get(`${pkg}/skills/verify/SKILL.md`)
+    assert.ok(verify.includes('`node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>`'), `${host}: verify doesn't run the stage page by <verify skill folder>`)
+    assert.ok(verify.includes('`node "<verify skill folder>/scripts/report.mjs" plan`'), `${host}: verify doesn't run the plan page by <verify skill folder>`)
     // A bare relative path would run from the project folder, where a project's own scripts/capture.mjs could sit.
     for (const [file, text] of skills) {
       assert.doesNotMatch(text, /node "scripts\//, `${host}: ${file} has a bare node "scripts/ command`)
@@ -812,6 +817,12 @@ test('no ${CLAUDE_ text is left anywhere in a generated skill, and the capture s
       const at = text.indexOf(rule)
       assert.ok(at > use && at - use < 200, `${host}: ${s} doesn't resolve <verify skill folder> beside its first use`)
       assert.match(text, /\*\*Script paths\.\*\* `<verify skill folder>` in a skill's command is a placeholder/, `${host}: ${s}'s mapping section doesn't explain <verify skill folder>`)
+    }
+    // the report script: the stage page by <verify skill folder> with the rule beside it, in verify and in stage; stage's plan page too
+    for (const s of ['verify', 'stage']) {
+      const text = files.get(`${pkg}/skills/${s}/SKILL.md`)
+      assert.ok(text.includes(`\`node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>\` (${rule})`), `${host}: ${s} doesn't run the stage page by <verify skill folder>, never a path inside the project`)
+      assert.ok(text.includes('`node "<verify skill folder>/scripts/report.mjs" plan`'), `${host}: ${s} doesn't run the plan page by <verify skill folder>`)
     }
   }
 })
@@ -879,7 +890,7 @@ test('antigravity: root plugin.json named jbit at the source version, root hooks
   assert.equal(manifest.name, 'jbit')
   assert.equal(manifest.version, src.version)
   assert.equal(manifest.$schema, 'https://antigravity.google/schemas/v1/plugin.json')
-  for (const f of ['hooks.json', 'rules/AGENTS.md', 'LICENSE', 'GENERATED.json', 'scripts/hook.mjs', 'scripts/handler.mjs', 'scripts/map.mjs', 'scripts/package.json', 'skills/verify/scripts/capture.mjs']) {
+  for (const f of ['hooks.json', 'rules/AGENTS.md', 'LICENSE', 'GENERATED.json', 'scripts/hook.mjs', 'scripts/handler.mjs', 'scripts/map.mjs', 'scripts/package.json', 'skills/verify/scripts/capture.mjs', 'skills/verify/scripts/report.mjs']) {
     assert.ok(files.has(`${AG}/${f}`), `missing ${f}`)
   }
   // agy doesn't load these in a native plugin; a root AGENTS.md is ignored, a marketplace isn't used (install by path)
@@ -941,6 +952,9 @@ test('antigravity: skills have no ${ left, invoke as /jbit:<name>, reach the cap
     assert.doesNotMatch(text, /browser tools/, `skills/${s}/SKILL.md offers the host's browser tools as a source`)
   }
   assert.equal(files.get(`${AG}/skills/verify/scripts/capture.mjs`), readFileSync(join(ROOT, 'plugins/jbit/skills/verify/scripts/capture.mjs'), 'utf8'))
+  assert.equal(files.get(`${AG}/skills/verify/scripts/report.mjs`), readFileSync(join(ROOT, 'plugins/jbit/skills/verify/scripts/report.mjs'), 'utf8'), 'report.mjs isn\'t copied unchanged')
+  assert.match(files.get(`${AG}/skills/verify/SKILL.md`), /`node "<this skill's folder>\/scripts\/report\.mjs" stage docs\/evidence\/stage-<n>`[\s\S]*`node "<this skill's folder>\/scripts\/report\.mjs" plan`/)
+  assert.match(files.get(`${AG}/skills/stage/SKILL.md`), /`node "<verify skill folder>\/scripts\/report\.mjs" stage docs\/evidence\/stage-<n>`[\s\S]*`node "<verify skill folder>\/scripts\/report\.mjs" plan`/)
 })
 
 test('antigravity leak check: the output has none, and a Claude-only name planted in the rules or a skill fails the build', () => {

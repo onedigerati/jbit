@@ -302,7 +302,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:.84rem;border-top:1p
     <div class="layer hl"><b>PLAN.md</b><span>The source of truth: goal, <code>## Now</code>, stages, decisions, open questions.</span></div>
     <div class="layer"><b>Stage</b><span>One slice of work with a risk line and acceptance checks.</span></div>
     <div class="layer"><b>Check</b><span>An observable claim that names its proof: <code>(proof: test)</code>.</span></div>
-    <div class="layer"><b>evidence/</b><span><code>stage-&lt;n&gt;/report.md</code>, one row per check, committed with the stage.</span></div>
+    <div class="layer"><b>evidence/</b><span><code>stage-&lt;n&gt;/report.md</code>, one row per check, and its <code>report.html</code> page, committed with the stage; <code>index.html</code> for the plan.</span></div>
   </div>
   <div class="mem">
     <div class="panel">
@@ -314,7 +314,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:.84rem;border-top:1p
       <ul>
         <li><code>docs/PLAN.md</code>. Its <code>## Now</code> is added to the system prompt on every request.</li>
         <li><code>docs/decisions.md</code> holds standing decisions once there are more than ten.</li>
-        <li><code>docs/evidence/stage-&lt;n&gt;/</code> holds proof of what passed and on which commit.</li>
+        <li><code>docs/evidence/stage-&lt;n&gt;/</code> holds proof of what passed and on which commit, with a <code>report.html</code> page beside <code>report.md</code>; <code>docs/evidence/index.html</code> pulls the plan together.</li>
         <li><code>docs/research/&lt;topic&gt;.md</code> holds sourced answers to what the plan turns on outside the repo, and stays across plans.</li>
         <li><code>CLAUDE.md</code> holds how to run and test the project, and locked product decisions.</li>
         <li>git holds one commit per stage, so the history reads as the plan.</li>
@@ -538,6 +538,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:.84rem;border-top:1p
         <div class="ln">docs/PLAN.md            <span style="color:var(--muted)">plan 2, all stages done</span></div>
         <div class="ln">docs/evidence/stage-1/</div>
         <div class="ln">docs/evidence/stage-2/</div>
+        <div class="ln">docs/evidence/index.html <span style="color:var(--muted)">the plan page</span></div>
         <div class="ln">docs/plans/2026-10-02-plot-map.md</div>
         <div class="ln">docs/plans/2026-10-02-plot-map/evidence/</div>
       </div>
@@ -555,7 +556,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:.84rem;border-top:1p
     </div>
   </div>
   <div class="road-steps">
-    <div><b>Archive</b>The finished plan goes to <code>docs/plans/&lt;date&gt;-&lt;plan&gt;.md</code>, its evidence beside it, whole: every decision and finding stays readable.</div>
+    <div><b>Archive</b>The finished plan goes to <code>docs/plans/&lt;date&gt;-&lt;plan&gt;.md</code>, its evidence beside it, whole, the stage pages and plan page included: every decision and finding stays readable.</div>
     <div><b>Carry forward</b>Only decisions that still constrain the work (formats, conventions, product rules) move into the new plan, word for word, dated and linked back. Open questions that are still open come too.</div>
     <div><b>Record</b>A line in <code>## Shipped</code> says what the plan delivered and links its archive and evidence, so the plan doubles as the project's changelog.</div>
     <div><b>Start fresh</b>A new goal, a new survey of what the work touches, a new test baseline and stages from 1. The switch is committed on its own, and a <code>/clear</code> loses nothing.</div>
@@ -662,7 +663,7 @@ renderMem();
 const STEPS=[
  {t:'Scope',d:'<p>Write <code>## Now</code> for the stage: what it covers, a <b>risk line</b> (UI only? user input? auth? money?), and acceptance checks that each name a proof. A test is used wherever one can cover the check, otherwise the check says why not.</p><p class="mono" style="color:var(--muted)">- [ ] A booked plot can\'t be double-booked (proof: test)</p>'},
  {t:'Build',d:'<p>Build the foundation first in the main tree. Independent leaves then go to subagents in their own <b>git worktrees</b> so they can\'t collide, and the manager merges each branch back after checking it. Untested code gets a test of its current behaviour before it changes.</p>'},
- {t:'Verify',d:'<p><code>jbit:verify</code> runs type check, lint, tests, build and a dependency audit, then proves every check against the <b>running product</b> with real requests, CLI runs or screenshots. The result is saved to <code>docs/evidence/stage-&lt;n&gt;/report.md</code>, with secrets masked. On the plan\'s last stage it also re-runs earlier checks that weren\'t proven by a test, so a regression shows up.</p>'},
+ {t:'Verify',d:'<p><code>jbit:verify</code> runs type check, lint, tests, build and a dependency audit, then proves every check against the <b>running product</b> with real requests, CLI runs or screenshots. The result is saved to <code>docs/evidence/stage-&lt;n&gt;/report.md</code>, with secrets masked, and rendered to a <code>report.html</code> page beside it: the check table with each result, the text proofs folded in, the screenshots before and after side by side. When the last stage is verified, <code>docs/evidence/index.html</code> shows the plan\'s goal, each stage\'s checks and results with a link to its page, the decisions and what\'s open. Screenshots stay local: the pages link them, show a placeholder for one that isn\'t on this machine, and nothing is shared or published. On the plan\'s last stage it also re-runs earlier checks that weren\'t proven by a test, so a regression shows up.</p>'},
  {t:'Review',d:'<p>First the risk line is checked against what the diff actually touches. A "UI only" stage that reads user input gets its risk line corrected. Then an agent that <b>didn\'t write the code</b> reviews it, with a security pass when the stage touches input, auth, money, personal data, secrets or external services. Findings are checked and sorted into <b>fix</b>, <b>defer</b> or <b>reject</b>.</p>'},
  {t:'Commit',d:'<p>Tick the proven checks, update the plan, and commit the stage <b>with its evidence</b>. The hook\'s gates refuse the commit if the report is missing a row, a check was never ticked, or a secret is in the diff.</p>'},
  {t:'Stop',stop:true,d:'<p><code>/jbit:stage</code> stops here and reports to you, linking the evidence. <b>Under autopilot it doesn\'t stop.</b> The manager notes one line for the final report and moves to the next stage.</p>'},

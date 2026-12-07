@@ -1,0 +1,48 @@
+# step 5's commands as written in plugins/jbit/skills/verify/SKILL.md (and stage's SKILL.md lines 35, 43), run from a scratch project <proj> holding docs/PLAN.md and docs/evidence/stage-{1,2,3}/ copied from the sample without their report.html; CLAUDE_SKILL_DIR=plugins/jbit/skills/verify, CLAUDE_PLUGIN_ROOT=plugins/jbit
+$ node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" stage docs/evidence/stage-1
+wrote docs/evidence/stage-1/report.html
+exit 0
+$ node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" stage docs/evidence/stage-2
+wrote docs/evidence/stage-2/report.html
+exit 0
+$ node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" stage docs/evidence/stage-3
+wrote docs/evidence/stage-3/report.html
+exit 0
+$ node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" plan
+wrote docs/evidence/index.html
+exit 0
+$ node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs" plan   (stage, line 43)
+wrote docs/evidence/index.html
+exit 0
+$ ls docs/evidence docs/evidence/stage-*/report.html
+docs/evidence/stage-1/report.html
+docs/evidence/stage-2/report.html
+docs/evidence/stage-3/report.html
+
+docs/evidence:
+index.html
+stage-1
+stage-2
+stage-3
+$ grep -c "<div class=\"stage\">" docs/evidence/index.html
+3
+$ wrong use: node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" plan a b c
+usage: node report.mjs stage <dir>   (reads <dir>/report.md, writes <dir>/report.html) | node report.mjs plan [plan-file] [evidence-dir]   (defaults docs/PLAN.md docs/evidence; writes <evidence-dir>/index.html)
+exit 2
+
+$ grep -n "report.mjs" plugins/jbit/skills/{verify,stage}/SKILL.md plugins/jbit-{copilot,codex,antigravity}/skills/{verify,stage}/SKILL.md
+plugins/jbit/skills/stage/SKILL.md:35:Run `jbit:verify` (under `wide`, a fresh agent runs it), and tick each check in `## Now` as it's proven, in its own edit before the stage closes. At the plan's last stage, verify also re-runs the earlier stages' hand-proven checks; one that fails is a regression, fixed like any failing check. Each time you write or rewrite `report.md` (from a verifier agent's rows, say), then run `node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs" stage docs/evidence/stage-<n>`. Fix what fails and re-verify the affected checks. Never call the stage done on red: the JBIT hook refuses a commit that ticks a stage whose checks it never saw ticked.
+plugins/jbit/skills/stage/SKILL.md:43:- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
+plugins/jbit-antigravity/skills/stage/SKILL.md:35:Run `jbit:verify` (under `wide`, a fresh agent runs it), and tick each check in `## Now` as it's proven, in its own edit before the stage closes. At the plan's last stage, verify also re-runs the earlier stages' hand-proven checks; one that fails is a regression, fixed like any failing check. Each time you write or rewrite `report.md` (from a verifier agent's rows, say), then run `node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>`. Fix what fails and re-verify the affected checks. Never call the stage done on red: the JBIT hook refuses a commit that ticks a stage whose checks it never saw ticked.
+plugins/jbit-antigravity/skills/stage/SKILL.md:43:- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "<verify skill folder>/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
+plugins/jbit-copilot/skills/stage/SKILL.md:35:Run `jbit:verify` (under `wide`, a fresh agent runs it), and tick each check in `## Now` as it's proven, in its own edit before the stage closes. At the plan's last stage, verify also re-runs the earlier stages' hand-proven checks; one that fails is a regression, fixed like any failing check. Each time you write or rewrite `report.md` (from a verifier agent's rows, say), then run `node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project). Fix what fails and re-verify the affected checks. Never call the stage done on red: the JBIT hook refuses a commit that ticks a stage whose checks it never saw ticked.
+plugins/jbit-copilot/skills/stage/SKILL.md:43:- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "<verify skill folder>/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
+plugins/jbit-antigravity/skills/verify/SKILL.md:118:Each time you write or rewrite `report.md`, run `node "<this skill's folder>/scripts/report.mjs" stage docs/evidence/stage-<n>`: it renders `report.html` beside it, screenshots linked, never embedded. When the stage is the last in `## Stages`, then run `node "<this skill's folder>/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`. Both are committed with the report. As with `capture.mjs`, run only the plugin's script; if it fails, say so in the reply and don't write a page yourself.
+plugins/jbit-codex/skills/stage/SKILL.md:35:Run `jbit:verify` (under `wide`, a fresh agent runs it), and tick each check in `## Now` as it's proven, in its own edit before the stage closes. At the plan's last stage, verify also re-runs the earlier stages' hand-proven checks; one that fails is a regression, fixed like any failing check. Each time you write or rewrite `report.md` (from a verifier agent's rows, say), then run `node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project). Fix what fails and re-verify the affected checks. Never call the stage done on red: the JBIT hook refuses a commit that ticks a stage whose checks it never saw ticked.
+plugins/jbit-codex/skills/stage/SKILL.md:43:- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "<verify skill folder>/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
+plugins/jbit-copilot/skills/verify/SKILL.md:118:Each time you write or rewrite `report.md`, run `node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project): it renders `report.html` beside it, screenshots linked, never embedded. When the stage is the last in `## Stages`, then run `node "<verify skill folder>/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`. Both are committed with the report. As with `capture.mjs`, run only the plugin's script; if it fails, say so in the reply and don't write a page yourself.
+plugins/jbit/skills/verify/SKILL.md:118:Each time you write or rewrite `report.md`, run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" stage docs/evidence/stage-<n>`: it renders `report.html` beside it, screenshots linked, never embedded. When the stage is the last in `## Stages`, then run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`. Both are committed with the report. As with `capture.mjs`, run only the plugin's script; if it fails, say so in the reply and don't write a page yourself.
+plugins/jbit-codex/skills/verify/SKILL.md:118:Each time you write or rewrite `report.md`, run `node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project): it renders `report.html` beside it, screenshots linked, never embedded. When the stage is the last in `## Stages`, then run `node "<verify skill folder>/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`. Both are committed with the report. As with `capture.mjs`, run only the plugin's script; if it fails, say so in the reply and don't write a page yourself.
+
+$ grep -n "<verify skill folder>. and" plugins/jbit-antigravity/skills/stage/SKILL.md   (antigravity defines both placeholders once)
+72:- **Script paths.** `<this skill's folder>` and `<verify skill folder>` in a skill's command are placeholders: put in the folder holding that skill's `SKILL.md` in the installed JBIT plugin (its path is in your skill listing), never a path inside the project (a project's own `scripts/capture.mjs` isn't JBIT's). Run the script by that full path from the project, so its other paths (`--out docs/evidence/…`) stay relative to the project. Screenshots come only from that script; the host's browser tools aren't a fallback.

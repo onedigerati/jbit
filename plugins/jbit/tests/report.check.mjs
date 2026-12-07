@@ -9,7 +9,7 @@ import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { renderStage, mdToHtml, escapeHtml, safeTarget, CAP, main } from '../skills/verify/scripts/report.mjs'
+import { renderStage, renderPlan, rebaseTarget, mdToHtml, escapeHtml, safeTarget, CAP, MAX_STAGES, MAX_ROWS, main } from '../skills/verify/scripts/report.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SCRIPT = join(plugin, 'skills', 'verify', 'scripts', 'report.mjs')
@@ -65,19 +65,19 @@ const FILES = {
 
 test('the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line', () => {
   const d = stage(REPORT, FILES)
-  const ok = spawnSync(process.execPath, [SCRIPT, 'stage', d], { encoding: 'utf8' })
+  const ok = spawnSync(process.execPath, [SCRIPT, 'stage', d], { encoding: 'utf8', cwd: tmp })
   assert.equal(ok.status, 0, ok.stderr)
   assert.equal(readFileSync(join(d, 'report.html'), 'utf8'), renderStage(d))
-  const again = spawnSync(process.execPath, [SCRIPT, 'stage', d], { encoding: 'utf8' })
+  const again = spawnSync(process.execPath, [SCRIPT, 'stage', d], { encoding: 'utf8', cwd: tmp })
   assert.equal(again.status, 0)
   assert.equal(readFileSync(join(d, 'report.html'), 'utf8'), renderStage(d), 'deterministic')
   for (const args of [['plan', d], ['bogus'], [], ['stage', join(tmp, 'nowhere')]]) {
-    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', cwd: tmp })
     assert.notEqual(r.status, 0, args.join(' '))
     assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr)
   }
   const empty = join(tmp, 'empty'); mkdirSync(empty)
-  assert.notEqual(spawnSync(process.execPath, [SCRIPT, 'stage', empty]).status, 0)
+  assert.notEqual(spawnSync(process.execPath, [SCRIPT, 'stage', empty], { cwd: tmp }).status, 0)
   assert.equal(existsSync(join(empty, 'report.html')), false)
 })
 
@@ -245,15 +245,15 @@ test('the page is one self-contained file, readable in light and dark', () => {
 test('bad use gets the usage line and exit 2; a missing or non-file report.md says which', () => {
   const d = stage('# T\n')
   for (const args of [['stage'], ['stage', d, 'extra']]) {
-    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', cwd: tmp })
     assert.equal(r.status, 2, args.join(' '))
     assert.match(r.stderr, /^usage: node report.mjs stage <dir>/)
   }
   assert.equal(existsSync(join(d, 'report.html')), false, 'extra arguments render nothing')
-  const none = spawnSync(process.execPath, [SCRIPT, 'stage', join(tmp, 'nowhere')], { encoding: 'utf8' })
+  const none = spawnSync(process.execPath, [SCRIPT, 'stage', join(tmp, 'nowhere')], { encoding: 'utf8', cwd: tmp })
   assert.match(none.stderr, /^report: no report\.md in /)
   const dirReport = join(tmp, `dir-report-${++n}`); mkdirSync(join(dirReport, 'report.md'), { recursive: true })
-  const notFile = spawnSync(process.execPath, [SCRIPT, 'stage', dirReport], { encoding: 'utf8' })
+  const notFile = spawnSync(process.execPath, [SCRIPT, 'stage', dirReport], { encoding: 'utf8', cwd: tmp })
   assert.equal(notFile.status, 1)
   assert.match(notFile.stderr, /report\.md is not a file/)
 })
@@ -402,4 +402,388 @@ test('only text proof and raster images are linked; other file types in the fold
 test('a link label longer than the search span stays as text, with no character dropped', () => {
   const line = '[' + 'a'.repeat(998) + 'QW(x.txt) end'
   assert.equal(mdToHtml(line).html, `<p>${line}</p>`)
+})
+
+// ---- The plan page: `report.mjs plan [plan-file] [evidence-dir]` writes <evidence-dir>/index.html.
+
+const PLAN = `# Cart plan
+
+## Goal
+Totals in cents everywhere. Evidence: [stage 1 proof](evidence/stage-1/proof.txt) and [the folder](evidence/).
+
+## Now
+Stage 3 of 3 · Exports
+
+## Stages
+- [x] 1. Cart totals — sum in cents; \`cart total\` CLI
+- [x] 2. Refunds — refunds in cents
+- [ ] 3. Exports — CSV export
+
+## Decisions
+- 2026-12-06 · (pm) Cents, not floats. Why: rounding ([note](plans/old/evidence/stage-1/report.md)).
+
+## Open questions
+- Currency other than USD?
+`
+const STAGE1 = `# Stage 1 · Cart totals — evidence
+Verified 2026-12-06 on abc1234
+
+| Check | Result | Evidence |
+|---|---|---|
+| Totals sum in cents, \`a \\| b\` kept | pass | [proof.txt](proof.txt) |
+| Refund total | fail | [proof.txt](proof.txt) |
+`
+const STAGE2 = `# Stage 2 · Refunds
+
+| Evidence | Check | Result |
+|---|---|---|
+| x | Refunds in cents | not run |
+`
+/** A project folder: docs/PLAN.md and docs/evidence with stage-1 (report.md and report.html), stage-2 (report.md only). */
+function project(plan = PLAN, { s1 = STAGE1, s2 = STAGE2, html1 = true } = {}) {
+  const root = join(tmp, `project-${++n}`)
+  const ev = join(root, 'docs', 'evidence')
+  mkdirSync(join(ev, 'stage-1'), { recursive: true }); mkdirSync(join(ev, 'stage-2'))
+  writeFileSync(join(root, 'docs', 'PLAN.md'), plan)
+  writeFileSync(join(ev, 'stage-1', 'report.md'), s1)
+  writeFileSync(join(ev, 'stage-1', 'proof.txt'), 'secret proof body\n')
+  if (html1) writeFileSync(join(ev, 'stage-1', 'report.html'), '<!doctype html>')
+  writeFileSync(join(ev, 'stage-2', 'report.md'), s2)
+  return { root, plan: join(root, 'docs', 'PLAN.md'), ev }
+}
+const plan = p => spawnSync(process.execPath, [SCRIPT, 'plan', ...p.args ?? []], { encoding: 'utf8', cwd: p.cwd })
+
+test('plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line', () => {
+  const p = project()
+  const r = plan({ cwd: p.root })
+  assert.equal(r.status, 0, r.stderr)
+  const html = readFileSync(join(p.ev, 'index.html'), 'utf8')
+  assert.equal(html, renderPlan(p.plan, p.ev))
+  assert.equal(plan({ cwd: p.root }).status, 0)
+  assert.equal(readFileSync(join(p.ev, 'index.html'), 'utf8'), html, 'deterministic')
+  assert.equal(plan({ cwd: tmp, args: [p.plan, p.ev] }).status, 0, 'explicit paths')
+  for (const args of [['a', 'b', 'c'], ['']]) {
+    const u = plan({ cwd: p.root, args })
+    assert.equal(u.status, 2, args.join(' '))
+    assert.match(u.stderr, /^usage: .*plan \[plan-file\] \[evidence-dir\]/)
+    assert.equal(u.stderr.trim().split('\n').length, 1)
+  }
+  for (const [args, msg] of [[[join(tmp, 'nowhere.md'), p.ev], /^report: no plan file at /], [[p.plan, join(tmp, 'no-ev')], /^report: no evidence folder at /],
+    [[p.plan, p.plan], /is not a folder/], [[p.ev, p.ev], /is not a file/]]) {
+    const m = plan({ cwd: tmp, args })
+    assert.equal(m.status, 1, args.join(' '))
+    assert.match(m.stderr, msg)
+    assert.equal(m.stderr.trim().split('\n').length, 1, m.stderr)
+  }
+})
+
+test('plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions', () => {
+  const p = project()
+  mkdirSync(join(p.ev, 'stage-4'))
+  writeFileSync(join(p.ev, 'stage-4', 'report.md'), '# Stage 4\nno table\n')
+  writeFileSync(p.plan, PLAN.replace('- [ ] 3. Exports — CSV export', '- [ ] 3. Exports — CSV export\n- [ ] 4. Tableless'))
+  const html = renderPlan(p.plan, p.ev)
+  assert.match(html, /<title>Cart plan<\/title>/)
+  assert.match(html, /<h1>Cart plan<\/h1>/)
+  assert.match(html, /<h2>Goal<\/h2>\n<p>Totals in cents everywhere\./)
+  assert.doesNotMatch(html, /Stage 3 of 3/, 'Now is not shown')
+  const stages = html.split('<div class="stage">').slice(1)
+  assert.equal(stages.length, 4)
+  assert.match(stages[0], /<h3><span>1\. Cart totals<\/span> <span class="badge pass">.*done<\/span><\/h3>/)
+  assert.match(stages[0], /<p class="summary">sum in cents; <code>cart total<\/code> CLI<\/p>/)
+  assert.match(stages[0], /<td data-label="Check">Totals sum in cents, <code>a \| b<\/code> kept<\/td><td class="result" data-label="Result"><span class="badge pass">/)
+  assert.match(stages[0], /Refund total<\/td><td class="result" data-label="Result"><span class="badge fail"><span aria-hidden="true">✗<\/span> fail/)
+  assert.match(stages[0], /<a href="stage-1\/report.html">Stage page<\/a>/)
+  assert.match(stages[1], /2\. Refunds/)
+  assert.match(stages[1], /Refunds in cents<\/td><td class="result" data-label="Result"><span class="badge other">.*not run/, 'columns found by name')
+  assert.match(stages[1], /<a href="stage-2\/report.md">report.md<\/a> <small>\(no stage page yet\)<\/small>/)
+  assert.doesNotMatch(stages[1], /report.html/)
+  assert.match(stages[2], /3\. Exports<\/span> <span class="badge other">.*not done/)
+  assert.match(stages[2], /no report yet/)
+  assert.doesNotMatch(stages[2], /href=/)
+  assert.match(stages[3], /no checks table in its report/)
+  assert.match(html, /<h2>Decisions<\/h2>\n<ul><li>2026-12-06 · \(pm\) Cents, not floats\./)
+  assert.match(html, /<h2>Open questions<\/h2>\n<ul><li>Currency other than USD\?<\/li><\/ul>/)
+  assert.doesNotMatch(html, /secret proof body/, 'proof is linked, not inlined, on the plan page')
+})
+
+const HOSTILE_PLAN = `# Plan <script>alert(1)</script>
+
+## Goal
+Goal <img src=x onerror=alert(2)> "q" & 'a' [x<svg onload=alert(3)>](evidence/stage-1/proof.txt)
+
+## Stages
+- [x] 1. Name <iframe src=javascript:alert(4)> — summary <b onclick=alert(5)>b</b>
+- [ ] 2. <style>body{}</style>
+
+## Decisions
+- <details open ontoggle=alert(6)> decided [j](javascript:alert(7))
+
+## Open questions
+- <a href="javascript:alert(8)">open</a>
+\`\`\`
+</pre><script>alert(9)</script>
+\`\`\`
+`
+const HOSTILE_STAGE = `# S
+| Check | Result |
+|---|---|
+| <script>alert(10)</script> <img src=x onerror=alert(11)> | <b onmouseover=alert(12)>pass</b> |
+`
+
+test('plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page', () => {
+  const p = project(HOSTILE_PLAN, { s1: HOSTILE_STAGE, s2: HOSTILE_STAGE })
+  const html = renderPlan(p.plan, p.ev)
+  assert.doesNotMatch(html, /<script/i)
+  for (const t of tags(html)) {
+    assert.ok(ALLOWED.has(/^<([a-zA-Z!][\w-]*)/.exec(t)[1].toLowerCase()), `unexpected tag ${t}`)
+    assert.doesNotMatch(t.replace(/"[^"]*"/g, '""'), /\son\w+\s*=/i, `event handler attribute in ${t}`)
+  }
+  for (const tag of ['svg', 'iframe', 'img', 'b>', 'b ', 'style>body', 'details open', 'a href="javascript'])
+    assert.ok(!html.includes(`<${tag}`), `<${tag} from the text reached the page`)
+  assert.doesNotMatch(html, /href="(javascript|data):/i)
+  for (const s of ['Plan &lt;script&gt;alert(1)&lt;/script&gt;', 'Goal &lt;img src=x onerror=alert(2)&gt; &quot;q&quot; &amp; &#39;a&#39;',
+    'x&lt;svg onload=alert(3)&gt;', 'Name &lt;iframe src=javascript:alert(4)&gt;', 'summary &lt;b onclick=alert(5)&gt;b&lt;/b&gt;',
+    '&lt;style&gt;body{}&lt;/style&gt;', '&lt;details open ontoggle=alert(6)&gt;', '&lt;a href=&quot;javascript:alert(8)&quot;&gt;open&lt;/a&gt;',
+    '&lt;/pre&gt;&lt;script&gt;alert(9)&lt;/script&gt;', '&lt;script&gt;alert(10)&lt;/script&gt; &lt;img src=x onerror=alert(11)&gt;',
+    '&lt;b onmouseover=alert(12)&gt;pass&lt;/b&gt;'])
+    assert.ok(html.includes(s), `escaped: ${s}`)
+  assert.equal(html.split('<title>')[1].split('</title>')[0], 'Plan &lt;script&gt;alert(1)&lt;/script&gt;')
+})
+
+test('plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text', () => {
+  const p = project()
+  const outside = join(tmp, `outside-plan-${++n}.txt`)
+  writeFileSync(outside, 'outside\n')
+  symlinkSync(outside, join(p.ev, 'stage-1', 'escape.txt'))
+  writeFileSync(join(p.root, 'docs', 'decisions.md'), 'x\n')
+  writeFileSync(join(p.ev, 'stage-1', 'my file.txt'), 'spaced\n')
+  const rejected = ['../x.txt', 'plans/old/evidence/stage-1/report.md', 'decisions.md', 'PLAN.md', 'evidence/../decisions.md', '/etc/passwd',
+    'https://example.com/a.txt', 'javascript:alert(1)', '//example.com/x.png', 'file:///etc/passwd', 'evidence\\stage-1\\proof.txt',
+    'evidence/stage-1/proof.txt?x', 'evidence/stage-1/proof.txt#a', 'evidence/stage-1/q.txt?x.txt', 'evidence/stage-1/a#b.txt', 'evidence/stage-1/x%00.txt', 'evidence/stage-1/a\\b.txt',
+    'evidence/stage-1/escape.txt', 'evidence/stage-1/report.html', 'evidence', 'evidence/',
+    join(p.ev, 'stage-1', 'proof.txt')]
+  writeFileSync(p.plan, PLAN + '\n- [sp](evidence/stage-1/my%20file.txt)\n' + rejected.map(t => `- [r](${t})`).join('\n') + '\n')
+  const html = renderPlan(p.plan, p.ev)
+  assert.match(html, /<a href="stage-1\/proof.txt">stage 1 proof<\/a>/)
+  const hrefs = [...html.matchAll(/(?:href|src)="([^"]*)"/g)].map(m => m[1])
+  assert.deepEqual(hrefs.sort(), ['stage-1/my%20file.txt', 'stage-1/proof.txt', 'stage-1/report.html', 'stage-2/report.md'])
+  for (const t of rejected) assert.ok(html.includes(`<code>(${escapeHtml(t)})</code>`), `${t} shown as text`)
+  assert.equal(rebaseTarget(join(p.root, 'docs'), p.ev, 'evidence/stage-1/proof.txt'), 'stage-1/proof.txt')
+  assert.equal(rebaseTarget(join(p.root, 'docs'), p.ev, 'evidence/stage-1/escape.txt'), null, 'symlink out')
+  assert.equal(rebaseTarget(join(p.root, 'docs'), p.ev, 'plans/x.txt'), null)
+  assert.equal(rebaseTarget(join(p.root, 'docs'), p.ev, 'evidence'), null, 'the folder itself')
+})
+
+test('plan: a stage page or report symlinked out of the folder is neither linked nor read', () => {
+  const p = project(PLAN, { html1: false })
+  const page = join(tmp, `outside-page-${++n}.html`); writeFileSync(page, '<script>x</script>')
+  symlinkSync(page, join(p.ev, 'stage-1', 'report.html'))
+  const report = join(tmp, `outside-report-${++n}.md`); writeFileSync(report, '| Check | Result |\n|---|---|\n| leaked secret | pass |\n')
+  rmSync(join(p.ev, 'stage-2', 'report.md')); symlinkSync(report, join(p.ev, 'stage-2', 'report.md'))
+  const away = join(tmp, `outside-stage-${++n}`); mkdirSync(away)
+  writeFileSync(join(away, 'report.md'), '| Check | Result |\n|---|---|\n| folder secret | pass |\n'); writeFileSync(join(away, 'report.html'), 'x')
+  symlinkSync(away, join(p.ev, 'stage-3'))
+  const html = renderPlan(p.plan, p.ev)
+  assert.doesNotMatch(html, /folder secret/, 'a stage folder symlinked out is not read')
+  assert.doesNotMatch(html, /href="stage-3/)
+  assert.doesNotMatch(html, /href="stage-1\/report.html"/)
+  assert.match(html, /<a href="stage-1\/report.md">report.md<\/a>/)
+  assert.doesNotMatch(html, /leaked secret/)
+  assert.doesNotMatch(html, /href="stage-2/)
+  assert.match(html, /report.md not read: it must be a regular file of at most 2 MB/)
+})
+
+test('plan: the plan file must be a regular file, not a symlink, and at most 2 MB', () => {
+  const p = project()
+  const linked = join(p.root, 'docs', 'LINKED.md'); symlinkSync(p.plan, linked)
+  const r = plan({ cwd: tmp, args: [linked, p.ev] })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /^report: .*LINKED\.md is a symlink/)
+  assert.equal(existsSync(join(p.ev, 'index.html')), false)
+  writeFileSync(p.plan, '# Big\n' + 'x'.repeat(2 * 1024 * 1024))
+  const b = plan({ cwd: p.root })
+  assert.equal(b.status, 1)
+  assert.match(b.stderr, /^report: .*PLAN\.md is over 2 MB/)
+})
+
+test('plan: index.html is replaced, never written through a symlink planted in its place', () => {
+  const p = project()
+  const victim = join(tmp, `victim-${++n}.txt`); writeFileSync(victim, 'keep me\n')
+  symlinkSync(victim, join(p.ev, 'index.html'))
+  assert.equal(plan({ cwd: p.root }).status, 0)
+  assert.equal(readFileSync(victim, 'utf8'), 'keep me\n')
+  assert.ok(lstatSync(join(p.ev, 'index.html')).isFile())
+  assert.deepEqual(readdirSync(p.ev).sort(), ['index.html', 'stage-1', 'stage-2'], 'no temp file left behind')
+})
+
+test('plan: the page is one self-contained file, readable in light and dark', () => {
+  const p = project()
+  const html = renderPlan(p.plan, p.ev)
+  assert.doesNotMatch(html, /<script/i)
+  assert.doesNotMatch(html, /<link\b/i)
+  assert.doesNotMatch(html, /url\(|@import|https?:\/\//i)
+  assert.equal((html.match(/<style>/g) || []).length, 1)
+  assert.match(html, /@media \(prefers-color-scheme: dark\)/)
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/)
+  assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"/)
+})
+
+test('plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not', () => {
+  const p = project(`# First title
+# Second title
+
+## Goal
+Real goal.
+\`\`\`
+## Stages
+- [x] 9. Fenced decoy — not a stage
+\`\`\`
+
+## Stages
+- [x] 1. Cart totals — sum in cents
+
+## Decisions
+- Kept.
+`)
+  const html = renderPlan(p.plan, p.ev)
+  assert.match(html, /<title>First title<\/title>/)
+  assert.match(html, /<h1>First title<\/h1>/)
+  assert.doesNotMatch(html, /Fenced decoy<\/span>/, 'a stage line inside a fence is not a stage')
+  assert.equal(html.split('<div class="stage">').length - 1, 1)
+  assert.match(html, /<h2>Decisions<\/h2>\n<ul><li>Kept\.<\/li><\/ul>/, 'the fence closes, so the next heading is a section')
+  const q = project(`## Goal
+# Heading inside the goal
+Goal text.
+
+## Stages
+- [ ] 1. Only — one
+`)
+  const h2 = renderPlan(q.plan, q.ev)
+  assert.match(h2, /<title>Plan<\/title>/, 'no H1 before the first section: the default title')
+  assert.match(h2, /Heading inside the goal/, 'an H1 inside a section stays in it')
+})
+
+test('plan: a stage\'s checks come from its first real table with Check and Result columns, and stop at the table\'s end', () => {
+  const p = project(PLAN, {
+    s1: `# Stage 1
+Check | Result
+|---|---|
+| no-leading-pipe decoy | pass |
+
+| Check | Result |
+| no-separator decoy | pass |
+
+| Item | Result |
+|---|---|
+| no-check-column decoy | pass |
+
+| Check | Evidence |
+|---|---|
+| no-result-column decoy | x |
+
+| Check | Result | Evidence |
+|---|---|---|
+| Real check | pass | [proof.txt](proof.txt) |
+
+Project checks: tests 3/3 | after the table
+`,
+  })
+  const stages = renderPlan(p.plan, p.ev).split('<div class="stage">').slice(1)
+  assert.doesNotMatch(stages[0], /decoy/)
+  const rows = stages[0].match(/<td data-label="Check">[^<]*<\/td>/g)
+  assert.deepEqual(rows, ['<td data-label="Check">Real check</td>'], 'one row: the line after the table is not a row')
+  assert.doesNotMatch(stages[2], /not read/, 'a stage with no report says only that it has none')
+})
+
+test('plan: the plan page links a screenshot, it does not embed it', () => {
+  const p = project(PLAN.replace('Totals in cents everywhere.', 'Totals in cents everywhere. [shot](evidence/stage-1/shot.png)'))
+  writeFileSync(join(p.ev, 'stage-1', 'shot.png'), PNG)
+  const html = renderPlan(p.plan, p.ev)
+  assert.match(html, /<a href="stage-1\/shot.png">shot<\/a>/)
+  assert.doesNotMatch(html, /<img|<figure/)
+})
+
+test('plan: only top-level stage lines count; a repeated number keeps the first and costs nothing', { timeout: 20000 }, () => {
+  const bigRow = `| ${'c'.repeat(200)} | pass | x |\n`
+  const big = `# S1\n\n| Check | Result | Evidence |\n|---|---|---|\n${bigRow.repeat(Math.floor(1.5 * 1024 * 1024 / bigRow.length))}`
+  const repeats = '- [ ] 1. Again — repeated\n'.repeat(200)
+  const p = project(PLAN.replace('- [x] 2. Refunds', `${repeats}  - [ ] 7. Sub-item — indented\n\t- [ ] 8. Tabbed — indented\n- [x] 2. Refunds`), { s1: big })
+  const t0 = Date.now()
+  const html = renderPlan(p.plan, p.ev)
+  assert.ok(Date.now() - t0 < 5000, `took ${Date.now() - t0} ms`)
+  const stages = html.split('<div class="stage">').slice(1)
+  assert.deepEqual(stages.map(s => /<h3><span>(\d+)\./.exec(s)[1]), ['1', '2', '3'])
+  assert.match(stages[0], /Cart totals/, 'the first line for a number stands')
+  assert.doesNotMatch(html, /Again|Sub-item|Tabbed/)
+})
+
+test('plan: stages are capped at MAX_STAGES and check rows at MAX_ROWS per report, each with a note of how many more', () => {
+  const lines = Array.from({ length: MAX_STAGES + 7 }, (_, i) => `- [ ] ${i + 1}. S${i + 1}`).join('\n')
+  const rows = Array.from({ length: MAX_ROWS + 3 }, (_, i) => `| row-${i + 1} | pass | x |`).join('\n')
+  const p = project(PLAN.replace(/## Stages\n[\s\S]*?\n\n/, `## Stages\n${lines}\n\n`),
+    { s1: `# S1\n\n| Check | Result | Evidence |\n|---|---|---|\n${rows}\n` })
+  const html = renderPlan(p.plan, p.ev)
+  assert.equal(html.split('<div class="stage">').length - 1, MAX_STAGES)
+  assert.match(html, new RegExp(`\\. S${MAX_STAGES}<`))
+  assert.doesNotMatch(html, new RegExp(`\\. S${MAX_STAGES + 1}<`))
+  assert.match(html, /… 7 more stages, not shown/)
+  assert.match(html, new RegExp(`>row-${MAX_ROWS}<`))
+  assert.doesNotMatch(html, new RegExp(`>row-${MAX_ROWS + 1}<`))
+  assert.match(html, /… 3 more checks, not shown/)
+  const q = project()
+  const few = renderPlan(q.plan, q.ev)
+  assert.doesNotMatch(few, /more stages|more checks/, 'no note under the caps')
+})
+
+test('a text proof marked (local) is linked but never inlined, wherever else it is linked', () => {
+  const d = stage('# T\n\n| Check | Result | Evidence |\n|---|---|---|\n| a | pass | [first](ign.txt) |\n| b | pass | [ign.txt](ign.txt) (local) |\n| c | pass | [kept.txt](kept.txt) |\n',
+    { 'ign.txt': 'LOCAL-SECRET-BODY\n', 'kept.txt': 'KEPT-BODY\n' })
+  const html = renderStage(d)
+  assert.doesNotMatch(html, /LOCAL-SECRET-BODY/)
+  assert.match(html, /<a href="ign.txt">first<\/a>/)
+  assert.match(html, /ign.txt: local, not shown here/)
+  assert.match(html, /<summary>kept.txt/, 'an unmarked proof is still inlined')
+  assert.match(html, /KEPT-BODY/)
+})
+
+test('plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text', () => {
+  const p = project(`# Fenced
+## Goal
+Goal.
+\`\`\`
+first line of code
+## Stages
+- [x] 9. Fenced decoy — not a stage
+\`\`\`
+
+## Stages
+- [x] 1. Cart totals — sum in cents
+`)
+  const html = renderPlan(p.plan, p.ev)
+  assert.doesNotMatch(html, /Fenced decoy<\/span>/)
+  assert.equal(html.split('<div class="stage">').length - 1, 1)
+})
+
+test('plan: missing sections and stages say so; a stage with no report shows no checks-table note', () => {
+  const p = project('# Bare\n\n## Goal\nOnly a goal.\n')
+  const html = renderPlan(p.plan, p.ev)
+  assert.match(html, /<h2>Stages<\/h2>\n<p class="missing">no stages<\/p>/)
+  assert.match(html, /<h2>Decisions<\/h2>\n<p class="missing">none<\/p>/)
+  assert.match(html, /<h2>Open questions<\/h2>\n<p class="missing">none<\/p>/)
+  const q = project()
+  const stages = renderPlan(q.plan, q.ev).split('<div class="stage">').slice(1)
+  assert.match(stages[2], /no report yet/)
+  assert.doesNotMatch(stages[2], /no checks table/, 'a stage with no report says only that it has none')
+})
+
+test('plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote"', () => {
+  const p = project()
+  mkdirSync(join(p.ev, 'index.html', 'occupied'), { recursive: true })
+  const r = plan({ cwd: p.root })
+  assert.equal(r.status, 1, r.stdout)
+  assert.doesNotMatch(r.stdout, /wrote/)
+  assert.match(r.stderr, /^report: /)
+  assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr)
+  assert.ok(!readdirSync(p.ev).some(f => f.endsWith('.tmp')), 'no temp file left behind')
 })

@@ -7,22 +7,22 @@ Give every verified stage a presented HTML page of its evidence, and the finishe
 2026-12-06 · at `c60696a`: tests: 623 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 63 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`) — from the [trim plan's stage 3 evidence](plans/2026-12-06-fail-first-trim/evidence/stage-3/report.md), same tree
 
 ## Now
-Stage 2 of 3 · Plan page and verify
-Risk: user input (the plan page turns plan and report text into HTML)
+Stage 3 of 3 · All four hosts
+Risk: user input (the host hooks judge the command that runs the script; the pages render model-written text)
 Checks:
-- [ ] `node report.mjs plan` writes `docs/evidence/index.html` from `docs/PLAN.md` and each `docs/evidence/stage-<k>/report.md`: the Goal, each stage in `## Stages` with its checks and each one's result from its report, a link to each stage's `report.html` (a stage with no report says so), the Decisions and the Open questions, with every piece of text escaped and links kept inside `docs/evidence/`, as on the stage page (proof: test, fail-first)
-- [ ] Verify's report step runs `report.mjs stage` each time it writes or rewrites `report.md`, and `report.mjs plan` when the stage verified is the plan's last; the README and field guide say what the pages show and that screenshots stay local; docs checks pin that text (proof: test, docs check)
-- [ ] Verify's fail-first section grows no more than 300 words over `8d673e5`, and verify as a whole no more than 120 words over stage 1's commit (proof: test, a docs check counts them)
-- [ ] Rendered from the fail-first trim plan (its archived plan file and three stage reports), the plan page shows the Goal, each stage with its results and a link to its page, the decisions and what's open (proof: screenshot of the page at 390 and 1280, light and dark — a test can't judge the layout)
-- [ ] Suite, docs check, report checks, capture checks, host tests, parity and validate are green (proof: test)
+- [ ] Each host's hook lets the installed plugin's `report.mjs` run by its full path, as it does `capture.mjs`, and treats a project's own `scripts/report.mjs` as it does a project's `capture.mjs` (proof: test, host hook tests)
+- [ ] From an isolated install of each of Copilot CLI, Codex CLI and Antigravity, a headless verify of a scaffold project's stage runs the installed `report.mjs` and writes `report.html` beside `report.md` (proof: run, judged from the workspace and transcript — a test can't show an agent following the skill)
+- [ ] Under Claude Code (`claude -p --plugin-dir`), a headless run that verifies and closes a scaffold plan's last stage writes each stage's `report.html` and `docs/evidence/index.html`, and the committed `index.html` shows the last stage done (proof: run, judged from the workspace, transcript and commit)
+- [ ] At the plan's last stage, stage 1's and stage 2's hand-proven checks re-run: the stage and plan pages re-captured at 390 and 1280, light and dark (proof: screenshot)
+- [ ] Suite, docs check, report checks, capture checks, host tests, parity, host builds and validate are green (proof: test)
 Open: none
 Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-06 18:20
 
 ## Stages
 - [x] 1. Stage page — `report.mjs stage` renders `report.md` to a self-contained, escaped `report.html` with proof and screenshots inline; tests
-- [ ] 2. Plan page and verify — `report.mjs plan` writes `docs/evidence/index.html` at the last stage; verify runs the script after each report; README, field guide, docs checks
-- [ ] 3. All four hosts — the script ships in the Copilot, Codex and Antigravity packages and runs from each; host tests; a live verify under Claude Code writes both pages
+- [x] 2. Plan page and verify — `report.mjs plan` writes `docs/evidence/index.html` at the last stage; verify runs the script after each report; README, field guide, docs checks; the host packages carry the script
+- [ ] 3. All four hosts — the script runs from each host's installed package; a live verify under Claude Code writes both pages
 
 ## Decisions
 - 2026-12-06 · A small script in the verify skill renders the pages, not the model. Why: the user's pick; a script is repeatable, cheap and keeps one look, where model-written HTML costs tokens and drifts.
@@ -40,9 +40,11 @@ Agents: wide — confirmed 2026-12-06 18:20
 - 2026-12-06 · (pm) The pages link only text proofs (`.txt`, `.log`, `.json`, `.md`, `.diff`, `.patch`) and raster images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`); any other file in the folder shows as text. Why: stage 1's security review found a linked `.html` or `.svg` opens script from `file://`, outside the page's CSP.
 - 2026-12-06 · (unattended) Verify's 300-word docs check narrows to its fail-first section, and verify as a whole gets a new cap of 120 words over stage 1's commit. Why: the 300 words were a budget for fail-first, which sits at it; running the report script is new work, and a separate, smaller cap keeps the skill from creeping without cutting fail-first text the last plan settled.
 - 2026-12-06 · (pm) `report.mjs plan [plan-file] [evidence-dir]` defaults to `docs/PLAN.md` and `docs/evidence/`. Why: the sample render (and a later re-render of an archived plan) needs another plan and folder; verify uses the defaults.
+- 2026-12-06 · (unattended) Shipping `report.mjs` in the Copilot, Codex and Antigravity packages moves from stage 3 into stage 2; stage 3 keeps running it from each host and the live verify. Why: once verify names the script, `hosts/build.mjs` refuses to build a host that lacks it, and stage 2's check needs host tests green; splitting them would leave the packages unbuildable between commits.
 - 2026-12-06 · Agents: wide, restamped; the user named it again in their autopilot command ("jbit Autopilot Wide").
 
 ## Open questions
+- From stage 2 of this plan ([review](evidence/stage-2/review.md), [report](evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.
 - From stage 1 of this plan ([review](evidence/stage-1/review.md)), deferred: a hard link inside a stage folder can show a same-filesystem file inline (`realpath` can't see it); `realpath`, `stat` and `open` run separately, so a raced symlink swap could slip in.
 - Verify's docs check caps it at 300 words over `8d673e5`, a budget set for fail-first; running the report script adds words. Stage 2 either finds offsetting cuts or narrows the check to the fail-first section, logged as a decision.
 - From stage 1 ([report](plans/2026-12-06-fail-first-trim/evidence/stage-1/report.md), [review](plans/2026-12-06-fail-first-trim/evidence/stage-1/review.md)), deferred:

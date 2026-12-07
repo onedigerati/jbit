@@ -1,0 +1,49 @@
+diff --git a/plugins/jbit/tests/report.check.mjs b/plugins/jbit/tests/report.check.mjs
+index cfbce94..cf16c8a 100644
+--- a/plugins/jbit/tests/report.check.mjs
++++ b/plugins/jbit/tests/report.check.mjs
+@@ -746,3 +746,44 @@ test('a text proof marked (local) is linked but never inlined, wherever else it
+   assert.match(html, /<summary>kept.txt/, 'an unmarked proof is still inlined')
+   assert.match(html, /KEPT-BODY/)
+ })
++
++test('plan: a fence closes only at its own closing line, so a heading or stage on a later line inside it stays text', () => {
++  const p = project(`# Fenced
++## Goal
++Goal.
++\`\`\`
++first line of code
++## Stages
++- [x] 9. Fenced decoy — not a stage
++\`\`\`
++
++## Stages
++- [x] 1. Cart totals — sum in cents
++`)
++  const html = renderPlan(p.plan, p.ev)
++  assert.doesNotMatch(html, /Fenced decoy<\/span>/)
++  assert.equal(html.split('<div class="stage">').length - 1, 1)
++})
++
++test('plan: missing sections and stages say so; a stage with no report shows no checks-table note', () => {
++  const p = project('# Bare\n\n## Goal\nOnly a goal.\n')
++  const html = renderPlan(p.plan, p.ev)
++  assert.match(html, /<h2>Stages<\/h2>\n<p class="missing">no stages<\/p>/)
++  assert.match(html, /<h2>Decisions<\/h2>\n<p class="missing">none<\/p>/)
++  assert.match(html, /<h2>Open questions<\/h2>\n<p class="missing">none<\/p>/)
++  const q = project()
++  const stages = renderPlan(q.plan, q.ev).split('<div class="stage">').slice(1)
++  assert.match(stages[2], /no report yet/)
++  assert.doesNotMatch(stages[2], /no checks table/, 'a stage with no report says only that it has none')
++})
++
++test('plan: when index.html cannot be replaced, the CLI exits 1 with one line, never "wrote"', () => {
++  const p = project()
++  mkdirSync(join(p.ev, 'index.html', 'occupied'), { recursive: true })
++  const r = plan({ cwd: p.root })
++  assert.equal(r.status, 1, r.stdout)
++  assert.doesNotMatch(r.stdout, /wrote/)
++  assert.match(r.stderr, /^report: /)
++  assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr)
++  assert.ok(!readdirSync(p.ev).some(f => f.endsWith('.tmp')), 'no temp file left behind')
++})

@@ -1,0 +1,37 @@
+$ awk "/^\*\*Fail-first checks\.\*\*/,/^- \*\*Row\.\*\*/" plugins/jbit/skills/verify/SKILL.md   (the whole Fail-first section, with line numbers)
+38:**Fail-first checks.** A check whose proof reads `(proof: test, fail-first)` needs these steps; `<check>` is its short slug. Never edit the test while a defect is planted, or leave one behind: if a run fails or is cut short, revert first.
+39:
+40:- **Before.** Record `git status --short -- . ':!docs/evidence'`; copy the file you'll plant in outside the repo.
+41:- **Red run.** Plant one defect in the code, never the test, and run its test. Only an assertion failure counts, not a compile or load error: revert, then plant another. Save `red-<check>.txt`: command first, then `diff -u <copy> <file>`, the output, and `exit <code>` last, nothing after. Exit 0 fails.
+42:- **Revert.** Copy the file back; `cmp <copy> <file>` must match. Never `git checkout .`, `git restore .`, `git stash` or a reset over the user's work. Rerun to green; `git status --short -- . ':!docs/evidence'` must match the before. Save run and statuses as `green-<check>.txt`, command first.
+43:- **Guards.** Remove each guard (an `if` that throws or returns early; each part of an `||`/`&&` separately) in the code the check covers, one at a time, then run and revert like the red run (`cmp`, status as before). Log each in `green-<check>.txt`: `guard <file:line> — killed by <test>` or `— survived: gap, <input that exposes it>`. A `gap` fails the check until a test kills it: revert, add one (never change the code or weaken a test), remove the guard again to show it's killed, recording it in History.
+44:- **Row.** It links `red-<check>.txt` and `green-<check>.txt`, passing only with a non-zero red exit, a green revert and no `gap`.
+
+$ grep -n -i "mutation\|operator\|3–5" plugins/jbit/skills/verify/SKILL.md
+exit 1 (1 = no match)
+
+$ grep -n -o "[^.]*the code the check covers[^.]*\." plugins/jbit/skills/plan/SKILL.md; grep -n -c "tested code" plugins/jbit/skills/{plan,verify}/SKILL.md
+101: Logic that can be quietly wrong (money, dates, parsing, permissions, state machines) is always proven by an automated test, and its check is marked `(proof: test, fail-first)`: `jbit:verify` must show the test failing on a defect planted in the code, never in the test, and passing again once it's reverted, plus removing each guard in the code the check covers.
+plugins/jbit/skills/verify/SKILL.md:0
+plugins/jbit/skills/plan/SKILL.md:0
+
+# Review fix-now items (docs/evidence/stage-1/review.md) and the sentence in verify/SKILL.md that carries each
+1. Guard removals each reverted with cmp and the status compare
+   line 43: "one at a time, then run and revert like the red run (`cmp`, status as before)."
+   -> present
+2. "fails" restored to the revert-first rule, and "revert, then plant another" kept
+   line 38: "Never edit the test while a defect is planted, or leave one behind: if a run fails or is cut short, revert first."
+   line 41: "Only an assertion failure counts, not a compile or load error: revert, then plant another."
+   -> present
+3. "in the code the check covers", not "in the tested code", in both skills and the locked phrases
+   line 43: "Remove each guard (...) in the code the check covers, one at a time,"
+   plan/SKILL.md: see the grep above; "tested code" count is 0 in both skills
+   docs.check.mjs:1005 locks the new verify phrase; :930/:947/:956 lock "each guard in the code the check covers"
+   -> present
+4. Each part of a compound guard removed on its own
+   line 43: "(an `if` that throws or returns early; each part of an `||`/`&&` separately)"
+   -> present. The review's optional "consider also naming check calls (assert, invariant, raise)" was not taken; it was a suggestion, not the fix.
+5. Gap fix order: revert first, then add a test, then remove the guard again to show it's killed
+   line 43: "A `gap` fails the check until a test kills it: revert, add one (never change the code or weaken a test), remove the guard again to show it's killed, recording it in History."
+   -> present
+Gone (check 1): the 3-5 defect pass, the operator list, the mutation-tool section and mutation-<check>.txt: the grep for mutation|operator|3–5 above finds nothing (exit 1).

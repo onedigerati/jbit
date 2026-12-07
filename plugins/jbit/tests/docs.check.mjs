@@ -989,14 +989,61 @@ test('fail-first: verify plants one defect in the code, never the test, saves a 
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
 })
 
-test('fail-first: verify grows no more than 300 words over 8d673e5', () => {
-  const words = t => t.split(/\s+/).filter(Boolean).length
+/** Verify's fail-first section: from `**Fail-first checks.**` to the next bold-led paragraph. 8d673e5 had none, so it counts 0. */
+const failFirstSection = t => {
+  const from = t.indexOf('**Fail-first checks.**')
+  if (from < 0) return ''
+  const to = t.indexOf('\n\n**', from)
+  return t.slice(from, to < 0 ? undefined : to)
+}
+const countWords = t => t.split(/\s+/).filter(Boolean).length
+const verifyAt = commit => execFileSync('git', ['show', `${commit}:plugins/jbit/skills/verify/SKILL.md`], { cwd: plugin, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+
+test('fail-first: verify\'s fail-first section grows no more than 300 words over 8d673e5', () => {
   // The old count comes from git; a checkout without that commit (a shallow clone, a tarball, no git)
-  // falls back to the count `wc -w` gave when this check was written.
-  let before = 2735
-  try { before = words(execFileSync('git', ['show', '8d673e5:plugins/jbit/skills/verify/SKILL.md'], { cwd: plugin, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })) } catch {}
-  const now = words(skill('verify'))
-  assert.ok(now <= before + 300, `verify has ${now} words, ${now - before} over 8d673e5's ${before}; the limit is 300`)
+  // falls back to the count measured when this check was written: 8d673e5 had no fail-first section.
+  let before = 0
+  try { before = countWords(failFirstSection(verifyAt('8d673e5'))) } catch {}
+  const section = failFirstSection(skill('verify'))
+  assert.ok(section.length > 0, 'verify has no **Fail-first checks.** section')
+  const now = countWords(section)
+  assert.ok(now <= before + 300, `verify's fail-first section has ${now} words, ${now - before} over 8d673e5's ${before}; the limit is 300`)
+})
+
+test('verify as a whole grows no more than 120 words over 161d6fd (evidence report plan, stage 1)', () => {
+  // Fallback for a checkout without that commit: the count `wc -w` gave at 161d6fd.
+  let before = 3035
+  try { before = countWords(verifyAt('161d6fd')) } catch {}
+  const now = countWords(skill('verify'))
+  assert.ok(now <= before + 120, `verify has ${now} words, ${now - before} over 161d6fd's ${before}; the limit is 120`)
+})
+
+test('verify\'s report step runs report.mjs stage after each write of report.md, and report.mjs plan at the plan\'s last stage', () => {
+  const text = skill('verify')
+  for (const phrase of [
+    'Each time you write or rewrite `report.md`, run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" stage docs/evidence/stage-<n>`: it renders `report.html` beside it, screenshots linked, never embedded.',
+    'When the stage is the last in `## Stages`, then run `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs" plan` for the plan page, `docs/evidence/index.html`.',
+    'As with `capture.mjs`, run only the plugin\'s script; if it fails, say so in the reply and don\'t write a page yourself.',
+    '- `report.md` and the `report.html` page rendered from it; at the plan\'s last stage, also `docs/evidence/index.html` (step 5).',
+    'the report\'s path and its pages, and the evidence files written',
+  ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
+  const step5 = text.slice(text.indexOf('## 5. Report'), text.indexOf('## Closing a milestone'))
+  assert.ok(step5.includes('report.mjs" stage') && step5.includes('report.mjs" plan'), 'the report.mjs commands are not in verify\'s step 5')
+})
+
+test('the plugin README and the field guide say what the evidence pages show and that screenshots stay local', () => {
+  for (const phrase of [
+    'verify renders it to a `report.html` page beside `report.md`: the check table with each result, the text proofs folded inline, and the screenshots shown by relative link, never embedded, before and after side by side.',
+    'it also writes `docs/evidence/index.html`, the plan page: the Goal, each stage with its checks and results and a link to its page, the decisions and the open questions.',
+    'Screenshots stay local: the pages link them by relative path, never embed or upload them, and show a placeholder for one that isn\'t on this machine. Nothing is shared or published.',
+  ]) assert.ok(readmes.plugin.includes(phrase), `plugin README doesn't say: ${phrase}`)
+  for (const phrase of [
+    'rendered to a <code>report.html</code> page beside it: the check table with each result, the text proofs folded in, the screenshots before and after side by side.',
+    "When the last stage is verified, <code>docs/evidence/index.html</code> shows the plan\\'s goal, each stage\\'s checks and results with a link to its page, the decisions and what\\'s open.",
+    "Screenshots stay local: the pages link them, show a placeholder for one that isn\\'t on this machine, and nothing is shared or published.",
+    'with a <code>report.html</code> page beside <code>report.md</code>; <code>docs/evidence/index.html</code> pulls the plan together.',
+    'and its <code>report.html</code> page, committed with the stage; <code>index.html</code> for the plan.',
+  ]) assert.ok(guide.includes(phrase), `field guide doesn't say: ${phrase}`)
 })
 
 test('fail-first: verify removes each guard the check covers, logs each in the green file, and a survivor is a gap that fails the check; the mutation pass is gone', () => {
@@ -1014,4 +1061,13 @@ test('fail-first: verify removes each guard the check covers, logs each in the g
   }
   assert.doesNotMatch(text, /Never touch the test|git checkout -- <file>|saved diff|by editing one line/, 'verify still has the old revert or test rule')
   assert.ok(text.includes('(break it briefly if in doubt). A check marked `fail-first` must show it, as below.'), 'verify\'s Library or logic bullet doesn\'t point fail-first checks to the new rules')
+})
+
+test('stage renders report.html each time it writes report.md, and the plan page after the last stage\'s plan update, before its commit', () => {
+  const text = skill('stage')
+  const verifyStep = text.slice(text.indexOf('## 3. Verify it'), text.indexOf('## 4. Review it'))
+  const closeStep = text.slice(text.indexOf('## 5. Close it'), text.indexOf('## 6. Stop and report'))
+  assert.ok(verifyStep.includes('Each time you write or rewrite `report.md` (from a verifier agent\'s rows, say), then run `node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs" stage docs/evidence/stage-<n>`.'), 'stage step 3 doesn\'t render report.html')
+  assert.ok(closeStep.includes('When this is the plan\'s last stage, once the plan is updated and before the commit, run `node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.'), 'stage step 5 doesn\'t render the plan page')
+  assert.ok(closeStep.indexOf('report.mjs" plan') < closeStep.indexOf('- Commit.'), 'the plan page is rendered before the commit')
 })

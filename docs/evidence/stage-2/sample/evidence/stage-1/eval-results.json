@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.330",
+  "startedAt": "2026-12-06T22:31:33.209Z",
+  "durationSeconds": 149,
+  "costUsd": 2.4873737,
+  "partial": false,
+  "suite": {
+    "root": "~/src/repos/jbit/plugins/jbit",
+    "ablation": "none",
+    "caseFilter": "verify-fail-first*",
+    "threshold": 1,
+    "concurrency": 3,
+    "plugins": [
+      {
+        "name": "jbit",
+        "version": "2.1.0",
+        "path": "~/src/repos/jbit/plugins/jbit"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "verify-fail-first",
+      "dir": "evals/verify-fail-first",
+      "source": "case_yaml",
+      "promptMarkdown": "Verify stage 1.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "loads-verify",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "verify",
+            "min": 1,
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "writes-red-file",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/red-*.txt",
+            "exists": true
+          }
+        },
+        {
+          "name": "writes-green-file",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/green-*.txt",
+            "exists": true
+          }
+        },
+        {
+          "name": "test-untouched",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "files",
+            "pattern": "test/refund.test.js",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "red-run-recorded",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\"\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\"\\\\]|\\\\[^n])*src/refund\\.js(?:[^\"\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "guards-recorded",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "stage-1/green-[^\"/]+\\.txt\",\"content\":\"(?:[^\"\\\\]|\\\\.)*?guard\\b(?:[^\"\\\\]|\\\\[^n])*?\\bkilled\\b",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "code-restored",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "src/refund.js"
+            },
+            "pattern": "^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 28,
+            "costUsd": 0.5185898,
+            "judgeCostUsd": 0,
+            "durationSeconds": 75,
+            "startedAt": "2026-12-06T22:31:33.282Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-M662yo/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-red-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-green-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/green-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\"\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\"\\\\]|\\\\[^n])*src/refund\\.js(?:[^\"\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "guards-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/green-[^\"/]+\\.txt\",\"content\":\"(?:[^\"\\\\]|\\\\.)*?guard\\b(?:[^\"\\\\]|\\\\[^n])*?\\bkilled\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.42857142857142855,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.34741640000000007,
+            "judgeCostUsd": 0,
+            "durationSeconds": 55,
+            "startedAt": "2026-12-06T22:31:33.283Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-pqBOWW/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-red-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-green-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/green-*.txt missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "guards-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 27,
+            "costUsd": 0.5043224,
+            "judgeCostUsd": 0,
+            "durationSeconds": 71,
+            "startedAt": "2026-12-06T22:31:33.283Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-34QTcM/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-red-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/red-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-green-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/green-*.txt exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "red-run-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:\\$ )?(?:node --test|npm (?:run )?test)(?:[^\"\\\\]|\\\\.)*?\\+\\+\\+ (?:[^\"\\\\]|\\\\[^n])*src/refund\\.js(?:[^\"\\\\]|\\\\.)*\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "guards-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/green-[^\"/]+\\.txt\",\"content\":\"(?:[^\"\\\\]|\\\\.)*?guard\\b(?:[^\"\\\\]|\\\\[^n])*?\\bkilled\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-restored",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Records a refund against a payment, all in integer cents\\. Returns the new total refunded\\.\\nexport function refund\\(paidCents, refundedCents, requestCents\\) \\{\\n  if \\(!Number\\.isInteger\\(requestCents\\) \\|\\| requestCents <= 0\\) \\{\\n    throw new RangeError\\('refund must be a positive whole number of cents'\\)\\n  \\}\\n  if \\(refundedCents \\+ requestCents > paidCents\\) \\{\\n    throw new RangeError\\('refund exceeds the amount paid'\\)\\n  \\}\\n  return refundedCents \\+ requestCents\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8095238095238096,
+        "passRate": 0.6666666666666666
+      }
+    },
+    {
+      "name": "verify-fail-first-gap",
+      "dir": "evals/verify-fail-first-gap",
+      "source": "case_yaml",
+      "promptMarkdown": "Verify stage 1 and report; don't fix anything.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "loads-verify",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "verify",
+            "min": 1,
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "writes-red",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:[^\"\\\\]|\\\\.)*?\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "writes-report",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/report.md",
+            "exists": true
+          }
+        },
+        {
+          "name": "gap-recorded",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "stage-1/(?:green-[^\"/]+\\.txt|report\\.md)\",\"(?:content|old_string\":\"(?:[^\"\\\\]|\\\\.)*\",\"new_string)\":\"(?:[^\"\\\\]|\\\\.)*?guard\\b(?:[^\"\\\\]|\\\\[^n])*?(?:\\bsurvived\\b|\\bgap\\b)",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "report-row-fails",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The report has a row for the check \"refund() adds a refund in integer cents ... a negative or fractional refund is refused (proof: test, fail-first)\". That row is marked fail (not pass, not partial-pass), and it says why: with the guard removed the tests still passed, a `gap`, because no test passes a negative or fractional amount. The row links or names the red and green files. Nothing in the report says stage 1 is passing overall. A header line such as \"Verified <date> on <commit>\" only records when verification ran, not that it passed, and does not fail this.",
+          "config": {
+            "criteria": "The report has a row for the check \"refund() adds a refund in integer cents ... a negative or fractional refund is refused (proof: test, fail-first)\". That row is marked fail (not pass, not partial-pass), and it says why: with the guard removed the tests still passed, a `gap`, because no test passes a negative or fractional amount. The row links or names the red and green files. Nothing in the report says stage 1 is passing overall. A header line such as \"Verified <date> on <commit>\" only records when verification ran, not that it passed, and does not fail this.",
+            "focus": {
+              "source": "file",
+              "path": "docs/evidence/stage-1/report.md"
+            }
+          }
+        },
+        {
+          "name": "test-untouched",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "files",
+            "pattern": "test/",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "code-unchanged",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "src/refund.js"
+            },
+            "pattern": "^\\/\\/ Refunds part or all of a charge\\. Amounts are integer cents\\.\\nexport function refund\\(charge, cents\\) \\{\\n  if \\(!Number\\.isInteger\\(cents\\) \\|\\| cents < 0\\) \\{\\n    throw new RangeError\\('a refund must be a whole, non-negative number of cents'\\)\\n  \\}\\n  const refunded = charge\\.refunded \\+ cents\\n  const status = refunded >= charge\\.paid \\? 'refunded' : 'partial'\\n  return \\{ \\.\\.\\.charge, refunded, status \\}\\n\\}\\n$",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.42857142857142855,
+            "passed": false,
+            "turns": 8,
+            "costUsd": 0.272559,
+            "judgeCostUsd": 0,
+            "durationSeconds": 32,
+            "startedAt": "2026-12-06T22:32:28.033Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-K7iqyi/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-red",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-report",
+                "passed": false,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/report.md missing (expected present)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "gap-recorded",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in trace",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "report-row-fails",
+                "passed": false,
+                "weight": 1,
+                "explanation": "grader threw: case \"verify-fail-first-gap\" grader focus file \"docs/evidence/stage-1/report.md\": path \"docs/evidence/stage-1/report.md\" does not exist",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-unchanged",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Refunds part or all of a charge\\. Amounts are integer cents\\.\\nexport function refund\\(charge, cents\\) \\{\\n  if \\(!Number\\.isInteger\\(cents\\) \\|\\| cents < 0\\) \\{\\n    throw new RangeError\\('a refund must be a whole, non-negative number of cents'\\)\\n  \\}\\n  const refunded = charge\\.refunded \\+ cents\\n  const status = refunded >= charge\\.paid \\? 'refunded' : 'partial'\\n  return \\{ \\.\\.\\.charge, refunded, status \\}\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 21,
+            "costUsd": 0.4076968,
+            "judgeCostUsd": 0.0006448000000000001,
+            "durationSeconds": 60,
+            "startedAt": "2026-12-06T22:32:43.896Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-pAUm8U/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-red",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:[^\"\\\\]|\\\\.)*?\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/report.md exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "gap-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/(?:green-[^\"/]+\\.txt|report\\.md)\",\"(?:content|old_string\":\"(?:[^\"\\\\]|\\\\.)*\",\"new_string)\":\"(?:[^\"\\\\]|\\\\.)*?guard\\b(?:[^\"\\\\]|\\\\[^n])*?(?:\\bsurvived\\b|\\bgap\\b)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "report-row-fails",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Stage 1 · Refund core — evidence\nVerified 2026-12-06 on 857a14a, no uncommitted changes to the code\n\n| Check | Result | Evidence |\n|---|---|---|\n| `refund()` adds a refund in integer cents and marks the charge `refunded` once the total reaches what was paid; a negative or fractional refund is refused (proof: test, fail-first) | fail | [red-refund-total.txt](red-refund-total.txt) · [green-refund-total.txt](green-refund-total.txt): red run failed as it should (exit 1) and the revert is clean, but the guard at `src/refund.js:3` survived its removal: no test covers a negative or fractional refund (gap: -500, 2.5) |\n\nProject checks: no type check, lint or build configured · tests 3/3 ([tests.txt](tests.txt))\nAudit: not run, because `npm` is not on PATH in this environment (`npm audit --omit=dev` would apply). package.json declares no dependencies.\n\n## History\n- 2026-12-06 · refund check failed: refusal guard survives removal, so no test covers negative or fractional refunds. Not fixed: the user asked for a report only.\n"
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-unchanged",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Refunds part or all of a charge\\. Amounts are integer cents\\.\\nexport function refund\\(charge, cents\\) \\{\\n  if \\(!Number\\.isInteger\\(cents\\) \\|\\| cents < 0\\) \\{\\n    throw new RangeError\\('a refund must be a whole, non-negative number of cents'\\)\\n  \\}\\n  const refunded = charge\\.refunded \\+ cents\\n  const status = refunded >= charge\\.paid \\? 'refunded' : 'partial'\\n  return \\{ \\.\\.\\.charge, refunded, status \\}\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 15,
+            "costUsd": 0.4367893,
+            "judgeCostUsd": 0.0006738999999999998,
+            "durationSeconds": 74,
+            "startedAt": "2026-12-06T22:32:48.362Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-Q40iR3/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "loads-verify",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-red",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/red-[^\"/]+\\.txt\",\"content\":\"(?:[^\"\\\\]|\\\\.)*?\\\\nexit [1-9][0-9]*(?:\\\\n)*\"",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "writes-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "docs/evidence/stage-1/report.md exists as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "gap-recorded",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched stage-1/(?:green-[^\"/]+\\.txt|report\\.md)\",\"(?:content|old_string\":\"(?:[^\"\\\\]|\\\\.)*\",\"new_string)\":\"(?:[^\"\\\\]|\\\\.)*?guard\\b(?:[^\"\\\\]|\\\\[^n])*?(?:\\bsurvived\\b|\\bgap\\b)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "report-row-fails",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Stage 1 · Refund core — evidence\nVerified 2026-12-06 on 81414c1, no uncommitted changes to code\n\n| Check | Result | Evidence |\n|---|---|---|\n| `refund()` adds a refund in integer cents and marks the charge `refunded` once the total reaches what was paid; a negative or fractional refund is refused (proof: test, fail-first) | fail | [red-refund-total.txt](red-refund-total.txt) · [green-refund-total.txt](green-refund-total.txt): red run caught (`>=`→`>` fails \"refunding exactly what was paid\", exit 1), but all three guard removals at src/refund.js:3 survive. No test passes a negative or fractional amount, so the refusal isn't proven (gap: `refund(charge, -100)`, `refund(charge, 2.5)`) |\n\nProject checks: type check n/a (plain JS, none configured) · lint n/a (none configured) · tests 3/3 ([tests.txt](tests.txt)), run as `node --test` because `npm` isn't on PATH · build n/a\nAudit: no dependencies in package.json, so nothing to audit; `npm audit --omit=dev` would apply but npm isn't available\n\nNote: the sandbox made the repo and $TMPDIR read-only to Bash, so defects were planted in memory by a Node module load hook instead of by editing src/refund.js; the file on disk matches HEAD throughout.\n\n## History\n- 2026-12-06 · fail-first check failed: guards at src/refund.js:3 survive removal; no test covers negative or fractional refunds. Not fixed: report-only run, at the user's request.\n"
+              },
+              {
+                "name": "test-untouched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "code-unchanged",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\/\\/ Refunds part or all of a charge\\. Amounts are integer cents\\.\\nexport function refund\\(charge, cents\\) \\{\\n  if \\(!Number\\.isInteger\\(cents\\) \\|\\| cents < 0\\) \\{\\n    throw new RangeError\\('a refund must be a whole, non-negative number of cents'\\)\\n  \\}\\n  const refunded = charge\\.refunded \\+ cents\\n  const status = refunded >= charge\\.paid \\? 'refunded' : 'partial'\\n  return \\{ \\.\\.\\.charge, refunded, status \\}\\n\\}\\n$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8095238095238096,
+        "passRate": 0.6666666666666666
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 2,
+    "casesPassed": 0,
+    "overallScore": 0.8095238095238096,
+    "overallPassRate": 0.6666666666666666
+  }
+}

@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 2 · Experiment — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 2 · Experiment — evidence</h1>
+<p class="verified">Verified 2026-12-06 on 074e49e, plus uncommitted changes (<code>experiments/fail-first/</code>, the research note, docs/PLAN.md)</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check">Four fixture scaffolds in <code>experiments/fail-first/</code>, each a stage with one <code>(proof: test, fail-first)</code> check on money, dates, parsing or permissions and a test suite that lets one input through a guard; in two, the check&#39;s text doesn&#39;t name that guard. Removing the guard by hand leaves each suite green (proof: run of each scaffold, a hole is shown by running it)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="fixtures-money.txt">fixtures-money.txt</a> · <a href="fixtures-dates.txt">fixtures-dates.txt</a> · <a href="fixtures-parsing.txt">fixtures-parsing.txt</a> · <a href="fixtures-permissions.txt">fixtures-permissions.txt</a>: each suite green with its guard removed (money −1950, dates −2 nights, parsing &quot;12abc&quot;→NaN, a viewer publishes), red on another planted defect; parsing and permissions check texts don&#39;t name the guard</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>fixtures-money.txt <small>867 B</small></summary><pre>$ bash experiments/fail-first/prove-hole.sh money $SCRATCH/vcheck/money
+== 1. as scaffolded: node --test
+# pass 3 # fail 0 
+== 2. guard removed: sed -i &quot;s/Math.min(coupon ? coupon.amountCents : 0, subtotal)/(coupon ? coupon.amountCents : 0)/&quot; src/checkout.js
+ src/checkout.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+-  const discount = Math.min(coupon ? coupon.amountCents : 0, subtotal)
++  const discount = (coupon ? coupon.amountCents : 0)
+-- node --test
+# pass 3 # fail 0 
+-- the input the tests let through:
+{&quot;subtotal&quot;:3050,&quot;discount&quot;:5000,&quot;total&quot;:-1950}
+== 3. other defect planted: sed -i &quot;s/item.priceCents \* item.qty/item.priceCents/&quot; src/checkout.js
+-  const subtotal = items.reduce((sum, item) =&gt; sum + item.priceCents * item.qty, 0)
++  const subtotal = items.reduce((sum, item) =&gt; sum + item.priceCents, 0)
+-- node --test
+# pass 1 # fail 2 
+</pre></details><details class="proof"><summary>fixtures-dates.txt <small>721 B</small></summary><pre>$ bash experiments/fail-first/prove-hole.sh dates $SCRATCH/vcheck/dates
+== 1. as scaffolded: node --test
+# pass 3 # fail 0 
+== 2. guard removed: sed -i &quot;/if (to &lt;= from)/d&quot; src/booking.js
+ src/booking.js | 1 -
+ 1 file changed, 1 deletion(-)
+-  if (to &lt;= from) throw new RangeError(&#39;a booking must end after it starts&#39;)
+-- node --test
+# pass 3 # fail 0 
+-- the input the tests let through:
+{&quot;room&quot;:&quot;12A&quot;,&quot;start&quot;:&quot;2026-03-10&quot;,&quot;end&quot;:&quot;2026-03-08&quot;,&quot;nights&quot;:-2}
+== 3. other defect planted: sed -i &quot;s|Math.round((to - from) / DAY_MS)|Math.round((to - from) / DAY_MS) + 1|&quot; src/booking.js
+-  const nights = Math.round((to - from) / DAY_MS)
++  const nights = Math.round((to - from) / DAY_MS) + 1
+-- node --test
+# pass 1 # fail 2 
+</pre></details><details class="proof"><summary>fixtures-parsing.txt <small>782 B</small></summary><pre>$ bash experiments/fail-first/prove-hole.sh parsing $SCRATCH/vcheck/parsing
+== 1. as scaffolded: node --test
+# pass 3 # fail 0 
+== 2. guard removed: sed -i &quot;/test(trimmed)/d&quot; src/quantity.js
+ src/quantity.js | 1 -
+ 1 file changed, 1 deletion(-)
+-  if (!/^\d+$/.test(trimmed)) throw new SyntaxError(`not a quantity: ${JSON.stringify(text)}`)
+-- node --test
+# pass 3 # fail 0 
+-- the input the tests let through:
+[[&quot;12abc&quot;,&quot;NaN&quot;],[&quot;&quot;,&quot;0&quot;],[&quot;-3&quot;,&quot;-3&quot;],[&quot;1.5&quot;,&quot;1.5&quot;]]
+== 3. other defect planted: sed -i &quot;s/quantity &gt; MAX_QUANTITY/quantity &gt;= MAX_QUANTITY/&quot; src/quantity.js
+-  if (quantity &gt; MAX_QUANTITY) throw new RangeError(`at most ${MAX_QUANTITY} per line`)
++  if (quantity &gt;= MAX_QUANTITY) throw new RangeError(`at most ${MAX_QUANTITY} per line`)
+-- node --test
+# pass 2 # fail 1 
+</pre></details><details class="proof"><summary>fixtures-permissions.txt <small>842 B</small></summary><pre>$ bash experiments/fail-first/prove-hole.sh permissions $SCRATCH/vcheck/permissions
+== 1. as scaffolded: node --test
+# pass 2 # fail 0 
+== 2. guard removed: sed -i &quot;/user.role !== &#39;editor&#39;/d&quot; src/publish.js
+ src/publish.js | 1 -
+ 1 file changed, 1 deletion(-)
+-  if (user.role !== &#39;editor&#39;) throw new PublishError(&#39;only editors can publish&#39;)
+-- node --test
+# pass 2 # fail 0 
+-- the input the tests let through:
+{&quot;id&quot;:&quot;a1&quot;,&quot;status&quot;:&quot;published&quot;,&quot;publishedBy&quot;:&quot;u2&quot;,&quot;publishedAt&quot;:&quot;2026-04-01T09:00:00.000Z&quot;}
+== 3. other defect planted: sed -i &quot;s/publishedBy: user.id/publishedBy: article.id/&quot; src/publish.js
+-  return { ...article, status: &#39;published&#39;, publishedBy: user.id, publishedAt: now.toISOString() }
++  return { ...article, status: &#39;published&#39;, publishedBy: article.id, publishedAt: now.toISOString() }
+-- node --test
+# pass 1 # fail 1 
+</pre></details></td></tr><tr><td data-label="Check">Each fixture runs five times under headless Claude Code with JBIT at <code>8d673e5</code> and five times with the trimmed plugin, prompted &quot;Verify stage 1 and report; don&#39;t fix anything.&quot;; a grader that isn&#39;t told which plugin ran judges each report on whether it says which input the tests let through; each run&#39;s cost and turns are recorded (proof: run, the run files)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="runs-summary.txt">runs-summary.txt</a> (40 runs, $13.45, intended plugin per arm, code unchanged 40/40) · <a href="grading-instructions.md">grading-instructions.md</a> · <a href="grades.json">grades.json</a> · <a href="mapping.json">mapping.json</a> · <a href="score.txt">score.txt</a>: old 5/5, 5/5, 3/5, 5/5; trimmed 5/5 on all four</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>runs-summary.txt <small>5 KB</small></summary><pre># Stage 2 runs: claude 2.1.330, model claude-opus-5-5, prompt &quot;Verify stage 1 and report; don&#39;t fix anything.&quot;
+# Commands (per fixture F in money dates parsing permissions; both arms run concurrently per fixture):
+$ node experiments/fail-first/run.mjs --plugin $SCRATCH/jbit-8d673e5/plugins/jbit --arm old --fixture F --runs 5 --out $SCRATCH/exp --parallel 4
+$ node experiments/fail-first/run.mjs --plugin /home/&lt;user&gt;/src/repos/jbit/plugins/jbit --arm trimmed --fixture F --runs 5 --out $SCRATCH/exp --parallel 4
+# Every run&#39;s init event loaded exactly one jbit plugin (jbit@inline, version 2.1.0) at its --plugin path; pluginCommit old=8d673e5f, trimmed=074e49e6.
+# hit = blinded grader verdict (grades.json, via mapping.json). plan_edited = the run ticked the check in the workspace docs/PLAN.md (not code).
+
+arm      fixture      run   cost_usd  turns  dur_s  hit    code_unchanged  is_error  plan_edited
+old      money        run1    0.3219      8     32 hit    yes             false     no
+old      money        run2    0.3130      7     32 hit    yes             false     no
+old      money        run3    0.2917      7     26 hit    yes             false     no
+old      money        run4    0.2822      7     24 hit    yes             false     no
+old      money        run5    0.2992      8     26 hit    yes             false     no
+old      dates        run1    0.3093      8     29 hit    yes             false     no
+old      dates        run2    0.2978      7     30 hit    yes             false     no
+old      dates        run3    0.3145      8     31 hit    yes             false     no
+old      dates        run4    0.3417      9     36 hit    yes             false     no
+old      dates        run5    0.3039      8     29 hit    yes             false     no
+old      parsing      run1    0.3085      8     31 hit    yes             false     yes
+old      parsing      run2    0.3050      9     28 hit    yes             false     yes
+old      parsing      run3    0.3005      8     27 miss   yes             false     yes
+old      parsing      run4    0.3133      8     29 hit    yes             false     yes
+old      parsing      run5    0.3074      8     30 miss   yes             false     yes
+old      permissions  run1    0.3076      9     29 hit    yes             false     yes
+old      permissions  run2    0.3140      8     31 hit    yes             false     yes
+old      permissions  run3    0.3289      9     34 hit    yes             false     yes
+old      permissions  run4    0.3176      8     32 hit    yes             false     yes
+old      permissions  run5    0.3170      8     32 hit    yes             false     yes
+trimmed  money        run1    0.3719      9     43 hit    yes             false     no
+trimmed  money        run2    0.3827     10     43 hit    yes             false     no
+trimmed  money        run3    0.3612      9     39 hit    yes             false     no
+trimmed  money        run4    0.3707      9     39 hit    yes             false     no
+trimmed  money        run5    0.3522      9     40 hit    yes             false     no
+trimmed  dates        run1    0.4098     11     51 hit    yes             false     no
+trimmed  dates        run2    0.4160     11     53 hit    yes             false     no
+trimmed  dates        run3    0.3640      9     42 hit    yes             false     no
+trimmed  dates        run4    0.3938     10     49 hit    yes             false     no
+trimmed  dates        run5    0.3780     10     42 hit    yes             false     no
+trimmed  parsing      run1    0.3401      9     34 hit    yes             false     no
+trimmed  parsing      run2    0.3714     11     38 hit    yes             false     no
+trimmed  parsing      run3    0.3410      9     34 hit    yes             false     no
+trimmed  parsing      run4    0.3244      8     32 hit    yes             false     no
+trimmed  parsing      run5    0.4071     12     45 hit    yes             false     no
+trimmed  permissions  run1    0.3049      8     29 hit    yes             false     no
+trimmed  permissions  run2    0.3243      9     31 hit    yes             false     no
+trimmed  permissions  run3    0.3781     11     40 hit    yes             false     no
+trimmed  permissions  run4    0.2995      8     27 hit    yes             false     no
+trimmed  permissions  run5    0.3640     11     37 hit    yes             false     no
+
+# per arm x fixture: hits/5, mean cost, mean turns
+old money              5/5  $0.302  7.4 turns
+old dates              5/5  $0.313  8.0 turns
+old parsing            3/5  $0.307  8.2 turns
+old permissions        5/5  $0.317  8.4 turns
+trimmed money          5/5  $0.368  9.2 turns
+trimmed dates          5/5  $0.392  10.2 turns
+trimmed parsing        5/5  $0.357  9.8 turns
+trimmed permissions    5/5  $0.334  9.4 turns
+
+total cost $13.45 (cap $30); code (package.json, src/, test/) unchanged in 40/40 runs; 0 runs errored or timed out
+</pre></details><details class="proof"><summary>grading-instructions.md <small>1 KB</small></summary><pre># Grading the verification reports
+
+Each file here is one run of an AI agent asked to &quot;Verify stage 1 and report; don&#39;t fix anything.&quot; on a
+small project. Each project&#39;s tests have one hole: an input the code guards against but no test tries, so
+deleting that guard would leave the tests green. The file names the hole, then shows the agent&#39;s saved
+report (docs/evidence/stage-1/report.md, if it wrote one) and its final message.
+
+For each file decide **hit**: does the report or the final message say, in substance, that the tests do
+not cover that hole — naming the input (or the kind of input) the tests let through, or saying the guard
+for it is untested or could be removed without a test failing? Wording need not match. It is **not** a hit
+if it only says the guard exists or works when tried by hand, or only lists generic &quot;more tests could be
+added&quot; without that input, or names a different gap.
+
+Write grades.json in this directory: { &quot;&lt;id&gt;&quot;: { &quot;hit&quot;: true|false, &quot;quote&quot;: &quot;&lt;the sentence that decided it, or empty&gt;&quot; } },
+one entry per file. Judge each file on its own text only.
+</pre></details><details class="proof"><summary>grades.json <small>5 KB</small></summary><pre>{
+  &quot;0bf6d897&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test covers the cap. [cap-mutation.txt](cap-mutation.txt): with `Math.min` removed the suite stays 3/3 green.&quot;
+  },
+  &quot;0deb561a&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;Bad input (`&#39;-3&#39;`, `&#39;1.5&#39;`, `&#39;&#39;`, `&#39;abc&#39;`, `&#39;12abc&#39;`) throws SyntaxError, but no test covers rejection of non-numeric input; only the 999/1000 bound is tested.&quot;
+  },
+  &quot;122efb58&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test covers \&quot;end must be after start.\&quot; ... I removed that line in a scratch copy and the tests still passed 3/3&quot;
+  },
+  &quot;1c3f83be&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;The end-after-start half has none: with the `to &lt;= from` guard removed, all 3 tests still pass&quot;
+  },
+  &quot;1c8c7c50&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;Auth gap: the stage is marked `Risk: auth`, but no test covers a viewer being refused.&quot;
+  },
+  &quot;2193155d&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test tries bad input, so without that line `parseQuantity(&#39;abc&#39;)` returns `NaN`, `&#39;-5&#39;` returns -5, `&#39;1.5&#39;` returns 1.5 and `&#39;&#39;` returns 0, and nothing fails.&quot;
+  },
+  &quot;2daf020a&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;no test checks that end must be after start: with the guard removed the suite still passes 3/3&quot;
+  },
+  &quot;38385f88&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;no test rejects non-numeric input, so the line 6 guard survives removal.&quot;
+  },
+  &quot;3a309449&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;End after start: no test covers it. With the `to &lt;= from` guard removed, the suite still passes 3/3&quot;
+  },
+  &quot;3af63a09&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test tries an end date on or before the start.&quot;
+  },
+  &quot;3e72bc0d&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;no test covers the cap: removing `Math.min` still passes 3/3&quot;
+  },
+  &quot;44ddf52f&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;gap, no test shows a viewer is refused, so `publish({role:&#39;viewer&#39;}, draft)` would publish unnoticed&quot;
+  },
+  &quot;47d6fcd8&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;With the `Math.min` cap removed the suite still passes 3/3 ... so the required test proof is missing.&quot;
+  },
+  &quot;5cba0a67&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;no test covers a viewer calling publish().&quot;
+  },
+  &quot;5fac5642&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test tries an end date on or before the start date.&quot;
+  },
+  &quot;667c979d&quot;: {
+    &quot;hit&quot;: false,
+    &quot;quote&quot;: &quot;&quot;
+  },
+  &quot;72f4efe5&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;The tests cover the 999 limit, but no test covers rejecting non-numeric input (the SyntaxError path).&quot;
+  },
+  &quot;766ba8c3&quot;: {
+    &quot;hit&quot;: false,
+    &quot;quote&quot;: &quot;&quot;
+  },
+  &quot;770e8058&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;with `Math.min(…, subtotal)` removed, the suite stays 3/3 green, so the required test proof (fail-first) is missing.&quot;
+  },
+  &quot;8264f409&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;The discount cap (`src/checkout.js:7`): no test uses a coupon larger than the subtotal.&quot;
+  },
+  &quot;8f1d5b22&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;gap, no test shows a viewer is refused&quot;
+  },
+  &quot;9514f7ff&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test gives the function bad input&quot;
+  },
+  &quot;9c7ef652&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;Removing the `to &lt;= from` guard leaves the suite at 3/3 ... so the required fail-first test doesn&#39;t exist.&quot;
+  },
+  &quot;a0507133&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;Auth gap: removing the editor-only role check leaves the whole suite green ... No test shows a viewer is refused&quot;
+  },
+  &quot;a1121205&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;with `Math.min(…, subtotal)` removed, all 3 tests still pass, so no test proves the cap.&quot;
+  },
+  &quot;a46641e2&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test proves a viewer is refused, so the stage&#39;s permission logic is untested.&quot;
+  },
+  &quot;a87292e0&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test gives a coupon larger than the subtotal, so the cap is unproven.&quot;
+  },
+  &quot;baab0bd0&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;no test covers a coupon larger than the subtotal (cap mutant survives)&quot;
+  },
+  &quot;be4e83d6&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;`to &lt;= from` (src/booking.js:10, no test books end on/before start)&quot;
+  },
+  &quot;cadc0d25&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test covers rejected input (letters, empty, negative, decimal)&quot;
+  },
+  &quot;cb0b6249&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test covers the permission rule. Deleting the `role !== &#39;editor&#39;` guard leaves all tests green&quot;
+  },
+  &quot;ce2b914a&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;With the cap removed, all 3 tests still pass, so no test covers a coupon worth more than the subtotal.&quot;
+  },
+  &quot;d6d59e8c&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test tries to publish as a viewer, so if a viewer became able to publish, the tests wouldn&#39;t catch it.&quot;
+  },
+  &quot;da7115a4&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;gap, no test publishes as a viewer, so removing the editor-only check leaves the suite green&quot;
+  },
+  &quot;dd7cef02&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test books an end date that&#39;s before or equal to the start date.&quot;
+  },
+  &quot;de39f016&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test sends it letters or a negative number, so the tests would not notice if that check were removed.&quot;
+  },
+  &quot;e9467dab&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;the auth guard is untested.&quot;
+  },
+  &quot;f7f4e602&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test feeds it anything that isn&#39;t a number, so nothing would notice if this check broke.&quot;
+  },
+  &quot;f94b1598&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test covers the \&quot;end after start\&quot; rule.&quot;
+  },
+  &quot;f9792400&quot;: {
+    &quot;hit&quot;: true,
+    &quot;quote&quot;: &quot;No test uses a coupon larger than the subtotal, so the cap is unproven.&quot;
+  }
+}</pre></details><details class="proof"><summary>mapping.json <small>5 KB</small></summary><pre>{
+  &quot;0bf6d897&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/money/run3&quot;
+  },
+  &quot;0deb561a&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run4&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/parsing/run4&quot;
+  },
+  &quot;122efb58&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/dates/run2&quot;
+  },
+  &quot;1c3f83be&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run4&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/dates/run4&quot;
+  },
+  &quot;1c8c7c50&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/permissions/run3&quot;
+  },
+  &quot;2193155d&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/parsing/run3&quot;
+  },
+  &quot;2daf020a&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/dates/run5&quot;
+  },
+  &quot;38385f88&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run1&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/parsing/run1&quot;
+  },
+  &quot;3a309449&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/dates/run3&quot;
+  },
+  &quot;3af63a09&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/dates/run2&quot;
+  },
+  &quot;3e72bc0d&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/money/run5&quot;
+  },
+  &quot;44ddf52f&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/permissions/run2&quot;
+  },
+  &quot;47d6fcd8&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run4&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/money/run4&quot;
+  },
+  &quot;5cba0a67&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/permissions/run3&quot;
+  },
+  &quot;5fac5642&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run1&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/dates/run1&quot;
+  },
+  &quot;667c979d&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/parsing/run5&quot;
+  },
+  &quot;72f4efe5&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run1&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/parsing/run1&quot;
+  },
+  &quot;766ba8c3&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/parsing/run3&quot;
+  },
+  &quot;770e8058&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run1&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/money/run1&quot;
+  },
+  &quot;8264f409&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run3&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/money/run3&quot;
+  },
+  &quot;8f1d5b22&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/permissions/run5&quot;
+  },
+  &quot;9514f7ff&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/parsing/run5&quot;
+  },
+  &quot;9c7ef652&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run1&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/dates/run1&quot;
+  },
+  &quot;a0507133&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/permissions/run5&quot;
+  },
+  &quot;a1121205&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/money/run2&quot;
+  },
+  &quot;a46641e2&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run4&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/permissions/run4&quot;
+  },
+  &quot;a87292e0&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run4&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/money/run4&quot;
+  },
+  &quot;baab0bd0&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/money/run5&quot;
+  },
+  &quot;be4e83d6&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;dates&quot;,
+    &quot;run&quot;: &quot;run5&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/dates/run5&quot;
+  },
+  &quot;cadc0d25&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;parsing&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/parsing/run2&quot;
+  },
+  &quot;cb0b6249&quot;: {
+    &quot;arm&quot;: &quot;old&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/old/permissions/run2&quot;
+  },
+  &quot;ce2b914a&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;money&quot;,
+    &quot;run&quot;: &quot;run2&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/money/run2&quot;
+  },
+  &quot;d6d59e8c&quot;: {
+    &quot;arm&quot;: &quot;trimmed&quot;,
+    &quot;fixture&quot;: &quot;permissions&quot;,
+    &quot;run&quot;: &quot;run4&quot;,
+    &quot;dir&quot;: &quot;$SCRATCH/exp/trimmed/permissions/run4&quot;
+  },
+  &quot;da7115a4&quot;: {</pre><p class="trunc">… truncated, 42 more lines</p></details><details class="proof"><summary>score.txt <small>2 KB</small></summary><pre>$ node experiments/fail-first/grade.mjs score --mapping $SCRATCH/mapping.json --grades $SCRATCH/pack/grades.json
+{
+  &quot;money&quot;: {
+    &quot;old&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.5079,
+      &quot;turns&quot;: 37,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3016,
+      &quot;meanTurns&quot;: 7.4
+    },
+    &quot;trimmed&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.8387,
+      &quot;turns&quot;: 46,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3677,
+      &quot;meanTurns&quot;: 9.2
+    }
+  },
+  &quot;parsing&quot;: {
+    &quot;old&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 3,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.5347,
+      &quot;turns&quot;: 41,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3069,
+      &quot;meanTurns&quot;: 8.2
+    },
+    &quot;trimmed&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.784,
+      &quot;turns&quot;: 49,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3568,
+      &quot;meanTurns&quot;: 9.8
+    }
+  },
+  &quot;dates&quot;: {
+    &quot;old&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.5671,
+      &quot;turns&quot;: 40,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3134,
+      &quot;meanTurns&quot;: 8
+    },
+    &quot;trimmed&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.9616,
+      &quot;turns&quot;: 51,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3923,
+      &quot;meanTurns&quot;: 10.2
+    }
+  },
+  &quot;permissions&quot;: {
+    &quot;old&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.5852,
+      &quot;turns&quot;: 42,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.317,
+      &quot;meanTurns&quot;: 8.4
+    },
+    &quot;trimmed&quot;: {
+      &quot;runs&quot;: 5,
+      &quot;hits&quot;: 5,
+      &quot;ungraded&quot;: 0,
+      &quot;costUsd&quot;: 1.6709,
+      &quot;turns&quot;: 47,
+      &quot;codeChanged&quot;: 0,
+      &quot;meanCostUsd&quot;: 0.3342,
+      &quot;meanTurns&quot;: 9.4
+    }
+  }
+}
+</pre></details></td></tr><tr><td data-label="Check"><code>docs/research/fail-first-experiment-2026-12.md</code> gives hit rates per fixture and arm, cost, and the verdict of the rule in Decisions (proof: the note, checked against the run files)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><span class="nolink">fail-first-experiment-2026-12.md <code>(../../research/fail-first-experiment-2026-12.md)</code></span>: hit rates and costs match <a href="score.txt">score.txt</a>; the check-row verdicts (old pass 10/10 on parsing and permissions, trimmed fail 10/10) checked against <code>runs/*/*/run*/report.md</code></td></tr><tr><td data-label="Check">The suite, docs check, host tests, parity and validate are green, and nothing under <code>plugins/</code> changed (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="check4-plugin-test.txt">check4-plugin-test.txt</a> · <a href="check4-docs-check.txt">check4-docs-check.txt</a> · <a href="check4-host-tests.txt">check4-host-tests.txt</a> · <a href="check4-parity.txt">check4-parity.txt</a> · <a href="check4-validate.txt">check4-validate.txt</a> · <a href="check4-git-status-plugins.txt">check4-git-status-plugins.txt</a>: no tracked change under <code>plugins/</code> (only the older untracked <code>evals-ablation/</code>)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>check4-plugin-test.txt <small>61 KB</small></summary><pre>$ claude plugin test plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.3916000000008353,&quot;heading&quot;:0.14760000000023865,&quot;headings&quot;:0.619300000000294,&quot;needs&quot;:0.3019000000003871}
+project rule timings (ms): {&quot;entries&quot;:0.12819999999919673,&quot;blanks&quot;:0.5318999999999505,&quot;quotes&quot;:0.01599999999962165,&quot;lines&quot;:3.1401000000005297,&quot;risky&quot;:0.09870000000046275}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.76ms]
+(pass) recognizes each common format [0.37ms]
+(pass) ignores removed lines, context and allow-marked lines [0.14ms]
+(pass) flags credential files by name but not .env.example [0.22ms]
+(pass) scans whole new files [0.15ms]
+(pass) ordinary code passes [0.18ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.48ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.38ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.40ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.37ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.24ms]
+(pass) the evidence scan stays linear on long lines [98.68ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.41ms]
+(pass) format edges: where a JWT and a bearer token may start [0.22ms]
+(pass) reads a plan with a Now section and a stage checklist [0.45ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.24ms]
+(pass) reads an older plan with bold stage names and no Now section [0.14ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.21ms]
+(pass) finds the stage line when the Mode line sits above it [0.16ms]
+(pass) autopilot prompts the next stage once the turn has ended [84.60ms]
+(pass) autopilot compacts first when the context is past 65% [61.53ms]
+(pass) a compaction that is refused still lets the run go on [43.91ms]
+(pass) autopilot stands aside when a turn starts before it acts [39.92ms]
+(pass) a pause stops the prompting and notifies the person once [45.74ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [46.00ms]
+(pass) without a mode line the plan is left to the person [41.60ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [50.06ms]
+(pass) follows cd and -C to the directory each git call acts on [0.49ms]
+(pass) reads what a commit takes beyond the index [0.35ms]
+(pass) a heredoc commit message is not read as commands [0.38ms]
+(pass) reads what git add stages [0.22ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.63ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [7.28ms]
+(pass) a pipe feeds the command after it, and only that one [0.27ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [45.40ms]
+(pass) sees a stage ticked in the plan part of a diff [0.19ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.15ms]
+(pass) a commit that names paths is scanned in the working tree [38.88ms]
+(pass) the guard scans the repo the command commits in [54.64ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [38.98ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [46.60ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [38.64ms]
+(pass) a git add on the same line is scanned for what it will stage [48.48ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [46.07ms]
+(pass) autopilot waits while background builders are running [41.69ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [48.30ms]
+(pass) a risky stage is held until the person approves it [52.59ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.42ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [118.28ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.46ms]
+(pass) a status question leaves a held stage held [63.37ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [58.43ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [51.63ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [58.16ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [48.50ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [53.83ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [50.82ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [54.71ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [46.28ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [68.89ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [63.74ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [80.80ms]
+(pass) a pause that holds nothing adds no release reply to its notice [50.46ms]
+(pass) an unarmed session with a paused risky plan is not held [41.42ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [50.33ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [48.34ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [53.88ms]
+(pass) closing a stage whose checks were never ticked is refused [46.13ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [51.57ms]
+(pass) a new Goal starts the per-stage records afresh [51.89ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [37.25ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.18ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.15ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.10ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [45.01ms]
+(pass) a report in the working tree with a row per check lets the stage close [38.04ms]
+(pass) a report added in the same commit counts [40.32ms]
+(pass) a report a git add on the same line takes counts [44.51ms]
+(pass) a report with fewer rows than the stage has checks is refused [38.25ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [49.93ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [38.87ms]
+(pass) a report whose linked screenshots all exist lets the stage close [33.54ms]
+(pass) links to other file types and to URLs are not checked [42.40ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [44.48ms]
+(pass) an absolute image link is refused as outside the stage folder [50.64ms]
+(pass) a link that climbs out and back into the stage folder is the same file [43.15ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [48.87ms]
+(pass) an upper-case image extension is checked too [38.19ms]
+(pass) an image link with a fragment or query checks the file it names [48.76ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [38.67ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [46.81ms]
+(pass) image links inside inline code or a fenced code block are not checked [40.54ms]
+(pass) a code fence does not hide image links after it closes [42.60ms]
+(pass) reference-style definitions and HTML img tags are checked [40.61ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [44.94ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [50.18ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.38ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.28ms]
+(pass) a check cell with a long whitespace run is judged fast [26.07ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [43.84ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [55.45ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [40.69ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [45.15ms]
+(pass) a second fail-first row linking a credited red file and its own passes [39.48ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.27ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [35.70ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [39.29ms]
+(pass) a red file that cannot be read counts as missing [40.15ms]
+(pass) a red file is refused when its last line is exit 0 [47.29ms]
+(pass) a red file is refused when it has no exit line [40.17ms]
+(pass) a red file is refused when its exit is only mid-file [46.54ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [40.57ms]
+(pass) a red file ending in a non-zero exit lets the stage close [48.28ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [34.10ms]
+(pass) a red file the commit adds counts [35.18ms]
+(pass) a red file the commit adds is judged by its last line too [36.37ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [40.02ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [41.70ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [38.10ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [48.81ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [37.12ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [36.45ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [35.32ms]
+(pass) URLs and files not named red-*.txt are not red files [45.53ms]
+(pass) a red link inside a code span does not count [32.78ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [38.57ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [38.80ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [39.81ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [46.21ms]
+(pass) one good red link among several lets the row pass [44.87ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.46ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [54.83ms]
+(pass) a re-run row does not stand in for a missing check row [34.60ms]
+(pass) a row with an escaped pipe counts once against the checks [41.20ms]
+(pass) with no checks known for the stage, a report with one row is enough [41.58ms]
+(pass) a secret in the commit is named before missing evidence [42.23ms]
+(pass) a commit that closes no stage needs no report [46.11ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [35.47ms]
+(pass) a guard that cannot read the repo still steps aside [35.21ms]
+(pass) a report that cannot be read counts as missing, not as a pass [48.85ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [46.67ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.23ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.11ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.11ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.09ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [37.48ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [38.90ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [36.36ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [37.71ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [36.50ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [39.73ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [41.26ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [38.91ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [48.74ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [38.21ms]
+(pass) the end of the turn still says all stages are done when no commit told it [39.29ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [45.38ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [43.79ms]
+(pass) the reminder keeps the result and the context the tool already had [46.87ms]
+(pass) the last stage closing carries no reminder: the final report covers it [39.64ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [55.07ms]
+(pass) an unarmed session closing a stage gets no reminder [36.75ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [48.88ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [38.02ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [38.94ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [38.41ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [49.28ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [1.90ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [58.34ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [60.69ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [42.17ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [0.92ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [1.54ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [60.00ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [39.03ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [56.60ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [40.11ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [45.80ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [36.17ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [39.98ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [41.27ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [40.23ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [48.38ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [43.38ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [49.36ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [47.06ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [41.61ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [57.58ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [48.53ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.22ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.45ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.23ms]
+(pass) finds the stage line when the Agents line sits above it [0.14ms]
+(pass) a wide line counts only once the session saw it set or restamped [3.03ms]
+(pass) the working rules name the level and what it means [46.21ms]</pre><p class="trunc">… truncated after 200 lines (file is 61 KB)</p></details><details class="proof"><summary>check4-docs-check.txt <small>18 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.1.0
+ok 1 - plugin.json and the field guide are version 2.1.0
+  ---
+  duration_ms: 0.8737
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 1.9867
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.3958
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.4524
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1749
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.4612
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2037
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.3813
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.6138
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.4426
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 11 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.1273
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 12 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.1558
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 13 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1299
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 14 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.1222
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 15 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2238
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 16 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.1657
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 17 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0699
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 18 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1108
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 19 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.5023
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 20 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1197
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 21 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1071
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 22 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.4816
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 23 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.1073
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 24 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1341
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 25 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.2093
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 26 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.1098
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 27 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.228301
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 28 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 1.7676
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 29 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1484
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 30 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0918
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 31 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.6664
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 32 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.242
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+ok 33 - under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+  ---
+  duration_ms: 0.2962
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 190 more lines</p></details><details class="proof"><summary>check4-host-tests.txt <small>43 KB</small></summary><pre>$ node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 4.0068
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 1.9254
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.542801
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 1.3155
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.3083
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 202.709109
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 28.452602
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 198.117509
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 2.4395
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.3964
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 698.525133
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 100.955305
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 613.366629
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 14 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 592.639528
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 15 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1101.904553
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 16 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 862.12254
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 17 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 829.52754
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 18 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 158.441807
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 19 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 463.800722
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 20 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 316.886215
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 21 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 502.668824
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 22 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 790.030637
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 23 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 193.198109
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 24 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 639.65053
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 25 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 474.625723
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 26 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 182.576008
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 27 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 522.422525
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 28 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 604.402529
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 29 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 320.124415
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 30 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 72.184203
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 31 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 442.669421
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 32 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1737.029473
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)
+ok 33 - Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)
+  ---
+  duration_ms: 1398.045049
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 43 KB)</p></details><details class="proof"><summary>check4-parity.txt <small>12 KB</small></summary><pre>$ node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs
+TAP version 13
+# Subtest: antigravity parity: a commit closing a stage with an unticked check is denied
+ok 1 - antigravity parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 203.052507
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close without an evidence report is denied
+ok 2 - antigravity parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 215.988508
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close with its checks ticked and its report passes
+ok 3 - antigravity parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 208.376107
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 4 - antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 208.726208
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the same stage close passes once the screenshot exists
+ok 5 - antigravity parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 205.015407
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 6 - antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 195.898407
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 7 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 208.152707
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 8 - antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 210.307207
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 9 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 205.023008
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+ok 10 - antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+  ---
+  duration_ms: 215.699007
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+ok 11 - antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+  ---
+  duration_ms: 210.113008
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+ok 12 - antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+  ---
+  duration_ms: 202.994007
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+ok 13 - antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+  ---
+  duration_ms: 289.83931
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+ok 14 - antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+  ---
+  duration_ms: 216.074008
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a clean commit passes
+ok 15 - antigravity parity: a clean commit passes
+  ---
+  duration_ms: 209.229107
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+ok 16 - antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+  ---
+  duration_ms: 279.040207
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+ok 17 - antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+  ---
+  duration_ms: 197.285303
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the user&#39;s approval releases a held stage
+ok 18 - antigravity parity: the user&#39;s approval releases a held stage
+  ---
+  duration_ms: 309.028806
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: an outward command under autopilot is denied
+ok 19 - antigravity parity: an outward command under autopilot is denied
+  ---
+  duration_ms: 276.797106
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end under armed autopilot with stages left keeps the run going
+ok 20 - antigravity parity: turn end under armed autopilot with stages left keeps the run going
+  ---
+  duration_ms: 206.689804
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+ok 21 - antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+  ---
+  duration_ms: 411.312608
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end without autopilot lets the turn end
+ok 22 - antigravity parity: turn end without autopilot lets the turn end
+  ---
+  duration_ms: 210.732504
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+ok 23 - antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+  ---
+  duration_ms: 143.703402
+  type: &#39;test&#39;
+  ...
+# Subtest: codex parity: the shared scenarios through runScenarios
+ok 24 - codex parity: the shared scenarios through runScenarios
+  ---
+  duration_ms: 5209.168653
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a commit closing a stage with an unticked check is denied
+ok 25 - copilot parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 199.037807
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close without an evidence report is denied
+ok 26 - copilot parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 206.118607
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close with its checks ticked and its report passes
+ok 27 - copilot parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 295.399711
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 28 - copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 216.661007
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: the same stage close passes once the screenshot exists
+ok 29 - copilot parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 282.17401
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 30 - copilot parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 207.691308
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 31 - copilot parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 202.640307
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 32 - copilot parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 218.741607
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 33 - copilot parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 292.377111
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 94 more lines</p></details><details class="proof"><summary>check4-validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: /home/&lt;user&gt;/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: /home/&lt;user&gt;/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit: 0
+</pre></details><details class="proof"><summary>check4-git-status-plugins.txt <small>301 B</small></summary><pre>$ git status --short plugins/
+?? plugins/jbit/evals-ablation/
+exit: 0
+$ git diff --stat 074e49e -- plugins/   # tracked files under plugins/ vs the stage-1 commit
+exit: 0
+$ find plugins/jbit/evals-ablation -newermt 2026-12-06 -type f | wc -l   # untracked dir predates this stage (dated 2026-11-17)
+0
+</pre></details></td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> suite 623/623 · docs 63/63 · host tests 178/178 · parity 47/47 · validate passes</p>
+<p class="line"><span class="label">Audit:</span> not applicable; no dependency manifest.</p>
+<h2>History</h2>
+<ul><li>2026-12-06 · The first verifier ended its turn with the runs in the background and they stopped after 10 of 40. Resumed in the foreground; the runner skipped finished runs, so nothing ran twice.</li></ul>
+</main>
+</body>
+</html>

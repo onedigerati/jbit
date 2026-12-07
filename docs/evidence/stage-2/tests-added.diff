@@ -1,0 +1,83 @@
+diff --git a/plugins/jbit/tests/report.check.mjs b/plugins/jbit/tests/report.check.mjs
+index 0b791fa..be2eeec 100644
+--- a/plugins/jbit/tests/report.check.mjs
++++ b/plugins/jbit/tests/report.check.mjs
+@@ -628,3 +628,78 @@ test('plan: the page is one self-contained file, readable in light and dark', ()
+   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/)
+   assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"/)
+ })
++
++test('plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not', () => {
++  const p = project(`# First title
++# Second title
++
++## Goal
++Real goal.
++\`\`\`
++## Stages
++- [x] 9. Fenced decoy — not a stage
++\`\`\`
++
++## Stages
++- [x] 1. Cart totals — sum in cents
++
++## Decisions
++- Kept.
++`)
++  const html = renderPlan(p.plan, p.ev)
++  assert.match(html, /<title>First title<\/title>/)
++  assert.match(html, /<h1>First title<\/h1>/)
++  assert.doesNotMatch(html, /Fenced decoy<\/span>/, 'a stage line inside a fence is not a stage')
++  assert.equal(html.split('<div class="stage">').length - 1, 1)
++  assert.match(html, /<h2>Decisions<\/h2>\n<ul><li>Kept\.<\/li><\/ul>/, 'the fence closes, so the next heading is a section')
++  const q = project(`## Goal
++# Heading inside the goal
++Goal text.
++
++## Stages
++- [ ] 1. Only — one
++`)
++  const h2 = renderPlan(q.plan, q.ev)
++  assert.match(h2, /<title>Plan<\/title>/, 'no H1 before the first section: the default title')
++  assert.match(h2, /Heading inside the goal/, 'an H1 inside a section stays in it')
++})
++
++test('plan: a stage\'s checks come from its first real table with Check and Result columns, and stop at the table\'s end', () => {
++  const p = project(PLAN, {
++    s1: `# Stage 1
++Check | Result
++|---|---|
++| no-leading-pipe decoy | pass |
++
++| Check | Result |
++| no-separator decoy | pass |
++
++| Item | Result |
++|---|---|
++| no-check-column decoy | pass |
++
++| Check | Evidence |
++|---|---|
++| no-result-column decoy | x |
++
++| Check | Result | Evidence |
++|---|---|---|
++| Real check | pass | [proof.txt](proof.txt) |
++
++Project checks: tests 3/3 | after the table
++`,
++  })
++  const stages = renderPlan(p.plan, p.ev).split('<div class="stage">').slice(1)
++  assert.doesNotMatch(stages[0], /decoy/)
++  const rows = stages[0].match(/<td data-label="Check">[^<]*<\/td>/g)
++  assert.deepEqual(rows, ['<td data-label="Check">Real check</td>'], 'one row: the line after the table is not a row')
++  assert.doesNotMatch(stages[2], /not read/, 'a stage with no report says only that it has none')
++})
++
++test('plan: the plan page links a screenshot, it does not embed it', () => {
++  const p = project(PLAN.replace('Totals in cents everywhere.', 'Totals in cents everywhere. [shot](evidence/stage-1/shot.png)'))
++  writeFileSync(join(p.ev, 'stage-1', 'shot.png'), PNG)
++  const html = renderPlan(p.plan, p.ev)
++  assert.match(html, /<a href="stage-1\/shot.png">shot<\/a>/)
++  assert.doesNotMatch(html, /<img|<figure/)
++})

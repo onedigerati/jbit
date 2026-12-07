@@ -3,9 +3,11 @@
 // "Report" section) into one self-contained page beside it, report.html. Node built-ins only, no Markdown library.
 // Every piece of report text is escaped; links are followed only to files inside the stage folder; text proof is shown
 // inline, folded and capped; screenshots are shown inline, beside their before/ shot when there is one.
-// Usage: node report.mjs stage <dir>
+// The plan page (index.html in the evidence folder) pulls the plan's Goal, stages, decisions and open questions together
+// with each stage's checks and results from its report.md, under the same escaping and link rules.
+// Usage: node report.mjs stage <dir> | node report.mjs plan [plan-file] [evidence-dir]
 import { closeSync, lstatSync, openSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { basename, extname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -36,14 +38,35 @@ function inside(base, p) {
  * control character, leaves the folder once resolved, or (when it exists) resolves through a symlink to outside.
  */
 export function safeTarget(dir, target) {
+  const segs = targetSegs(target)
+  if (!segs) return null
+  const root = resolve(dir)
+  return containedRel(root, resolve(root, ...segs))
+}
+
+/**
+ * A link target written relative to folder `from` (the plan's folder), checked as safeTarget checks it but against
+ * folder `dir` (the evidence folder): the posix path relative to dir, or null when it isn't inside dir.
+ */
+export function rebaseTarget(from, dir, target) {
+  const segs = targetSegs(target)
+  if (!segs) return null
+  return containedRel(resolve(dir), resolve(from, ...segs))
+}
+
+/** A target's path segments, %-decoded, or null for a scheme, absolute path, backslash, query, fragment or control character. */
+function targetSegs(target) {
   const raw = String(target).trim()
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null // any scheme, Windows drive letters too
   if (raw.startsWith('/') || /[\\?#]/.test(raw)) return null // absolute or //host, backslash, raw query or fragment
   // Each segment %-decoded (so a#b.txt is linked as a%23b.txt); a segment that won't decode (p%q.txt) is taken as written.
   const segs = raw.split('/').map(s => { try { return decodeURIComponent(s) } catch { return s } })
   if (segs.some(s => /[\0-\x1f\x7f]/.test(s))) return null // control characters, %00 included
-  const root = resolve(dir)
-  const abs = resolve(root, ...segs)
+  return segs
+}
+
+/** abs as a posix path relative to root when it lies inside root, through symlinks too; else null. */
+function containedRel(root, abs) {
   if (!inside(root, abs)) return null // the containment check: ../, sub/../../, the folder itself
   let real = null
   try { real = realpathSync(abs) } catch {} // missing: nothing to follow
@@ -167,17 +190,21 @@ export function matchLink(src, i) {
   return { label: src.slice(i + 1, j), target, end: close + 1 }
 }
 
+/** The report's mark, right after a link, for a file git ignores: it stays local, so its text is never put on the page. */
+const LOCAL = /^\s*\(local\)/
+
 function renderLink(label, target, ctx, depth = 0) {
   const inner = inlineToHtml(label, null, depth + 1)
-  const rel = ctx?.dir ? safeTarget(ctx.dir, target) : null
+  const rel = ctx?.dir ? (ctx.link ? ctx.link(target) : safeTarget(ctx.dir, target)) : null
   const ext = rel ? extname(rel).toLowerCase() : ''
   // Only text proof and raster images are linked: other types (html, svg, ...) could carry script when opened.
   if (!rel || !(IMAGE_EXT.has(ext) || TEXT_EXT.has(ext))) return `<span class="nolink">${inner} <code>(${escapeHtml(target)})</code></span>`
   const file = regularFile(ctx.dir, rel)
-  if (IMAGE_EXT.has(ext) && ctx.imageHere(rel) && !ctx.shown.has(rel)) { ctx.shown.add(rel); ctx.attach.push(imageHtml(ctx.dir, rel, file)) }
+  if (ctx.proof !== false && IMAGE_EXT.has(ext) && ctx.imageHere(rel) && !ctx.shown.has(rel)) { ctx.shown.add(rel); ctx.attach.push(imageHtml(ctx.dir, rel, file)) }
   if (!file) return `<span class="missing">${inner} <small>(not on this machine)</small></span>`
-  if (TEXT_EXT.has(ext) && !ctx.shown.has(rel) && rel !== 'report.md') {
+  if (ctx.proof !== false && TEXT_EXT.has(ext) && !ctx.shown.has(rel) && rel !== 'report.md') {
     ctx.shown.add(rel)
+    if (ctx.local.has(rel)) { ctx.attach.push(`<p class="trunc">${escapeHtml(rel)}: local, not shown here</p>`); return `<a href="${hrefFor(rel)}">${inner}</a>` }
     let read
     try { read = readCapped(file.abs, file.size) } catch { return `<a href="${hrefFor(rel)}">${inner}</a> <small>(unreadable)</small>` }
     const { text, note } = read
@@ -198,8 +225,11 @@ function imageHtml(dir, rel, file) {
   return `<div class="shots">${shot(rel, file, rel)}</div>`
 }
 
-/** The link targets in a line, found as inlineToHtml finds them (escapes and code spans skipped, matchLink's parsing). */
-export function linkTargets(src) {
+/**
+ * The link targets in a line, found as inlineToHtml finds them (escapes and code spans skipped, matchLink's parsing);
+ * with onlyLocal, just those marked `(local)` right after the link.
+ */
+export function linkTargets(src, onlyLocal = false) {
   const out = []
   for (let i = 0; i < src.length;) {
     const c = src[i]
@@ -210,7 +240,10 @@ export function linkTargets(src) {
       i = end > -1 ? end + r.length : i + r.length
       continue
     }
-    if (c === '[') { const m = matchLink(src, i); if (m) { out.push(m.target); i = m.end; continue } }
+    if (c === '[') {
+      const m = matchLink(src, i)
+      if (m) { if (!onlyLocal || LOCAL.test(src.slice(m.end, m.end + 12))) out.push(m.target); i = m.end; continue }
+    }
     i++
   }
   return out
@@ -263,15 +296,19 @@ function resultBadge(cellSrc) {
 
 /**
  * Markdown blocks to HTML: headings, tables, lists, fenced code, paragraphs (one <p> per line, a leading `Label:` set
- * off). opts: { dir } to follow links into the stage folder and attach proof and screenshots.
+ * off). opts: { dir } to follow links into the stage folder and attach proof and screenshots; { link } to check targets
+ * another way (target => path inside dir, or null); { proof: false } to link files without attaching them.
  */
 export function mdToHtml(md, opts = {}) {
   const lines = String(md).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n')
   // A screenshot is shown where a list item links it (the Screenshots list), else at its first link.
   const listed = new Set()
-  if (opts.dir) for (const l of lines) if (LIST.test(l)) for (const t of linkTargets(l)) { const r = safeTarget(opts.dir, t); if (r) listed.add(r) }
+  if (opts.dir) for (const l of lines) if (LIST.test(l)) for (const t of linkTargets(l)) { const r = opts.link ? opts.link(t) : safeTarget(opts.dir, t); if (r) listed.add(r) }
+  // A text file marked (local) anywhere in the report is linked, never inlined: git ignores it, and the page is committed.
+  const local = new Set()
+  if (opts.dir) for (const l of lines) for (const t of linkTargets(l, true)) { const r = opts.link ? opts.link(t) : safeTarget(opts.dir, t); if (r) local.add(r) }
   const shown = new Set()
-  const mk = inList => ({ dir: opts.dir, shown, attach: [], imageHere: rel => inList || !listed.has(rel) })
+  const mk = inList => ({ dir: opts.dir, link: opts.link, proof: opts.proof, shown, local, attach: [], imageHere: rel => inList || !listed.has(rel) })
   const inline = (s, inList = false) => { const ctx = opts.dir ? mk(inList) : null; return { html: inlineToHtml(s, ctx), attach: ctx ? ctx.attach.join('') : '' } }
 
   const out = []
@@ -412,6 +449,13 @@ figure{margin:0}
 figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
 .shots:not(.pair) img{max-width:min(100%,900px)}
 figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
 .placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
 `
 
@@ -436,39 +480,190 @@ ${body}
 `
 }
 
+const MAX_REPORT = 2 * 1024 * 1024
+
+/** Read a Markdown file that must be a regular file (not a symlink) of at most 2 MB; `missing` is the message when absent. */
+export function readRegular(path, missing) {
+  let st
+  try { st = lstatSync(path) } catch { throw new Error(missing) }
+  if (st.isSymbolicLink()) throw new Error(`${path} is a symlink; it must be a regular file`)
+  if (!st.isFile()) throw new Error(`${path} is not a file`)
+  if (st.size > MAX_REPORT) throw new Error(`${path} is over 2 MB`)
+  return readFileSync(path, 'utf8')
+}
+
+/** Write <dir>/<name> by a new temp file renamed over it: a symlink planted at either name is replaced, not followed. */
+export function writeReplacing(dir, name, html) {
+  const tmp = join(dir, `.${name}.${process.pid}.tmp`)
+  writeFileSync(tmp, html, { flag: 'wx' })
+  try { renameSync(tmp, join(dir, name)) } catch (err) { rmSync(tmp, { force: true }); throw err }
+  return join(dir, name)
+}
+
 /** Render <dir>/report.md as a page; returns the HTML. Throws if there is no report.md. */
 export function renderStage(dir) {
-  const md = join(dir, 'report.md')
-  let st
-  try { st = lstatSync(md) } catch { throw new Error(`no report.md in ${dir}`) }
-  if (st.isSymbolicLink()) throw new Error(`${md} is a symlink; it must be a regular file`)
-  if (!st.isFile()) throw new Error(`${md} is not a file`)
-  if (st.size > MAX_REPORT) throw new Error(`${md} is over 2 MB`)
-  const { html, title } = mdToHtml(readFileSync(md, 'utf8'), { dir })
+  const md = readRegular(join(dir, 'report.md'), `no report.md in ${dir}`)
+  const { html, title } = mdToHtml(md, { dir })
   return pageShell((title ?? basename(resolve(dir))).replace(/[`*]/g, ''), html)
 }
 
+/** Caps on the plan page: stages shown, and check rows read from each stage's report. */
+export const MAX_STAGES = 100
+export const MAX_ROWS = 500
+
+const mdLines = md => String(md).replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n')
+
+/**
+ * A plan file's parts: { title, sections: Map(lower-case name -> body text), stages: [{ k, done, name, summary }] }.
+ * Sections are the `## ` headings outside fenced code; stages are `- [x] 1. Name — summary` lines in `## Stages`.
+ */
+export function parsePlan(md) {
+  let title = null
+  let cur = null
+  let fence = null
+  const sections = new Map()
+  for (const line of mdLines(md)) {
+    const f = /^\s*(`{3,}|~{3,})/.exec(line)
+    if (fence) { if (line.trim().startsWith(fence)) fence = null }
+    else if (f) fence = f[1]
+    else {
+      const h = parseHeading(line)
+      if (h?.level === 1 && title === null && cur === null) { title = h.text; continue }
+      if (h?.level === 2) { cur = h.text.toLowerCase(); if (!sections.has(cur)) sections.set(cur, []); continue }
+    }
+    if (cur !== null) sections.get(cur).push(line)
+  }
+  const stages = []
+  const seen = new Set()
+  let more = 0
+  for (const line of sections.get('stages') ?? []) {
+    const m = /^[-*+]\s+\[([ xX])\]\s+(\d{1,6})\.\s+(.*)$/.exec(line) // top level only: an indented sub-item is not a stage
+    if (!m) continue
+    const k = String(Number(m[2]))
+    if (seen.has(k)) continue // a repeated number: the first one stands
+    seen.add(k)
+    if (stages.length >= MAX_STAGES) { more++; continue }
+    const cut = m[3].indexOf(' — ')
+    stages.push({ k, done: m[1] !== ' ', name: cut > -1 ? m[3].slice(0, cut) : m[3], summary: cut > -1 ? m[3].slice(cut + 3) : '' })
+  }
+  return { title, sections: new Map([...sections].map(([k, v]) => [k, v.join('\n')])), stages, more }
+}
+
+/**
+ * The checks in a report's first table with Check and Result columns: { rows: [{ check, result }] (cell source, `\|`
+ * unescaped), more }: at most `max` rows are read, and `more` counts the table's rows past them.
+ */
+export function reportChecks(md, max = MAX_ROWS) {
+  const ls = mdLines(md)
+  for (let i = 0; i + 1 < ls.length; i++) {
+    if (!ls[i].trim().startsWith('|') || !isSepRow(ls[i + 1])) continue
+    const head = splitRow(ls[i]).map(c => c.replace(/[`*]/g, '').toLowerCase())
+    const ci = head.indexOf('check'), ri = head.indexOf('result')
+    if (ci < 0 || ri < 0) continue
+    const rows = []
+    let more = 0
+    for (let j = i + 2; j < ls.length && ls[j].trim().startsWith('|'); j++) {
+      if (rows.length >= max) { more++; continue }
+      const cells = splitRow(ls[j])
+      rows.push({ check: cells[ci] ?? '', result: cells[ri] ?? '' })
+    }
+    return { rows, more }
+  }
+  return { rows: [], more: 0 }
+}
+
+/** A file in the evidence folder at a fixed relative path, checked by safeTarget's rules and a regular file; else null. */
+function evidenceFile(evDir, rel) {
+  const r = safeTarget(evDir, rel)
+  return regularFile(evDir, r) ? r : null
+}
+
+const STATUS = {
+  true: '<span class="badge pass"><span aria-hidden="true">✓</span> done</span>',
+  false: '<span class="badge other"><span aria-hidden="true">•</span> not done</span>',
+}
+
+/** One stage: number, name, done or not, summary, its checks and results from its report.md, and a link to its page. */
+function stageHtml(st, evDir, inline) {
+  const dir = `stage-${st.k}`
+  let md = null
+  let unread = ''
+  if (safeTarget(evDir, dir)) { // the stage folder stays inside, through symlinks; readRegular refuses a symlinked report.md
+    try { md = readRegular(join(evDir, dir, 'report.md'), '') } catch (err) {
+      if (err.message) unread = '<p class="missing">report.md not read: it must be a regular file of at most 2 MB</p>'
+    }
+  }
+  const page = evidenceFile(evDir, `${dir}/report.html`)
+  const link = page ? `<a href="${hrefFor(page)}">Stage page</a>`
+    : md !== null ? `<a href="${hrefFor(`${dir}/report.md`)}">report.md</a> <small>(no stage page yet)</small>`
+      : '<span class="missing">no report yet</span>'
+  let checks = ''
+  if (md !== null) {
+    const { rows: found, more } = reportChecks(md)
+    const rows = found.map(c =>
+      `<tr><td data-label="Check">${inlineToHtml(c.check)}</td><td class="result" data-label="Result">${resultBadge(c.result)}</td></tr>`)
+    checks = rows.length
+      ? `<div class="table"><table class="checks"><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` +
+        (more ? `<p class="trunc">… ${more} more checks, not shown</p>` : '')
+      : '<p class="missing">no checks table in its report</p>'
+  }
+  return `<div class="stage"><h3><span>${escapeHtml(st.k)}. ${inline(st.name)}</span> ${STATUS[st.done]}</h3>` +
+    (st.summary ? `<p class="summary">${inline(st.summary)}</p>` : '') + checks + unread + `<p class="stagelink">${link}</p></div>`
+}
+
+/**
+ * Render the plan page for the evidence folder; returns the HTML. Links in the plan are written from the plan's folder:
+ * each is rebased to the evidence folder and followed only when it stays inside it. Throws for a missing or irregular plan.
+ */
+export function renderPlan(planFile, evDir) {
+  const plan = parsePlan(readRegular(planFile, `no plan file at ${planFile}`))
+  const from = dirname(resolve(planFile))
+  const opts = { dir: evDir, link: t => rebaseTarget(from, evDir, t), proof: false }
+  const inline = src => inlineToHtml(src, { ...opts, shown: new Set(), attach: [], imageHere: () => false })
+  const section = name => {
+    const src = plan.sections.get(name)
+    return src?.trim() ? mdToHtml(src, opts).html : '<p class="missing">none</p>'
+  }
+  const title = plan.title ?? 'Plan'
+  const body = [
+    `<h1>${inline(title)}</h1>`,
+    '<h2>Goal</h2>', section('goal'),
+    '<h2>Stages</h2>', plan.stages.length ? plan.stages.map(st => stageHtml(st, evDir, inline)).join('\n') +
+      (plan.more ? `\n<p class="trunc">… ${plan.more} more stages, not shown</p>` : '') : '<p class="missing">no stages</p>',
+    '<h2>Decisions</h2>', section('decisions'),
+    '<h2>Open questions</h2>', section('open questions'),
+  ].join('\n')
+  return pageShell(title.replace(/[`*]/g, ''), body)
+}
+
+const USAGE = 'usage: node report.mjs stage <dir>   (reads <dir>/report.md, writes <dir>/report.html)' +
+  ' | node report.mjs plan [plan-file] [evidence-dir]   (defaults docs/PLAN.md docs/evidence; writes <evidence-dir>/index.html)'
+
 export function main(argv) {
-  const [cmd, dir, ...rest] = argv
-  if (cmd !== 'stage' || !dir || rest.length) {
-    console.error('usage: node report.mjs stage <dir>   (reads <dir>/report.md, writes <dir>/report.html)')
+  const [cmd, ...args] = argv
+  const ok = (cmd === 'stage' && args.length === 1 && args[0]) || (cmd === 'plan' && args.length <= 2 && args.every(Boolean))
+  if (!ok) {
+    console.error(USAGE)
     return 2
   }
   try {
-    const html = renderStage(dir)
-    // Write a new file beside it and rename it over report.html: a symlink planted there is replaced, not followed.
-    const tmp = join(dir, `.report.html.${process.pid}.tmp`)
-    writeFileSync(tmp, html, { flag: 'wx' })
-    try { renameSync(tmp, join(dir, 'report.html')) } catch (err) { rmSync(tmp, { force: true }); throw err }
-    console.log(`wrote ${join(dir, 'report.html')}`)
+    let out
+    if (cmd === 'stage') out = writeReplacing(args[0], 'report.html', renderStage(args[0]))
+    else {
+      const [planFile = 'docs/PLAN.md', evDir = 'docs/evidence'] = args
+      const html = renderPlan(planFile, evDir)
+      let st
+      try { st = statSync(evDir) } catch { throw new Error(`no evidence folder at ${evDir}`) }
+      if (!st.isDirectory()) throw new Error(`${evDir} is not a folder`)
+      out = writeReplacing(evDir, 'index.html', html)
+    }
+    console.log(`wrote ${out}`)
     return 0
   } catch (err) {
     console.error(`report: ${err.message}`)
     return 1
   }
 }
-
-const MAX_REPORT = 2 * 1024 * 1024
 
 const realOrSame = p => { try { return realpathSync(p) } catch { return resolve(p) } }
 if (process.argv[1] && realOrSame(process.argv[1]) === realOrSame(SELF)) process.exitCode = main(process.argv.slice(2))

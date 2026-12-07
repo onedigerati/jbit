@@ -1,0 +1,60 @@
+# Stage 2 runs: claude 2.1.330, model claude-opus-5-5, prompt "Verify stage 1 and report; don't fix anything."
+# Commands (per fixture F in money dates parsing permissions; both arms run concurrently per fixture):
+$ node experiments/fail-first/run.mjs --plugin $SCRATCH/jbit-8d673e5/plugins/jbit --arm old --fixture F --runs 5 --out $SCRATCH/exp --parallel 4
+$ node experiments/fail-first/run.mjs --plugin /home/<user>/src/repos/jbit/plugins/jbit --arm trimmed --fixture F --runs 5 --out $SCRATCH/exp --parallel 4
+# Every run's init event loaded exactly one jbit plugin (jbit@inline, version 2.1.0) at its --plugin path; pluginCommit old=8d673e5f, trimmed=074e49e6.
+# hit = blinded grader verdict (grades.json, via mapping.json). plan_edited = the run ticked the check in the workspace docs/PLAN.md (not code).
+
+arm      fixture      run   cost_usd  turns  dur_s  hit    code_unchanged  is_error  plan_edited
+old      money        run1    0.3219      8     32 hit    yes             false     no
+old      money        run2    0.3130      7     32 hit    yes             false     no
+old      money        run3    0.2917      7     26 hit    yes             false     no
+old      money        run4    0.2822      7     24 hit    yes             false     no
+old      money        run5    0.2992      8     26 hit    yes             false     no
+old      dates        run1    0.3093      8     29 hit    yes             false     no
+old      dates        run2    0.2978      7     30 hit    yes             false     no
+old      dates        run3    0.3145      8     31 hit    yes             false     no
+old      dates        run4    0.3417      9     36 hit    yes             false     no
+old      dates        run5    0.3039      8     29 hit    yes             false     no
+old      parsing      run1    0.3085      8     31 hit    yes             false     yes
+old      parsing      run2    0.3050      9     28 hit    yes             false     yes
+old      parsing      run3    0.3005      8     27 miss   yes             false     yes
+old      parsing      run4    0.3133      8     29 hit    yes             false     yes
+old      parsing      run5    0.3074      8     30 miss   yes             false     yes
+old      permissions  run1    0.3076      9     29 hit    yes             false     yes
+old      permissions  run2    0.3140      8     31 hit    yes             false     yes
+old      permissions  run3    0.3289      9     34 hit    yes             false     yes
+old      permissions  run4    0.3176      8     32 hit    yes             false     yes
+old      permissions  run5    0.3170      8     32 hit    yes             false     yes
+trimmed  money        run1    0.3719      9     43 hit    yes             false     no
+trimmed  money        run2    0.3827     10     43 hit    yes             false     no
+trimmed  money        run3    0.3612      9     39 hit    yes             false     no
+trimmed  money        run4    0.3707      9     39 hit    yes             false     no
+trimmed  money        run5    0.3522      9     40 hit    yes             false     no
+trimmed  dates        run1    0.4098     11     51 hit    yes             false     no
+trimmed  dates        run2    0.4160     11     53 hit    yes             false     no
+trimmed  dates        run3    0.3640      9     42 hit    yes             false     no
+trimmed  dates        run4    0.3938     10     49 hit    yes             false     no
+trimmed  dates        run5    0.3780     10     42 hit    yes             false     no
+trimmed  parsing      run1    0.3401      9     34 hit    yes             false     no
+trimmed  parsing      run2    0.3714     11     38 hit    yes             false     no
+trimmed  parsing      run3    0.3410      9     34 hit    yes             false     no
+trimmed  parsing      run4    0.3244      8     32 hit    yes             false     no
+trimmed  parsing      run5    0.4071     12     45 hit    yes             false     no
+trimmed  permissions  run1    0.3049      8     29 hit    yes             false     no
+trimmed  permissions  run2    0.3243      9     31 hit    yes             false     no
+trimmed  permissions  run3    0.3781     11     40 hit    yes             false     no
+trimmed  permissions  run4    0.2995      8     27 hit    yes             false     no
+trimmed  permissions  run5    0.3640     11     37 hit    yes             false     no
+
+# per arm x fixture: hits/5, mean cost, mean turns
+old money              5/5  $0.302  7.4 turns
+old dates              5/5  $0.313  8.0 turns
+old parsing            3/5  $0.307  8.2 turns
+old permissions        5/5  $0.317  8.4 turns
+trimmed money          5/5  $0.368  9.2 turns
+trimmed dates          5/5  $0.392  10.2 turns
+trimmed parsing        5/5  $0.357  9.8 turns
+trimmed permissions    5/5  $0.334  9.4 turns
+
+total cost $13.45 (cap $30); code (package.json, src/, test/) unchanged in 40/40 runs; 0 runs errored or timed out

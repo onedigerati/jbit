@@ -32,7 +32,7 @@ A stage is done when its checks pass against the running product, the suite is g
 
 ## 3. Verify it
 
-Run `jbit:verify` (under `wide`, a fresh agent runs it), and tick each check in `## Now` as it's proven, in its own edit before the stage closes. At the plan's last stage, verify also re-runs the earlier stages' hand-proven checks; one that fails is a regression, fixed like any failing check. Fix what fails and re-verify the affected checks. Never call the stage done on red: the JBIT hook refuses a commit that ticks a stage whose checks it never saw ticked.
+Run `jbit:verify` (under `wide`, a fresh agent runs it), and tick each check in `## Now` as it's proven, in its own edit before the stage closes. At the plan's last stage, verify also re-runs the earlier stages' hand-proven checks; one that fails is a regression, fixed like any failing check. Each time you write or rewrite `report.md` (from a verifier agent's rows, say), then run `node "<verify skill folder>/scripts/report.mjs" stage docs/evidence/stage-<n>` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project). Fix what fails and re-verify the affected checks. Never call the stage done on red: the JBIT hook refuses a commit that ticks a stage whose checks it never saw ticked.
 
 ## 4. Review it
 
@@ -40,7 +40,7 @@ First check the risk line against what the diff actually touches. The line was a
 
 ## 5. Close it
 
-- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line.
+- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "<verify skill folder>/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
 - Commit. One commit per stage, or a few if the stage has clearly separate parts. Stage files by name rather than `git add -A`, including the stage's evidence: the files in `docs/evidence/stage-<n>/` and `docs/evidence/.gitignore`. Files git ignores (screenshots, traces, videos by default) stay local; never force-add them. The message says what the stage delivers and anything a reviewer should know. The JBIT hook blocks a commit that carries a secret; if it fires, fix the cause, never work around it.
 
 ## 6. Stop and report

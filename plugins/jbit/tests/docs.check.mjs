@@ -62,10 +62,10 @@ const OLD_RULE = [
   /Only your own typed (?:message|command) arms/i,
 ]
 
-test('plugin.json and the field guide are version 2.1.0', () => {
-  assert.equal(manifest.version, '2.1.0')
-  assert.ok(guide.includes('<span class="brand">JBIT 2.1.0</span>'), 'field guide header lacks JBIT 2.1.0')
-  assert.ok(guide.includes('<footer>JBIT 2.1.0 ·'), 'field guide footer lacks JBIT 2.1.0')
+test('plugin.json and the field guide are version 2.2.0', () => {
+  assert.equal(manifest.version, '2.2.0')
+  assert.ok(guide.includes('<span class="brand">JBIT 2.2.0</span>'), 'field guide header lacks JBIT 2.2.0')
+  assert.ok(guide.includes('<footer>JBIT 2.2.0 ·'), 'field guide footer lacks JBIT 2.2.0')
   assert.doesNotMatch(guide, /JBIT 0\.(?:1[0-7]\.\d|18\.0)\b/, 'field guide still names an older version')
 })
 

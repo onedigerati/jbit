@@ -1,46 +1,65 @@
 # JBIT plan
 
 ## Goal
-Give every verified stage a presented HTML page of its evidence, and the finished plan one page that pulls the stages together. A small script in the verify skill, Node built-ins only, renders a stage's `report.md` to `report.html` beside it: the check table with each result, the linked proof (text files shown inline, folded), and the screenshots inline, before and after side by side. When the last stage is verified, it also writes `docs/evidence/index.html`: the plan's Goal, each stage with its checks and results, links to the stage pages, the decisions and what's left open. Screenshots stay local: the pages link them by relative path, never embed or upload them, and show a plain placeholder for one that isn't on this machine. Nothing is shared or published. Done means the script works from the Claude Code plugin and from the Copilot, Codex and Antigravity packages, verify runs it, and the suite, docs check, host tests, parity and validate stay green.
+Harden JBIT for long runs, with four gaps found by comparing it with Anthropic's "Effective harnesses for long-running agents" ([note](research/long-running-harnesses-2026-12.md)):
+- **Checks stay as approved.** The hook remembers each stage's checks as it first saw them. It refuses a close where one was reworded or removed, unless a dated decision quotes it.
+- **No building on a broken tree.** `jbit:stage` and `jbit:resume` run a quick check when commits have landed since the last stage's evidence, and deal with a break first.
+- **Crash recovery.** `jbit:resume` lists builder worktrees and unmerged branches, and `## Now` can carry a `Progress:` line that the stage keeps current.
+- **Dialogs in evidence.** `capture.mjs` logs every browser dialog and lets a step accept or dismiss one.
+
+Done means:
+- all four ship from the Claude Code plugin and the Copilot, Codex and Antigravity packages;
+- the suite, docs check, capture checks, host tests, parity and validate stay green against the Baseline.
 
 ## Baseline
-2026-12-06 · at `c60696a`: tests: 623 pass, 0 fail (`claude plugin test plugins/jbit`) · docs checks: 63 pass (`node --test plugins/jbit/tests/docs.check.mjs`) · capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`) · host tests: 178 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`) · parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`) · validate: passes (`claude plugin validate .`) — from the [trim plan's stage 3 evidence](plans/2026-12-06-fail-first-trim/evidence/stage-3/report.md), same tree
+2026-12-11 · at `9067946`:
+- tests: 622 pass, 1 fail (`claude plugin test plugins/jbit`). The failure is "long pathological lines parse in well under 100 ms": the `cat <<A; ` line takes about 136 ms on this machine, the same on three runs. It's timing, not behaviour.
+- docs checks: 67 pass (`node --test plugins/jbit/tests/docs.check.mjs`)
+- capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`)
+- host tests: 182 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`)
+- parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`)
+- validate: passes (`claude plugin validate .`)
 
 ## Now
-All stages done. Stage 3 · All four hosts closed 2026-12-06: the hooks allow the installed `report.mjs`, a live verify from Copilot, Codex and Antigravity wrote the stage page, and a headless Claude Code close committed a current plan page ([evidence](evidence/stage-3/report.md)). Plan page: [evidence/index.html](evidence/index.html).
-Agents: wide — confirmed 2026-12-06 18:20
+Stage 1 of 4 · Check-change gate
+Risk: user input (the plan text the hook parses)
+Checks:
+- [ ] A commit that closes stage n is refused when a check first seen in its `## Now` has been reworded or removed and no dated line under `## Decisions` quotes the first-seen text. The denial names the check and gives the decision line to fill in. (proof: test, fail-first)
+- [ ] The same close is allowed once a dated `## Decisions` line quotes the first-seen text, with case, markdown and spacing ignored. Ticking, reordering or adding checks needs no line. (proof: test)
+- [ ] The first-seen record survives the session's later looks and resets on a new Goal. A subagent's view never writes it. A session that never saw the stage compares against the stage's checks in `## Now` at HEAD. (proof: test)
+- [ ] A close found only after its command ran (the post-run gate) is flagged in the same way. (proof: test)
+- [ ] The suite is green apart from the Baseline failure. (proof: test)
+Open: none
+Agents: wide — confirmed 2026-12-11 08:21
 
 ## Stages
-- [x] 1. Stage page — `report.mjs stage` renders `report.md` to a self-contained, escaped `report.html` with proof and screenshots inline; tests
-- [x] 2. Plan page and verify — `report.mjs plan` writes `docs/evidence/index.html` at the last stage; verify runs the script after each report; README, field guide, docs checks; the host packages carry the script
-- [x] 3. All four hosts — the script runs from each host's installed package; a live verify under Claude Code writes both pages
+- [ ] 1. Check-change gate — the hook remembers each stage's first-seen checks and refuses a close that reworded or removed one without a dated decision quoting it; tests
+- [ ] 2. Smoke and resume — stage and resume run a quick check when commits landed since the last evidence and deal with a break first; resume lists worktrees and unmerged branches; an optional `Progress:` line in `## Now` the parser never misreads; README and field guide
+- [ ] 3. Dialogs in capture — `capture.mjs` logs every dialog (type, message, action) with Playwright's defaults kept, and a step can accept or dismiss them; a bad value is refused; tests with the local fixture
+- [ ] 4. All four hosts — rebuilt Copilot, Codex and Antigravity packages, a parity scenario for the gate on every host, a live headless close on Claude Code, and the earlier stages' hand-proven checks re-run
 
 ## Decisions
-- 2026-12-06 · A small script in the verify skill renders the pages, not the model. Why: the user's pick; a script is repeatable, cheap and keeps one look, where model-written HTML costs tokens and drifts.
-- 2026-12-06 · Screenshots stay local: the pages link them relatively and never embed or upload them. Why: the user's pick; the evidence `.gitignore` already keeps images out of git.
-- 2026-12-06 · One page per stage, plus a final plan page once all stages are complete. Why: the user's pick.
-- 2026-12-06 · The script works on all four hosts; no sharing or publishing. Why: the user's pick.
-- 2026-12-06 · (pm) The script is `plugins/jbit/skills/verify/scripts/report.mjs`, Node built-ins only, beside `capture.mjs`, run as `node "${CLAUDE_SKILL_DIR}/scripts/report.mjs"`; `hosts/build.mjs` already copies the skill's `scripts/` and rewrites that path for each host. Why: the same route the capture script proved on every host.
-- 2026-12-06 · (pm) It renders the Markdown that verify's report format uses (headings, the table, links, code spans, emphasis, lists, paragraphs) and shows anything else as escaped text; no Markdown library. Why: the format is fixed by the verify skill, and a dependency would need installing on every host.
-- 2026-12-06 · (pm) `report.html` and `index.html` are committed beside `report.md`, as text; the images they show stay git-ignored. Why: the page then travels with the archived plan, and opens anywhere the screenshots are.
-- 2026-12-06 · (pm) The plan page is written when verify verifies the plan's last stage, from `docs/PLAN.md` and each `stage-<n>/report.md`. Why: that's the moment every stage report exists, and archiving moves `docs/evidence/` with the page in it.
-- 2026-12-06 · (pm) The commit gate is unchanged: it still reads `report.md` only. Why: the page is a view of the report, not new evidence.
-- 2026-12-06 · (pm) Stage 1's escaping check is `fail-first`: turning report text into HTML is parsing that can be quietly wrong.
-- 2026-12-06 · (pm) Scale: three stages, one plan; no charter. No research: nothing outside the repo changes this plan.
-- 2026-12-06 · Agents: wide, carried; the user named it in this session ("JBIT autopilot wide").
-- 2026-12-06 · (pm) The pages link only text proofs (`.txt`, `.log`, `.json`, `.md`, `.diff`, `.patch`) and raster images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`); any other file in the folder shows as text. Why: stage 1's security review found a linked `.html` or `.svg` opens script from `file://`, outside the page's CSP.
-- 2026-12-06 · (unattended) Verify's 300-word docs check narrows to its fail-first section, and verify as a whole gets a new cap of 120 words over stage 1's commit. Why: the 300 words were a budget for fail-first, which sits at it; running the report script is new work, and a separate, smaller cap keeps the skill from creeping without cutting fail-first text the last plan settled.
-- 2026-12-06 · (pm) `report.mjs plan [plan-file] [evidence-dir]` defaults to `docs/PLAN.md` and `docs/evidence/`. Why: the sample render (and a later re-render of an archived plan) needs another plan and folder; verify uses the defaults.
-- 2026-12-06 · (unattended) Shipping `report.mjs` in the Copilot, Codex and Antigravity packages moves from stage 3 into stage 2; stage 3 keeps running it from each host and the live verify. Why: once verify names the script, `hosts/build.mjs` refuses to build a host that lacks it, and stage 2's check needs host tests green; splitting them would leave the packages unbuildable between commits.
-- 2026-12-06 · (pm) `report.mjs plan` renders each stage page that has a report before the plan page. Why: a live run showed stages verified before the script existed got no page, and the plan page is meant to pull every stage together.
-- 2026-12-06 · Released as 2.2.0 and pushed to `origin/main` (the marketplaces read the repo): the user's choice of version and their "push and publish". The plugin, the three host packages and their marketplace files, and the field guide say 2.2.0. `plugins/jbit/evals-ablation/`, swept into stage 2's commit by mistake, was dropped from the unpushed commits first, at the user's pick; it stays untracked.
-- 2026-12-06 · Agents: wide, restamped; the user named it again in their autopilot command ("jbit Autopilot Wide").
+- 2026-12-11 · Plan all four improvements from the review of the harness article. Why: the user's request ("jbit plan all four"), after the review ranked the check-change gate highest ([note](research/long-running-harnesses-2026-12.md)).
+- 2026-12-11 · Agents: wide. Why: the user confirmed it in this session.
+- 2026-12-11 · Ship on all four hosts. Why: the user's pick.
+- 2026-12-11 · A reworded or removed check blocks the close unless it's logged; a warning alone isn't enough. Why: the user's pick.
+- 2026-12-11 · Include the optional `Progress:` line in `## Now`. Why: the user's pick.
+- 2026-12-11 · (pm) A change is logged by a dated line under `## Decisions` that contains the check's first-seen text, compared with case, markdown and spacing ignored. The denial prints a line to fill in: `- <date> · Stage <n> check changed: "<first-seen text>" → "<new text or removed>" — <why>`. Why: checks have no IDs, and the old wording is what a reader of the decision needs anyway.
+- 2026-12-11 · (pm) A change means a first-seen check text that no longer appears among the stage's checks; ticks, order and new checks don't count. Why: ticking is the normal path, and an added check only raises the bar.
+- 2026-12-11 · (pm) A session that never saw the stage takes its first-seen checks from the stage's `## Now` at HEAD, when HEAD's `## Now` holds that stage; otherwise the rule doesn't apply. Why: it matches how the gate already falls back (`committedChecks`), and a plan written and closed in one uncommitted change has nothing earlier to compare with.
+- 2026-12-11 · (pm) The quick check runs when commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md`. It uses the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to the user, before any build. Why: a stage commit always closes on green, so only later commits (a `jbit:fix`, hand edits, dependency bumps) can break the tree.
+- 2026-12-11 · (pm) Dialog defaults stay as Playwright's: dismiss, with `beforeunload` accepted. A step takes `"dialog": "accept" | "dismiss"` and an optional `"promptText"`, applied to the dialogs that step opens. The details go in `capture.mjs`'s help, and verify's skill text gains no more than its 9 spare words. Why: existing evidence doesn't change, a handler must settle every dialog or the page hangs ([note](research/playwright-dialogs-2026-12.md)), and verify sits near its word cap.
+- 2026-12-11 · (pm) Stage 4 proves the other hosts through parity scenarios, with a live headless run on Claude Code only. Why: every host runs the same `register.ts` through `hosts/core/dispatch.mjs`, and earlier plans proved each host's dispatch live.
+- 2026-12-11 · (pm) Scale: four stages, one plan; no charter. Research: the article note and the Playwright dialogs note; nothing else outside the repo changes this plan.
+- 2026-12-11 · (pm) The Baseline's timing test is left as it is. Why: it measures this machine's speed, and changing its budget is outside this plan.
 
 ## Open questions
-- From stage 3 of this plan ([review](evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
-- From stage 2 of this plan ([review](evidence/stage-2/review.md), [report](evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.
-- From stage 1 of this plan ([review](evidence/stage-1/review.md)), deferred: a hard link inside a stage folder can show a same-filesystem file inline (`realpath` can't see it); `realpath`, `stat` and `open` run separately, so a raced symlink swap could slip in.
-- Verify's docs check caps it at 300 words over `8d673e5`, a budget set for fail-first; running the report script adds words. Stage 2 either finds offsetting cuts or narrows the check to the fail-first section, logged as a decision.
+- Version and release for this work (2.3.0?), and whether to push. Your call; both are outward steps, taken after stage 4.
+- Stage 3's browser tests need Playwright: the `JBIT_CAPTURE_CACHE` cache, or an install, which waits for your yes (as `jbit:verify` says). Without it, 11 capture checks stay skipped and stage 3's dialog checks can't be proven.
+- Next to stage 2, not in scope: `jbit:resume` doesn't look for a defect a dead session left planted (from the fail-first plan below). It could join stage 2 if you want it.
+- From stage 3 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
+- From stage 2 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-2/review.md), [report](plans/2026-12-06-html-evidence-report/evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.
+- From stage 1 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-1/review.md)), deferred: a hard link inside a stage folder can show a same-filesystem file inline (`realpath` can't see it); `realpath`, `stat` and `open` run separately, so a raced symlink swap could slip in.
 - From stage 1 ([report](plans/2026-12-06-fail-first-trim/evidence/stage-1/report.md), [review](plans/2026-12-06-fail-first-trim/evidence/stage-1/review.md)), deferred:
   - The eval cases' trace-regex graders see only Write and Edit, but the headless runs wrote evidence with Bash; give the fixtures a fixed check slug and grade the files on disk.
   - `guards-recorded` passes on one guard line; the Row passes with no guard lines at all; with no `equivalent` verdict, a redundant guard is a gap no test can kill.
@@ -102,6 +121,7 @@ Agents: wide — confirmed 2026-12-06 18:20
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).
 
 ## Shipped
+- 2026-12-06 · HTML evidence report: `report.mjs` in the verify skill renders each stage's `report.md` to `report.html` and the finished plan to `docs/evidence/index.html`, screenshots linked locally, on all four hosts (2.2.0, pushed) — [plan](plans/2026-12-06-html-evidence-report.md) · [evidence](plans/2026-12-06-html-evidence-report/evidence/)
 - 2026-12-06 · Fail-first trim: verify's fail-first step cut to the red run, revert and one guard step (mutation pass and tool section removed); an experiment against JBIT at `8d673e5` found the old verify passing checks with an untested, unnamed guard 10 of 10, which the guard step fails; a new eval case for it (2.2.0, pushed) — [plan](plans/2026-12-06-fail-first-trim.md) · [evidence](plans/2026-12-06-fail-first-trim/evidence/)
 - 2026-12-06 · Fail-first: verify plants a defect in risky logic and shows its test failing, then restores the code; a hand-planted mutation pass; the commit hook refuses a stage close without a red file per `fail-first` check, on all four hosts; two eval cases (2.2.0, pushed) — [plan](plans/2026-12-06-fail-first.md) · [evidence](plans/2026-12-06-fail-first/evidence/)
 - 2026-11-07 · Verification evidence: verify saves a per-check report and its output to `docs/evidence/stage-<n>/`, stage and autopilot link it, archiving carries it along, and the commit guard refuses to close a stage without it (keel 0.5.0–0.5.2) — [plan](plans/2026-11-07-verification-evidence.md) · [evidence](plans/2026-11-07-verification-evidence/evidence/)

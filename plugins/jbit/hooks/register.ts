@@ -13,6 +13,10 @@ const RESEARCH_DIR = 'docs/research'
 
 /** The most of the plan's "Now" section that rides in every request. */
 const NOW_MAX_LINES = 40
+/** The longest `Progress:` note kept from `## Now`, in characters. */
+const PROGRESS_MAX = 200
+/** A `Progress:` line in `## Now`: a running note, never read as a check, stage, Mode, Agents, Models, Risk or Open line. */
+const PROGRESS_LINE = /^\s*Progress:/i
 
 /** Context fill, in percent, past which autopilot compacts before carrying on. */
 const COMPACT_AT = 65
@@ -64,6 +68,8 @@ interface Plan {
   models: Models | undefined
   /** Whether `## Now` has a `Models:` line at all, understood or not. */
   hasModelsLine: boolean
+  /** The first `Progress:` line's note (`PROGRESS_MAX` characters at most); undefined without one. */
+  progress?: string
   stage: Stage | undefined
   done: number
   total: number
@@ -174,7 +180,11 @@ export function parsePlan(path: string, text: string): Plan {
     else if (heading) sections.set(heading, [...(sections.get(heading) ?? []), line])
   }
 
-  const nowLines = sections.get('now')
+  // a Progress line is set aside before anything reads `## Now`, so whatever it says, every other reading is as without it
+  const nowAll = sections.get('now')
+  const nowLines = nowAll?.filter(l => !PROGRESS_LINE.test(l))
+  const progressLine = nowAll?.find(l => PROGRESS_LINE.test(l))
+  const progress = progressLine === undefined ? undefined : cutAt(progressLine.replace(PROGRESS_LINE, '').trim(), PROGRESS_MAX)
   const now = nowLines?.join('\n').trim() ? nowLines.slice(0, NOW_MAX_LINES).join('\n').trim() : undefined
   const modeLine = nowLines?.map(l => l.match(/^Mode:\s*(autopilot|paused)\b\s*[—–:-]?\s*(.*)$/i)).find(Boolean)
   const mode: Mode | undefined = !modeLine
@@ -214,7 +224,10 @@ export function parsePlan(path: string, text: string): Plan {
 
   const done = stages.length - stages.filter(l => /\[ \]/.test(l)).length
   const goal = sections.get('goal')?.join('\n').trim() || undefined
-  return { path, goal, now, mode, agents, agentsLine, agentsStamp, models, hasModelsLine: modelsLine !== undefined, stage, done, total: stages.length, current }
+  return {
+    path, goal, now, mode, agents, agentsLine, agentsStamp, models, hasModelsLine: modelsLine !== undefined, stage, done, total: stages.length, current,
+    ...(progress !== undefined && { progress }),
+  }
 }
 
 // ---- the roadmap: a large project's milestones and requirement ledger, read only when docs/ROADMAP.md exists ----

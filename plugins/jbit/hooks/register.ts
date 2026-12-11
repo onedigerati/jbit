@@ -15,8 +15,13 @@ const RESEARCH_DIR = 'docs/research'
 const NOW_MAX_LINES = 40
 /** The longest `Progress:` note kept from `## Now`, in characters. */
 const PROGRESS_MAX = 200
-/** A `Progress:` line in `## Now`: a running note, never read as a check, stage, Mode, Agents, Models, Risk or Open line. */
-const PROGRESS_LINE = /^\s*Progress:/i
+/**
+ * A `Progress:` line in `## Now`: a running note, never read as a check, stage, Mode, Agents, Models, Risk or Open line.
+ * Plain or in markdown dress: an optional `- `, `* `, `+ ` or `> ` bullet, and up to two `*` or `_` on each side of the
+ * label and after the colon (`**Progress:**`, `**Progress**:`, `__Progress__:`, `- Progress:`). Every part is bounded
+ * and anchored, so a match costs one pass over the line's leading blanks.
+ */
+const PROGRESS_LINE = /^\s*(?:[-*+>]\s+)?[*_]{0,2}Progress[*_]{0,2}:[*_]{0,2}/i
 
 /** Context fill, in percent, past which autopilot compacts before carrying on. */
 const COMPACT_AT = 65
@@ -183,9 +188,13 @@ export function parsePlan(path: string, text: string): Plan {
   // a Progress line is set aside before anything reads `## Now`, so whatever it says, every other reading is as without it
   const nowAll = sections.get('now')
   const nowLines = nowAll?.filter(l => !PROGRESS_LINE.test(l))
+  const noteOf = (line: string) => cutAt(line.replace(PROGRESS_LINE, '').trim(), PROGRESS_MAX)
   const progressLine = nowAll?.find(l => PROGRESS_LINE.test(l))
-  const progress = progressLine === undefined ? undefined : cutAt(progressLine.replace(PROGRESS_LINE, '').trim(), PROGRESS_MAX)
-  const now = nowLines?.join('\n').trim() ? nowLines.slice(0, NOW_MAX_LINES).join('\n').trim() : undefined
+  const progress = progressLine === undefined ? undefined : noteOf(progressLine)
+  // the stage is read from `## Now` without its Progress lines; the text shown in context keeps them, each as a plain
+  // `Progress:` line cut to its note, so a compaction doesn't lose the note (a section of only Progress lines shows nothing)
+  const nowParsed = nowLines?.join('\n').trim() ? nowLines.slice(0, NOW_MAX_LINES).join('\n').trim() : undefined
+  const now = nowParsed && nowAll ? nowAll.slice(0, NOW_MAX_LINES).map(l => (PROGRESS_LINE.test(l) ? `Progress: ${noteOf(l)}` : l)).join('\n').trim() : undefined
   const modeLine = nowLines?.map(l => l.match(/^Mode:\s*(autopilot|paused)\b\s*[—–:-]?\s*(.*)$/i)).find(Boolean)
   const mode: Mode | undefined = !modeLine
     ? undefined
@@ -199,10 +208,10 @@ export function parsePlan(path: string, text: string): Plan {
   const models = modelsLine === undefined ? undefined : parseModels(modelsLine)
 
   let stage: Stage | undefined
-  if (now && nowLines) {
+  if (nowParsed && nowLines) {
     // the stage line is the first line of `## Now` that isn't the Mode, Agents or Models line, which may sit above it
     // (a pause reason can itself name a stage, so Mode lines never count)
-    const lines = now.split('\n').map(l => l.trim()).filter(l => l && !/^(Mode|Agents|Models):/i.test(l))
+    const lines = nowParsed.split('\n').map(l => l.trim()).filter(l => l && !/^(Mode|Agents|Models):/i.test(l))
     const key = lines.find(l => /\bstage\s+\d+/i.test(l) && !/^[-*]\s+\[/.test(l)) ?? lines[0] ?? ''
     const risk = nowLines.map(l => l.match(/^Risk:\s*(.*)$/i)?.[1]).find(r => r !== undefined) ?? ''
     const risky = [...new Set([...risk.matchAll(RISKY)].map(m => (m[1] ?? '').toLowerCase()))]
@@ -3085,7 +3094,8 @@ export const register: Register = on => {
     // builders still running in the background will start the next turn when they report
     if (await backgroundBusy($)) return result
 
-    const progress = `${plan.done}\n${plan.now}`
+    // a rewritten Progress note alone is not the plan moving
+    const progress = `${plan.done}\n${plan.now?.split('\n').filter(l => !PROGRESS_LINE.test(l)).join('\n')}`
     stalledTurns = progress === lastProgress ? stalledTurns + 1 : 0
     lastProgress = progress
     if (stalledTurns >= MAX_STALLED_TURNS) {

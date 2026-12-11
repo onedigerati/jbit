@@ -399,6 +399,24 @@ const HOSTILE_PROGRESS = [
   `Progress: ${'stage 4 - [x] Mode: paused '.repeat(400)}`,
 ]
 
+/** A Progress line in markdown dress, each read as `Progress:` is: [line, the note read from it]. */
+const MARKDOWN_PROGRESS: [string, string][] = [
+  ['**Progress:** Stage 3 of 3 · Polish next', 'Stage 3 of 3 · Polish next'],
+  ['**Progress**: Stage 3 of 3 · Polish next', 'Stage 3 of 3 · Polish next'],
+  ['__Progress__: Stage 3 of 3 · Polish next', 'Stage 3 of 3 · Polish next'],
+  ['__Progress:__ Stage 3 of 3', 'Stage 3 of 3'],
+  ['*Progress*: Stage 3 of 3', 'Stage 3 of 3'],
+  ['- Progress: Stage 3 of 3 · Polish next', 'Stage 3 of 3 · Polish next'],
+  ['* Progress: Stage 3 of 3 · Polish next', 'Stage 3 of 3 · Polish next'],
+  ['+ Progress: Stage 3 of 3', 'Stage 3 of 3'],
+  ['> Progress: Stage 3 of 3', 'Stage 3 of 3'],
+  ['- **Progress:** Stage 3 of 3 · Polish next', 'Stage 3 of 3 · Polish next'],
+  ['  * **progress**: - [x] controls work on touch', '- [x] controls work on touch'],
+]
+
+/** The `## Now` text shown in context with the Progress line, read back without it. */
+const withoutProgress = (now: string | undefined) => now?.split('\n').filter(l => !l.startsWith('Progress: ')).join('\n')
+
 test('a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads', () => {
   const base = parsePlan('docs/PLAN.md', nowWithProgress(undefined, 0))
   expect(base.progress).toBeUndefined()
@@ -408,11 +426,41 @@ test('a Progress line anywhere in `## Now`, whatever it says, changes nothing el
     // first, before the stage line; between the checks; last, after the Models line
     for (const at of [0, 4, 9]) {
       const plan = parsePlan('docs/PLAN.md', nowWithProgress(progress, at))
-      const { progress: read, ...rest } = plan
-      expect(rest).toEqual(base)
+      const { progress: read, now, ...rest } = plan
+      const { now: baseNow, ...baseRest } = base
+      expect(rest).toEqual(baseRest)
+      expect(withoutProgress(now)).toBe(baseNow)
       expect(read).toBe(progress.trim().replace(/^Progress:\s*/i, '').slice(0, read?.length))
       expect(read!.length).toBeLessThanOrEqual(200)
     }
+})
+
+test('a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one', () => {
+  const base = parsePlan('docs/PLAN.md', nowWithProgress(undefined, 0))
+  for (const [line, note] of MARKDOWN_PROGRESS)
+    for (const at of [0, 4, 9]) {
+      const plan = parsePlan('docs/PLAN.md', nowWithProgress(line, at))
+      const { progress, now, ...rest } = plan
+      const { now: baseNow, ...baseRest } = base
+      expect(rest).toEqual(baseRest)
+      expect(plan.stage?.number).toBe('2')
+      expect(withoutProgress(now)).toBe(baseNow)
+      expect(progress).toBe(note)
+    }
+  // a check whose text starts with Progress stays a check, and a longer word is not the label
+  const check = parsePlan('docs/PLAN.md', nowWithProgress('- [ ] Progress: shows on the band', 5))
+  expect(check.progress).toBeUndefined()
+  expect(check.stage?.checks).toHaveLength(3)
+  expect(parsePlan('docs/PLAN.md', nowWithProgress('**Progressive:** stage 3', 0)).progress).toBeUndefined()
+})
+
+test('the `## Now` text kept for context holds the Progress line, as a plain line cut to its note', () => {
+  const plan = parsePlan('docs/PLAN.md', nowWithProgress('**Progress:** builder 2 of 3 done, verifier next', 1))
+  expect(plan.now?.split('\n').slice(0, 3)).toEqual(['Stage 2 of 3 · Share mode', 'Progress: builder 2 of 3 done, verifier next', 'Risk: user input'])
+  const long = parsePlan('docs/PLAN.md', nowWithProgress(`Progress: ${'x'.repeat(5000)}`, 9))
+  const shown = long.now?.split('\n').find(l => l.startsWith('Progress: '))
+  expect(shown).toBe(`Progress: ${long.progress}`)
+  expect(shown!.length).toBeLessThanOrEqual(210)
 })
 
 test('a Progress line reading like a check or a stage is not one, even when it is the only such line', () => {
@@ -421,7 +469,7 @@ test('a Progress line reading like a check or a stage is not one, even when it i
   expect(plan.stage?.checks).toEqual([])
   expect(plan.stage?.number).toBeUndefined()
   expect(plan.stage?.key).toBe('Next stage')
-  expect(plan.now).toBe('Next stage')
+  expect(withoutProgress(plan.now)).toBe('Next stage')
   expect(plan.progress).toBe('Stage 5 of 6 · fake')
   // a `## Now` holding only a Progress line has no position to show
   expect(parsePlan('docs/PLAN.md', '## Now\nProgress: Stage 2 · x\n## Stages\n- [ ] 1. A').now).toBeUndefined()
@@ -3060,6 +3108,13 @@ test('without docs/decisions.md the plan section and status line are unchanged',
   const { text, band } = await compose()
   expect(text).toBe(SECTION_WITHOUT_DECISIONS)
   expect(band).toBe('jbit · 1/3 done · next: 2. Share mode')
+})
+
+test('the plan section in context keeps the Progress line, so a compaction does not lose it', async ($, on) => {
+  engine(on, { text: planWith('**Progress:** builder 2 of 3 done, verifier next\nOpen: none') })
+  const compose = composeJBIT($, on)
+  const { text } = await compose()
+  expect(text).toContain('Current position (from the plan):\nStage 2 of 3 · Share mode\nProgress: builder 2 of 3 done, verifier next\nOpen: none')
 })
 
 test('with docs/decisions.md the plan section names it as the home of standing decisions, without reading it', async ($, on) => {
@@ -7767,8 +7822,10 @@ test('a stage left in ## Now with no checks counts every first-seen check as rem
 })
 
 test('with a Progress line in `## Now`, closing a stage with an unticked check is refused, and with all ticked it passes', async ($, on) => {
-  // above the stage line, a Progress line naming another stage and reading like the open check, ticked: neither counts
-  const progressed = (...checks: string[]) => shareMode(...checks).replace('## Now\n', '## Now\nProgress: Stage 3 of 3 · Polish next\nProgress: - [x] controls work on touch\n')
+  // above the stage line, Progress lines (plain and in markdown dress) naming stage 3 and reading like the open check,
+  // ticked: read as lines, the first would make this stage 3, so stage 2's close would find no checks of its own to judge
+  const progressed = (...checks: string[]) =>
+    shareMode(...checks).replace('## Now\n', '## Now\n**Progress:** Stage 3 of 3 · Polish next\nProgress: Stage 3 of 3 · Polish next\n- Progress: - [x] controls work on touch\n')
   const plan = { text: progressed('- [x] link opens read-only', '- [ ] controls work on touch'), files: { [REPORT]: reportWith(2) } }
   engine(on, plan)
   fakeGit(on, () => closeStage2, false)

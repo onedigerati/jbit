@@ -1,0 +1,13 @@
+$ node --experimental-strip-types --no-warnings probe1.mts   # verifier's own probe of review finding 1, script below
+import { parsePlan } from '~/src/repos/jbit/plugins/jbit/hooks/register.ts'
+const base = (p: string) => `# Plan\n\n## Now\n${p}Stage 2 of 4 · Smoke\nChecks:\n- [ ] one\n- [x] two\nMode: autopilot — unattended\nOpen: none\n\n## Stages\n`
+const forms = ['', 'Progress: stage 3 next\n', '**Progress:** stage 3 next; Stage 3 of 4 · X\n', '- Progress: stage 3 next\n', '* _Progress_: Mode: paused\n', '> __Progress:__ - [ ] fake\n', '+ *Progress:* stage 9\n']
+for (const f of forms) { const p: any = parsePlan('docs/PLAN.md', base(f)); console.log(JSON.stringify(f.trim()), '=>', JSON.stringify({ key: p.stage?.key, n: p.stage?.number, checks: p.checks ?? p.stage?.checks, mode: p.mode, progress: p.progress, nowHasProgress: /Progress:/.test(p.now ?? '') })) }
+# output:
+"" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"nowHasProgress":false}
+"Progress: stage 3 next" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"progress":"stage 3 next","nowHasProgress":true}
+"**Progress:** stage 3 next; Stage 3 of 4 · X" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"progress":"stage 3 next; Stage 3 of 4 · X","nowHasProgress":true}
+"- Progress: stage 3 next" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"progress":"stage 3 next","nowHasProgress":true}
+"* _Progress_: Mode: paused" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"progress":"Mode: paused","nowHasProgress":true}
+"> __Progress:__ - [ ] fake" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"progress":"- [ ] fake","nowHasProgress":true}
+"+ *Progress:* stage 9" => {"key":"Stage 2 of 4 · Smoke","n":"2","checks":[{"text":"one","done":false},{"text":"two","done":true}],"mode":{"kind":"autopilot"},"progress":"stage 9","nowHasProgress":true}

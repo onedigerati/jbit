@@ -21,21 +21,21 @@ Done means:
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 2 of 4 · Smoke and resume
-Risk: user input (the `Progress:` line the hook parses)
+Stage 3 of 4 · Dialogs in capture
+Risk: user input (the steps file `capture.mjs` reads)
 Checks:
-- [ ] `jbit:stage` and `jbit:resume` run the quick check when commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md`: the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to the user, before any build. (proof: docs check, and a headless `claude -p` run of `jbit:resume` on a scratch repo with a breaking commit after the last evidence)
-- [ ] `jbit:resume` lists builder worktrees and branches not merged into the current one, and says what to do with each. (proof: docs check, and the same headless run with a leftover worktree and branch)
-- [ ] `## Now` may carry a `Progress:` line. The parser reads the stage, checks, Mode, Agents and Open lines the same with or without it, wherever it sits and whatever it says, even text that looks like a check, a Mode line or a stage header. `jbit:stage` keeps it current and drops it at the close. (proof: test, fail-first)
-- [ ] The README and the field guide describe the quick check, the resume listing and the `Progress:` line. (proof: docs check)
-- [ ] The suite and docs check are green apart from the Baseline failure. (proof: test)
+- [ ] `capture.mjs` logs every browser dialog a capture meets (type, message cut to a bounded length, and the action taken) in its output, and with no step option the action is Playwright's default: dismissed, with `beforeunload` accepted. (proof: test with the local fixture page, in a browser)
+- [ ] A step with `"dialog": "accept"` or `"dismiss"`, and an optional `"promptText"`, settles the dialogs that step opens that way, and later steps go back to the default; a confirm-then-act flow on the fixture shows the accepted path. (proof: test with the local fixture page, in a browser, fail-first)
+- [ ] A bad `dialog` value, a non-string `promptText`, or `promptText` without `"dialog": "accept"` is refused before any browser starts, naming the step. (proof: test)
+- [ ] `capture.mjs --help` documents the option and the log, and verify's skill text grows by at most 9 words. (proof: docs check)
+- [ ] The suite, docs check and capture checks are green apart from the Baseline failure and the browser checks a missing Playwright skips. (proof: test)
 Open: none
 Mode: autopilot — unattended, outward
 Agents: wide — confirmed 2026-12-11 08:52
 
 ## Stages
 - [x] 1. Check-change gate — the hook remembers each stage's first-seen checks and refuses a close that reworded or removed one without a dated decision quoting it; tests
-- [ ] 2. Smoke and resume — stage and resume run a quick check when commits landed since the last evidence and deal with a break first; resume lists worktrees and unmerged branches; an optional `Progress:` line in `## Now` the parser never misreads; README and field guide
+- [x] 2. Smoke and resume — stage and resume run a quick check when commits landed since the last evidence and deal with a break first; resume lists worktrees and unmerged branches; an optional `Progress:` line in `## Now` the parser never misreads; README and field guide
 - [ ] 3. Dialogs in capture — `capture.mjs` logs every dialog (type, message, action) with Playwright's defaults kept, and a step can accept or dismiss them; a bad value is refused; tests with the local fixture
 - [ ] 4. All four hosts — rebuilt Copilot, Codex and Antigravity packages, a parity scenario for the gate on every host, a live headless close on Claude Code, and the earlier stages' hand-proven checks re-run
 
@@ -59,6 +59,9 @@ Agents: wide — confirmed 2026-12-11 08:52
 - 2026-12-11 · (pm) A decision logs a change only when the first-seen text sits inside a quoted segment of a dated line ("…" or “…”), not just anywhere in it. Lines inside HTML comments or fenced code don't count, and neither do future or impossible dates. A check struck through whole counts as removed. Why: review and verify found that a short check was matched by any unrelated decision, and that a line quoting only the new text passed ([review](evidence/stage-1/review.md)). The denial's own line already quotes the text.
 - 2026-12-11 · (pm) First-seen records are kept per Goal (the last few), and going back to a known Goal restores its record instead of reseeding it. Why: toggling a Goal word reseeded from HEAD and laundered a reword committed earlier; a new Goal still starts fresh.
 - 2026-12-11 · Stage 1 closed: the check-change gate, verified by a fresh agent after one review fix round ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)).
+- 2026-12-11 · (pm) With no committed evidence report yet (a plan's first stage in a fresh repo), the quick check is skipped. Why: no stage has closed on green, so there is no earlier green to compare against.
+- 2026-12-11 · (pm) A `Progress:` line is set aside from parsing in plain or markdown form (bullet, bold, italic), stays in the `## Now` text kept for context, and doesn't count as the plan moving for autopilot's stall counter. `jbit:resume` lists only builder worktrees and their branches, and removes or merges nothing without the user's go. Why: stage 2's review found that formatted Progress lines misled the stage parse, and that a broad listing put the user's own branches at risk ([review](evidence/stage-2/review.md)).
+- 2026-12-11 · Stage 2 closed: the quick check, the resume listing and the `Progress:` line, verified by a fresh agent after one review fix round, with a headless `jbit:resume` run ([report](evidence/stage-2/report.md), [review](evidence/stage-2/review.md)).
 - 2026-12-11 · (pm) The comparison is bounded: 50 checks, 1,000 characters a check, the latest 500 dated decision lines, 4,000 characters a line. Why: the plan text is user input, and the hook runs on every commit.
 
 ## Open questions
@@ -67,6 +70,10 @@ Agents: wide — confirmed 2026-12-11 08:52
 - From stage 1's review ([review](evidence/stage-1/review.md)), deferred:
   - A new session that starts after a commit that reworded checks without closing the stage seeds from HEAD, so it misses that reword. This is the HEAD fallback the plan decided on; closing the gap would mean seeding from the commit that first put the stage in `## Now`.
   - Outside autopilot the post-run gate doesn't run, so `sed -i … PLAN.md && git commit -am` gets past the gate, which reads the plan before `sed` changes it. The open-checks gate already has the same gap.
+- From stage 2's review ([review](evidence/stage-2/review.md)), deferred:
+  - A plan saved with CRLF line endings loses its Mode line and every check, so the close gate sees no checks. This comes from older regexes, not this plan.
+  - `jbit:resume` now runs the quick test command `CLAUDE.md` names before the user says go. A hostile repo with a planted evidence report could use that to run a command. Stage and verify already run the project's tests, but the `JBIT models:` line in `CLAUDE.md` waits for the user's word. Your call.
+  - Every worktree merge commit lands after the last report, so the quick check runs again after each merge. It only costs time.
 - Next to stage 2, not in scope: `jbit:resume` doesn't look for a defect a dead session left planted (from the fail-first plan below). It could join stage 2 if you want it.
 - From stage 3 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
 - From stage 2 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-2/review.md), [report](plans/2026-12-06-html-evidence-report/evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.

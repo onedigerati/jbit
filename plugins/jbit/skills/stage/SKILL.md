@@ -30,7 +30,7 @@ A stage is done when its checks pass against the running product, the suite is g
 - **Tests travel with risky logic.** Money, dates, parsing, permissions, state machines: write the test with the code. A `fail-first` check's test is written with the code, by the builder, and asserts the specific behavior (values at the boundary, the guarded case) so a planted defect fails it: `jbit:verify` will plant defects. A bug fix starts with a test that fails for the bug.
 - **Pin down untested code before changing it.** When the stage changes code that no test covers, first write a test that records what it does today and see it pass, then make the change. If the change alters that behavior on purpose, update the test in the same commit and say why in the message.
 - **Match the codebase.** Its naming, comment density, file layout and idioms win over your defaults.
-- **Keep a `Progress:` line in `## Now`.** One line, what's built and what's next (`Progress: parser and tests built; next: README`), updated as parts land, so a restart picks up mid-stage. It's optional; drop it at the close.
+- **Keep a `Progress:` line in `## Now`.** One line, what's built and what's next: a plain `Progress:` line, below the stage line (`Progress: parser and tests built; next: README`), updated as parts land, so a restart picks up mid-stage. It's optional; drop it at the close.
 
 ## 3. Verify it
 

@@ -1,0 +1,15 @@
+# Stage 2 · Smoke and resume — evidence
+
+Verified 2026-12-11 on `171ee68` plus the stage's review fixes (uncommitted at the time), by a fresh verifier that built nothing. This was the second run, after review fix round 1. Review: [review.md](review.md).
+
+| Check | Result | Evidence |
+|---|---|---|
+| `jbit:stage` and `jbit:resume` run the quick check when commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md`: the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to the user, before any build. (proof: docs check, and a headless `claude -p` run of `jbit:resume` on a scratch repo with a breaking commit after the last evidence) | pass | [docs-check.txt](docs-check.txt), [resume-headless.txt](resume-headless.txt): haiku found commit `3456483` after the report commit, ran `node --test test/`, reported "Quick check: failing" first and changed nothing |
+| `jbit:resume` lists builder worktrees and branches not merged into the current one, and says what to do with each. (proof: docs check, and the same headless run with a leftover worktree and branch) | pass | [docs-check.txt](docs-check.txt), [resume-headless.txt](resume-headless.txt): it listed `.claude/worktrees/agent-x` / `worktree-agent-x` and found the untracked draft and ignored `.env` with `status --short --ignored`. It acted only on the user's go, left `user-feature` alone and removed nothing; the before/after snapshot is identical |
+| `## Now` may carry a `Progress:` line. The parser reads the stage, checks, Mode, Agents and Open lines the same with or without it, wherever it sits and whatever it says, even text that looks like a check, a Mode line or a stage header. `jbit:stage` keeps it current and drops it at the close. (proof: test, fail-first) | pass | [tests.txt](tests.txt): Progress parser, context and close-gate tests. Fail-first: [red-progress-not-set-aside.txt](red-progress-not-set-aside.txt), [red-progress-markdown-form.txt](red-progress-markdown-form.txt), [red-progress-dropped-from-context.txt](red-progress-dropped-from-context.txt). Probe: [probe-finding-1.txt](probe-finding-1.txt) |
+| The README and the field guide describe the quick check, the resume listing and the `Progress:` line. (proof: docs check) | pass | [docs-check.txt](docs-check.txt): 71/71 |
+| The suite and docs check are green apart from the Baseline failure. (proof: test) | pass | [tests.txt](tests.txt): 655 pass, 1 fail, the Baseline's `long pathological lines parse in well under 100 ms` (131.90 ms); [docs-check.txt](docs-check.txt) 71/71; [validate.txt](validate.txt) passed |
+
+Project checks: tests 655/656, the one failure the Baseline timing test · docs check 71/71 · validate pass · no type check, lint or build step · no `package.json`, so no dependency audit.
+
+Notes: the stall counter ignoring Progress lines is confirmed by reading the code only; no test covers the stall counter. In the headless run, resume named the user's branch instead of giving a count, but proposed nothing for it.

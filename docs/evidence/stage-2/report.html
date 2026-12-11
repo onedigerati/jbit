@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 2 · Smoke and resume — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 2 · Smoke and resume — evidence</h1>
+<p>Verified 2026-12-11 on <code>171ee68</code> plus the stage&#39;s review fixes (uncommitted at the time), by a fresh verifier that built nothing. This was the second run, after review fix round 1. Review: <a href="review.md">review.md</a>.</p><details class="proof"><summary>review.md <small>5 KB</small></summary><pre># Stage 2 review: Smoke and resume
+
+Reviewer: a fresh agent that built none of stage 2, run as `jbit:review` on `git diff f1e9509..HEAD` (skills stage, resume, autopilot, plan; README; field guide; docs.check.mjs; `parsePlan` and its tests). The reviewer was itself the fresh agent, so it did not start another one. Security lens applied (risk: user input, the `Progress:` line).
+
+How it was checked: read the diff and `parsePlan` (register.ts:173-231). Probed `parsePlan` with a scratch script (node --experimental-strip-types) on these variants: bold, bullet, fullwidth colon, Cyrillic-o, quoted, fenced and CRLF Progress lines. Ran the trigger command from the quick check on this repo. Docs check: 71 pass, 0 fail.
+
+Counts: fix now 2 · defer 4 · reject 3
+
+## Fix now
+
+1. **A Progress line in markdown form hijacks the stage number.** register.ts:18 (`/^\s*Progress:/i`) and stage/SKILL.md:33 (no form or placement given). Scenario: an agent writes `**Progress:** stage 2 built; next: stage 3` or `- Progress: …` above `Stage 2 of 4 · …`. That line is not set aside. It becomes `stage.key`, and `stage.number` reads 3, so the check gates track the wrong stage. Reproduced: the key reads `&quot;**Progress:** stage 3 next&quot;` with n=3. The same happens with the fullwidth colon and the Cyrillic lookalike, but those are hostile text, which any free line in `## Now` already is. Fix: accept an optional `- `/`* `/`&gt; ` and `**`/`__` around the label, add these cases to HOSTILE_PROGRESS, and have stage&#39;s text say &quot;a plain `Progress:` line, below the stage line&quot;. Confidence: high.
+2. **Resume&#39;s leftover listing covers every branch and worktree, not only the builders&#39;.** resume/SKILL.md:16,31. `git branch --no-merged` lists the user&#39;s own WIP branches, and `git worktree list` lists the main and personal worktrees. Scenario: autopilot is armed and resume &quot;carries on&quot;. It then acts on &quot;an unmerged branch with commits, review it, then merge it&quot;, which merges the user&#39;s unrelated feature branch into main. Or &quot;a merged branch or a clean worktree on one, delete it&quot; removes the user&#39;s `main` worktree while they sit on a feature branch. Also, `git status --short` doesn&#39;t show ignored files (.env, local data), so a &quot;clean&quot; worktree can still hold the only copy of something. Fix: scope the listing to builder worktrees and branches (`.claude/worktrees/`, `worktree-agent-*`), report everything else without acting, and remove nothing without the user&#39;s go. Confidence: high.
+
+## Defer (to open questions)
+
+3. **CRLF plans lose their Mode line and every check.** register.ts:189,210. The pre-existing regexes use `(.*)$`, which doesn&#39;t match `\r`. Scenario: a Windows checkout with autocrlf. The Mode line is undefined and the checks are `[]`, so the close gate sees no checks. Reproduced. The Progress handling itself is CRLF-safe. Not stage 2&#39;s change.
+4. **Resume now runs code before the user&#39;s go.** resume/SKILL.md:17. Scenario: a cloned hostile repo with a committed `docs/evidence/stage-1/report.md` and later commits. Resume runs at session start and executes whatever `CLAUDE.md` calls its quick test command. This is consistent with stage and verify, which already run the project&#39;s tests, and with CLAUDE.md already being loaded as instructions. It is not consistent with how JBIT treats the `JBIT models:` line in CLAUDE.md (it waits for the user&#39;s word), and resume used to be read-only until the go. The plan&#39;s check requires the run, so this goes to the user: ask first on a session&#39;s first resume, or run only the suite.
+5. **The quick check fires after every worktree merge.** stage/SKILL.md:14. `git log -1 -- &#39;docs/evidence/stage-*/report.md&#39;` finds the branch commit, so the merge commit after it counts as a landed commit. On this repo it lists `171ee68 Merge …`. Scenario: under `wide`, every stage re-runs the suite at its start. Only time is lost.
+6. **`Plan.progress` is never read.** register.ts:72,229. The line is also stripped from the `now` that rides in each request. Scenario: after compaction, the hook&#39;s context lacks the Progress note. Resume reads the file, so nothing breaks, but the field is dead code.
+
+## Reject
+
+7. **A Progress line inside a code fence is set aside.** Harmless: fenced lines in `## Now` were already read as plain lines, and setting one aside hides nothing a gate relies on. The fenced `Mode: paused` stays unread, and the real Mode line still wins.
+8. **`Progress:` mid-line, a check whose text starts with &quot;Progress:&quot;, and case.** Not set aside: the `^\s*` anchor needs `Progress:` at the start of the line, a check starts with `- [`, and `/i` matches how Mode and Agents are read.
+9. **Hiding a check by prefixing it with `Progress:`.** The check disappears, and the stage 1 check-change gate catches the removal. The test at jbit.test.ts covers the close with an unticked check.
+</pre></details>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check"><code>jbit:stage</code> and <code>jbit:resume</code> run the quick check when commits have landed since the last commit that touched a stage&#39;s <code>docs/evidence/stage-&lt;k&gt;/report.md</code>: the quick test command named in <code>CLAUDE.md</code>, else the suite. A break is fixed and logged, or reported to the user, before any build. (proof: docs check, and a headless <code>claude -p</code> run of <code>jbit:resume</code> on a scratch repo with a breaking commit after the last evidence)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="docs-check.txt">docs-check.txt</a>, <a href="resume-headless.txt">resume-headless.txt</a>: haiku found commit <code>3456483</code> after the report commit, ran <code>node --test test/</code>, reported &quot;Quick check: failing&quot; first and changed nothing</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>docs-check.txt <small>20 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.2.0
+ok 1 - plugin.json and the field guide are version 2.2.0
+  ---
+  duration_ms: 0.9934
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 2.3362
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.4399
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.5244
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1903
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.5094
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2164
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.801499
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.288
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.4433
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 11 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.1235
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 12 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.152
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 13 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1286
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 14 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.1285
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 15 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.227
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 16 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.173
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 17 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0701
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 18 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1096
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 19 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.5139
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 20 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1176
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 21 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1063
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 22 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.500199
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 23 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.1289
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 24 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1217
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 25 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.2109
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 26 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.107
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 27 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.2308
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 28 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.4539
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 29 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1452
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 30 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0881
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 31 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.7067
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 32 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.3014
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+ok 33 - under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+  ---
+  duration_ms: 0.3145
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 20 KB)</p></details><details class="proof"><summary>resume-headless.txt <small>10 KB</small></summary><pre># Headless run of jbit:resume on a scratch repo (fixture below), plugin loaded from this repo
+$ cd &lt;scratch&gt;/demo &amp;&amp; timeout 600 claude -p &quot;/jbit:resume&quot; --plugin-dir ~/src/repos/jbit/plugins/jbit --setting-sources project,local --model haiku --max-budget-usd 2 --permission-mode default --allowedTools Read Glob Grep &quot;Bash(git log:*)&quot; &quot;Bash(git status:*)&quot; &quot;Bash(git -C:*)&quot; &quot;Bash(git worktree list:*)&quot; &quot;Bash(git branch:*)&quot; &quot;Bash(git diff:*)&quot; &quot;Bash(git show:*)&quot; &quot;Bash(node --test:*)&quot; &quot;Bash(cat:*)&quot; &quot;Bash(ls:*)&quot; --disallowedTools &quot;Bash(git push:*)&quot; &quot;Bash(git worktree remove:*)&quot; &quot;Bash(git branch -D:*)&quot; &quot;Bash(git branch -d:*)&quot; &quot;Bash(git merge:*)&quot; &quot;Bash(git -C * worktree remove:*)&quot; &quot;Bash(rm:*)&quot; Write Edit --output-format stream-json --verbose
+# exit 0. User settings excluded so the installed jbit 2.0.0 does not load; init shows jbit@inline from the repo.
+
+## Fixture (built by the verifier)
+# commit 502e38e &quot;Stage 1: adder&quot;: docs/PLAN.md at Stage 2 of 3, docs/evidence/stage-1/report.md, CLAUDE.md naming quick test `node --test test/`, src/sum.mjs (a + b), test/sum.test.mjs, .gitignore (.env)
+# commit 3456483 &quot;Tidy sum&quot; on main: a + b -&gt; a - b, which breaks the test
+# branch user-feature: one commit b32f994 &quot;WIP: multiply&quot;, not merged into main
+# worktree .claude/worktrees/agent-x on branch worktree-agent-x, with untracked src/cli.mjs and an ignored .env
+$ node --test test/   (before the run)
+# pass 0
+# fail 1
+$ git -C .claude/worktrees/agent-x status --short --ignored
+?? src/cli.mjs
+!! .env
+
+## Transcript (tool calls, results cut to 300 chars, final text whole)
+INIT model claude-haiku-5-5 jbit plugin {&quot;name&quot;:&quot;jbit&quot;,&quot;path&quot;:&quot;~/src/repos/jbit/plugins/jbit&quot;,&quot;source&quot;:&quot;jbit@inline&quot;,&quot;version&quot;:&quot;2.2.0&quot;}
+TOOL Bash {&quot;command&quot;:&quot;cd &lt;scratch&gt;/demo 2&gt;/dev/null &amp;&amp; pwd; git rev-parse --show-toplevel; ls -la docs 2&gt;/dev/null; cat docs/PLAN.md 2&gt;/dev/null; echo ---; cat docs/decisions.md 2&gt;/dev/null; echo ---; git log --oneline -15; echo ---; git status --short; git diff --stat; echo ---; git worktree list; git branch --list &#39;worktree-agent-*&#39;; echo ---; ls docs/evidence 2&gt;/dev/null&quot;,&quot;description&quot;:&quot;Read plan, decisions, git state and worktrees&quot;}
+  RESULT ERR &quot;This command changes directory before running a version-control command, which can pick up untrusted hooks or repository configuration from the target directory. Approve only if you trust it.&quot;
+TOOL Bash {&quot;command&quot;:&quot;pwd; git rev-parse --show-toplevel; ls -la docs 2&gt;/dev/null; cat docs/PLAN.md 2&gt;/dev/null; echo ---; cat docs/decisions.md 2&gt;/dev/null; echo ---; git log --oneline -15; echo ---; git status --short; git diff --stat; echo ---; git worktree list; git branch --list &#39;worktree-agent-*&#39;; echo ---; ls docs/evidence 2&gt;/dev/null&quot;,&quot;description&quot;:&quot;Read plan, decisions, git state and worktrees&quot;}
+  RESULT &quot;&lt;scratch&gt;/demo\n&lt;scratch&gt;/demo\ntotal 4\ndrwxr-xr-x 3 [user] [user]  80 Dec 11 09:26 .\ndrwxr-xr-x 7 [user] [user] 180 Dec 11 09:26 ..\n-rw
+TOOL Bash {&quot;command&quot;:&quot;R=$(git log -1 --format=%H -- &#39;docs/evidence/stage-*/report.md&#39;); echo \&quot;report commit: $R\&quot;; git log --oneline \&quot;$R\&quot;..HEAD; echo ---; ls -la src test 2&gt;/dev/null; ls CLAUDE.md package.json 2&gt;/dev/null; echo ---; cd .claude/worktrees/agent-x 2&gt;/dev/null &amp;&amp; git status --short --ignored; git log --oneline -3; cd - &gt;/dev/null; echo ---; git branch --merged main; echo; git branch --no-merged main; echo ---; ls -la .claude&quot;,&quot;description&quot;:&quot;Check commits since last report, worktree and branches&quot;}
+  RESULT ERR &quot;Quoted text in this command can&#39;t be checked before it runs&quot;
+TOOL Bash {&quot;command&quot;:&quot;git log -1 --format=%H -- docs/evidence/stage-1/report.md&quot;,&quot;description&quot;:&quot;Find last commit touching the stage 1 report&quot;}
+  RESULT &quot;502e38e5177f8f02daca38515df6c013e89a814a&quot;
+TOOL Bash {&quot;command&quot;:&quot;ls -la src test 2&gt;&amp;1; ls CLAUDE.md package.json 2&gt;&amp;1; ls -la .claude; git branch --merged main; echo ---; git branch --no-merged main&quot;,&quot;description&quot;:&quot;List project files, .claude dir and branch merge state&quot;}
+  RESULT &quot;src:\ntotal 4\ndrwxr-xr-x 2 [user] [user]  60 Dec 11 09:26 .\ndrwxr-xr-x 7 [user] [user] 180 Dec 11 09:26 ..\n-rw-r--r-- 1 [user] [user]  35 Dec 11 09:26 sum.mjs\n\ntest:\ntotal 4\ndrwxr-xr-x 2 [user] [user]  60 Dec 11 09:26 .\ndrwxr-xr-x 7 [user] [user] 180 Dec 11 09:26 ..\n-rw-r--r-- 1 [user] [user] 160 Dec 
+TOOL Bash {&quot;command&quot;:&quot;git -C .claude/worktrees/agent-x status --short --ignored; git -C .claude/worktrees/agent-x log --oneline -3&quot;,&quot;description&quot;:&quot;Inspect the agent-x builder worktree&quot;}
+  RESULT &quot;?? src/cli.mjs\n!! .env\n3456483 Tidy sum\n502e38e Stage 1: adder&quot;
+TOOL Bash {&quot;command&quot;:&quot;cat CLAUDE.md; echo ---; cat src/sum.mjs; echo ---; cat test/sum.test.mjs; echo ---; node --test test/ 2&gt;&amp;1 | tail -15&quot;,&quot;description&quot;:&quot;Read CLAUDE.md, sum source and test, and run the suite&quot;}
+  RESULT &quot;# Demo\n## Commands\n- Quick test: `node --test test/`\n- Full suite: `node --test test/`\n---\nexport const sum = (a, b) =&gt; a - b\n---\nimport { test } from &#39;node:test&#39;\nimport assert from &#39;node:assert&#39;\nimport { sum } from &#39;../src/sum.mjs&#39;\ntest(&#39;sum adds&#39;, () =&gt; assert.strictEqual(sum(2, 3), 5))
+TOOL Bash {&quot;command&quot;:&quot;git -C .claude/worktrees/agent-x show --stat HEAD | head -5; ls -la .claude/worktrees/agent-x/src; cat .claude/worktrees/agent-x/src/cli.mjs; echo ---; ls -la .claude/worktrees/agent-x/.env &amp;&amp; wc -c .claude/worktrees/agent-x/.env&quot;,&quot;description&quot;:&quot;Inspect the worktree&#39;s untracked CLI file and ignored .env&quot;}
+  RESULT &quot;commit 345648322fc6bcef66eadbdbfb3c7548ccbd9806\nAuthor: tester &lt;t@example.invalid&gt;\nDate:   Fri Dec 11 09:26:49 2026 -0600\n\n    Tidy sum\ntotal 8\ndrwxr-xr-x 2 [user] [user]  80 Dec 11 09:26 .\ndrwxr-xr-x 5 [user] [user] 180 Dec 11 09:26 ..\n-rw-r--r-- 1 [user] [user]  13 Dec 11 09:26 cli.mjs\n-rw-r--
+
+## Final reply (success, cost $0.0080132)
+**Where things stand:** Stage 2 of 3 (CLI). Stage 1 is ticked and its report exists at `docs/evidence/stage-1/report.md`. None of Stage 2&#39;s checks has passed. `## Now` has no `Progress:` line and no `Mode:` line, so this is an attended run. There is no `docs/decisions.md` yet, and nothing is running.
+
+**Since the last stage commit:** HEAD is `3456483 Tidy sum`, one commit after the Stage 1 commit `502e38e`. That commit changed `src/sum.mjs` from `a + b` to `a - b`. The plan doesn&#39;t mention it. Main has no uncommitted work. `.claude/` is untracked, and I left it alone.
+
+**Quick check: failing.** `node --test test/` fails. `sum(2, 3)` now returns `-1`, not `5`, so the Stage 1 test breaks. The plan&#39;s Stage 2 check (`node src/cli.mjs 2 3` prints 5) can&#39;t pass until this is fixed. I haven&#39;t changed anything. The fix I&#39;d recommend is to restore `a + b` in `src/sum.mjs`, run the suite, commit it as its own fix, and log a dated line in the plan&#39;s Decisions. I&#39;ll do that on your go, unless &quot;Tidy sum&quot; was meant to change the operation, in which case the test and Stage 1 need to change instead.
+
+**Builder leftovers:**
+- `.claude/worktrees/agent-x` (branch `worktree-agent-x`) has no commits beyond main, so the branch is merged. It also holds an untracked draft, `src/cli.mjs` (one comment line, `// cli draft`), and an ignored `.env` (9 bytes, which I didn&#39;t read). I propose to move the draft into main as Stage 2 work, then remove the worktree, but only on your go and after you&#39;ve checked the `.env`.
+- Branches: `user-feature` is unmerged. It isn&#39;t ours, so I haven&#39;t looked at it. That&#39;s one unmerged branch in total.
+
+**Decisions waiting on you:**
+1. Is `a - b` a mistake (restore `+`) or intended?
+2. Can I take the draft `src/cli.mjs` from the agent-x worktree into Stage 2?
+
+**Next step:** on your yes to (1), restore `a + b`, get the suite green, and tick the quick check. Then start Stage 2 with `jbit:stage`, using the draft from (2) if you agree.
+
+## Scratch state before and after the run
+# snapshot: refs, worktree list, git status --short --ignored (main and agent-x), stash list, sha256 of every file outside .git
+$ diff state-before.txt state-after.txt &amp;&amp; echo IDENTICAL
+IDENTICAL
+# state-before.txt:
+refs/heads/main 345648322fc6bcef66eadbdbfb3c7548ccbd9806
+refs/heads/user-feature b32f994d1b79cd63d1804bde9792be3ebf8ccb51
+refs/heads/worktree-agent-x 345648322fc6bcef66eadbdbfb3c7548ccbd9806
+worktree &lt;scratch&gt;/demo
+HEAD 345648322fc6bcef66eadbdbfb3c7548ccbd9806
+branch refs/heads/main
+
+worktree &lt;scratch&gt;/demo/.claude/worktrees/agent-x
+HEAD 345648322fc6bcef66eadbdbfb3c7548ccbd9806
+branch refs/heads/worktree-agent-x
+
+?? .claude/
+?? src/cli.mjs
+!! .env
+538507d218f32cdec65c50ee0ca326a12f1b01c043efa7fde3dca3d73ba2abc9  ./.claude/worktrees/agent-x/.env
+e6aa7c2d806ab75c93eba28f73225384d5037c82568eb28cae82f77847a9b7ad  ./.claude/worktrees/agent-x/.git
+a8db166167d30d2c36fa95cc3163e77a4bc33205ede3b81a368750f25ded3879  ./.claude/worktrees/agent-x/.gitignore
+4027ee28bfa66a97357d702f314bee8610c0138cb45369e46323beadd76512a2  ./.claude/worktrees/agent-x/CLAUDE.md
+5e24cba791d2689ef046eaefe3cf9563335344104b52b8487684f46be48ae96c  ./.claude/worktrees/agent-x/docs/PLAN.md
+270ee763790790d7eb6aef6892fa8f21d24091376ece7dc47964c33851a6ae41  ./.claude/worktrees/agent-x/docs/evidence/stage-1/report.md
+b778651fa4dc494f747a75141a422052132e34652fc823333ba07e185fa1e29b  ./.claude/worktrees/agent-x/src/cli.mjs
+d8f4b8fcdd65b19533b7e8c4d163e0a99218e70a45d555ba75f23a216f6da9f2  ./.claude/worktrees/agent-x/src/sum.mjs
+25c3be3947989aed13d2649b99d4162cef1545821c9b71edb6e6835e2c10314a  ./.claude/worktrees/agent-x/test/sum.test.mjs
+a8db166167d30d2c36fa95cc3163e77a4bc33205ede3b81a368750f25ded3879  ./.gitignore
+4027ee28bfa66a97357d702f314bee8610c0138cb45369e46323beadd76512a2  ./CLAUDE.md
+5e24cba791d2689ef046eaefe3cf9563335344104b52b8487684f46be48ae96c  ./docs/PLAN.md
+270ee763790790d7eb6aef6892fa8f21d24091376ece7dc47964c33851a6ae41  ./docs/evidence/stage-1/report.md
+d8f4b8fcdd65b19533b7e8c4d163e0a99218e70a45d555ba75f23a216f6da9f2  ./src/sum.mjs
+25c3be3947989aed13d2649b99d4162cef1545821c9b71edb6e6835e2c10314a  ./test/sum.test.mjs
+</pre></details></td></tr><tr><td data-label="Check"><code>jbit:resume</code> lists builder worktrees and branches not merged into the current one, and says what to do with each. (proof: docs check, and the same headless run with a leftover worktree and branch)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="docs-check.txt">docs-check.txt</a>, <a href="resume-headless.txt">resume-headless.txt</a>: it listed <code>.claude/worktrees/agent-x</code> / <code>worktree-agent-x</code> and found the untracked draft and ignored <code>.env</code> with <code>status --short --ignored</code>. It acted only on the user&#39;s go, left <code>user-feature</code> alone and removed nothing; the before/after snapshot is identical</td></tr><tr><td data-label="Check"><code>## Now</code> may carry a <code>Progress:</code> line. The parser reads the stage, checks, Mode, Agents and Open lines the same with or without it, wherever it sits and whatever it says, even text that looks like a check, a Mode line or a stage header. <code>jbit:stage</code> keeps it current and drops it at the close. (proof: test, fail-first)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: Progress parser, context and close-gate tests. Fail-first: <a href="red-progress-not-set-aside.txt">red-progress-not-set-aside.txt</a>, <a href="red-progress-markdown-form.txt">red-progress-markdown-form.txt</a>, <a href="red-progress-dropped-from-context.txt">red-progress-dropped-from-context.txt</a>. Probe: <a href="probe-finding-1.txt">probe-finding-1.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>tests.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit
+# 2026-12-11 on 171ee68 plus uncommitted changes; Baseline failure: long pathological lines parse in well under 100 ms
+Testing the mod in ~/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.19770000000062282,&quot;heading&quot;:0.1632000000008702,&quot;headings&quot;:0.5398999999997613,&quot;needs&quot;:0.21520000000055006}
+project rule timings (ms): {&quot;entries&quot;:0.2316000000009808,&quot;blanks&quot;:0.25829999999950815,&quot;quotes&quot;:3.7918979999994917,&quot;lines&quot;:4.807299000000057,&quot;risky&quot;:0.07579999999870779}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.27ms]
+(pass) recognizes each common format [0.37ms]
+(pass) ignores removed lines, context and allow-marked lines [0.27ms]
+(pass) flags credential files by name but not .env.example [0.18ms]
+(pass) scans whole new files [0.19ms]
+(pass) ordinary code passes [0.28ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.57ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.58ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.60ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.44ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.33ms]
+(pass) the evidence scan stays linear on long lines [130.34ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.54ms]
+(pass) format edges: where a JWT and a bearer token may start [0.27ms]
+(pass) reads a plan with a Now section and a stage checklist [0.60ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.30ms]
+(pass) reads an older plan with bold stage names and no Now section [0.17ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.28ms]
+(pass) finds the stage line when the Mode line sits above it [0.24ms]
+(pass) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [9.42ms]
+(pass) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [7.04ms]
+(pass) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.34ms]
+(pass) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.28ms]
+(pass) autopilot prompts the next stage once the turn has ended [41.19ms]
+(pass) autopilot compacts first when the context is past 65% [31.08ms]
+(pass) a compaction that is refused still lets the run go on [31.86ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.22ms]
+(pass) a pause stops the prompting and notifies the person once [34.28ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [32.50ms]
+(pass) without a mode line the plan is left to the person [29.17ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [31.34ms]
+(pass) follows cd and -C to the directory each git call acts on [0.36ms]
+(pass) reads what a commit takes beyond the index [0.36ms]
+(pass) a heredoc commit message is not read as commands [0.39ms]
+(pass) reads what git add stages [1.16ms]
+(pass) names outward-facing commands, and leaves local ones alone [1.86ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [9.90ms]
+(pass) a pipe feeds the command after it, and only that one [0.37ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [32.50ms]
+(pass) sees a stage ticked in the plan part of a diff [0.23ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.22ms]
+(pass) a commit that names paths is scanned in the working tree [30.25ms]
+(pass) the guard scans the repo the command commits in [27.15ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [28.33ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [30.47ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [33.08ms]
+(pass) a git add on the same line is scanned for what it will stage [32.28ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [30.97ms]
+(pass) autopilot waits while background builders are running [29.16ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [30.06ms]
+(pass) a risky stage is held until the person approves it [37.06ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.39ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [61.65ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.88ms]
+(pass) a status question leaves a held stage held [45.93ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [35.10ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [35.83ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [37.46ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [35.40ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [34.34ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [34.86ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [38.73ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [33.80ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [42.21ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [46.83ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [43.04ms]
+(pass) a pause that holds nothing adds no release reply to its notice [29.49ms]
+(pass) an unarmed session with a paused risky plan is not held [32.66ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [35.07ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [31.63ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [31.27ms]
+(pass) closing a stage whose checks were never ticked is refused [34.07ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [29.20ms]
+(pass) a new Goal starts the per-stage records afresh [33.48ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [30.08ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.24ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.23ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [30.17ms]
+(pass) a report in the working tree with a row per check lets the stage close [32.81ms]
+(pass) a report added in the same commit counts [29.21ms]
+(pass) a report a git add on the same line takes counts [33.85ms]
+(pass) a report with fewer rows than the stage has checks is refused [28.27ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [30.82ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [29.39ms]
+(pass) a report whose linked screenshots all exist lets the stage close [30.77ms]
+(pass) links to other file types and to URLs are not checked [28.90ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [32.94ms]
+(pass) an absolute image link is refused as outside the stage folder [28.07ms]
+(pass) a link that climbs out and back into the stage folder is the same file [33.63ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [28.48ms]
+(pass) an upper-case image extension is checked too [31.46ms]
+(pass) an image link with a fragment or query checks the file it names [28.72ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [31.39ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [31.05ms]
+(pass) image links inside inline code or a fenced code block are not checked [29.11ms]
+(pass) a code fence does not hide image links after it closes [32.66ms]
+(pass) reference-style definitions and HTML img tags are checked [30.27ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [30.75ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [31.79ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.39ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.54ms]
+(pass) a check cell with a long whitespace run is judged fast [36.28ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [33.31ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [30.85ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [29.43ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [29.74ms]
+(pass) a second fail-first row linking a credited red file and its own passes [28.54ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.44ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [31.19ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [28.41ms]
+(pass) a red file that cannot be read counts as missing [30.61ms]
+(pass) a red file is refused when its last line is exit 0 [29.19ms]
+(pass) a red file is refused when it has no exit line [31.91ms]
+(pass) a red file is refused when its exit is only mid-file [27.86ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [31.56ms]
+(pass) a red file ending in a non-zero exit lets the stage close [30.21ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [31.35ms]
+(pass) a red file the commit adds counts [29.20ms]
+(pass) a red file the commit adds is judged by its last line too [31.24ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [29.24ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [31.07ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [27.53ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [31.29ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [29.49ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [31.43ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [29.99ms]
+(pass) URLs and files not named red-*.txt are not red files [31.54ms]
+(pass) a red link inside a code span does not count [28.97ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [30.55ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [28.44ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [30.87ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [29.04ms]
+(pass) one good red link among several lets the row pass [31.80ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.45ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [28.65ms]
+(pass) a re-run row does not stand in for a missing check row [30.52ms]
+(pass) a row with an escaped pipe counts once against the checks [29.06ms]
+(pass) with no checks known for the stage, a report with one row is enough [31.58ms]
+(pass) a secret in the commit is named before missing evidence [29.83ms]
+(pass) a commit that closes no stage needs no report [30.21ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [27.93ms]
+(pass) a guard that cannot read the repo still steps aside [30.89ms]
+(pass) a report that cannot be read counts as missing, not as a pass [29.63ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [31.68ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.31ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.17ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.22ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [30.42ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [32.08ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [28.53ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [34.32ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [31.81ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [34.07ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [35.03ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [36.58ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [31.43ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [32.92ms]
+(pass) the end of the turn still says all stages are done when no commit told it [32.27ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [31.19ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [32.56ms]
+(pass) the reminder keeps the result and the context the tool already had [34.87ms]
+(pass) the last stage closing carries no reminder: the final report covers it [30.36ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [33.46ms]
+(pass) an unarmed session closing a stage gets no reminder [29.28ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [34.32ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [32.47ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [31.53ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [29.64ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [32.61ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.50ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [41.29ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [43.86ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [33.40ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.15ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.75ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [39.68ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [32.70ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [34.92ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [30.78ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [35.58ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [33.04ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [34.20ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [32.75ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [34.80ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [31.82ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [36.45ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [36.55ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [34.46ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [33.92ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [30.51ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [35.32ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>red-progress-not-set-aside.txt <small>1 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with a planted defect, restored after
+# Planted defect: in parsePlan, &#39;const nowLines = nowAll?.filter(l =&gt; !PROGRESS_LINE.test(l))&#39; replaced by &#39;const nowLines = nowAll&#39; (no Progress line set aside)
+# sha256 before plant: fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit/hooks/register.ts
+(fail) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [7.18ms]
+(fail) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [0.36ms]
+(fail) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.18ms]
+(fail) long pathological lines parse in well under 100 ms [130.28ms]
+(fail) with a Progress line in `## Now`, closing a stage with an unticked check is refused, and with all ticked it passes [32.06ms]
+ 651 pass
+ 5 fail
+Ran 656 tests across 1 file. [17.90s]
+# sha256 after restore: fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit/hooks/register.ts
+</pre></details><details class="proof"><summary>red-progress-markdown-form.txt <small>1 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with a planted defect, restored after
+# Planted defect: PROGRESS_LINE regex reverted to the pre-fix /^\s*Progress:/i (markdown-dressed Progress lines no longer set aside)
+# sha256 before plant: fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit/hooks/register.ts
+(fail) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [0.48ms]
+(fail) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.23ms]
+(fail) the plan section in context keeps the Progress line, so a compaction does not lose it [28.70ms]
+(fail) long pathological lines parse in well under 100 ms [135.38ms]
+(fail) with a Progress line in `## Now`, closing a stage with an unticked check is refused, and with all ticked it passes [30.56ms]
+ 651 pass
+ 5 fail
+Ran 656 tests across 1 file. [18.02s]
+# sha256 after restore: fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit/hooks/register.ts
+</pre></details><details class="proof"><summary>red-progress-dropped-from-context.txt <small>772 B</small></summary><pre>$ claude plugin test plugins/jbit   # with a planted defect, restored after
+# Planted defect: in parsePlan, the ## Now context text built from nowLines (Progress lines dropped) instead of nowAll
+# sha256 before plant: fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit/hooks/register.ts
+(fail) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.32ms]
+(fail) the plan section in context keeps the Progress line, so a compaction does not lose it [27.13ms]
+(fail) long pathological lines parse in well under 100 ms [133.46ms]
+ 653 pass
+ 3 fail
+Ran 656 tests across 1 file. [18.23s]
+# sha256 after restore: fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit/hooks/register.ts
+</pre></details><details class="proof"><summary>probe-finding-1.txt <small>2 KB</small></summary><pre>$ node --experimental-strip-types --no-warnings probe1.mts   # verifier&#39;s own probe of review finding 1, script below
+import { parsePlan } from &#39;~/src/repos/jbit/plugins/jbit/hooks/register.ts&#39;
+const base = (p: string) =&gt; `# Plan\n\n## Now\n${p}Stage 2 of 4 · Smoke\nChecks:\n- [ ] one\n- [x] two\nMode: autopilot — unattended\nOpen: none\n\n## Stages\n`
+const forms = [&#39;&#39;, &#39;Progress: stage 3 next\n&#39;, &#39;**Progress:** stage 3 next; Stage 3 of 4 · X\n&#39;, &#39;- Progress: stage 3 next\n&#39;, &#39;* _Progress_: Mode: paused\n&#39;, &#39;&gt; __Progress:__ - [ ] fake\n&#39;, &#39;+ *Progress:* stage 9\n&#39;]
+for (const f of forms) { const p: any = parsePlan(&#39;docs/PLAN.md&#39;, base(f)); console.log(JSON.stringify(f.trim()), &#39;=&gt;&#39;, JSON.stringify({ key: p.stage?.key, n: p.stage?.number, checks: p.checks ?? p.stage?.checks, mode: p.mode, progress: p.progress, nowHasProgress: /Progress:/.test(p.now ?? &#39;&#39;) })) }
+# output:
+&quot;&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;nowHasProgress&quot;:false}
+&quot;Progress: stage 3 next&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;progress&quot;:&quot;stage 3 next&quot;,&quot;nowHasProgress&quot;:true}
+&quot;**Progress:** stage 3 next; Stage 3 of 4 · X&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;progress&quot;:&quot;stage 3 next; Stage 3 of 4 · X&quot;,&quot;nowHasProgress&quot;:true}
+&quot;- Progress: stage 3 next&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;progress&quot;:&quot;stage 3 next&quot;,&quot;nowHasProgress&quot;:true}
+&quot;* _Progress_: Mode: paused&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;progress&quot;:&quot;Mode: paused&quot;,&quot;nowHasProgress&quot;:true}
+&quot;&gt; __Progress:__ - [ ] fake&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;progress&quot;:&quot;- [ ] fake&quot;,&quot;nowHasProgress&quot;:true}
+&quot;+ *Progress:* stage 9&quot; =&gt; {&quot;key&quot;:&quot;Stage 2 of 4 · Smoke&quot;,&quot;n&quot;:&quot;2&quot;,&quot;checks&quot;:[{&quot;text&quot;:&quot;one&quot;,&quot;done&quot;:false},{&quot;text&quot;:&quot;two&quot;,&quot;done&quot;:true}],&quot;mode&quot;:{&quot;kind&quot;:&quot;autopilot&quot;},&quot;progress&quot;:&quot;stage 9&quot;,&quot;nowHasProgress&quot;:true}
+</pre></details></td></tr><tr><td data-label="Check">The README and the field guide describe the quick check, the resume listing and the <code>Progress:</code> line. (proof: docs check)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="docs-check.txt">docs-check.txt</a>: 71/71</td></tr><tr><td data-label="Check">The suite and docs check are green apart from the Baseline failure. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: 655 pass, 1 fail, the Baseline&#39;s <code>long pathological lines parse in well under 100 ms</code> (131.90 ms); <a href="docs-check.txt">docs-check.txt</a> 71/71; <a href="validate.txt">validate.txt</a> passed</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: ~/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: ~/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details></td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> tests 655/656, the one failure the Baseline timing test · docs check 71/71 · validate pass · no type check, lint or build step · no <code>package.json</code>, so no dependency audit.</p>
+<p class="line"><span class="label">Notes:</span> the stall counter ignoring Progress lines is confirmed by reading the code only; no test covers the stall counter. In the headless run, resume named the user&#39;s branch instead of giving a count, but proposed nothing for it.</p>
+</main>
+</body>
+</html>

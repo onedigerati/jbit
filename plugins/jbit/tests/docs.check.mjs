@@ -1091,15 +1091,18 @@ test('stage and resume run the quick check when commits landed since the last ev
   assert.ok(skill('autopilot').includes('Run the quick check as `jbit:stage` says'), 'autopilot doesn\'t point to the quick check')
 })
 
-test('resume lists builder worktrees and unmerged branches and says what to do with each', () => {
+test('resume lists only builder worktrees and branches, checks ignored files, and removes or merges nothing without the go', () => {
   const text = skill('resume')
   for (const words of [
-    '`git worktree list` and `git branch --no-merged`: builder worktrees and branches not merged into the current one.',
-    'each leftover worktree and branch, and what to do with it:',
-    'a worktree with uncommitted work, look before removing it;',
-    'a merged branch or a clean worktree on one, delete it;',
-    'an unmerged branch with commits, review it, then merge it or report it;',
+    "5. Builder leftovers only: the worktrees `git worktree list` shows under `.claude/worktrees/`, and the `worktree-agent-*` branches",
+    'Run `git status --short --ignored` in each such worktree: `git status --short` misses ignored files',
+    "Any other worktree or unmerged branch is the user's: don't list it or act on it; at most give their count.",
+    '- each builder worktree and `worktree-agent-*` branch, and what you propose for it:',
+    'a worktree with uncommitted or ignored files, look before removing it;',
+    "Remove or merge nothing without the user's go, under autopilot too.",
   ]) assert.ok(text.includes(words), `resume SKILL.md lacks: ${words}`)
+  for (const words of ['`git branch --no-merged`: builder worktrees and branches not merged', 'delete it;', 'then merge it or report it'])
+    assert.ok(!text.includes(words), `resume SKILL.md still says: ${words}`)
 })
 
 test('stage keeps an optional Progress line in ## Now current and drops it at the close; resume reads it', () => {
@@ -1108,6 +1111,7 @@ test('stage keeps an optional Progress line in ## Now current and drops it at th
   const close = stage.slice(stage.indexOf('## 5. Close it'), stage.indexOf('## 6. Stop and report'))
   assert.ok(build.includes('**Keep a `Progress:` line in `## Now`.** One line, what\'s built and what\'s next'), 'stage step 2 doesn\'t keep the Progress line')
   assert.ok(build.includes('It\'s optional; drop it at the close.'), 'stage doesn\'t say the Progress line is optional')
+  assert.ok(build.includes('a plain `Progress:` line, below the stage line'), 'stage doesn\'t say the Progress line is plain and below the stage line')
   assert.ok(close.includes('keeping the Agents line and dropping the `Progress:` line'), 'stage step 5 doesn\'t drop the Progress line')
   const resume = skill('resume')
   assert.ok(resume.includes('its `Progress:` line, if any, says what\'s built and what\'s next'), 'resume doesn\'t read the Progress line')
@@ -1120,14 +1124,17 @@ test('the plugin README and the field guide describe the quick check, the resume
     QUICK_TRIGGER,
     'it runs the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to you, before any build.',
     '`## Now` can carry a `Progress:` line, one line on what\'s built and what\'s next, kept current and dropped at the close',
-    'It runs the same quick check, reads the `Progress:` line, and lists builder worktrees and branches not merged into the current one, with what to do with each',
-    'look before removing a worktree with uncommitted work, delete a merged branch',
+    'It runs the same quick check, reads the `Progress:` line, and lists only builder leftovers (worktrees under `.claude/worktrees/` and their `worktree-agent-*` branches)',
+    'it checks `git status --short --ignored`, since `git status --short` misses ignored files',
+    'It removes or merges nothing without your go, and other unmerged branches get a count at most.',
   ]) assert.ok(readmes.plugin.includes(words), `plugin README lacks: ${words}`)
   for (const words of [
     '<h3>Picking back up: the quick check, leftovers and the Progress line</h3>',
     'runs the quick check when commits have landed since the last commit that touched a stage\'s <code>docs/evidence/stage-&lt;k&gt;/report.md</code>: the quick test command named in <code>CLAUDE.md</code>, else the suite. A break is fixed and logged, or reported to you, before any build.',
-    'lists builder worktrees and branches not merged into the current one, with what to do with each',
+    'lists only builder leftovers (worktrees under <code>.claude/worktrees/</code> and their <code>worktree-agent-*</code> branches)',
+    'it checks <code>git status --short --ignored</code>, since <code>git status --short</code> misses ignored files',
+    'It removes or merges nothing without your go, and other unmerged branches get a count at most.',
     '<code>## Now</code> can carry a <code>Progress:</code> line (what\'s built, what\'s next), kept current and dropped at the close; resume reads it.',
-    'It runs the quick check, lists leftover worktrees and unmerged branches, and reads the <code>Progress:</code> line.',
+    'It runs the quick check, lists leftover builder worktrees and branches, and reads the <code>Progress:</code> line.',
   ]) assert.ok(guide.includes(words), `field guide lacks: ${words}`)
 })

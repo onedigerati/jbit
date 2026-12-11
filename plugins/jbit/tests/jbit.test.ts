@@ -25,6 +25,10 @@ import {
   namedModels,
   namesPlan,
   changesEvidence,
+  changedChecks,
+  checkKey,
+  decisionLines,
+  unloggedChanges,
   parsePlan,
   parseRoadmap,
   reportRows,
@@ -7327,4 +7331,373 @@ test('a compaction keeps that the user\'s own autopilot command armed the run, a
   expect(kept).toContain('Summarize briefly.')
   expect(kept).toContain('Keep the project-plan state exactly')
   expect(kept).toContain("If the user's own autopilot command (a \"JBIT …\" command or a typed `/jbit:autopilot`) armed this run, keep that and its level: unattended, `attended` or `outward`.")
+})
+
+// ---- the check-change gate: a check first seen in `## Now` changes only with a dated decision quoting it ----
+
+test('checkKey ignores case, markdown marks and runs of whitespace', () => {
+  expect(checkKey('  Link **opens**   `read-only`\t_now_ ~~x~~ ')).toBe('link opens read-only now x')
+  expect(checkKey('LINK OPENS READ-ONLY')).toBe(checkKey('link  opens read-only'))
+})
+
+test('changedChecks: ticks, order and added checks are no change; a reword pairs with its new text, a removal says so', () => {
+  expect(changedChecks(['a one', 'b two'], ['B   two', '*a* one', 'c three'])).toEqual([])
+  expect(changedChecks(['a one', 'b two'], ['a one', 'b two, reworded'])).toEqual([{ first: 'b two', now: 'b two, reworded' }])
+  expect(changedChecks(['a one', 'b two', 'c three'], ['a one', 'c three'])).toEqual([{ first: 'b two' }])
+  // one gone and one new at another position still pair
+  expect(changedChecks(['a one', 'b two'], ['b two', 'x new'])).toEqual([{ first: 'a one', now: 'x new' }])
+  // two gone, one new elsewhere: only the one at its position pairs
+  expect(changedChecks(['a one', 'b two', 'c three'], ['a one', 'b2'])).toEqual([{ first: 'b two', now: 'b2' }, { first: 'c three' }])
+  expect(changedChecks(['a one', 'b two'], ['z new', 'y new', 'x new'])).toEqual([
+    { first: 'a one', now: 'z new' },
+    { first: 'b two', now: 'y new' },
+  ])
+})
+
+test('decisionLines reads only dated lines under ## Decisions, the latest 500', () => {
+  const text = [
+    '## Now',
+    '- 2026-12-11 · not a decision: in Now',
+    '## Decisions',
+    '- 2026-12-11 · one',
+    '- undated line',
+    '* **2026-12-10** · two',
+    '### Older',
+    '- 2026-12-09 · three',
+    '## Open questions',
+    '- 2026-12-11 · not a decision either',
+  ].join('\n')
+  expect(decisionLines(text)).toEqual(['- 2026-12-11 · one', '* **2026-12-10** · two', '- 2026-12-09 · three'])
+  const many = ['## Decisions', ...Array.from({ length: 600 }, (_, i) => `- 2026-12-11 · d${i}`)].join('\n')
+  const lines = decisionLines(many)
+  expect(lines.length).toBe(500)
+  expect(lines[0]).toBe('- 2026-12-11 · d100')
+  expect(lines.at(-1)).toBe('- 2026-12-11 · d599')
+})
+
+test('unloggedChanges: a dated decision quoting the first-seen text logs it, whatever its case, markdown or spacing', () => {
+  const plan = (decision: string) => ['## Decisions', decision].join('\n')
+  const first = ['link opens read-only', 'controls work on touch']
+  const now = ['link opens read-only', 'controls work on touch and mouse']
+  expect(unloggedChanges(first, now, plan('- 2026-12-11 · nothing about it'))).toEqual([{ first: 'controls work on touch', now: 'controls work on touch and mouse' }])
+  expect(unloggedChanges(first, now, plan('- 2026-12-11 · Stage 2 check changed: "**Controls**   work on `TOUCH`" → "…" — mouse too'))).toEqual([])
+  // undated, or under another heading, it logs nothing
+  expect(unloggedChanges(first, now, plan('- Stage 2 check changed: "controls work on touch"')).length).toBe(1)
+  expect(unloggedChanges(first, now, ['## Notes', '- 2026-12-11 · "controls work on touch"'].join('\n')).length).toBe(1)
+})
+
+test('the check-change comparison stays bounded on a pathological plan', () => {
+  const long = 'x'.repeat(50_000)
+  const first = Array.from({ length: 5_000 }, (_, i) => `${long} ${i}`)
+  const now = Array.from({ length: 5_000 }, (_, i) => `${long} new ${i}`)
+  const plan = ['## Decisions', ...Array.from({ length: 5_000 }, () => `- 2026-12-11 · ${'y '.repeat(20_000)}`)].join('\n')
+  const start = Date.now()
+  const out = unloggedChanges(first, now, plan)
+  expect(Date.now() - start).toBeLessThan(2000)
+  // only the first 50 checks, each cut to 1,000 characters, are compared: those cuts are all the same text
+  expect(out.length).toBeLessThanOrEqual(50)
+})
+
+/** Stage 2 of 3 under a Goal, its checks and decisions as given. */
+const changePlan = (checks: string[], decisions: string[] = [], goal = 'Share links.') =>
+  ['## Goal', goal, '## Now', 'Stage 2 of 3 · Share mode', 'Checks:', ...checks, '## Stages', '- [x] 1. Foundation', '- [ ] 2. Share mode', '- [ ] 3. Polish', '## Decisions', '- 2026-12-01 · Plan it.', ...decisions].join('\n')
+
+const CHANGE_DAY = new Date(2026, 11, 11, 9, 30).getTime()
+
+/**
+ * Git for the check-change gate: `show HEAD:` answers `head()` (failing on undefined), `show :` (the index) answers
+ * `index()`, `diff --cached` closes stage 2 unless `staged()` says otherwise, and the plain `diff` answers `worktree()`.
+ */
+function changeGit(on: On, g: { head?: () => string | undefined; index: () => string | undefined; staged?: () => string; worktree?: () => string }) {
+  const shown: string[] = []
+  on('clock.now', () => ({ value: CHANGE_DAY }))
+  on('process.run', (_, e) => {
+    const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
+    const fail = { value: { exitCode: 128, stdout: '', stderr: 'fatal: invalid object name', isStdoutTruncated: false, isStderrTruncated: false } }
+    if (e.argv[1] === 'show') {
+      const spec = String(e.argv[2])
+      shown.push(spec)
+      const text = spec.startsWith('HEAD:') ? g.head?.() : spec.startsWith(':') ? g.index() : undefined
+      return text === undefined ? fail : ok(text)
+    }
+    if (e.argv[1] === 'diff') return ok(e.argv.includes('--cached') ? (g.staged?.() ?? closeStage2) : (g.worktree?.() ?? ''))
+    return ok('')
+  })
+  on('tool.call', () => ({ result: { text: 'ran' } }))
+  return shown
+}
+
+test('closing a stage whose first-seen check was reworded, with no decision quoting it, is refused with the line to fill in', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only', '- [ ] controls work on touch']), files: { [REPORT]: reportWith(2) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+
+  plan.text = changePlan(['- [x] link opens read-only', '- [x] controls work on touch or click'])
+  await $.turn.complete(ended('t2'))
+  const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
+  expect(r.deny).toContain('it closes stage 2, but checks first seen in `## Now` were reworded or removed')
+  expect(r.deny).toContain('  - "controls work on touch" → "controls work on touch or click"')
+  expect(r.deny).toContain('- 2026-12-11 · Stage 2 check changed: "controls work on touch" → "controls work on touch or click" — <why>')
+  expect(r.deny).not.toContain('link opens read-only')
+})
+
+test('a removed first-seen check is refused as removed', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only', '- [ ] controls work on touch']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [x] link opens read-only'])
+  await $.turn.complete(ended('t2'))
+  const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
+  expect(r.deny).toContain('- 2026-12-11 · Stage 2 check changed: "controls work on touch" → removed — <why>')
+})
+
+test('the same close passes once a dated decision quotes the first-seen text, case, markdown and spacing aside', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only', '- [ ] controls work on touch']), files: { [REPORT]: reportWith(2) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  const reworded = ['- [x] link opens read-only', '- [x] controls work on touch or click']
+  plan.text = changePlan(reworded, ['- 2026-12-11 · Stage 2 check changed: "**Controls**  work on `Touch`" → "controls work on touch or click" — desktop too'])
+  await $.turn.complete(ended('t2'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('ticking, reordering and adding checks closes the stage with no decision line', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only', '- [ ] controls work on touch']), files: { [REPORT]: reportWith(3) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [x] Controls work on  touch', '- [x] link opens read-only', '- [x] the link expires after a day'])
+  await $.turn.complete(ended('t2'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('the decisions the commit carries count: one in the working tree only counts when the commit takes the plan from there', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  const staged = changePlan(['- [x] link opens to view'])
+  changeGit(on, { index: () => staged, worktree: () => diffOf('docs/PLAN.md', '+- 2026-12-11 · Stage 2 check changed: "link opens read-only" → "link opens to view" — clearer') })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [x] link opens to view'], ['- 2026-12-11 · Stage 2 check changed: "link opens read-only" → "link opens to view" — clearer'])
+  await $.turn.complete(ended('t2'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toContain('"link opens read-only" → "link opens to view"')
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -am "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('the first-seen record survives later looks: a second reword still names the first text, and only its decision passes', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [ ] link opens for viewing'])
+  await $.turn.complete(ended('t2'))
+  plan.text = changePlan(['- [x] link opens to view'])
+  await $.turn.complete(ended('t3'))
+  const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
+  expect(r.deny).toContain('"link opens read-only" → "link opens to view"')
+  expect(r.deny).not.toContain('for viewing')
+
+  plan.text = changePlan(['- [x] link opens to view'], ['- 2026-12-11 · "link opens for viewing" → "link opens to view" — shorter'])
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toContain('"link opens read-only"')
+  plan.text = changePlan(['- [x] link opens to view'], ['- 2026-12-11 · "link opens read-only" → "link opens to view" — shorter'])
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('a new Goal resets the first-seen record', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only'], [], 'Feature one.'), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [x] the export downloads a CSV'], [], 'Feature two.')
+  await $.turn.complete(ended('t2'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test("a subagent's look never writes the first-seen record", async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  let staged = ''
+  changeGit(on, { index: () => plan.text, staged: () => staged })
+  // a subagent's commit is the first look at stage 2; had it written the record, the main session's first look (after
+  // the reword) would be judged against it
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m wip', agentId: 'a0' } as never)).deny).toBeUndefined()
+  plan.text = changePlan(['- [x] link opens to view'])
+  await $.turn.complete(ended('t1'))
+  staged = closeStage2
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test("a subagent's close is judged against HEAD when the main session never saw the stage, and writes nothing", async ($, on) => {
+  const head = changePlan(['- [ ] link opens read-only'])
+  const plan = { text: changePlan(['- [x] link opens to view']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  let headText: string | undefined = head
+  const shown = changeGit(on, { head: () => headText, index: () => plan.text })
+  const sub = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"', agentId: 'a0' } as never)
+  expect(shown).toContain('HEAD:docs/PLAN.md')
+  expect(sub.deny).toContain('"link opens read-only" → "link opens to view"')
+  // HEAD gone, the main session's first look takes the working tree: no record of the subagent's lingers
+  headText = undefined
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('a session that never saw the stage compares against its checks in ## Now at HEAD, and keeps them across tries', async ($, on) => {
+  const plan = { text: changePlan(['- [x] link opens to view']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  const shown = changeGit(on, { head: () => changePlan(['- [ ] link opens read-only']), index: () => plan.text })
+  const first = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
+  expect(shown).toContain('HEAD:docs/PLAN.md')
+  expect(first.deny).toContain('- 2026-12-11 · Stage 2 check changed: "link opens read-only" → "link opens to view" — <why>')
+  // its first look recorded HEAD's checks, not the reworded ones it looked at
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toContain('"link opens read-only"')
+  plan.text = changePlan(['- [x] link opens to view'], ['- 2026-12-11 · Stage 2 check changed: "link opens read-only" → "link opens to view" — clearer'])
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('a session that never saw the stage and whose HEAD Now holds another stage has nothing to compare', async ($, on) => {
+  const plan = { text: changePlan(['- [x] link opens to view']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  changeGit(on, { head: () => onStage3, index: () => plan.text })
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('a close found only after the run whose checks were reworded with no decision is flagged to reopen, naming the line to fill in', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: stage.report as Record<string, string> }
+  engine(on, plan)
+  on('clock.now', () => ({ value: CHANGE_DAY }))
+  tickAndCommitGit(on, stage, { after: stage.after.replace('- [x] it works', '- [x] it really works') })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
+  expect(r.context).toEqual([
+    reopenFor(
+      [
+        '- checks first seen in `## Now` were reworded or removed, and no dated line under `## Decisions` quotes them:',
+        '  - "it works" → "it really works"',
+        '  Log each under `## Decisions` (case, markdown and spacing don\'t matter), with its reason:',
+        '  - 2026-12-11 · Stage 2 check changed: "it works" → "it really works" — <why>',
+      ].join('\n'),
+    ),
+  ])
+})
+
+test('a close found only after the run passes when its commit logs the reworded check', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: stage.report as Record<string, string> }
+  const sent = engine(on, plan)
+  const after = stage.after.replace('- [x] it works', '- [x] it really works') + '\n## Decisions\n- 2026-12-11 · Stage 2 check changed: "It  works" → "it really works" — sharper'
+  tickAndCommitGit(on, stage, { after })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
+  expect(r.context).toEqual([STAGE_2_REMINDER])
+  expect(sent.notes).toEqual(['Stage 2 of 3 done: Share mode. Next: Polish.'])
+})
+
+// ---- the check-change gate, fix round 1 ----
+
+test('a long check is logged by the very line the denial prints: decision lines are read to 4,000 characters', () => {
+  const first = 'a'.repeat(990)
+  const now = 'b'.repeat(990)
+  const line = `- 2026-12-11 · Stage 2 check changed: "${first}" → "${now}" — reason`
+  expect(unloggedChanges([first], [now], ['## Decisions', line].join('\n'))).toEqual([])
+})
+
+test('a check with format characters and odd spaces is logged by the line its denial prints', async ($, on) => {
+  const plan = { text: changePlan(['- [x] controls work on to­uch screens']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [x] controls work on touch screens or mice'])
+  await $.turn.complete(ended('t2'))
+  const denied = (await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny ?? ''
+  const line = denied.split('\n').map(l => l.trim()).find(l => l.startsWith('- 2026-12-11 · Stage 2 check changed:'))
+  expect(line).toBeDefined()
+  plan.text = changePlan(['- [x] controls work on touch screens or mice'], [line!.replace('<why>', 'mice too')])
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
+})
+
+test('a Goal changed and changed back gets its first-seen record back, so a committed reword is still caught', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  let head = plan.text
+  changeGit(on, { head: () => head, index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  // the reword is committed without closing the stage, so HEAD now holds it
+  plan.text = changePlan(['- [x] link opens to view'])
+  head = plan.text
+  await $.turn.complete(ended('t2'))
+  plan.text = changePlan(['- [x] link opens to view'], [], 'Share links!')
+  await $.turn.complete(ended('t3'))
+  plan.text = changePlan(['- [x] link opens to view'])
+  await $.turn.complete(ended('t4'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toContain('"link opens read-only" → "link opens to view"')
+})
+
+test('a decision logs a check only by quoting it, in straight or curly quotes', () => {
+  const plan = (line: string) => ['## Decisions', line].join('\n')
+  const first = ['tests pass']
+  const now = ['tests pass on CI']
+  expect(unloggedChanges(first, now, plan('- 2026-12-11 · Moved hosting; the tests pass on CI now')).length).toBe(1)
+  expect(unloggedChanges(first, now, plan('- 2026-12-11 · "tests pass')).length).toBe(1)
+  expect(unloggedChanges(first, now, plan('- 2026-12-11 · Stage 2 check changed: “Tests  Pass” → “tests pass on CI” — CI only'))).toEqual([])
+  expect(unloggedChanges(first, now, plan('- 2026-12-11 · Stage 2 check changed: "tests pass" → removed'))).toEqual([])
+  // a check that itself holds quotes is logged by the line the denial prints
+  expect(unloggedChanges(['button reads "Share"'], ['button reads "Send"'], plan('- 2026-12-11 · Stage 2 check changed: "button reads "Share"" → "button reads "Send"" — why'))).toEqual([])
+})
+
+test('comments, fenced code, future dates and impossible dates log nothing', () => {
+  const first = ['link opens read-only']
+  const now = ['link opens to view']
+  const quoted = '"link opens read-only" → "link opens to view" — why'
+  const check = (...lines: string[]) => unloggedChanges(first, now, lines.join('\n'), '2026-12-11').length
+  expect(check('## Decisions', `- 2026-12-11 · ${quoted}`)).toBe(0)
+  expect(check('## Decisions', `<!-- - 2026-12-11 · ${quoted} -->`)).toBe(1)
+  expect(check('## Decisions', '<!--', `- 2026-12-11 · ${quoted}`, '-->')).toBe(1)
+  expect(check('## Notes', '```', '## Decisions', `- 2026-12-11 · ${quoted}`, '```')).toBe(1)
+  expect(check('## Decisions', '~~~md', `- 2026-12-11 · ${quoted}`, '~~~')).toBe(1)
+  expect(check('## Decisions', `- 2026-12-12 · ${quoted}`)).toBe(1)
+  expect(check('## Decisions', `- 9999-99-99 · ${quoted}`)).toBe(1)
+  expect(check('## Decisions', `- 2026-13-40 · ${quoted}`)).toBe(1)
+  expect(check('## Decisions', `- 2026-02-30 · ${quoted}`)).toBe(1)
+  // a line after the fence closes counts again; with no clock, any real date counts
+  expect(check('## Decisions', '```', 'x', '```', `- 2026-12-11 · ${quoted}`)).toBe(0)
+  expect(unloggedChanges(first, now, ['## Decisions', `- 2027-01-01 · ${quoted}`].join('\n'))).toEqual([])
+})
+
+test('decisionLines drops a dated line after today, given one', () => {
+  expect(decisionLines(['## Decisions', '- 2026-12-12 · later', '- 2026-12-11 · now'].join('\n'), '2026-12-11')).toEqual(['- 2026-12-11 · now'])
+})
+
+test('a check wholly struck through counts as removed', () => {
+  expect(changedChecks(['link opens read-only'], ['~~link opens read-only~~'])).toEqual([{ first: 'link opens read-only' }])
+  expect(changedChecks(['link opens read-only'], ['link opens ~~read-only~~'])).toEqual([])
+})
+
+test('a commit that moves ## Now past the stage is judged by the checks last seen there', async ($, on) => {
+  const plan = { text: changePlan(['- [ ] link opens read-only']), files: { [REPORT]: reportWith(1) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['- [x] link opens to view'])
+  await $.turn.complete(ended('t2'))
+  plan.text = ['## Goal', 'Share links.', '## Now', 'Stage 3 of 3 · Polish', 'Checks:', '- [ ] it shines', '## Stages', '- [x] 1. Foundation', '- [x] 2. Share mode', '- [ ] 3. Polish', '## Decisions', '- 2026-12-01 · Plan it.'].join('\n')
+  const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
+  expect(r.deny).toContain('"link opens read-only" → "link opens to view"')
+})
+
+test('a stage left in ## Now with no checks counts every first-seen check as removed', async ($, on) => {
+  const plan = { text: changePlan(['- [x] link opens read-only', '- [x] controls work on touch']), files: { [REPORT]: reportWith(2) } }
+  engine(on, plan)
+  changeGit(on, { index: () => plan.text })
+  await $.turn.complete(ended('t1'))
+  plan.text = changePlan(['Open: none'])
+  const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
+  expect(r.deny).toContain('"link opens read-only" → removed')
+  expect(r.deny).toContain('"controls work on touch" → removed')
 })

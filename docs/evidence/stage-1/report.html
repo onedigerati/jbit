@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 1 · Check-change gate — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 1 · Check-change gate — evidence</h1>
+<p>Verified 2026-12-11 on <code>0bb0409</code> plus the stage&#39;s uncommitted changes, by a fresh verifier that built nothing (second run, after review fix round 1). Review: <a href="review.md">review.md</a>.</p><details class="proof"><summary>review.md <small>5 KB</small></summary><pre># Stage 1 review: check-change gate
+
+Reviewer: fresh agent that built none of the change (jbit:review, with the security pass because the risk line is user input).
+Scope: the uncommitted `git diff` of `plugins/jbit/hooks/register.ts` and `plugins/jbit/tests/jbit.test.ts`. Judged against the `## Now` checks and the 2026-12-11 (pm) decisions on the gate.
+Method: read the diff and the code around it (sync, agentView, pendingChanges, the pre-run and post-run gates). Ran the exported helpers from a scratch copy (`node --experimental-strip-types`) to reproduce the pure-function findings. The integration findings come from reading the code, not from a run.
+Note: while I reviewed, `register.ts:2547` briefly held a `// PLANTED` mutation, which looks like verify&#39;s fail-first run. It was gone when I finished. I reviewed the unplanted diff.
+
+## Triage: fix now 3 · defer 5 · reject 3
+
+### Fix now
+1. **The denial&#39;s own line can&#39;t satisfy the gate for a long check.** `checkKey` (register.ts:1801) cuts its input to `CHECK_TEXT_MAX` (1,000), and `unloggedChanges` (register.ts:1853) applies it to the decision lines too, so the effective line limit is 1,000, not the decided 4,000. Reproduced: with a 974-character check, the exact line the denial prints doesn&#39;t log it, so the stage can only close by restoring the check. The same happens when a quote sits more than about 1,000 characters into any decision line. Fix: normalise decision lines without the 1,000 cut. Test: a check of 990 or more characters, logged with the printed line.
+2. **The printed line doesn&#39;t match a check that holds invisible or format characters.** The denial prints `oneLine(first)`, which turns Cf, Cc and default-ignorable characters into spaces. `checkKey` keeps them. Reproduced: for `controls​work on touch`, the printed line never matches. Fix: give `checkKey` the same character class as `oneLine` (and NFKC), so both sides normalise the same way.
+3. **A Goal toggle launders a reworded check.** Reset at register.ts:1222, then a reseed from HEAD at about register.ts:1273. Scenario: reword the check, then `git commit -am &quot;plan: refine&quot;`. That commit doesn&#39;t close a stage, so no gate runs. Then change one word of the Goal, look, and change it back. Each look counts as a new Goal, so it clears `firstChecks` and reseeds them from HEAD, which now holds the reworded text. The close then passes with no decision. Fix: key `firstChecks` by Goal text, so a toggle back restores the old record, or don&#39;t reseed from HEAD for a stage that was already recorded under an earlier Goal. Needs a test.
+
+### Defer (add to Open questions)
+4. **A new session after a non-closing commit that rewords checks.** That session seeds from HEAD, which already holds the new text, so the gate has nothing to catch. The (pm) &quot;HEAD&quot; decision allows this. A fix would seed from the earliest commit whose `## Now` held stage n, or run the gate on any commit that changes the current stage&#39;s checks. Either one changes the decision, so it&#39;s the PM&#39;s call.
+5. **Hidden or loose &quot;quoting&quot;.** The decision line only has to contain the check&#39;s text somewhere, and the date isn&#39;t checked.
+   - A quote inside `&lt;!-- … --&gt;` counts. Reproduced.
+   - A `## Decisions` heading inside a fenced block or HTML comment elsewhere in the plan counts. `headingText` doesn&#39;t track fences. Reproduced.
+   - A short check, like &quot;tests pass&quot;, is logged by any older decision that happens to contain those words. Reproduced.
+   - Dates like `9999-99-99`, future dates, and lines that predate the stage all count. Reproduced.
+
+   Possible tightening: require the quote inside `&quot;…&quot;`, and a date that is valid and no later than today.
+6. **Strikethrough keeps the key.** `~~tests pass~~` compares equal to `tests pass` because `~` is stripped (register.ts:1802; reproduced). A model can visibly strike out a check and the gate still sees it as unchanged. Fix: strip `*_` and backticks only, or treat `~~` as a change.
+7. **No test for the &quot;moves `## Now` past the stage&quot; path or for &quot;a stage with no checks counts as all removed&quot;.** That path is register.ts:1897, the `s.seenChecks` fallback, which a (pm) decision added. It&#39;s risky logic with no test pinning it.
+8. **No post-run gate outside autopilot.** In an unarmed session, `sed -i …PLAN.md &amp;&amp; git commit -am` passes, because the pre-run gate reads the plan before `sed` runs and the post-run gate runs only when `watch` is set. The open-checks gate already has the same gap, so this isn&#39;t new.
+
+### Reject
+- **Regex blow-up or slow parsing.** `decisionLines` over 400k dated lines took 145 ms, and 2,000 lines padded with 5,000 spaces took 22 ms. Every pattern is anchored or linear.
+- **More than 50 checks, or a change after character 1,000, goes unseen.** These are the bounds decided on 2026-12-11.
+- **Committing from the index vs the working tree, `-a`, paths and an earlier `git add`.** `carriedPlan` picks the right source in each case I traced. A subagent&#39;s commit is judged against the main session&#39;s record, and a subagent never writes it.
+</pre></details>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check">A commit that closes stage n is refused when a check first seen in its <code>## Now</code> has been reworded or removed and no dated line under <code>## Decisions</code> quotes the first-seen text. The denial names the check and gives the decision line to fill in. (proof: test, fail-first)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: <code>closing a stage whose first-seen check was reworded…</code> and <code>a removed first-seen check is refused as removed</code> pass. Fail-first: <a href="red-prerun-denial-removed.txt">red-prerun-denial-removed.txt</a> (10 new failures with the pre-run denial removed)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>tests.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit
+Testing the mod in /home/[masked]/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.19650000000001455,&quot;heading&quot;:0.16779999999926076,&quot;headings&quot;:0.4817000000002736,&quot;needs&quot;:0.2146999999986292}
+project rule timings (ms): {&quot;entries&quot;:0.18370099999992817,&quot;blanks&quot;:0.13600100000076054,&quot;quotes&quot;:0.039699999999356805,&quot;lines&quot;:4.313721000000442,&quot;risky&quot;:0.06050099999993108}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.25ms]
+(pass) recognizes each common format [0.37ms]
+(pass) ignores removed lines, context and allow-marked lines [0.21ms]
+(pass) flags credential files by name but not .env.example [0.18ms]
+(pass) scans whole new files [0.17ms]
+(pass) ordinary code passes [0.28ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.57ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.58ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.58ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.44ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.32ms]
+(pass) the evidence scan stays linear on long lines [131.98ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.53ms]
+(pass) format edges: where a JWT and a bearer token may start [0.27ms]
+(pass) reads a plan with a Now section and a stage checklist [0.56ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.29ms]
+(pass) reads an older plan with bold stage names and no Now section [0.16ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.27ms]
+(pass) finds the stage line when the Mode line sits above it [0.23ms]
+(pass) autopilot prompts the next stage once the turn has ended [38.91ms]
+(pass) autopilot compacts first when the context is past 65% [32.35ms]
+(pass) a compaction that is refused still lets the run go on [28.75ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.48ms]
+(pass) a pause stops the prompting and notifies the person once [30.72ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [36.97ms]
+(pass) without a mode line the plan is left to the person [28.43ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [32.89ms]
+(pass) follows cd and -C to the directory each git call acts on [0.34ms]
+(pass) reads what a commit takes beyond the index [0.36ms]
+(pass) a heredoc commit message is not read as commands [0.37ms]
+(pass) reads what git add stages [0.30ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.77ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [13.64ms]
+(pass) a pipe feeds the command after it, and only that one [0.48ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [35.01ms]
+(pass) sees a stage ticked in the plan part of a diff [0.56ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.32ms]
+(pass) a commit that names paths is scanned in the working tree [30.90ms]
+(pass) the guard scans the repo the command commits in [28.70ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [27.79ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [30.19ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [29.19ms]
+(pass) a git add on the same line is scanned for what it will stage [28.81ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [31.43ms]
+(pass) autopilot waits while background builders are running [30.99ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [30.38ms]
+(pass) a risky stage is held until the person approves it [33.09ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.48ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [63.50ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.80ms]
+(pass) a status question leaves a held stage held [43.73ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [33.84ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [36.13ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [35.37ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [34.69ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [34.98ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [38.54ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [33.97ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [37.53ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [38.79ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [40.47ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [46.10ms]
+(pass) a pause that holds nothing adds no release reply to its notice [29.41ms]
+(pass) an unarmed session with a paused risky plan is not held [31.76ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [35.55ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [34.74ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [35.92ms]
+(pass) closing a stage whose checks were never ticked is refused [32.62ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [30.08ms]
+(pass) a new Goal starts the per-stage records afresh [29.39ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [35.73ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.30ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.27ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [1.95ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [43.07ms]
+(pass) a report in the working tree with a row per check lets the stage close [37.45ms]
+(pass) a report added in the same commit counts [32.68ms]
+(pass) a report a git add on the same line takes counts [30.36ms]
+(pass) a report with fewer rows than the stage has checks is refused [29.10ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [32.74ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [28.86ms]
+(pass) a report whose linked screenshots all exist lets the stage close [28.66ms]
+(pass) links to other file types and to URLs are not checked [31.50ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [28.31ms]
+(pass) an absolute image link is refused as outside the stage folder [27.03ms]
+(pass) a link that climbs out and back into the stage folder is the same file [29.13ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [31.04ms]
+(pass) an upper-case image extension is checked too [27.08ms]
+(pass) an image link with a fragment or query checks the file it names [29.49ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [27.55ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [29.46ms]
+(pass) image links inside inline code or a fenced code block are not checked [28.01ms]
+(pass) a code fence does not hide image links after it closes [30.65ms]
+(pass) reference-style definitions and HTML img tags are checked [27.14ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [29.75ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [31.04ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.38ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.52ms]
+(pass) a check cell with a long whitespace run is judged fast [40.06ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [37.81ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [32.78ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [29.15ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [31.90ms]
+(pass) a second fail-first row linking a credited red file and its own passes [30.78ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.48ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [30.79ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [28.16ms]
+(pass) a red file that cannot be read counts as missing [31.07ms]
+(pass) a red file is refused when its last line is exit 0 [31.08ms]
+(pass) a red file is refused when it has no exit line [31.77ms]
+(pass) a red file is refused when its exit is only mid-file [29.73ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [30.85ms]
+(pass) a red file ending in a non-zero exit lets the stage close [32.63ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [29.27ms]
+(pass) a red file the commit adds counts [30.54ms]
+(pass) a red file the commit adds is judged by its last line too [29.16ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [30.46ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [28.67ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [29.69ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [28.15ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [29.78ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [33.91ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [29.12ms]
+(pass) URLs and files not named red-*.txt are not red files [30.96ms]
+(pass) a red link inside a code span does not count [28.83ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [31.07ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [28.89ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [29.73ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [28.37ms]
+(pass) one good red link among several lets the row pass [30.74ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.43ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [28.18ms]
+(pass) a re-run row does not stand in for a missing check row [32.31ms]
+(pass) a row with an escaped pipe counts once against the checks [28.80ms]
+(pass) with no checks known for the stage, a report with one row is enough [30.32ms]
+(pass) a secret in the commit is named before missing evidence [29.47ms]
+(pass) a commit that closes no stage needs no report [32.33ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [27.94ms]
+(pass) a guard that cannot read the repo still steps aside [30.80ms]
+(pass) a report that cannot be read counts as missing, not as a pass [29.44ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [30.35ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.31ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.20ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.18ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [28.32ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [32.24ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [31.14ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [34.46ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [29.83ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [35.23ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [35.07ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [31.60ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [29.23ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [29.90ms]
+(pass) the end of the turn still says all stages are done when no commit told it [30.41ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [32.05ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [37.61ms]
+(pass) the reminder keeps the result and the context the tool already had [34.77ms]
+(pass) the last stage closing carries no reminder: the final report covers it [30.62ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [29.97ms]
+(pass) an unarmed session closing a stage gets no reminder [28.71ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [30.37ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [33.59ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [30.02ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [31.57ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [32.64ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.47ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [41.39ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [45.11ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [29.90ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.22ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.76ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [39.82ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [32.15ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [36.89ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [32.40ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [30.00ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [32.07ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [30.75ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [33.95ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [31.89ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [34.70ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [34.75ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [34.61ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [37.47ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [32.53ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [33.86ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [33.14ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.32ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.65ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.53ms]
+(pass) finds the stage line when the Agents line sits above it [0.25ms]
+(pass) a wide line counts only once the session saw it set or restamped [1.17ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>red-prerun-denial-removed.txt <small>69 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with planted defect: pre-run line `if (changed.length) return { deny: changeDenial(n, changed, await today($)) }` replaced by a comment
+Testing the mod in /home/[masked]/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.25450000000091677,&quot;heading&quot;:0.1641010000003007,&quot;headings&quot;:0.4845000000004802,&quot;needs&quot;:0.22010000000045693}
+project rule timings (ms): {&quot;entries&quot;:0.22680100000070524,&quot;blanks&quot;:0.13659999999981665,&quot;quotes&quot;:0.043900000000576256,&quot;lines&quot;:4.5512089999992895,&quot;risky&quot;:0.06610000000000582}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [2.57ms]
+(pass) recognizes each common format [0.37ms]
+(pass) ignores removed lines, context and allow-marked lines [0.16ms]
+(pass) flags credential files by name but not .env.example [0.20ms]
+(pass) scans whole new files [0.17ms]
+(pass) ordinary code passes [0.26ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.54ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.56ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.55ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.42ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.31ms]
+(pass) the evidence scan stays linear on long lines [129.69ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.49ms]
+(pass) format edges: where a JWT and a bearer token may start [0.26ms]
+(pass) reads a plan with a Now section and a stage checklist [0.56ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.31ms]
+(pass) reads an older plan with bold stage names and no Now section [0.16ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.25ms]
+(pass) finds the stage line when the Mode line sits above it [0.24ms]
+(pass) autopilot prompts the next stage once the turn has ended [38.63ms]
+(pass) autopilot compacts first when the context is past 65% [29.24ms]
+(pass) a compaction that is refused still lets the run go on [31.01ms]
+(pass) autopilot stands aside when a turn starts before it acts [27.69ms]
+(pass) a pause stops the prompting and notifies the person once [31.09ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [31.71ms]
+(pass) without a mode line the plan is left to the person [28.49ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [34.01ms]
+(pass) follows cd and -C to the directory each git call acts on [0.35ms]
+(pass) reads what a commit takes beyond the index [0.38ms]
+(pass) a heredoc commit message is not read as commands [0.42ms]
+(pass) reads what git add stages [0.30ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.92ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [11.62ms]
+(pass) a pipe feeds the command after it, and only that one [0.45ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [31.05ms]
+(pass) sees a stage ticked in the plan part of a diff [0.22ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.21ms]
+(pass) a commit that names paths is scanned in the working tree [28.95ms]
+(pass) the guard scans the repo the command commits in [28.79ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [27.91ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [28.69ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [26.99ms]
+(pass) a git add on the same line is scanned for what it will stage [28.13ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [28.87ms]
+(pass) autopilot waits while background builders are running [29.25ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [30.38ms]
+(pass) a risky stage is held until the person approves it [34.56ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.38ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [62.15ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.84ms]
+(pass) a status question leaves a held stage held [43.24ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [33.72ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [38.14ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [36.08ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [34.04ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [33.12ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [33.57ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [34.37ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [34.98ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [42.91ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [40.64ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [45.22ms]
+(pass) a pause that holds nothing adds no release reply to its notice [28.45ms]
+(pass) an unarmed session with a paused risky plan is not held [31.12ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [35.01ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [28.52ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [29.91ms]
+(pass) closing a stage whose checks were never ticked is refused [30.04ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [28.92ms]
+(pass) a new Goal starts the per-stage records afresh [31.21ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [29.38ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.24ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.22ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [29.44ms]
+(pass) a report in the working tree with a row per check lets the stage close [27.07ms]
+(pass) a report added in the same commit counts [30.30ms]
+(pass) a report a git add on the same line takes counts [30.21ms]
+(pass) a report with fewer rows than the stage has checks is refused [29.76ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [28.36ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [31.43ms]
+(pass) a report whose linked screenshots all exist lets the stage close [27.96ms]
+(pass) links to other file types and to URLs are not checked [28.81ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [28.94ms]
+(pass) an absolute image link is refused as outside the stage folder [29.01ms]
+(pass) a link that climbs out and back into the stage folder is the same file [32.00ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [26.67ms]
+(pass) an upper-case image extension is checked too [28.49ms]
+(pass) an image link with a fragment or query checks the file it names [32.66ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [28.81ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [30.61ms]
+(pass) image links inside inline code or a fenced code block are not checked [27.17ms]
+(pass) a code fence does not hide image links after it closes [27.28ms]
+(pass) reference-style definitions and HTML img tags are checked [29.13ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [31.79ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [29.47ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.36ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.51ms]
+(pass) a check cell with a long whitespace run is judged fast [32.96ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [28.08ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [30.45ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [28.96ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [30.99ms]
+(pass) a second fail-first row linking a credited red file and its own passes [28.10ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.44ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [29.84ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [27.67ms]
+(pass) a red file that cannot be read counts as missing [33.06ms]
+(pass) a red file is refused when its last line is exit 0 [30.53ms]
+(pass) a red file is refused when it has no exit line [28.26ms]
+(pass) a red file is refused when its exit is only mid-file [30.37ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [27.58ms]
+(pass) a red file ending in a non-zero exit lets the stage close [26.11ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [27.87ms]
+(pass) a red file the commit adds counts [28.65ms]
+(pass) a red file the commit adds is judged by its last line too [31.38ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [29.38ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [27.64ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [27.55ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [29.82ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [30.37ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [30.61ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [31.25ms]
+(pass) URLs and files not named red-*.txt are not red files [28.15ms]
+(pass) a red link inside a code span does not count [29.40ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [35.75ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [28.17ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [29.03ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [28.14ms]
+(pass) one good red link among several lets the row pass [29.90ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.42ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [26.97ms]
+(pass) a re-run row does not stand in for a missing check row [29.46ms]
+(pass) a row with an escaped pipe counts once against the checks [28.73ms]
+(pass) with no checks known for the stage, a report with one row is enough [31.10ms]
+(pass) a secret in the commit is named before missing evidence [27.61ms]
+(pass) a commit that closes no stage needs no report [31.04ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [29.87ms]
+(pass) a guard that cannot read the repo still steps aside [28.50ms]
+(pass) a report that cannot be read counts as missing, not as a pass [31.02ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [28.55ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.32ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.29ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.23ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.19ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [29.31ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [30.13ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [28.16ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [27.65ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [28.00ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [28.73ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [36.50ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [31.01ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [30.41ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [29.86ms]
+(pass) the end of the turn still says all stages are done when no commit told it [31.77ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [33.42ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [34.78ms]
+(pass) the reminder keeps the result and the context the tool already had [32.94ms]
+(pass) the last stage closing carries no reminder: the final report covers it [30.02ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [32.31ms]
+(pass) an unarmed session closing a stage gets no reminder [28.07ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [33.87ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [37.29ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [29.99ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [31.63ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [32.05ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.51ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [43.27ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [43.87ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [28.67ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.14ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [6.27ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [41.51ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [28.57ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [42.50ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [32.61ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [30.43ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [33.28ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [30.17ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [32.68ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [29.61ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [31.54ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [34.02ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [32.11ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [39.22ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [29.79ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [31.94ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [32.03ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.26ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.61ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.50ms]
+(pass) finds the stage line when the Agents line sits above it [0.26ms]
+(pass) a wide line counts only once the session saw it set or restamped [1.19ms]</pre><p class="trunc">… truncated after 200 lines (file is 69 KB)</p></details></td></tr><tr><td data-label="Check">The same close is allowed once a dated <code>## Decisions</code> line quotes the first-seen text, with case, markdown and spacing ignored. Ticking, reordering or adding checks needs no line. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: <code>the same close passes once a dated decision quotes…</code>, <code>ticking, reordering and adding checks…</code>, <code>a decision logs a check only by quoting it…</code>, <code>comments, fenced code, future dates…</code>. Red: <a href="red-checkkey-unnormalised.txt">red-checkkey-unnormalised.txt</a>, <a href="red-quote-anywhere.txt">red-quote-anywhere.txt</a>. Probes R1, R2, R4, R5 in <a href="probes.txt">probes.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-checkkey-unnormalised.txt <small>69 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with planted defect: checkKey returns the text unnormalised (no case/markdown/space folding)
+Testing the mod in /home/[masked]/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.20209799999975075,&quot;heading&quot;:0.15509800000108953,&quot;headings&quot;:3.2221650000010413,&quot;needs&quot;:0.2605970000004163}
+project rule timings (ms): {&quot;entries&quot;:0.22870000000148138,&quot;blanks&quot;:0.15049999999973807,&quot;quotes&quot;:0.0694999999996071,&quot;lines&quot;:8.691403999999238,&quot;risky&quot;:0.1378999999997177}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.27ms]
+(pass) recognizes each common format [0.34ms]
+(pass) ignores removed lines, context and allow-marked lines [0.16ms]
+(pass) flags credential files by name but not .env.example [0.19ms]
+(pass) scans whole new files [0.17ms]
+(pass) ordinary code passes [0.28ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.56ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.62ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.59ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.43ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.33ms]
+(pass) the evidence scan stays linear on long lines [130.39ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.58ms]
+(pass) format edges: where a JWT and a bearer token may start [0.27ms]
+(pass) reads a plan with a Now section and a stage checklist [0.57ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.31ms]
+(pass) reads an older plan with bold stage names and no Now section [0.17ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.28ms]
+(pass) finds the stage line when the Mode line sits above it [0.25ms]
+(pass) autopilot prompts the next stage once the turn has ended [40.99ms]
+(pass) autopilot compacts first when the context is past 65% [30.08ms]
+(pass) a compaction that is refused still lets the run go on [29.41ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.35ms]
+(pass) a pause stops the prompting and notifies the person once [28.55ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [33.79ms]
+(pass) without a mode line the plan is left to the person [25.85ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [29.48ms]
+(pass) follows cd and -C to the directory each git call acts on [0.37ms]
+(pass) reads what a commit takes beyond the index [0.35ms]
+(pass) a heredoc commit message is not read as commands [0.38ms]
+(pass) reads what git add stages [1.21ms]
+(pass) names outward-facing commands, and leaves local ones alone [1.84ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [10.06ms]
+(pass) a pipe feeds the command after it, and only that one [0.37ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [30.82ms]
+(pass) sees a stage ticked in the plan part of a diff [0.24ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.79ms]
+(pass) a commit that names paths is scanned in the working tree [29.63ms]
+(pass) the guard scans the repo the command commits in [27.01ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [29.30ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [26.33ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [29.43ms]
+(pass) a git add on the same line is scanned for what it will stage [26.06ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [31.11ms]
+(pass) autopilot waits while background builders are running [26.41ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [30.97ms]
+(pass) a risky stage is held until the person approves it [32.09ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.41ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [65.20ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.76ms]
+(pass) a status question leaves a held stage held [42.54ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [35.00ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [34.95ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [37.01ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [33.83ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [36.14ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [38.56ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [32.69ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [34.63ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [42.39ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [44.93ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [42.06ms]
+(pass) a pause that holds nothing adds no release reply to its notice [32.49ms]
+(pass) an unarmed session with a paused risky plan is not held [31.07ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [30.47ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [31.70ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [35.00ms]
+(pass) closing a stage whose checks were never ticked is refused [30.74ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [29.53ms]
+(pass) a new Goal starts the per-stage records afresh [28.89ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [29.00ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.21ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.22ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [27.82ms]
+(pass) a report in the working tree with a row per check lets the stage close [28.86ms]
+(pass) a report added in the same commit counts [28.01ms]
+(pass) a report a git add on the same line takes counts [32.66ms]
+(pass) a report with fewer rows than the stage has checks is refused [28.12ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [30.72ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [33.23ms]
+(pass) a report whose linked screenshots all exist lets the stage close [28.56ms]
+(pass) links to other file types and to URLs are not checked [29.15ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [28.39ms]
+(pass) an absolute image link is refused as outside the stage folder [29.47ms]
+(pass) a link that climbs out and back into the stage folder is the same file [27.75ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [30.15ms]
+(pass) an upper-case image extension is checked too [27.54ms]
+(pass) an image link with a fragment or query checks the file it names [32.80ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [30.38ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [28.84ms]
+(pass) image links inside inline code or a fenced code block are not checked [31.53ms]
+(pass) a code fence does not hide image links after it closes [28.21ms]
+(pass) reference-style definitions and HTML img tags are checked [29.36ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [27.60ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [32.14ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.35ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.52ms]
+(pass) a check cell with a long whitespace run is judged fast [33.46ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [32.41ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [29.29ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [30.69ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [28.25ms]
+(pass) a second fail-first row linking a credited red file and its own passes [29.50ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.43ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [27.54ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [29.24ms]
+(pass) a red file that cannot be read counts as missing [27.00ms]
+(pass) a red file is refused when its last line is exit 0 [31.29ms]
+(pass) a red file is refused when it has no exit line [27.99ms]
+(pass) a red file is refused when its exit is only mid-file [30.23ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [29.28ms]
+(pass) a red file ending in a non-zero exit lets the stage close [30.29ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [28.28ms]
+(pass) a red file the commit adds counts [31.90ms]
+(pass) a red file the commit adds is judged by its last line too [28.74ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [29.73ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [33.81ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [28.16ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [29.73ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [28.19ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [29.51ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [27.99ms]
+(pass) URLs and files not named red-*.txt are not red files [29.73ms]
+(pass) a red link inside a code span does not count [31.49ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [34.59ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [29.64ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [27.87ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [31.04ms]
+(pass) one good red link among several lets the row pass [28.07ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.42ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [29.59ms]
+(pass) a re-run row does not stand in for a missing check row [27.86ms]
+(pass) a row with an escaped pipe counts once against the checks [29.65ms]
+(pass) with no checks known for the stage, a report with one row is enough [29.66ms]
+(pass) a secret in the commit is named before missing evidence [30.13ms]
+(pass) a commit that closes no stage needs no report [27.90ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [28.05ms]
+(pass) a guard that cannot read the repo still steps aside [26.80ms]
+(pass) a report that cannot be read counts as missing, not as a pass [29.16ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [27.44ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.29ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.17ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.18ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [29.70ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [26.86ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [29.50ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [29.30ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [30.22ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [29.96ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [34.38ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [29.74ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [29.00ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [29.69ms]
+(pass) the end of the turn still says all stages are done when no commit told it [33.16ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [34.78ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [32.05ms]
+(pass) the reminder keeps the result and the context the tool already had [32.05ms]
+(pass) the last stage closing carries no reminder: the final report covers it [29.37ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [33.70ms]
+(pass) an unarmed session closing a stage gets no reminder [30.08ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [33.50ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [29.92ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [28.28ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [27.66ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [32.09ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.46ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [43.50ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [40.73ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [31.78ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.12ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.74ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [39.50ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [29.73ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [40.24ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [33.67ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [29.76ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [32.25ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [30.62ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [31.61ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [30.98ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [35.74ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [34.96ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [30.64ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [36.28ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [29.78ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [33.45ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [37.33ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.28ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.64ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.51ms]
+(pass) finds the stage line when the Agents line sits above it [0.25ms]
+(pass) a wide line counts only once the session saw it set or restamped [1.23ms]</pre><p class="trunc">… truncated after 200 lines (file is 69 KB)</p></details><details class="proof"><summary>red-quote-anywhere.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with planted defect: quotes() returns true whenever the key appears anywhere in the line, quoted or not
+Testing the mod in /home/[masked]/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.1937999999991007,&quot;heading&quot;:0.15069999999832362,&quot;headings&quot;:0.4826999999986583,&quot;needs&quot;:0.21370099999876402}
+project rule timings (ms): {&quot;entries&quot;:0.22069999999985157,&quot;blanks&quot;:0.1325010000000475,&quot;quotes&quot;:0.04099999999925785,&quot;lines&quot;:4.4217029999999795,&quot;risky&quot;:0.06749999999919964}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.28ms]
+(pass) recognizes each common format [0.36ms]
+(pass) ignores removed lines, context and allow-marked lines [0.72ms]
+(pass) flags credential files by name but not .env.example [0.26ms]
+(pass) scans whole new files [0.23ms]
+(pass) ordinary code passes [0.32ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.68ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [1.67ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.62ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.43ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.31ms]
+(pass) the evidence scan stays linear on long lines [129.51ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.50ms]
+(pass) format edges: where a JWT and a bearer token may start [0.26ms]
+(pass) reads a plan with a Now section and a stage checklist [0.57ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.29ms]
+(pass) reads an older plan with bold stage names and no Now section [0.19ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.26ms]
+(pass) finds the stage line when the Mode line sits above it [0.25ms]
+(pass) autopilot prompts the next stage once the turn has ended [40.28ms]
+(pass) autopilot compacts first when the context is past 65% [30.53ms]
+(pass) a compaction that is refused still lets the run go on [31.51ms]
+(pass) autopilot stands aside when a turn starts before it acts [29.58ms]
+(pass) a pause stops the prompting and notifies the person once [31.22ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [32.94ms]
+(pass) without a mode line the plan is left to the person [27.12ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [31.09ms]
+(pass) follows cd and -C to the directory each git call acts on [0.37ms]
+(pass) reads what a commit takes beyond the index [0.36ms]
+(pass) a heredoc commit message is not read as commands [0.40ms]
+(pass) reads what git add stages [0.32ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.77ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [12.50ms]
+(pass) a pipe feeds the command after it, and only that one [0.44ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [32.30ms]
+(pass) sees a stage ticked in the plan part of a diff [0.23ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.22ms]
+(pass) a commit that names paths is scanned in the working tree [27.89ms]
+(pass) the guard scans the repo the command commits in [29.64ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [26.08ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [30.34ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [29.24ms]
+(pass) a git add on the same line is scanned for what it will stage [28.69ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [29.79ms]
+(pass) autopilot waits while background builders are running [29.01ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [33.77ms]
+(pass) a risky stage is held until the person approves it [34.75ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.44ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [61.52ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.78ms]
+(pass) a status question leaves a held stage held [46.03ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [32.84ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [36.02ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [36.21ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [33.58ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [33.38ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [37.43ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [37.75ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [32.70ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [42.14ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [39.60ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [44.70ms]
+(pass) a pause that holds nothing adds no release reply to its notice [28.42ms]
+(pass) an unarmed session with a paused risky plan is not held [33.24ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [33.05ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [34.72ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [30.91ms]
+(pass) closing a stage whose checks were never ticked is refused [31.48ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [29.22ms]
+(pass) a new Goal starts the per-stage records afresh [28.73ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [28.53ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.22ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.22ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [27.61ms]
+(pass) a report in the working tree with a row per check lets the stage close [30.87ms]
+(pass) a report added in the same commit counts [27.76ms]
+(pass) a report a git add on the same line takes counts [33.55ms]
+(pass) a report with fewer rows than the stage has checks is refused [30.03ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [29.36ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [33.37ms]
+(pass) a report whose linked screenshots all exist lets the stage close [29.08ms]
+(pass) links to other file types and to URLs are not checked [29.38ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [27.44ms]
+(pass) an absolute image link is refused as outside the stage folder [28.76ms]
+(pass) a link that climbs out and back into the stage folder is the same file [26.85ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [30.35ms]
+(pass) an upper-case image extension is checked too [31.03ms]
+(pass) an image link with a fragment or query checks the file it names [28.13ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [30.25ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [28.58ms]
+(pass) image links inside inline code or a fenced code block are not checked [31.28ms]
+(pass) a code fence does not hide image links after it closes [28.08ms]
+(pass) reference-style definitions and HTML img tags are checked [30.89ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [31.53ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [33.19ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.37ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.53ms]
+(pass) a check cell with a long whitespace run is judged fast [32.38ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [29.43ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [29.00ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [29.67ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [28.30ms]
+(pass) a second fail-first row linking a credited red file and its own passes [30.25ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.43ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [27.44ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [30.50ms]
+(pass) a red file that cannot be read counts as missing [27.98ms]
+(pass) a red file is refused when its last line is exit 0 [29.71ms]
+(pass) a red file is refused when it has no exit line [28.01ms]
+(pass) a red file is refused when its exit is only mid-file [29.09ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [26.69ms]
+(pass) a red file ending in a non-zero exit lets the stage close [30.51ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [28.58ms]
+(pass) a red file the commit adds counts [30.07ms]
+(pass) a red file the commit adds is judged by its last line too [28.75ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [30.91ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [28.88ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [30.31ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [28.31ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [31.66ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [27.66ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [31.59ms]
+(pass) URLs and files not named red-*.txt are not red files [27.50ms]
+(pass) a red link inside a code span does not count [31.98ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [31.84ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [28.84ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [30.99ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [30.04ms]
+(pass) one good red link among several lets the row pass [27.46ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.42ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [32.54ms]
+(pass) a re-run row does not stand in for a missing check row [27.67ms]
+(pass) a row with an escaped pipe counts once against the checks [29.47ms]
+(pass) with no checks known for the stage, a report with one row is enough [32.36ms]
+(pass) a secret in the commit is named before missing evidence [26.06ms]
+(pass) a commit that closes no stage needs no report [26.68ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [25.68ms]
+(pass) a guard that cannot read the repo still steps aside [27.32ms]
+(pass) a report that cannot be read counts as missing, not as a pass [26.74ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [30.43ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.30ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.16ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.21ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.18ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [31.54ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [28.64ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [31.03ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [31.31ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [26.82ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [30.45ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [32.13ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [35.02ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [29.43ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [33.34ms]
+(pass) the end of the turn still says all stages are done when no commit told it [30.05ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [42.14ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [34.34ms]
+(pass) the reminder keeps the result and the context the tool already had [34.54ms]
+(pass) the last stage closing carries no reminder: the final report covers it [31.13ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [31.97ms]
+(pass) an unarmed session closing a stage gets no reminder [31.07ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [34.40ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [32.18ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [30.41ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [31.04ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [33.43ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.45ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [42.71ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [45.75ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [33.58ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.20ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.72ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [38.62ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [31.51ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [36.34ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [35.82ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [34.17ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [30.59ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [32.29ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [30.18ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [31.89ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [30.08ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [34.56ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [35.27ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [33.85ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [33.21ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [29.39ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [36.06ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.25ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.60ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.48ms]
+(pass) finds the stage line when the Agents line sits above it [0.24ms]
+(pass) a wide line counts only once the session saw it set or restamped [1.22ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>probes.txt <small>72 KB</small></summary><pre>$ claude plugin test &lt;scratch copy of plugins/jbit with verifier probes R1-R5c appended to tests/jbit.test.ts; probe source follows the run&gt;
+Testing the mod in /tmp/claude-1000/-home-[masked]-src-repos-jbit/96e7570e-5238-4552-ba75-3aa7ef78aa63/scratchpad/plug
+roadmap timings (ms): {&quot;plan&quot;:0.1956000000009226,&quot;heading&quot;:0.14869899999939662,&quot;headings&quot;:0.5715999999993073,&quot;needs&quot;:0.21039999999993597}
+project rule timings (ms): {&quot;entries&quot;:0.17970299999979034,&quot;blanks&quot;:0.1277009999994334,&quot;quotes&quot;:0.038700999999491614,&quot;lines&quot;:4.417755000000398,&quot;risky&quot;:0.09650099999998929}
+R1 first-seen length 974
+R1 printed line length 2003
+R2 printed: - 2026-12-11 · Stage 2 check changed: &quot;controls work on touch&quot; → &quot;controls work on touch or mouse&quot; — &lt;why&gt;
+R2b printed: &quot;- 2026-12-11 · Stage 2 check changed: \&quot;con trols work on touch\&quot; → \&quot;buttons respond\&quot; — &lt;why&gt;&quot;
+R3 deny: JBIT blocked this commit: it closes stage 2, but checks first seen in `## Now` were reworded or removed, and no dated line under `## Decisions` quotes them: |   - &quot;controls work on touch&quot; → &quot;buttons respond&quot;
+R4b deny? ALLOWED
+R5c deny? ALLOWED
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.22ms]
+(pass) recognizes each common format [0.35ms]
+(pass) ignores removed lines, context and allow-marked lines [0.16ms]
+(pass) flags credential files by name but not .env.example [0.19ms]
+(pass) scans whole new files [0.19ms]
+(pass) ordinary code passes [0.27ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.55ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [1.17ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.74ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.49ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.39ms]
+(pass) the evidence scan stays linear on long lines [130.94ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.67ms]
+(pass) format edges: where a JWT and a bearer token may start [0.29ms]
+(pass) reads a plan with a Now section and a stage checklist [0.55ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.29ms]
+(pass) reads an older plan with bold stage names and no Now section [0.16ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.25ms]
+(pass) finds the stage line when the Mode line sits above it [0.23ms]
+(pass) autopilot prompts the next stage once the turn has ended [39.47ms]
+(pass) autopilot compacts first when the context is past 65% [29.28ms]
+(pass) a compaction that is refused still lets the run go on [31.72ms]
+(pass) autopilot stands aside when a turn starts before it acts [28.71ms]
+(pass) a pause stops the prompting and notifies the person once [31.69ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [33.76ms]
+(pass) without a mode line the plan is left to the person [32.91ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [30.30ms]
+(pass) follows cd and -C to the directory each git call acts on [0.50ms]
+(pass) reads what a commit takes beyond the index [0.39ms]
+(pass) a heredoc commit message is not read as commands [0.51ms]
+(pass) reads what git add stages [0.52ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.93ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [13.59ms]
+(pass) a pipe feeds the command after it, and only that one [0.50ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [36.34ms]
+(pass) sees a stage ticked in the plan part of a diff [0.24ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.22ms]
+(pass) a commit that names paths is scanned in the working tree [28.52ms]
+(pass) the guard scans the repo the command commits in [28.44ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [28.94ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [29.17ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [31.59ms]
+(pass) a git add on the same line is scanned for what it will stage [28.35ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [29.32ms]
+(pass) autopilot waits while background builders are running [28.85ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [31.04ms]
+(pass) a risky stage is held until the person approves it [35.61ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.48ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [66.94ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.79ms]
+(pass) a status question leaves a held stage held [44.43ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [35.51ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [37.69ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [37.18ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [35.00ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [38.70ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [33.68ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [36.05ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [36.63ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [36.79ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [41.90ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [49.35ms]
+(pass) a pause that holds nothing adds no release reply to its notice [29.49ms]
+(pass) an unarmed session with a paused risky plan is not held [34.06ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [32.08ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [33.39ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [31.11ms]
+(pass) closing a stage whose checks were never ticked is refused [32.69ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [30.25ms]
+(pass) a new Goal starts the per-stage records afresh [30.11ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [30.10ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.21ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.22ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [27.59ms]
+(pass) a report in the working tree with a row per check lets the stage close [30.32ms]
+(pass) a report added in the same commit counts [27.80ms]
+(pass) a report a git add on the same line takes counts [29.51ms]
+(pass) a report with fewer rows than the stage has checks is refused [27.67ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [30.54ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [27.76ms]
+(pass) a report whose linked screenshots all exist lets the stage close [28.22ms]
+(pass) links to other file types and to URLs are not checked [29.61ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [31.82ms]
+(pass) an absolute image link is refused as outside the stage folder [29.29ms]
+(pass) a link that climbs out and back into the stage folder is the same file [27.59ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [29.11ms]
+(pass) an upper-case image extension is checked too [32.47ms]
+(pass) an image link with a fragment or query checks the file it names [29.72ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [30.26ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [29.15ms]
+(pass) image links inside inline code or a fenced code block are not checked [28.09ms]
+(pass) a code fence does not hide image links after it closes [30.71ms]
+(pass) reference-style definitions and HTML img tags are checked [28.61ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [31.66ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [35.71ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.39ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.64ms]
+(pass) a check cell with a long whitespace run is judged fast [32.56ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [28.19ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [30.20ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [29.32ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [31.93ms]
+(pass) a second fail-first row linking a credited red file and its own passes [29.42ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.48ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [30.54ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [28.76ms]
+(pass) a red file that cannot be read counts as missing [31.18ms]
+(pass) a red file is refused when its last line is exit 0 [28.89ms]
+(pass) a red file is refused when it has no exit line [31.26ms]
+(pass) a red file is refused when its exit is only mid-file [30.66ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [32.00ms]
+(pass) a red file ending in a non-zero exit lets the stage close [31.30ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [29.54ms]
+(pass) a red file the commit adds counts [30.41ms]
+(pass) a red file the commit adds is judged by its last line too [28.91ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [29.58ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [28.88ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [32.01ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [27.93ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [29.87ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [27.99ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [31.55ms]
+(pass) URLs and files not named red-*.txt are not red files [31.54ms]
+(pass) a red link inside a code span does not count [29.10ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [31.10ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [29.29ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [31.37ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [30.32ms]
+(pass) one good red link among several lets the row pass [30.33ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.43ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [27.75ms]
+(pass) a re-run row does not stand in for a missing check row [31.44ms]
+(pass) a row with an escaped pipe counts once against the checks [28.80ms]
+(pass) with no checks known for the stage, a report with one row is enough [33.92ms]
+(pass) a secret in the commit is named before missing evidence [29.07ms]
+(pass) a commit that closes no stage needs no report [30.55ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [28.90ms]
+(pass) a guard that cannot read the repo still steps aside [27.64ms]
+(pass) a report that cannot be read counts as missing, not as a pass [27.21ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [29.06ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.29ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.17ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.19ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [32.18ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [28.86ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [29.83ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [30.54ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [28.97ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [31.91ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [36.05ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [35.60ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [31.10ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [35.50ms]
+(pass) the end of the turn still says all stages are done when no commit told it [31.26ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [37.31ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [35.57ms]
+(pass) the reminder keeps the result and the context the tool already had [34.90ms]
+(pass) the last stage closing carries no reminder: the final report covers it [33.18ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [35.94ms]
+(pass) an unarmed session closing a stage gets no reminder [31.63ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [32.04ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [34.75ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [33.16ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [33.22ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [40.80ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.55ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [37.73ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [45.87ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [32.62ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.33ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.84ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [41.28ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [30.65ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [40.73ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [30.63ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [32.43ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [30.02ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [33.05ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [31.06ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [33.08ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [32.67ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [37.94ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [33.59ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [34.83ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [32.59ms]</pre><p class="trunc">… truncated after 200 lines (file is 72 KB)</p></details></td></tr><tr><td data-label="Check">The first-seen record survives the session&#39;s later looks and resets on a new Goal. A subagent&#39;s view never writes it. A session that never saw the stage compares against the stage&#39;s checks in <code>## Now</code> at HEAD. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: <code>the first-seen record survives later looks…</code>, <code>a new Goal resets…</code>, <code>a subagent&#39;s look never writes…</code>, <code>a session that never saw the stage compares against…HEAD…</code>, <code>a Goal changed and changed back…</code>. Red: <a href="red-goal-record-not-restored.txt">red-goal-record-not-restored.txt</a>. Probes R3, R3b in <a href="probes.txt">probes.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-goal-record-not-restored.txt <small>69 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with planted defect: firstFor ignores the stored per-Goal records (a Goal seen before reseeds)
+Testing the mod in /home/[masked]/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.2073999999993248,&quot;heading&quot;:0.2463000000007014,&quot;headings&quot;:0.556800000000294,&quot;needs&quot;:0.21900000000096043}
+project rule timings (ms): {&quot;entries&quot;:0.23209999999926367,&quot;blanks&quot;:0.14969999999993888,&quot;quotes&quot;:0.04890000000159489,&quot;lines&quot;:8.149803000000247,&quot;risky&quot;:0.15020000000004075}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.28ms]
+(pass) recognizes each common format [0.35ms]
+(pass) ignores removed lines, context and allow-marked lines [0.16ms]
+(pass) flags credential files by name but not .env.example [0.18ms]
+(pass) scans whole new files [0.17ms]
+(pass) ordinary code passes [0.28ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.59ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [1.31ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.68ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.49ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [1.64ms]
+(pass) the evidence scan stays linear on long lines [128.18ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.48ms]
+(pass) format edges: where a JWT and a bearer token may start [0.27ms]
+(pass) reads a plan with a Now section and a stage checklist [0.56ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.31ms]
+(pass) reads an older plan with bold stage names and no Now section [0.17ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.25ms]
+(pass) finds the stage line when the Mode line sits above it [0.24ms]
+(pass) autopilot prompts the next stage once the turn has ended [39.29ms]
+(pass) autopilot compacts first when the context is past 65% [31.60ms]
+(pass) a compaction that is refused still lets the run go on [30.18ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.20ms]
+(pass) a pause stops the prompting and notifies the person once [28.17ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [33.85ms]
+(pass) without a mode line the plan is left to the person [26.53ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [28.02ms]
+(pass) follows cd and -C to the directory each git call acts on [0.36ms]
+(pass) reads what a commit takes beyond the index [0.36ms]
+(pass) a heredoc commit message is not read as commands [0.39ms]
+(pass) reads what git add stages [0.31ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.79ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [10.28ms]
+(pass) a pipe feeds the command after it, and only that one [1.45ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [33.77ms]
+(pass) sees a stage ticked in the plan part of a diff [0.23ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.23ms]
+(pass) a commit that names paths is scanned in the working tree [28.96ms]
+(pass) the guard scans the repo the command commits in [27.55ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [28.65ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [27.43ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [27.08ms]
+(pass) a git add on the same line is scanned for what it will stage [27.89ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [27.41ms]
+(pass) autopilot waits while background builders are running [30.05ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [29.46ms]
+(pass) a risky stage is held until the person approves it [36.33ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.43ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [59.87ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.78ms]
+(pass) a status question leaves a held stage held [42.70ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [33.24ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [36.67ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [37.34ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [33.73ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [33.30ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [35.14ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [39.36ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [31.69ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [40.99ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [40.35ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [45.58ms]
+(pass) a pause that holds nothing adds no release reply to its notice [28.65ms]
+(pass) an unarmed session with a paused risky plan is not held [30.00ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [32.68ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [30.48ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [35.47ms]
+(pass) closing a stage whose checks were never ticked is refused [30.55ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [29.44ms]
+(pass) a new Goal starts the per-stage records afresh [29.41ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [30.03ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.22ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.22ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.17ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [29.28ms]
+(pass) a report in the working tree with a row per check lets the stage close [32.05ms]
+(pass) a report added in the same commit counts [29.61ms]
+(pass) a report a git add on the same line takes counts [30.44ms]
+(pass) a report with fewer rows than the stage has checks is refused [30.25ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [30.84ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [31.01ms]
+(pass) a report whose linked screenshots all exist lets the stage close [28.15ms]
+(pass) links to other file types and to URLs are not checked [29.88ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [27.89ms]
+(pass) an absolute image link is refused as outside the stage folder [28.42ms]
+(pass) a link that climbs out and back into the stage folder is the same file [28.40ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [31.64ms]
+(pass) an upper-case image extension is checked too [27.46ms]
+(pass) an image link with a fragment or query checks the file it names [30.92ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [31.26ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [28.29ms]
+(pass) image links inside inline code or a fenced code block are not checked [28.93ms]
+(pass) a code fence does not hide image links after it closes [27.46ms]
+(pass) reference-style definitions and HTML img tags are checked [30.21ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [27.56ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [33.92ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.37ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.50ms]
+(pass) a check cell with a long whitespace run is judged fast [34.45ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [31.85ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [27.30ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [31.36ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [28.80ms]
+(pass) a second fail-first row linking a credited red file and its own passes [27.74ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.46ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [30.94ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [28.84ms]
+(pass) a red file that cannot be read counts as missing [32.41ms]
+(pass) a red file is refused when its last line is exit 0 [26.70ms]
+(pass) a red file is refused when it has no exit line [27.29ms]
+(pass) a red file is refused when its exit is only mid-file [30.87ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [29.87ms]
+(pass) a red file ending in a non-zero exit lets the stage close [26.91ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [25.46ms]
+(pass) a red file the commit adds counts [28.25ms]
+(pass) a red file the commit adds is judged by its last line too [32.22ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [27.34ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [28.15ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [28.32ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [31.51ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [27.06ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [26.15ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [28.17ms]
+(pass) URLs and files not named red-*.txt are not red files [27.81ms]
+(pass) a red link inside a code span does not count [28.98ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [32.85ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [28.84ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [30.06ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [28.07ms]
+(pass) one good red link among several lets the row pass [29.46ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.45ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [28.66ms]
+(pass) a re-run row does not stand in for a missing check row [30.37ms]
+(pass) a row with an escaped pipe counts once against the checks [28.16ms]
+(pass) with no checks known for the stage, a report with one row is enough [30.32ms]
+(pass) a secret in the commit is named before missing evidence [30.86ms]
+(pass) a commit that closes no stage needs no report [32.51ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [30.78ms]
+(pass) a guard that cannot read the repo still steps aside [27.28ms]
+(pass) a report that cannot be read counts as missing, not as a pass [30.15ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [28.67ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.32ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.17ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.19ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [31.98ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [27.93ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [27.90ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [32.37ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [27.87ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [33.56ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [33.87ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [35.80ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [31.06ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [31.53ms]
+(pass) the end of the turn still says all stages are done when no commit told it [30.68ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [32.35ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [40.98ms]
+(pass) the reminder keeps the result and the context the tool already had [30.45ms]
+(pass) the last stage closing carries no reminder: the final report covers it [32.20ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [30.10ms]
+(pass) an unarmed session closing a stage gets no reminder [32.25ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [32.83ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [36.04ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [30.46ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [29.31ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [34.81ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.43ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [43.83ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [48.21ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [29.09ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.29ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.74ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [45.93ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [31.77ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [35.96ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [33.21ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [34.33ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [30.60ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [34.12ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [29.91ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [33.00ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [29.96ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [36.00ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [31.46ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [39.37ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [29.63ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [31.96ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [33.90ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.26ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.62ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.48ms]
+(pass) finds the stage line when the Agents line sits above it [0.25ms]
+(pass) a wide line counts only once the session saw it set or restamped [1.18ms]</pre><p class="trunc">… truncated after 200 lines (file is 69 KB)</p></details></td></tr><tr><td data-label="Check">A close found only after its command ran (the post-run gate) is flagged in the same way. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: <code>a close found only after the run whose checks were reworded…is flagged to reopen…</code> and <code>…passes when its commit logs the reworded check</code>. Red: <a href="red-postrun-gate-removed.txt">red-postrun-gate-removed.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-postrun-gate-removed.txt <small>66 KB</small></summary><pre>$ claude plugin test plugins/jbit   # with planted defect: landedFailure&#39;s `unloggedFor(...)` call replaced by an empty list
+Testing the mod in /home/[masked]/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.20360000000073342,&quot;heading&quot;:0.23739999999997963,&quot;headings&quot;:0.5509000000001834,&quot;needs&quot;:0.20560099999966042}
+project rule timings (ms): {&quot;entries&quot;:0.1870999999991909,&quot;blanks&quot;:0.12969999999950232,&quot;quotes&quot;:0.03950000000077125,&quot;lines&quot;:4.485101999998733,&quot;risky&quot;:0.06079999999928987}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.23ms]
+(pass) recognizes each common format [0.33ms]
+(pass) ignores removed lines, context and allow-marked lines [0.15ms]
+(pass) flags credential files by name but not .env.example [0.19ms]
+(pass) scans whole new files [0.17ms]
+(pass) ordinary code passes [0.27ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.56ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [1.21ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.70ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.50ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.39ms]
+(pass) the evidence scan stays linear on long lines [130.76ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.46ms]
+(pass) format edges: where a JWT and a bearer token may start [0.26ms]
+(pass) reads a plan with a Now section and a stage checklist [0.52ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.30ms]
+(pass) reads an older plan with bold stage names and no Now section [0.16ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.25ms]
+(pass) finds the stage line when the Mode line sits above it [0.25ms]
+(pass) autopilot prompts the next stage once the turn has ended [40.12ms]
+(pass) autopilot compacts first when the context is past 65% [29.81ms]
+(pass) a compaction that is refused still lets the run go on [31.06ms]
+(pass) autopilot stands aside when a turn starts before it acts [29.66ms]
+(pass) a pause stops the prompting and notifies the person once [32.80ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [31.33ms]
+(pass) without a mode line the plan is left to the person [29.35ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [30.59ms]
+(pass) follows cd and -C to the directory each git call acts on [2.80ms]
+(pass) reads what a commit takes beyond the index [0.55ms]
+(pass) a heredoc commit message is not read as commands [0.44ms]
+(pass) reads what git add stages [0.43ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.91ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [10.52ms]
+(pass) a pipe feeds the command after it, and only that one [0.39ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [31.72ms]
+(pass) sees a stage ticked in the plan part of a diff [0.21ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.21ms]
+(pass) a commit that names paths is scanned in the working tree [30.18ms]
+(pass) the guard scans the repo the command commits in [27.58ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [27.01ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [31.59ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [27.28ms]
+(pass) a git add on the same line is scanned for what it will stage [26.76ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [28.46ms]
+(pass) autopilot waits while background builders are running [28.77ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [33.43ms]
+(pass) a risky stage is held until the person approves it [31.86ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.46ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [66.31ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.77ms]
+(pass) a status question leaves a held stage held [42.80ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [38.46ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [33.93ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [40.04ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [39.28ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [32.26ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [38.68ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [34.87ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [32.62ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [41.55ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [40.57ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [45.19ms]
+(pass) a pause that holds nothing adds no release reply to its notice [29.14ms]
+(pass) an unarmed session with a paused risky plan is not held [30.25ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [33.09ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [31.87ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [32.69ms]
+(pass) closing a stage whose checks were never ticked is refused [31.36ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [29.22ms]
+(pass) a new Goal starts the per-stage records afresh [30.44ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [29.33ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.22ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.23ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.20ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [28.55ms]
+(pass) a report in the working tree with a row per check lets the stage close [30.13ms]
+(pass) a report added in the same commit counts [28.20ms]
+(pass) a report a git add on the same line takes counts [31.25ms]
+(pass) a report with fewer rows than the stage has checks is refused [27.84ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [31.10ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [26.85ms]
+(pass) a report whose linked screenshots all exist lets the stage close [30.92ms]
+(pass) links to other file types and to URLs are not checked [30.13ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [28.70ms]
+(pass) an absolute image link is refused as outside the stage folder [29.27ms]
+(pass) a link that climbs out and back into the stage folder is the same file [27.52ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [30.19ms]
+(pass) an upper-case image extension is checked too [32.31ms]
+(pass) an image link with a fragment or query checks the file it names [27.92ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [30.65ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [27.83ms]
+(pass) image links inside inline code or a fenced code block are not checked [30.09ms]
+(pass) a code fence does not hide image links after it closes [27.32ms]
+(pass) reference-style definitions and HTML img tags are checked [29.15ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [28.61ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [31.77ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.34ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.50ms]
+(pass) a check cell with a long whitespace run is judged fast [32.99ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [31.65ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [29.76ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [30.29ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [28.16ms]
+(pass) a second fail-first row linking a credited red file and its own passes [30.41ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.44ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [27.83ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [29.70ms]
+(pass) a red file that cannot be read counts as missing [27.90ms]
+(pass) a red file is refused when its last line is exit 0 [28.73ms]
+(pass) a red file is refused when it has no exit line [26.91ms]
+(pass) a red file is refused when its exit is only mid-file [28.99ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [28.18ms]
+(pass) a red file ending in a non-zero exit lets the stage close [29.14ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [28.21ms]
+(pass) a red file the commit adds counts [29.22ms]
+(pass) a red file the commit adds is judged by its last line too [28.13ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [28.90ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [27.45ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [32.03ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [26.99ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [29.92ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [30.30ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [27.77ms]
+(pass) URLs and files not named red-*.txt are not red files [28.11ms]
+(pass) a red link inside a code span does not count [29.34ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [31.07ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [31.26ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [27.50ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [29.35ms]
+(pass) one good red link among several lets the row pass [27.40ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.43ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [29.25ms]
+(pass) a re-run row does not stand in for a missing check row [27.58ms]
+(pass) a row with an escaped pipe counts once against the checks [28.86ms]
+(pass) with no checks known for the stage, a report with one row is enough [27.74ms]
+(pass) a secret in the commit is named before missing evidence [29.90ms]
+(pass) a commit that closes no stage needs no report [27.72ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [27.84ms]
+(pass) a guard that cannot read the repo still steps aside [26.48ms]
+(pass) a report that cannot be read counts as missing, not as a pass [29.99ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [27.56ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.33ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.16ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.21ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.18ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [32.18ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [27.98ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [28.99ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [28.86ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [30.77ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [31.26ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [35.60ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [31.86ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [27.17ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [32.35ms]
+(pass) the end of the turn still says all stages are done when no commit told it [27.37ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [33.60ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [31.54ms]
+(pass) the reminder keeps the result and the context the tool already had [32.43ms]
+(pass) the last stage closing carries no reminder: the final report covers it [31.89ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [29.89ms]
+(pass) an unarmed session closing a stage gets no reminder [28.73ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [31.32ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [32.56ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [28.31ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [32.77ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [31.88ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.50ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [37.59ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [44.60ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [28.60ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.24ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [3.77ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [39.67ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [30.50ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [39.70ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [29.31ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [32.52ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [28.51ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [31.40ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [29.98ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [30.97ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [29.34ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [34.56ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [29.58ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [35.16ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [34.15ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [28.75ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [34.60ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.27ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.66ms]
+(pass) reads the confirmation stamp as the date and time digits only [0.52ms]
+(pass) finds the stage line when the Agents line sits above it [0.26ms]
+(pass) a wide line counts only once the session saw it set or restamped [1.15ms]</pre><p class="trunc">… truncated after 200 lines (file is 66 KB)</p></details></td></tr><tr><td data-label="Check">The suite is green apart from the Baseline failure. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="tests.txt">tests.txt</a>: 649 pass, 1 fail, the Baseline&#39;s <code>long pathological lines parse in well under 100 ms</code> (131 ms)</td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> tests 649/650, the one failure the Baseline timing test (<a href="tests.txt">tests.txt</a>) · docs check 67/67 (<a href="docs-check.txt">docs-check.txt</a>) · validate pass (<a href="validate.txt">validate.txt</a>) · no type check, lint or build step beyond these · no <code>package.json</code>, so no dependency audit.</p><details class="proof"><summary>docs-check.txt <small>19 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.2.0
+ok 1 - plugin.json and the field guide are version 2.2.0
+  ---
+  duration_ms: 0.8636
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 1.975199
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.3559
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.4518
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1659
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.434
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.1981
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.509399
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.069399
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.5223
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 11 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.1375
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 12 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.5067
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 13 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1284
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 14 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.1165
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 15 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2166
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 16 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.1476
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 17 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0654
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 18 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1109
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 19 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.4887
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 20 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.113099
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 21 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1033
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 22 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.4917
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 23 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.1023
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 24 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1185
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 25 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.1998
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 26 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.105
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 27 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.2379
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 28 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.2604
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 29 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1334
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 30 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0849
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 31 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.8219
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 32 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.2379
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+ok 33 - under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+  ---
+  duration_ms: 0.302899
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 214 more lines</p></details><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: /home/[masked]/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: /home/[masked]/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details>
+<p>Review findings fixed in round 1 and probed here: a ~974-character check is logged by its printed line; a zero-width character no longer breaks the match; a Goal toggle no longer launders a reword; an unquoted mention doesn&#39;t log a check; quoting only the new text doesn&#39;t log the old.</p>
+<p>Still allowed by the (pm) rule: the old text only has to sit inside a quoted segment, so a decision quoting &quot;make sure the tests pass before shipping&quot; logs the check &quot;tests pass&quot; (probe R4b).</p>
+</main>
+</body>
+</html>

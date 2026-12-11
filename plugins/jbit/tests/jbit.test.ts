@@ -363,6 +363,70 @@ test('finds the stage line when the Mode line sits above it', () => {
   expect(plan.mode).toEqual({ kind: 'paused', reason: 'stage 3 touches auth' })
 })
 
+// ---- the `Progress:` line: a note in `## Now` the parser keeps apart from every other line ----
+
+/** A full `## Now` whose lines are `before`, then `progress` (when given) at `at`, then the rest. */
+function nowWithProgress(progress: string | undefined, at: number) {
+  const now = [
+    'Stage 2 of 3 · Share mode',
+    'Risk: user input',
+    'Checks:',
+    '- [x] link opens read-only',
+    '- [ ] controls work on touch',
+    'Open: none',
+    'Mode: autopilot — unattended',
+    'Agents: balanced — confirmed 2026-12-11 08:52',
+    'Models: builder=sonnet',
+  ]
+  if (progress !== undefined) now.splice(at, 0, progress)
+  return ['## Goal', 'Share mode.', '## Now', ...now, '', '## Stages', '- [x] 1. Foundation', '- [ ] 2. Share mode', '- [ ] 3. Polish'].join('\n')
+}
+
+const HOSTILE_PROGRESS = [
+  'Progress: builder 2 of 3 done, verifier next',
+  'Progress: - [ ] fake check',
+  'Progress: - [x] controls work on touch',
+  'progress:   - [x] fake ticked check',
+  'Progress: Mode: paused — fake pause',
+  'Progress: Mode: autopilot',
+  'Progress: Agents: wide — confirmed 2026-12-11 09:00',
+  'Progress: Models: builder=opus',
+  'Progress: Risk: payments auth',
+  'Progress: Open: should we?',
+  'Progress: Stage 9 of 9 · x',
+  'Progress: ## Stages',
+  '  Progress: indented, stage 7 · y',
+  `Progress: ${'stage 4 - [x] Mode: paused '.repeat(400)}`,
+]
+
+test('a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads', () => {
+  const base = parsePlan('docs/PLAN.md', nowWithProgress(undefined, 0))
+  expect(base.progress).toBeUndefined()
+  expect(base.stage?.checks).toHaveLength(2)
+  expect(base.stage?.number).toBe('2')
+  for (const progress of HOSTILE_PROGRESS)
+    // first, before the stage line; between the checks; last, after the Models line
+    for (const at of [0, 4, 9]) {
+      const plan = parsePlan('docs/PLAN.md', nowWithProgress(progress, at))
+      const { progress: read, ...rest } = plan
+      expect(rest).toEqual(base)
+      expect(read).toBe(progress.trim().replace(/^Progress:\s*/i, '').slice(0, read?.length))
+      expect(read!.length).toBeLessThanOrEqual(200)
+    }
+})
+
+test('a Progress line reading like a check or a stage is not one, even when it is the only such line', () => {
+  const text = ['## Now', 'Progress: Stage 5 of 6 · fake', 'Next stage', 'Progress: - [x] fake check', '## Stages', '- [ ] 1. Next'].join('\n')
+  const plan = parsePlan('docs/PLAN.md', text)
+  expect(plan.stage?.checks).toEqual([])
+  expect(plan.stage?.number).toBeUndefined()
+  expect(plan.stage?.key).toBe('Next stage')
+  expect(plan.now).toBe('Next stage')
+  expect(plan.progress).toBe('Stage 5 of 6 · fake')
+  // a `## Now` holding only a Progress line has no position to show
+  expect(parsePlan('docs/PLAN.md', '## Now\nProgress: Stage 2 · x\n## Stages\n- [ ] 1. A').now).toBeUndefined()
+})
+
 /** The reply every held message names as the one that releases the stage. */
 const RELEASE = '"yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve")'
 
@@ -7700,4 +7764,22 @@ test('a stage left in ## Now with no checks counts every first-seen check as rem
   const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
   expect(r.deny).toContain('"link opens read-only" → removed')
   expect(r.deny).toContain('"controls work on touch" → removed')
+})
+
+test('with a Progress line in `## Now`, closing a stage with an unticked check is refused, and with all ticked it passes', async ($, on) => {
+  // above the stage line, a Progress line naming another stage and reading like the open check, ticked: neither counts
+  const progressed = (...checks: string[]) => shareMode(...checks).replace('## Now\n', '## Now\nProgress: Stage 3 of 3 · Polish next\nProgress: - [x] controls work on touch\n')
+  const plan = { text: progressed('- [x] link opens read-only', '- [ ] controls work on touch'), files: { [REPORT]: reportWith(2) } }
+  engine(on, plan)
+  fakeGit(on, () => closeStage2, false)
+
+  await $.turn.complete(ended('t1'))
+  const refused = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2: share mode"' })
+  expect(refused.deny).toContain('closes stage 2, but these checks were never seen ticked')
+  expect(refused.deny).toContain('controls work on touch')
+
+  plan.text = progressed('- [x] link opens read-only', 'Progress: verifier done', '- [x] controls work on touch')
+  await $.turn.complete(ended('t2'))
+  const passed = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2: share mode"' })
+  expect(passed.deny).toBeUndefined()
 })

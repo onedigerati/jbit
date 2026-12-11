@@ -22,13 +22,16 @@ Done means:
 
 ## Now
 All stages done. 2.3.0 released on all four hosts.
-Agents: wide — confirmed 2026-12-11 08:52
+Agents: wide — confirmed 2026-12-11 14:11
 
 ## Stages
 - [x] 1. Check-change gate — the hook remembers each stage's first-seen checks and refuses a close that reworded or removed one without a dated decision quoting it; tests
 - [x] 2. Smoke and resume — stage and resume run a quick check when commits landed since the last evidence and deal with a break first; resume lists worktrees and unmerged branches; an optional `Progress:` line in `## Now` the parser never misreads; README and field guide
 - [x] 3. Dialogs in capture — `capture.mjs` logs every dialog (type, message, action) with Playwright's defaults kept, and a step can accept or dismiss them; a bad value is refused; tests with the local fixture
 - [x] 4. All four hosts — rebuilt Copilot, Codex and Antigravity packages, a parity scenario for the gate on every host, a live headless close on Claude Code, and the earlier stages' hand-proven checks re-run
+
+## Fixes
+- 2026-12-11 · The timing tests (four in `jbit.test.ts`, one in `report.check.mjs`) compare against a reference workload measured on the same machine in the same run, not a fixed 100 ms or 500 ms; a run over budget is retried twice before it counts — both suites green idle and twice under 24 busy processes, and a 3 s run fails ("3002 ms, budget 600 ms")
 
 ## Decisions
 - 2026-12-11 · Plan all four improvements from the review of the harness article. Why: the user's request ("jbit plan all four"), after the review ranked the check-change gate highest ([note](research/long-running-harnesses-2026-12.md)).
@@ -61,6 +64,9 @@ Agents: wide — confirmed 2026-12-11 08:52
 - 2026-12-11 · (pm) The host builds rewrite resume's `.claude/worktrees/` mention, through each host's `capability.json`, as "the worktrees `git worktree list` shows on `worktree-agent-*` branches". The Claude parity mock now answers `git show :<path>` from the index rather than HEAD, and its clock is pinned to 2026-12-11. Why: the build's leak check refuses Claude-specific paths, the gate must read the staged plan, and a 1969 clock made every dated decision count as future.
 - 2026-12-11 · Stage 4 closed: 2.3.0 on all four hosts, the gate's parity scenarios on each, a live headless close on Claude Code, and stages 2 and 3 re-run. A fresh agent verified it, and the review found nothing to fix now ([report](evidence/stage-4/report.md), [review](evidence/stage-4/review.md)).
 - 2026-12-11 · (pm) The comparison is bounded: 50 checks, 1,000 characters a check, the latest 500 dated decision lines, 4,000 characters a line. Why: the plan text is user input, and the hook runs on every commit.
+- 2026-12-11 · Timing tests budget in multiples of a reference workload measured on the same machine: 8 for the hook's readers, 25 for the report renderer. Why: the user's pick, after the fixed 100 ms limit failed on this machine and the report's 500 ms one flaked under load; this replaces the earlier call to leave the Baseline's test as it was.
+- 2026-12-11 · Removed the 11 builder worktrees left from earlier sessions and their `worktree-agent-*` branches, and the untracked `docs/research/vanilla-claude-code-2026-11.md`. Why: the user asked; the four branches with commits not in `main` held Dec 6 builds whose files have since landed in `main` through other commits.
+- 2026-12-11 · Agents: wide, again. Why: the user's own command ("jbit autopilot wide outward") in this session.
 
 ## Open questions
 - Stage 3's browser tests need Playwright: the `JBIT_CAPTURE_CACHE` cache, or an install, which waits for your yes (as `jbit:verify` says). Without it, 11 capture checks stay skipped and stage 3's dialog checks can't be proven.

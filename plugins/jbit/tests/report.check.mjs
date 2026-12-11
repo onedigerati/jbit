@@ -267,6 +267,39 @@ test('brackets that are not a whole link stay as text', () => {
 // Review fixes, each test written red first.
 const timed = fn => { const t = process.hrtime.bigint(); fn(); return Number(process.hrtime.bigint() - t) / 1e6 }
 
+/**
+ * This machine's speed, for the timing tests: the best of five runs of a fixed workload that is linear in its
+ * input, in ms. A budget is a multiple of it rather than a fixed number of ms, so a slow or busy machine gets a
+ * matching allowance, while a renderer gone quadratic on adversarial input, hundreds of times slower, still fails.
+ */
+const reference = () => {
+  const s = 'ab(c)$"d" \\x'.repeat(50_000)
+  let best = Infinity
+  for (let k = 0; k < 5; k++) {
+    const t = process.hrtime.bigint()
+    let h = 0
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0
+    const out = s.replace(/[(\\$"]/g, '_').split(' ').map(p => p.toUpperCase()).join(',')
+    best = Math.min(best, Number(process.hrtime.bigint() - t) / 1e6 + (h & 0) + (out.length & 0))
+  }
+  return best
+}
+
+/**
+ * Times `fn` against a budget of `times` references, the first measured once per test and passed in. A run over
+ * budget is retried twice, with the reference measured again, and the best time counts, so a moment of load on a
+ * busy machine isn't a failure.
+ */
+const withinBudget = (fn, times, measured) => {
+  let ms = timed(fn)
+  let budget = times * measured
+  for (let k = 0; k < 2 && ms >= budget; k++) {
+    budget = Math.max(budget, times * reference())
+    ms = Math.min(ms, timed(fn))
+  }
+  return { ms, budget, ok: ms < budget }
+}
+
 test('a byte order mark before report.md does not lose the title', () => {
   const html = renderStage(stage('﻿# Stage 9 · BOM\nVerified today\n'))
   assert.match(html, /<title>Stage 9 · BOM<\/title>/)
@@ -340,7 +373,9 @@ test('a symlink planted at the temp file name is not written through either', ()
   assert.equal(existsSync(join(d, 'report.html')), false)
 })
 
-test('adversarial lines render in well under a second', { timeout: 20000 }, () => {
+test('adversarial lines render well within budget', { timeout: 20000 }, () => {
+  // 25 references: about 500 ms where one takes 15–20 ms
+  const measured = reference()
   const N = 100000
   const lines = {
     'heading spaces': '# a' + ' '.repeat(N) + 'x',
@@ -352,8 +387,8 @@ test('adversarial lines render in well under a second', { timeout: 20000 }, () =
     'list spaces': '- ' + ' '.repeat(N) + 'x',
   }
   for (const [name, md] of Object.entries(lines)) {
-    const ms = timed(() => mdToHtml(md, { dir: tmp }))
-    assert.ok(ms < 500, `${name}: ${Math.round(ms)} ms`)
+    const { ms, budget, ok } = withinBudget(() => mdToHtml(md, { dir: tmp }), 25, measured)
+    assert.ok(ok, `${name}: ${Math.round(ms)} ms, budget ${Math.round(budget)} ms`)
   }
 })
 

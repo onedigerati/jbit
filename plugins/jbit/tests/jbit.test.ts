@@ -4832,20 +4832,60 @@ const timed = (run: () => unknown) => {
   return performance.now() - start
 }
 
-test('a heading padded with blanks, or a run of `(needs:`, parses in well under 100 ms', () => {
+/**
+ * This machine's speed, for the timing tests: the best of five runs of a fixed workload that is linear in its
+ * input, in ms. A budget is a multiple of it rather than a fixed number of ms, so a slow or busy machine gets a
+ * matching allowance, while a reader gone quadratic on pathological input, hundreds of times slower, still fails.
+ */
+const reference = () => {
+  const s = 'ab(c)$"d" \\x'.repeat(50_000)
+  let best = Infinity
+  for (let k = 0; k < 5; k++) {
+    const start = performance.now()
+    let h = 0
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0
+    const out = s.replace(/[(\\$"]/g, '_').split(' ').map(p => p.toUpperCase()).join(',')
+    best = Math.min(best, performance.now() - start + (h & 0) + (out.length & 0))
+  }
+  return best
+}
+
+/**
+ * Budget for the "well within budget" timing tests, in multiples of `reference()`. The slowest case, a long run of
+ * here-docs, takes about 4; a reader gone quadratic on these inputs would take hundreds.
+ */
+const BUDGET = 8
+
+/**
+ * Times `run` against a budget of `BUDGET` references, measured once per test and passed in as ms. A run over
+ * budget is retried twice, with the reference measured again, and the best time counts, so a moment of load on a
+ * busy machine isn't a failure.
+ */
+const withinBudget = (run: () => unknown, budgetMs: number) => {
+  let ms = timed(run)
+  let budget = budgetMs
+  for (let k = 0; k < 2 && ms >= budget; k++) {
+    budget = Math.max(budget, BUDGET * reference())
+    ms = Math.min(ms, timed(run))
+  }
+  return { ms: Math.round(ms * 10) / 10, budget: Math.round(budget), ok: ms < budget }
+}
+
+test('a heading padded with blanks, or a run of `(needs:`, parses well within budget', () => {
+  const budget = BUDGET * reference()
   const padded = '## a' + ' '.repeat(250_000) + 'b'
   // many padded headings, each within the per-line cap, filling the character cap
   const headings = Array.from({ length: 125 }, () => '## a' + ' '.repeat(1_990) + 'b').join('\n')
   const needs = '- [ ] M1. Ingest ' + '(needs:'.repeat(Math.ceil(250_000 / 7))
   expect(needs.length).toBeGreaterThan(250_000)
   const times = {
-    plan: timed(() => expect(parsePlan('docs/PLAN.md', `${padded}\n${planWith('Open: none')}`).total).toBe(3)),
-    heading: timed(() => expect(parseRoadmap(`${padded}\n${roadmapWith(MILESTONES, LEDGER)}`)?.id).toBe('M1')),
-    headings: timed(() => expect(parseRoadmap(`${roadmapWith(MILESTONES, LEDGER)}\n${headings}`)?.id).toBe('M1')),
-    needs: timed(() => expect(parseRoadmap(roadmapWith([needs], LEDGER))?.id).toBe('M1')),
+    plan: withinBudget(() => expect(parsePlan('docs/PLAN.md', `${padded}\n${planWith('Open: none')}`).total).toBe(3), budget),
+    heading: withinBudget(() => expect(parseRoadmap(`${padded}\n${roadmapWith(MILESTONES, LEDGER)}`)?.id).toBe('M1'), budget),
+    headings: withinBudget(() => expect(parseRoadmap(`${roadmapWith(MILESTONES, LEDGER)}\n${headings}`)?.id).toBe('M1'), budget),
+    needs: withinBudget(() => expect(parseRoadmap(roadmapWith([needs], LEDGER))?.id).toBe('M1'), budget),
   }
   console.log(`roadmap timings (ms): ${JSON.stringify(times)}`)
-  for (const ms of Object.values(times)) expect(ms).toBeLessThan(100)
+  for (const [name, t] of Object.entries(times)) expect([name, t.ok]).toEqual([name, true])
 })
 
 test('only a trailing `(needs: …)` leaves the name', () => {
@@ -5426,7 +5466,8 @@ test('without JBIT lines in CLAUDE.md, context, band, holds and denials are byte
   expect(await observe()).toEqual(base)
 })
 
-test('a pathological CLAUDE.md and risk line are read in well under 100 ms', () => {
+test('a pathological CLAUDE.md and risk line are read well within budget', () => {
+  const budget = BUDGET * reference()
   // one line at the character cap of entries, lines of blanks after the keyword, entries a shell parser must walk, the line cap
   const entries = `JBIT risk: ${'a,'.repeat(130_000)}`
   const blanks = Array.from({ length: 125 }, () => 'JBIT' + ' '.repeat(1_990) + 'x').join('\n')
@@ -5435,14 +5476,14 @@ test('a pathological CLAUDE.md and risk line are read in well under 100 ms', () 
   // words that almost match at every position of a long risk line
   const words = Array.from({ length: 50 }, (_, i) => 'a'.repeat(60) + String(i).padStart(2, '0') + 'b')
   const times = {
-    entries: timed(() => expect(parseProjectRules(entries).risk).toEqual(['a'])),
-    blanks: timed(() => expect(parseProjectRules(blanks).risk).toEqual([])),
-    quotes: timed(() => expect(parseProjectRules(quotes).outward).toEqual([])),
-    lines: timed(() => expect(parseProjectRules(lines).risk.length).toBe(50)),
-    risky: timed(() => expect(projectRisky('a'.repeat(100_000), words)).toEqual([])),
+    entries: withinBudget(() => expect(parseProjectRules(entries).risk).toEqual(['a']), budget),
+    blanks: withinBudget(() => expect(parseProjectRules(blanks).risk).toEqual([]), budget),
+    quotes: withinBudget(() => expect(parseProjectRules(quotes).outward).toEqual([]), budget),
+    lines: withinBudget(() => expect(parseProjectRules(lines).risk.length).toBe(50), budget),
+    risky: withinBudget(() => expect(projectRisky('a'.repeat(100_000), words)).toEqual([]), budget),
   }
   console.log(`project rule timings (ms): ${JSON.stringify(times)}`)
-  for (const ms of Object.values(times)) expect(ms).toBeLessThan(100)
+  for (const [name, t] of Object.entries(times)) expect([name, t.ok]).toEqual([name, true])
 })
 
 // ---- stage 3 review: what the parser looks through, and how project rules are read ----
@@ -5909,7 +5950,8 @@ test('everyday development commands are never held', () => {
   for (const line of EVERYDAY) expect([line, parseCommands(line).map(c => projectOutward(rules, c, '/repo')).find(Boolean)]).toEqual([line, undefined])
 })
 
-test('long pathological lines parse in well under 100 ms', () => {
+test('long pathological lines parse well within budget', () => {
+  const budget = BUDGET * reference()
   const n = 20_000
   for (const line of [
     '$('.repeat(n),
@@ -5925,9 +5967,8 @@ test('long pathological lines parse in well under 100 ms', () => {
     '$x '.repeat(n),
     "echo \"$(echo ')' `x` ${y:-$(z)})\" <(a) >(b) $'\\x41'; ".repeat(n / 10),
   ]) {
-    const t = performance.now()
-    parseCommands(line).map(outwardReason)
-    expect([line.slice(0, 12), performance.now() - t < 100]).toEqual([line.slice(0, 12), true])
+    const t = withinBudget(() => parseCommands(line).map(outwardReason), budget)
+    expect([line.slice(0, 12), t]).toEqual([line.slice(0, 12), { ...t, ok: true }])
   }
   // nested deeper than the scan follows is held
   expect(reason(`${'$('.repeat(n)}echo hi`)).toBe('a command nested too deep to check')
@@ -7047,7 +7088,8 @@ test('"just build it?", "just build it after lunch", "JBIT approve the auth stag
   await expectBuilding()
 })
 
-test('the plain-words, name and approval readers stay well under 100 ms on long pathological input', () => {
+test('the plain-words, name and approval readers stay well within budget on long pathological input', () => {
+  const budget = BUDGET * reference()
   const n = 20_000
   for (const line of [
     'autopilot '.repeat(n),
@@ -7069,10 +7111,8 @@ test('the plain-words, name and approval readers stay well under 100 ms on long 
     'just' + ' '.repeat(n * 5) + 'build it?',
     'JBIT autopilot ' + '\u00AD\u00A0'.repeat(n * 2) + 'outward',
   ]) {
-    const t = performance.now()
-    autopilotAsk(line)
-    isApproval(line)
-    expect([line.slice(0, 12), performance.now() - t < 100]).toEqual([line.slice(0, 12), true])
+    const t = withinBudget(() => { autopilotAsk(line); isApproval(line) }, budget)
+    expect([line.slice(0, 12), t]).toEqual([line.slice(0, 12), { ...t, ok: true }])
   }
 })
 

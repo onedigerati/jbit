@@ -1,0 +1,52 @@
+$ node --test --test-name-pattern='dialogs: a step's "dialog": "accept" takes the confirm-then-act path' plugins/jbit/tests/capture.check.mjs   # defect planted: the step's "dialog" is ignored
+--- <scratchpad>/capture.orig.mjs	2026-12-11 09:49:50.911563441 -0600
++++ plugins/jbit/skills/verify/scripts/capture.mjs	2026-12-11 09:49:50.913100341 -0600
+@@ -485,7 +485,7 @@
+  */
+ export function dialogAction(type, step) {
+   try {
+-    if (step && DIALOG_ACTIONS.includes(step.dialog)) {
++    if (false && step && DIALOG_ACTIONS.includes(step.dialog)) {
+       if (step.dialog === 'dismiss') return { action: 'dismiss', by: 'step' }
+       return { action: 'accept', promptText: typeof step.promptText === 'string' ? step.promptText : undefined, by: 'step' }
+     }
+TAP version 13
+# Subtest: dialogs: a step's "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default
+not ok 1 - dialogs: a step's "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default
+  ---
+  duration_ms: 5707.304068
+  type: 'test'
+  location: '/home/jonah/src/repos/jbit/plugins/jbit/tests/capture.check.mjs:1102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Using cache Playwright playwright-core@1.65.0
+    390 light [dialog] confirm "Delete item?" -> dismissed (default) at step 1
+    wrote /tmp/jbit-capture-FgwOKa/accept-2/acc-console.txt
+    0 of 1 screenshots taken
+    FAILED: 1 problem(s) — see /tmp/jbit-capture-FgwOKa/accept-2/acc-console.txt
+      390 light: couldn't reach the state: page.waitForSelector: Timeout 5000ms exceeded.
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/capture.check.mjs:1112:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5756.029267
+exit 1

@@ -1,0 +1,30 @@
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:8765/ --name dialogs-demo --out docs/evidence/stage-3 --widths 1280 --themes light --steps <scratchpad>/steps.json
+# steps.json:
+[
+  { "click": "#c", "dialog": "accept" },
+  { "waitFor": "#cr.yes" },
+  { "click": "#p", "dialog": "accept", "promptText": "s3cr3t-PROMPT-xyz" },
+  { "waitFor": "#pr.done" },
+  { "click": "#c2" },
+  { "waitFor": "#c2r.no" }
+]
+# output:
+Using cache Playwright playwright-core@1.65.0
+1280 light [dialog] confirm "Delete the draft?" -> accepted (step) at step 1
+1280 light [dialog] prompt "Your nickname?" -> accepted with the step's promptText (step) at step 3
+1280 light [dialog] confirm "Leave without saving?" -> dismissed (default) at step 5
+wrote /home/jonah/src/repos/jbit/docs/evidence/stage-3/dialogs-demo-1280-light.png
+wrote /home/jonah/src/repos/jbit/docs/evidence/stage-3/dialogs-demo-console.txt
+1 of 1 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+# docs/evidence/stage-3/dialogs-demo-console.txt:
+== dialogs-demo 1280px light — http://127.0.0.1:8765/
+[dialog] confirm "Delete the draft?" -> accepted (step) at step 1
+[dialog] prompt "Your nickname?" -> accepted with the step's promptText (step) at step 3
+[dialog] confirm "Leave without saving?" -> dismissed (default) at step 5
+
+$ grep -c "s3cr3t-PROMPT-xyz" <output above, from "# output:" on> docs/evidence/stage-3/dialogs-demo-console.txt
+/tmp/claude-1000/-home-jonah-src-repos-jbit/96e7570e-5238-4552-ba75-3aa7ef78aa63/scratchpad/outonly.txt:0
+docs/evidence/stage-3/dialogs-demo-console.txt:0
+(0 and 0: promptText appears in neither the output nor the console file)

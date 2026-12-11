@@ -11,7 +11,7 @@ import { chmodSync, cpSync, realpathSync, symlinkSync, existsSync, mkdirSync, mk
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl } from '../skills/verify/scripts/capture.mjs'
+import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact } from '../skills/verify/scripts/capture.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(plugin, '..', '..')
@@ -701,6 +701,163 @@ test('steps files are checked: a JSON array of known actions', async () => {
   }
 })
 
+test('steps: a bad "dialog", a bad or long "promptText", promptText without accept, or a dialog alone is refused before any browser, naming the step', async () => {
+  const project = stubProject()
+  const cases = [
+    [[{ click: '#a' }, { click: '#b', dialog: 'yes' }], /step 2: "dialog" must be "accept" or "dismiss"/],
+    [[{ click: '#a', dialog: true }], /step 1: "dialog" must be "accept" or "dismiss"/],
+    [[{ click: '#a', dialog: 'accept', promptText: 42 }], /step 1: "promptText" must be a string/],
+    [[{ click: '#a', dialog: 'accept', promptText: null }], /step 1: "promptText" must be a string/],
+    [[{ click: '#a', dialog: 'accept', promptText: 'x'.repeat(1001) }], /step 1: "promptText" has 1001 characters; keep it to 1000/],
+    [[{ waitFor: '#a' }, { click: '#a', dialog: 'dismiss', promptText: 'Ada' }], /step 2: "promptText" needs "dialog": "accept"/],
+    [[{ click: '#a', promptText: 'Ada' }], /step 1: "promptText" needs "dialog": "accept"/],
+    [[{ click: '#a' }, { dialog: 'accept' }], /step 2: "dialog" goes on an action/],
+    [[{ promptText: 'Ada' }], /step 1: "dialog" goes on an action/],
+  ]
+  for (const [steps, message] of cases) {
+    const file = join(dir('steps'), 's.json')
+    writeFileSync(file, JSON.stringify(steps))
+    const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--steps', file, '--project', project])
+    assert.equal(r.code, 2, `${JSON.stringify(steps)}: ${r.out}`)
+    assert.match(r.out, message, JSON.stringify(steps))
+  }
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+  const ok = join(dir('steps'), 'ok.json')
+  writeFileSync(ok, JSON.stringify([{ click: '#a', dialog: 'accept', promptText: '' }, { click: '#b', dialog: 'dismiss' }, { goto: '/x', dialog: 'accept' }]))
+  const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--steps', ok, '--project', project])
+  assert.notEqual(r.code, 2, `valid dialog steps were refused: ${r.out}`)
+})
+
+test('dialogs: with no step option the action is Playwright\'s default (dismiss, beforeunload accepted); a step\'s option wins', () => {
+  for (const type of ['alert', 'confirm', 'prompt']) assert.deepEqual(dialogAction(type, undefined), { action: 'dismiss', by: 'default' })
+  assert.deepEqual(dialogAction('beforeunload', undefined), { action: 'accept', by: 'default' })
+  assert.deepEqual(dialogAction('confirm', { click: '#a' }), { action: 'dismiss', by: 'default' })
+  assert.deepEqual(dialogAction('confirm', { click: '#a', dialog: 'accept' }), { action: 'accept', promptText: undefined, by: 'step' })
+  assert.deepEqual(dialogAction('prompt', { click: '#a', dialog: 'accept', promptText: 'Ada' }), { action: 'accept', promptText: 'Ada', by: 'step' })
+  assert.deepEqual(dialogAction('beforeunload', { click: '#a', dialog: 'dismiss' }), { action: 'dismiss', by: 'step' })
+  const hostile = new Proxy({}, { has() { throw new Error('boom') }, get() { throw new Error('boom') } })
+  assert.equal(dialogAction('confirm', hostile).action, 'dismiss', 'a throwing step still yields an action')
+})
+
+test('dialogs: the handler settles every dialog even when reading, logging or the settle itself fails', async () => {
+  const handlers = []
+  const page = { on: (event, fn) => { assert.equal(event, 'dialog'); handlers.push(fn) } }
+  const lines = []
+  let at = { label: 'load' }
+  onDialogs(page, () => at, line => lines.push(line))
+  assert.equal(handlers.length, 1, 'one dialog handler per page')
+  const fake = (type, message, { acceptFails, typeThrows, messageThrows } = {}) => {
+    const d = { settled: [] }
+    d.type = () => { if (typeThrows) throw new Error('type'); return type }
+    d.message = () => { if (messageThrows) throw new Error('message'); return message }
+    d.accept = async text => { d.settled.push(['accept', text]); if (acceptFails) throw new Error('closed') }
+    d.dismiss = async () => { d.settled.push(['dismiss']) }
+    return d
+  }
+  const tick = () => new Promise(ok => setImmediate(ok))
+  const a = fake('beforeunload', ''); handlers[0](a)
+  at = { label: 'step 2', step: { click: '#x', dialog: 'accept', promptText: 'Ada' } }
+  const b = fake('prompt', 'Name?', { acceptFails: true }); handlers[0](b)
+  at = { label: 'step 3', step: { click: '#y' } }
+  const c = fake('confirm', 'Sure?', { typeThrows: true, messageThrows: true }); handlers[0](c)
+  const throwingLog = []
+  onDialogs({ on: (_, fn) => throwingLog.push(fn) }, () => { throw new Error('where') }, () => { throw new Error('log') })
+  const d = fake('alert', 'hi'); throwingLog[0](d)
+  await tick(); await tick()
+  assert.deepEqual(a.settled, [['accept', undefined]])
+  assert.deepEqual(b.settled, [['accept', 'Ada'], ['dismiss']], 'a failed accept falls back to dismiss')
+  assert.deepEqual(c.settled, [['dismiss']])
+  assert.deepEqual(d.settled, [['dismiss']], 'a throwing step lookup and log still settle')
+  assert.deepEqual(lines, [
+    '[dialog] beforeunload "" -> accepted (default) at load',
+    '[dialog] prompt "Name?" -> accepted with the step\'s promptText (step) at step 2',
+    '[dialog] dialog "" -> dismissed (default) at step 3',
+  ])
+})
+
+test('steps errors name the step and its keys, never a typed value (promptText, a fill\'s value), nor JSON text', async () => {
+  const project = stubProject()
+  const secret = 'hunter2-s3cret'
+  const cases = [
+    [[{ dialog: 'accept', promptText: secret }], /step 1: "dialog" goes on an action[^\n]*\{"dialog", "promptText"\}/],
+    [[{ click: '#a', fill: '#b', value: secret }], /step 1 must have exactly one of [^\n]*\{"click", "fill", "value"\}/],
+    [[{ fill: '#a', value: secret }, { value: secret }], /step 2 must have exactly one of [^\n]*\{"value"\}/],
+    [[{ click: '#a', dialog: secret }], /step 1: "dialog" must be "accept" or "dismiss"/],
+  ]
+  for (const [steps, message] of cases) {
+    const file = join(dir('steps'), 's.json')
+    writeFileSync(file, JSON.stringify(steps))
+    const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--steps', file, '--project', project])
+    assert.equal(r.code, 2, `${JSON.stringify(steps)}: ${r.out}`)
+    assert.match(r.out, message, r.out)
+    assert.ok(!r.out.includes(secret), `a typed value leaked: ${r.out}`)
+  }
+  const broken = join(dir('steps'), 'broken.json')
+  writeFileSync(broken, `[{"fill":"#p","value":"${secret}"}] ${secret}`)
+  const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--steps', broken, '--project', project])
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /can't read steps file .*: not valid JSON/, r.out)
+  assert.ok(!r.out.includes(secret), `the JSON error quoted the file: ${r.out}`)
+})
+
+test('steps: an unknown key, or one its action doesn\'t take, is refused naming the step and the key; every documented shape passes', async () => {
+  const project = stubProject()
+  const cases = [
+    [[{ click: '#del', dialgo: 'accept' }], /step 1: unknown key "dialgo" on a click step/],
+    [[{ waitFor: '#a' }, { click: '#a', selector: '#b' }], /step 2: unknown key "selector" on a click step/],
+    [[{ press: 'Enter', value: 'x' }], /step 1: unknown key "value" on a press step/],
+    [[{ goto: '/a', 'evil\nkey': 1 }], /step 1: unknown key "evil key" on a goto step/],
+  ]
+  for (const [steps, message] of cases) {
+    const file = join(dir('steps'), 's.json')
+    writeFileSync(file, JSON.stringify(steps))
+    const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--steps', file, '--project', project])
+    assert.equal(r.code, 2, `${JSON.stringify(steps)}: ${r.out}`)
+    assert.match(r.out, message, r.out)
+  }
+  const ok = join(dir('steps'), 'ok.json')
+  writeFileSync(ok, JSON.stringify([
+    { click: '#a' }, { fill: '#b', value: 'x' }, { press: 'Enter' }, { press: 'Tab', selector: '#c' }, { waitFor: '#d' }, { goto: '/e' },
+    { click: '#a', dialog: 'accept', promptText: 'x' }, { fill: '#b', value: 'y', dialog: 'dismiss' }, { press: 'Enter', selector: '#c', dialog: 'accept' },
+  ]))
+  const r = await run(['shot', 'http://127.0.0.1:9/', '--name', 'x', '--out', dir('out'), '--steps', ok, '--project', project])
+  assert.notEqual(r.code, 2, `a documented step shape was refused: ${r.out}`)
+})
+
+test('dialogs: a message ending in a URL query keeps its closing quote (redacted first, then quoted)', () => {
+  const handlers = []
+  const lines = []
+  onDialogs({ on: (_, fn) => handlers.push(fn) }, () => ({ label: 'load' }), line => lines.push(line))
+  handlers[0]({ type: () => 'alert', message: () => 'see https://h/p?t=s', accept: async () => {}, dismiss: async () => {} })
+  assert.deepEqual(lines, ['[dialog] alert "see https://h/p?t=[masked]" -> dismissed (default) at load'])
+  assert.equal(redact(lines[0]), lines[0], 'the finished line is stable under redact')
+})
+
+test('dialogs: popups the context opens are watched too, and no page gets two handlers', () => {
+  const page = () => { const p = { handlers: [] }; p.on = (e, fn) => { assert.equal(e, 'dialog'); p.handlers.push(fn) }; return p }
+  const ctx = { pageHandlers: [], on(e, fn) { assert.equal(e, 'page'); this.pageHandlers.push(fn) } }
+  const first = page()
+  const lines = []
+  watchDialogs(ctx, first, () => ({ label: 'step 1' }), line => lines.push(line))
+  assert.equal(ctx.pageHandlers.length, 1)
+  ctx.pageHandlers[0](first) // Playwright also reports the first page as a new page
+  const popup = page()
+  ctx.pageHandlers[0](popup)
+  assert.equal(first.handlers.length, 1, 'the first page got two handlers')
+  assert.equal(popup.handlers.length, 1, 'the popup got no handler')
+  const settled = []
+  popup.handlers[0]({ type: () => 'confirm', message: () => 'From popup?', accept: async () => settled.push('accept'), dismiss: async () => settled.push('dismiss') })
+  assert.deepEqual(settled, ['dismiss'])
+  assert.deepEqual(lines, ['[dialog] confirm "From popup?" -> dismissed (default) at step 1'])
+})
+
+test('dialogs: the logged message is one line, control characters stripped, cut at 200 characters', () => {
+  assert.equal(dialogMessage('Delete\u0007 item?\nIt goes\r\nfor good\u202e.'), 'Delete item? It goes for good .')
+  const long = dialogMessage('x'.repeat(300))
+  assert.equal(long, `${'x'.repeat(200)}…`)
+  assert.equal(dialogMessage(undefined), '')
+})
+
 test('the host build\'s import check finds no bare package import in the script', () => {
   const build = readFileSync(join(repo, 'hosts', 'build.mjs'), 'utf8')
   const src = build.match(/function specifiers\(source\) \{[\s\S]*?\n\}\n/)
@@ -735,6 +892,25 @@ const routes = {
   '/console-error': PAGE('<p>errs</p>', "console.error('boom from fixture')"),
   '/leak?token=sekret&x=1': PAGE('<img src="/missing.png?key=apikey123">'),
   '/page-error': PAGE('<p>throws</p>', "throw new Error('uncaught in fixture')"),
+  '/popup': PAGE('<p id="asked">Popup</p>', "document.getElementById('asked').textContent = confirm('From popup?') ? 'yes' : 'no'"),
+  '/dialogs': PAGE(`<button id="alert">Alert</button> <button id="long">Long</button>
+<button id="delete">Delete</button> <button id="name">Name</button> <a id="leave" href="/steps">Leave</a> <button id="arm">Arm</button>
+<p id="item">Item</p><p id="deleted" hidden>Deleted</p><p id="kept" hidden>Kept</p>
+<button id="popup">Popup</button><p id="greeted" hidden>Hi there</p><p id="noname" hidden>No name</p><p id="othername" hidden>Other</p>`, `
+const $ = id => document.getElementById(id)
+$('alert').onclick = () => alert('Hello\\u0007 there\\nline two')
+$('long').onclick = () => alert('y'.repeat(300))
+$('delete').onclick = () => {
+  $('deleted').hidden = $('kept').hidden = true
+  if (confirm('Delete item?')) { $('item').remove(); $('deleted').hidden = false } else $('kept').hidden = false
+}
+$('name').onclick = () => {
+  for (const id of ['greeted', 'noname', 'othername']) $(id).hidden = true
+  const v = prompt('Your name?', 'anon')
+  $(v === 'Ada' ? 'greeted' : v === null ? 'noname' : 'othername').hidden = false
+}
+$('popup').onclick = () => window.open('/popup', '_blank', 'popup')
+$('arm').onclick = () => { window.onbeforeunload = e => { e.preventDefault(); e.returnValue = 'leave?' } }`),
 }
 let server
 let base
@@ -899,4 +1075,58 @@ test('a file URL is captured', { skip: noBrowser }, async () => {
   const r = await browserRun(['shot', pathToFileURL(page).href, '--name', 'f', '--out', out, '--widths', '390', '--themes', 'dark'], { env: pwEnv })
   assert.equal(r.code, 0, r.out)
   assert.ok(existsSync(join(out, 'f-390-dark.png')))
+})
+
+const dialogLines = log => log.split('\n').filter(l => l.startsWith('[dialog]'))
+
+test('dialogs: with no step option every dialog is logged and settled the default way (confirm dismissed, beforeunload accepted)', { skip: noBrowser }, async () => {
+  const steps = join(dir('steps'), 'steps.json')
+  writeFileSync(steps, JSON.stringify([
+    { click: '#alert' }, { click: '#long' }, { click: '#delete' }, { waitFor: '#kept' }, { click: '#name' }, { waitFor: '#noname' },
+    { click: '#arm' }, { click: '#leave' }, { waitFor: '#go' },
+  ]))
+  const out = dir('dialogs')
+  const r = await browserRun(['shot', `${base}/dialogs`, '--name', 'dlg', '--out', out, '--widths', '390', '--themes', 'light', '--steps', steps, '--timeout', '5000'], { env: pwEnv })
+  assert.equal(r.code, 0, r.out)
+  const lines = dialogLines(readFileSync(join(out, 'dlg-console.txt'), 'utf8'))
+  assert.deepEqual(lines, [
+    '[dialog] alert "Hello there line two" -> dismissed (default) at step 1',
+    `[dialog] alert "${'y'.repeat(200)}…" -> dismissed (default) at step 2`,
+    '[dialog] confirm "Delete item?" -> dismissed (default) at step 3',
+    '[dialog] prompt "Your name?" -> dismissed (default) at step 5',
+    `[dialog] beforeunload ${lines[4]?.match(/^\[dialog\] beforeunload (".*?") ->/)?.[1] ?? '""'} -> accepted (default) at step 8`,
+  ], lines.join('\n'))
+  assert.match(r.out, /390 light \[dialog\] confirm "Delete item\?" -> dismissed \(default\) at step 3/, 'the dialog line is not in the output')
+})
+
+test('dialogs: a step\'s "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default', { skip: noBrowser }, async () => {
+  const steps = join(dir('steps'), 'steps.json')
+  writeFileSync(steps, JSON.stringify([
+    { click: '#delete', dialog: 'accept' }, { waitFor: '#deleted' },
+    { click: '#name', dialog: 'accept', promptText: 'Ada' }, { waitFor: '#greeted' },
+    { click: '#name' }, { waitFor: '#noname' },
+    { click: '#alert', dialog: 'dismiss' },
+  ]))
+  const out = dir('accept')
+  const r = await browserRun(['shot', `${base}/dialogs`, '--name', 'acc', '--out', out, '--widths', '390', '--themes', 'light', '--steps', steps, '--timeout', '5000'], { env: pwEnv })
+  assert.equal(r.code, 0, r.out)
+  const log = readFileSync(join(out, 'acc-console.txt'), 'utf8')
+  assert.deepEqual(dialogLines(log), [
+    '[dialog] confirm "Delete item?" -> accepted (step) at step 1',
+    '[dialog] prompt "Your name?" -> accepted with the step\'s promptText (step) at step 3',
+    '[dialog] prompt "Your name?" -> dismissed (default) at step 5',
+    '[dialog] alert "Hello there line two" -> dismissed (step) at step 7',
+  ], log)
+  for (const [where, text] of [['console file', log], ['stdout and stderr', r.out]]) assert.ok(!text.includes('Ada'), `the promptText is in the ${where}: ${text}`)
+})
+
+test('dialogs: a confirm in a popup the capture opened is logged and settled the default way', { skip: noBrowser }, async () => {
+  const steps = join(dir('steps'), 'steps.json')
+  writeFileSync(steps, JSON.stringify([{ click: '#popup' }, { click: '#alert' }]))
+  const out = dir('popup')
+  const r = await browserRun(['shot', `${base}/dialogs`, '--name', 'pop', '--out', out, '--widths', '390', '--themes', 'light', '--steps', steps, '--timeout', '5000'], { env: pwEnv })
+  assert.equal(r.code, 0, r.out)
+  const lines = dialogLines(readFileSync(join(out, 'pop-console.txt'), 'utf8'))
+  assert.ok(lines.some(l => /^\[dialog\] confirm "From popup\?" -> dismissed \(default\) at step [12]$/.test(l)), lines.join('\n'))
+  assert.ok(lines.includes('[dialog] alert "Hello there line two" -> dismissed (default) at step 2'), lines.join('\n'))
 })

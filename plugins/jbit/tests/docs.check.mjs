@@ -1138,3 +1138,22 @@ test('the plugin README and the field guide describe the quick check, the resume
     'It runs the quick check, lists leftover builder worktrees and branches, and reads the <code>Progress:</code> line.',
   ]) assert.ok(guide.includes(words), `field guide lacks: ${words}`)
 })
+
+test('capture --help documents the step "dialog" option and the dialog log line; verify points to it in 9 words at most over 7c2bc98', () => {
+  const help = execFileSync(process.execPath, [join(plugin, 'skills', 'verify', 'scripts', 'capture.mjs'), '--help'], { encoding: 'utf8' })
+  for (const words of [
+    '"dialog": "accept" or "dismiss"',
+    '"promptText"',
+    '[dialog] <type> "<message, one line, cut at 200 characters>" -> <accepted|dismissed> (<step|default>) at <load|step N|after steps>',
+    'the default is Playwright\'s: dismissed',
+    'beforeunload is accepted',
+    'lasts only while that step runs, then the default comes back',
+  ]) assert.ok(help.includes(words), `capture --help lacks: ${words}`)
+  const text = skill('verify')
+  assert.ok(text.includes('A step\'s `"dialog"` accepts or dismisses dialogs; see `--help`.'), 'verify does not point to the dialog option')
+  // Fallback for a checkout without that commit: the count `wc -w` gave at 7c2bc98.
+  let before = 3146
+  try { before = countWords(verifyAt('7c2bc98')) } catch {}
+  const now = countWords(text)
+  assert.ok(now <= before + 9, `verify has ${now} words, ${now - before} over 7c2bc98's ${before}; stage 3 allows 9`)
+})

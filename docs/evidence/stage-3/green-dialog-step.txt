@@ -1,0 +1,38 @@
+$ cmp <scratchpad>/capture.orig.mjs plugins/jbit/skills/verify/scripts/capture.mjs && node --test --test-name-pattern='dialogs: a step's "dialog": "accept" takes the confirm-then-act path' plugins/jbit/tests/capture.check.mjs
+cmp: identical
+ok 1 - dialogs: a step's "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default
+# pass 1
+# fail 0
+# skipped 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   # before the plant:
+ M docs/PLAN.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/skills/verify/scripts/capture.mjs
+ M plugins/jbit/tests/capture.check.mjs
+ M plugins/jbit/tests/docs.check.mjs
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+# after the revert:
+ M docs/PLAN.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/skills/verify/scripts/capture.mjs
+ M plugins/jbit/tests/capture.check.mjs
+ M plugins/jbit/tests/docs.check.mjs
+?? .claude/
+?? CLAUDE.md
+?? docs/research/vanilla-claude-code-2026-11.md
+?? plugins/jbit/evals-ablation/
+status: same as before
+
+# guards in dialogAction, each removed alone, full capture suite run, reverted with cmp:
+guard capture.mjs:488 `step &&` removed — killed by: dialogs: with no step option the action is Playwright's default (dismiss, beforeunload accepted); a step's option wins;dialogs: the handler settles every dialog even when reading, logging or the settle itself fails (exit 1, reverted)
+guard capture.mjs:488 `DIALOG_ACTIONS.includes(step.dialog)` removed — killed by: dialogs: with no step option the action is Playwright's default (dismiss, beforeunload accepted); a step's option wins;dialogs: the handler settles every dialog even when reading, logging or the settle itself fails;dialogs: with no step option every dialog is logged and settled the default way (confirm dismissed, beforeunload accepted);dialogs: a step's "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default;dialogs: a confirm in a popup the capture opened is logged and settled the default way (exit 1, reverted)
+guard capture.mjs:489 `if (step.dialog === 'dismiss') return` removed — killed by: dialogs: with no step option the action is Playwright's default (dismiss, beforeunload accepted); a step's option wins;dialogs: a step's "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default (exit 1, reverted)
+
+# sha256 of capture.mjs before the plant and after the revert:
+b94666f3f4c6958b462507760ce1707d1fd84ee401f57011effc7428f2f9b480  plugins/jbit/skills/verify/scripts/capture.mjs
+b94666f3f4c6958b462507760ce1707d1fd84ee401f57011effc7428f2f9b480  plugins/jbit/skills/verify/scripts/capture.mjs

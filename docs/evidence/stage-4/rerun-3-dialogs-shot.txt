@@ -1,0 +1,35 @@
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:8765/ --name dialogs-demo --out docs/evidence/stage-4/rerun-3 --widths 1280 --themes light --steps <scratchpad>/steps.json
+# Re-run of stage 3 cli-dialogs-shot.txt on the final tree. Fixture: a local static page served on 127.0.0.1:8765 (Delete/Name/Leave buttons opening confirm, prompt, confirm). steps.json:
+[
+  { "click": "#c", "dialog": "accept" },
+  { "waitFor": "#cr.yes" },
+  { "click": "#p", "dialog": "accept", "promptText": "s3cr3t-PROMPT-xyz" },
+  { "waitFor": "#pr.done" },
+  { "click": "#c2" },
+  { "waitFor": "#c2r.no" }
+]
+# output:
+Using cache Playwright playwright-core@1.65.0
+1280 light [dialog] confirm "Delete the draft?" -> accepted (step) at step 1
+1280 light [dialog] prompt "Your nickname?" -> accepted with the step's promptText (step) at step 3
+1280 light [dialog] confirm "Leave without saving?" -> dismissed (default) at step 5
+wrote docs/evidence/stage-4/rerun-3/dialogs-demo-1280-light.png
+wrote docs/evidence/stage-4/rerun-3/dialogs-demo-console.txt
+1 of 1 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+# docs/evidence/stage-4/rerun-3/dialogs-demo-console.txt:
+== dialogs-demo 1280px light — http://127.0.0.1:8765/
+[dialog] confirm "Delete the draft?" -> accepted (step) at step 1
+[dialog] prompt "Your nickname?" -> accepted with the step's promptText (step) at step 3
+[dialog] confirm "Leave without saving?" -> dismissed (default) at step 5
+
+$ grep -c s3cr3t-PROMPT-xyz <output above> docs/evidence/stage-4/rerun-3/dialogs-demo-console.txt
+0 and 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs compare docs/evidence/stage-3 docs/evidence/stage-4/rerun-3
+Comparing docs/evidence/stage-3 (before) with docs/evidence/stage-4/rerun-3 (after), threshold 0.001
+unchanged  dialogs-demo-1280-light.png: fraction 0.000000 (0 of 1024000 px)
+1 image(s) compared; none over the threshold 0.001
+exit 0
+# A first capture against a restyled fixture page differed (0.016 of pixels) because the verifier had rebuilt the page differently; with the page matching the stage-3 shot the capture is pixel-identical.

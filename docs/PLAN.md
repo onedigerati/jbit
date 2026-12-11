@@ -21,23 +21,14 @@ Done means:
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 4 of 4 · All four hosts
-Risk: user input (the plan text and steps files the shared hook and capture script parse, on every host)
-Checks:
-- [ ] `node hosts/build.mjs` regenerates the Copilot, Codex and Antigravity packages from the Claude plugin with stages 1–3 in them, at version 2.3.0 everywhere, and the host tests pass. (proof: test)
-- [ ] A parity scenario on every host shows the check-change gate: a close with a reworded check and no decision is refused, and the same close passes once a dated decision quotes the first-seen text. (proof: test)
-- [ ] A live headless `claude -p` run on Claude Code, with the plugin loaded from this repo, in a scratch repo: closing a stage after rewording a check is refused, and it closes once the decision line is logged. (proof: headless run)
-- [ ] The earlier stages' hand-proven checks are re-run on the final tree: the headless `jbit:resume` run and a `capture.mjs` dialog shot. (proof: run)
-- [ ] The suite, docs check, capture checks, host tests, parity and validate are green against the Baseline. (proof: test)
-Open: none
-Mode: autopilot — unattended, outward
+All stages done. 2.3.0 released on all four hosts.
 Agents: wide — confirmed 2026-12-11 08:52
 
 ## Stages
 - [x] 1. Check-change gate — the hook remembers each stage's first-seen checks and refuses a close that reworded or removed one without a dated decision quoting it; tests
 - [x] 2. Smoke and resume — stage and resume run a quick check when commits landed since the last evidence and deal with a break first; resume lists worktrees and unmerged branches; an optional `Progress:` line in `## Now` the parser never misreads; README and field guide
 - [x] 3. Dialogs in capture — `capture.mjs` logs every dialog (type, message, action) with Playwright's defaults kept, and a step can accept or dismiss them; a bad value is refused; tests with the local fixture
-- [ ] 4. All four hosts — rebuilt Copilot, Codex and Antigravity packages, a parity scenario for the gate on every host, a live headless close on Claude Code, and the earlier stages' hand-proven checks re-run
+- [x] 4. All four hosts — rebuilt Copilot, Codex and Antigravity packages, a parity scenario for the gate on every host, a live headless close on Claude Code, and the earlier stages' hand-proven checks re-run
 
 ## Decisions
 - 2026-12-11 · Plan all four improvements from the review of the harness article. Why: the user's request ("jbit plan all four"), after the review ranked the check-change gate highest ([note](research/long-running-harnesses-2026-12.md)).
@@ -67,6 +58,8 @@ Agents: wide — confirmed 2026-12-11 08:52
 - 2026-12-11 · Stage 3 closed: browser dialogs logged and settled in `capture.mjs`, with a per-step accept or dismiss. A fresh agent verified it in a real browser after one review fix round ([report](evidence/stage-3/report.md), [review](evidence/stage-3/review.md)).
 - 2026-12-11 · (pm) A prompt accepted with the step's `promptText` logs `-> accepted with the step's promptText`, never the text itself. Why: the reader learns the step typed something, and nothing leaks.
 - 2026-12-11 · (unattended) Release this work as 2.3.0 on all four hosts and push `main` after stage 4 closes. Why: it adds features without changing earlier behaviour, so a minor bump fits, as 2.1.0 and 2.2.0 did. The user armed the run `outward`, and every earlier release here was pushed.
+- 2026-12-11 · (pm) The host builds rewrite resume's `.claude/worktrees/` mention, through each host's `capability.json`, as "the worktrees `git worktree list` shows on `worktree-agent-*` branches". The Claude parity mock now answers `git show :<path>` from the index rather than HEAD, and its clock is pinned to 2026-12-11. Why: the build's leak check refuses Claude-specific paths, the gate must read the staged plan, and a 1969 clock made every dated decision count as future.
+- 2026-12-11 · Stage 4 closed: 2.3.0 on all four hosts, the gate's parity scenarios on each, a live headless close on Claude Code, and stages 2 and 3 re-run. A fresh agent verified it, and the review found nothing to fix now ([report](evidence/stage-4/report.md), [review](evidence/stage-4/review.md)).
 - 2026-12-11 · (pm) The comparison is bounded: 50 checks, 1,000 characters a check, the latest 500 dated decision lines, 4,000 characters a line. Why: the plan text is user input, and the hook runs on every commit.
 
 ## Open questions
@@ -79,6 +72,7 @@ Agents: wide — confirmed 2026-12-11 08:52
   - `jbit:resume` now runs the quick test command `CLAUDE.md` names before the user says go. A hostile repo with a planted evidence report could use that to run a command. Stage and verify already run the project's tests, but the `JBIT models:` line in `CLAUDE.md` waits for the user's word. Your call.
   - Every worktree merge commit lands after the last report, so the quick check runs again after each merge. It only costs time.
 - From stage 3's review ([review](evidence/stage-3/review.md)), deferred: the browser tests never open a dialog during load or after the steps, so `at load` and `after steps` are proven only by a fake-page unit test.
+- From stage 4's review ([review](evidence/stage-4/review.md)), deferred: no parity scenario checks that a future-dated decision is ignored (only a unit test does), and none reads the first-seen record kept in session state (the scenarios seed it from the last commit), so a host that lost that state between hook calls would go unnoticed.
 - Next to stage 2, not in scope: `jbit:resume` doesn't look for a defect a dead session left planted (from the fail-first plan below). It could join stage 2 if you want it.
 - From stage 3 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
 - From stage 2 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-2/review.md), [report](plans/2026-12-06-html-evidence-report/evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.

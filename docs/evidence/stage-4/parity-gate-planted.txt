@@ -1,0 +1,34 @@
+$ plant `return []` as the first line of unloggedChanges in plugins/jbit/hooks/register.ts (the hook every host adapter runs, via hosts/core/dispatch.mjs), run each host's parity, restore the copy, cmp
+# Note: a first plant in the generated plugins/jbit-<host>/scripts/hooks/register.ts copies changed nothing (25/1/25 pass): parity runs the source hook through hosts/core/dispatch.mjs; the copies are proven equal to it by build --check (build-check.txt).
++  return [] // PLANTED
+   const changed = changedChecks(first, current)
+   if (!changed.length) return []
+   const logged = decisionLines(planText, today).map(checkKey)
+== node --test hosts/parity/codex.test.mjs
+exit 1
+not ok 1 - codex parity: the shared scenarios through runScenarios
+# pass 0
+# fail 1
+      3 expected deny, got allow
+== node --test hosts/parity/copilot.test.mjs
+exit 1
+not ok 2 - copilot parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+# pass 24
+# fail 1
+      1 expected deny, got allow
+== node --test hosts/parity/antigravity.test.mjs
+exit 1
+not ok 2 - antigravity parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+# pass 24
+# fail 1
+      1 expected deny, got allow
+== node hosts/parity/run-claude.mjs
+exit 1
+(fail) parity · claude · a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check [34.52ms]
+ 25 pass
+ 1 fail
+restored: cmp identical
+git status (outside docs/evidence) identical before and after
+$ node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs  (after restore)
+# pass 51
+# fail 0

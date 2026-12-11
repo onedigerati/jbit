@@ -39,11 +39,19 @@ messages, page errors and failed requests. URLs must be http, https or file (a l
   --steps <file.json>    actions to reach the state, run after load: a JSON array of
                          {"click": sel} {"fill": sel, "value": text} {"press": key, "selector"?: sel}
                          {"waitFor": sel} {"goto": url}
+                         Any action may add "dialog": "accept" or "dismiss" (and with accept, "promptText": text)
+                         to settle the alert, confirm, prompt or beforeunload dialogs opened while it runs.
   --mask <selector>      cover matching elements in the shot (repeatable), for hiding data
   --viewport-only        shoot the viewport only, not the full page
   --timeout <ms>         load, wait and step timeout, default 30000
   --compare <dir>        after the shots, compare this run's shots in <out> with the same names in <dir>
   --threshold <fraction> for --compare and compare: largest fraction of differing pixels that still passes, default 0.001
+
+Dialogs: every dialog is settled and logged to <name>-console.txt and the output as
+  [dialog] <type> "<message, one line, cut at 200 characters>" -> <accepted|dismissed> (<step|default>) at <load|step N|after steps>
+Without a step's "dialog" the default is Playwright's: dismissed (a confirm answers Cancel, a prompt null), but a
+beforeunload is accepted. A step's "dialog" lasts only while that step runs, then the default comes back; a
+dialog opened later (by a timer, say) gets the default.
 
 compare reports, for each PNG in both folders, changed or unchanged and the fraction of pixels that differ (a size
 change counts as fully changed). A before file missing from after fails; files only in after are listed.
@@ -107,9 +115,9 @@ export function checkUrl(input, base) {
   return url.href
 }
 
-/** Text with every URL's user:password dropped and its query values masked, for logs. */
+/** Text with every URL's user:password dropped and its query values masked, for logs. A URL ends at a '"' (never raw in one). */
 export function redact(text) {
-  return String(text).replace(/\b([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/?#@]*@)?([^\s?#)]*)(\?[^\s#)]*)?/gi, (_, scheme, rest, query) =>
+  return String(text).replace(/\b([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/?#@"]*@)?([^\s?#)"]*)(\?[^\s#)"]*)?/gi, (_, scheme, rest, query) =>
     scheme + rest + (query ? '?' + query.slice(1).split('&').map(kv => kv.includes('=') ? `${kv.split('=')[0]}=[masked]` : kv && '[masked]').join('&') : ''))
 }
 
@@ -461,17 +469,120 @@ async function launch(projectDir) {
 
 const STEP_KINDS = ['click', 'fill', 'press', 'waitFor', 'goto']
 
+const DIALOG_ACTIONS = ['accept', 'dismiss']
+const PROMPT_MAX = 1000
+const MESSAGE_MAX = 200
+
+/** A dialog's message as one bounded line: control characters dropped, whitespace runs folded. */
+export function dialogMessage(text, max = MESSAGE_MAX) {
+  const flat = String(text ?? '').replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  return flat.length > max ? `${flat.slice(0, max)}…` : flat
+}
+
+/**
+ * The action for one dialog: the running step's "dialog" if it has one, else Playwright's default (dismiss, but
+ * accept beforeunload). Never throws: whatever goes wrong, a dialog still gets an action.
+ */
+export function dialogAction(type, step) {
+  try {
+    if (step && DIALOG_ACTIONS.includes(step.dialog)) {
+      if (step.dialog === 'dismiss') return { action: 'dismiss', by: 'step' }
+      return { action: 'accept', promptText: typeof step.promptText === 'string' ? step.promptText : undefined, by: 'step' }
+    }
+    return { action: type === 'beforeunload' ? 'accept' : 'dismiss', by: 'default' }
+  } catch {
+    return { action: 'dismiss', by: 'default' }
+  }
+}
+
+const watched = new WeakSet()
+
+/**
+ * Settle and log the dialogs of the context's first page and of every page it opens later (popups included).
+ * Each page gets one handler, however often it is seen.
+ */
+export function watchDialogs(context, page, current, log) {
+  const attach = p => {
+    try {
+      if (!p || watched.has(p)) return
+      watched.add(p)
+      onDialogs(p, current, log)
+    } catch {}
+  }
+  context.on('page', attach)
+  attach(page)
+}
+
+/**
+ * Settle every dialog the page opens, then log it. The line is finished here (the message redacted, then quoted),
+ * so the logger must not redact it again. An unsettled dialog hangs the page, so the settle runs first
+ * and on its own: a failure in reading or logging the dialog can't stop it, and a settle that fails (the dialog
+ * already closed) falls back to dismiss and is swallowed.
+ */
+export function onDialogs(page, current, log) {
+  page.on('dialog', dialog => {
+    let type = 'dialog'
+    try { type = dialog.type() } catch {}
+    const at = (() => { try { return current() } catch { return { label: '?' } } })()
+    const { action, promptText, by } = dialogAction(type, at.step)
+    let settled
+    try {
+      settled = Promise.resolve(action === 'accept' ? dialog.accept(promptText) : dialog.dismiss())
+    } catch (err) {
+      settled = Promise.reject(err)
+    }
+    settled.catch(() => { try { return dialog.dismiss() } catch {} }).catch(() => {})
+    try {
+      let message = ''
+      try { message = dialogMessage(redact(dialog.message())) } catch {}
+      const done = action === 'accept' ? `accepted${promptText !== undefined ? ' with the step\'s promptText' : ''}` : 'dismissed'
+      log(`[dialog] ${type} ${JSON.stringify(message)} -> ${done} (${by}) at ${at.label}`)
+    } catch {}
+  })
+}
+
+// the keys each action may carry; "dialog" and "promptText" ride on any of them
+const STEP_KEYS = { click: [], fill: ['value'], press: ['selector'], waitFor: [], goto: [] }
+const DIALOG_KEYS = ['dialog', 'promptText']
+
+/** A key as it may appear in an error: one line, bounded. */
+const keyName = k => JSON.stringify(dialogMessage(k, 40))
+
+/** A step for an error message: its keys only, never a value the user typed (a fill's value, a promptText). */
+export function stepShape(s) {
+  if (s === null || typeof s !== 'object') return s === null ? 'null' : typeof s
+  if (Array.isArray(s)) return 'an array'
+  const keys = Object.keys(s)
+  return `{${keys.slice(0, 10).map(keyName).join(', ')}${keys.length > 10 ? ', …' : ''}}`
+}
+
 export function readSteps(file) {
   let steps
-  try { steps = JSON.parse(readFileSync(file, 'utf8')) } catch (err) { throw new Exit(EXIT.usage, `can't read steps file ${file}: ${err.message}`) }
+  try { steps = JSON.parse(readFileSync(file, 'utf8')) } catch (err) {
+    // a JSON syntax error quotes the file's text, which may hold a typed value: give the position only
+    const why = err instanceof SyntaxError ? `not valid JSON${/position \d+/.exec(err.message)?.[0] ? ` (at ${/position \d+/.exec(err.message)[0]})` : ''}` : err.message
+    throw new Exit(EXIT.usage, `can't read steps file ${file}: ${why}`)
+  }
   if (!Array.isArray(steps)) throw new Exit(EXIT.usage, `steps file ${file} must hold a JSON array`)
   if (steps.length > 50) throw new Exit(EXIT.usage, `steps file ${file} has ${steps.length} steps; keep it to 50`)
   steps.forEach((s, i) => {
-    const kinds = s && typeof s === 'object' ? STEP_KINDS.filter(k => k in s) : []
-    if (kinds.length !== 1) throw new Exit(EXIT.usage, `step ${i + 1} must have exactly one of ${STEP_KINDS.join(', ')}: ${JSON.stringify(s)}`)
+    const kinds = s && typeof s === 'object' && !Array.isArray(s) ? STEP_KINDS.filter(k => k in s) : []
+    if (!kinds.length && s && typeof s === 'object' && ('dialog' in s || 'promptText' in s)) {
+      throw new Exit(EXIT.usage, `step ${i + 1}: "dialog" goes on an action (${STEP_KINDS.join(', ')}), not alone: ${stepShape(s)}`)
+    }
+    if (kinds.length !== 1) throw new Exit(EXIT.usage, `step ${i + 1} must have exactly one of ${STEP_KINDS.join(', ')}: ${stepShape(s)}`)
     const k = kinds[0]
+    const allowed = [k, ...STEP_KEYS[k], ...DIALOG_KEYS]
+    const unknown = Object.keys(s).find(key => !allowed.includes(key))
+    if (unknown !== undefined) throw new Exit(EXIT.usage, `step ${i + 1}: unknown key ${keyName(unknown)} on a ${k} step (it takes ${allowed.map(a => `"${a}"`).join(', ')})`)
     if (typeof s[k] !== 'string' || !s[k]) throw new Exit(EXIT.usage, `step ${i + 1}: ${k} needs a string`)
     if (k === 'fill' && typeof s.value !== 'string') throw new Exit(EXIT.usage, `step ${i + 1}: fill needs a string "value"`)
+    if ('dialog' in s && !DIALOG_ACTIONS.includes(s.dialog)) throw new Exit(EXIT.usage, `step ${i + 1}: "dialog" must be "accept" or "dismiss"`)
+    if ('promptText' in s) {
+      if (typeof s.promptText !== 'string') throw new Exit(EXIT.usage, `step ${i + 1}: "promptText" must be a string`)
+      if (s.promptText.length > PROMPT_MAX) throw new Exit(EXIT.usage, `step ${i + 1}: "promptText" has ${s.promptText.length} characters; keep it to ${PROMPT_MAX}`)
+      if (s.dialog !== 'accept') throw new Exit(EXIT.usage, `step ${i + 1}: "promptText" needs "dialog": "accept"`)
+    }
   })
   return steps
 }
@@ -530,6 +641,8 @@ async function shot(opts) {
             note(`[pageerror] ${e?.message ?? e}`)
             problem(`${label}: page error: ${e?.message ?? e}`)
           })
+          let at = { label: 'load' }
+          watchDialogs(context, page, () => at, line => { log.push(line); console.log(`${label} ${line}`) })
           page.on('requestfailed', r => note(`[requestfailed] ${r.method()} ${r.url()} — ${r.failure()?.errorText ?? 'failed'}`))
           page.on('response', r => { if (r.status() >= 400) note(`[http ${r.status()}] ${r.request().method()} ${r.url()}`) })
           let response
@@ -546,7 +659,11 @@ async function shot(opts) {
             continue
           }
           try {
-            for (const step of steps) await runStep(page, step, url, timeout)
+            for (const [i, step] of steps.entries()) {
+              at = { label: `step ${i + 1}`, step }
+              await runStep(page, step, url, timeout)
+            }
+            at = { label: 'after steps' }
             if (opts['wait-for']) await page.waitForSelector(opts['wait-for'], { state: 'visible', timeout })
           } catch (err) {
             note(`[state failed] ${firstLine(err)}`)

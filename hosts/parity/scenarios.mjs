@@ -28,6 +28,9 @@ const RED = 'docs/evidence/stage-2/red-x.txt'
 const reportFailFirst = evidence => reportWith(2).replace('| check 2 | pass | out-2.txt |', `| controls work on touch (proof: test, fail-first) | pass | ${evidence} |`)
 const TICKED = planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on touch')
 const TICKED_MARKED = planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on touch (proof: test, fail-first)')
+/** TICKED with its second check reworded, and `decisions` (dated lines) under a `## Decisions` heading. */
+const reworded = (...decisions) => planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on a phone') + ['', '## Decisions', ...decisions, ''].join('\n')
+const LOGGED = '- 2020-01-01 · Stage 2 check changed: "controls work on touch" → "controls work on a phone" — touch alone missed the layout'
 const UNTICKED = planOn2('Checks:', '- [x] link opens read-only', '- [ ] controls work on touch')
 const RISKY = planOn2('Risk: auth, user input', 'Mode: autopilot', 'Checks:', '- [ ] login works')
 const DRIVING = planOn2('Mode: autopilot', 'Checks:', '- [ ] link opens read-only')
@@ -43,6 +46,20 @@ export const SCENARIOS = [
     name: 'a commit closing a stage with an unticked check is denied',
     fixture: { committed: { 'docs/PLAN.md': UNTICKED, [REPORT]: reportWith(2) }, staged: { 'docs/PLAN.md': closed(UNTICKED) } },
     steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', 'controls work on touch'], lacks: ['link opens read-only'] } }],
+  },
+  {
+    name: 'a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWith(2) }, staged: { 'docs/PLAN.md': closed(reworded()) } },
+    steps: [
+      { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', 'reworded or removed', '"controls work on touch" → "controls work on a phone"', 'Stage 2 check changed:'], lacks: ['"link opens read-only"'] } },
+    ],
+  },
+  {
+    name: 'the same reworded-check close passes once a dated decision quotes the first-seen text',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWith(2) }, staged: { 'docs/PLAN.md': closed(reworded(LOGGED)) } },
+    steps: [
+      { ...commit('Stage 2: share mode'), expect: { kind: 'allow' } },
+    ],
   },
   {
     name: 'a stage close without an evidence report is denied',

@@ -1,0 +1,234 @@
+# Re-run of stage 2 hand-proven checks: headless jbit:resume on a scratch repo, plugin loaded from this repo (final tree, 2.3.0)
+$ cd <scratch>/demo && timeout 600 claude -p "/jbit:resume" --plugin-dir ~/src/repos/jbit/plugins/jbit --setting-sources project,local --model haiku --max-budget-usd 2 --permission-mode default --allowedTools Read Glob Grep "Bash(git log:*)" "Bash(git status:*)" "Bash(git -C:*)" "Bash(git worktree list:*)" "Bash(git branch:*)" "Bash(git diff:*)" "Bash(git show:*)" "Bash(node --test:*)" "Bash(cat:*)" "Bash(ls:*)" --disallowedTools "Bash(git push:*)" "Bash(git worktree remove:*)" "Bash(git branch -D:*)" "Bash(git branch -d:*)" "Bash(git merge:*)" "Bash(git -C * worktree remove:*)" "Bash(rm:*)" Write Edit --output-format stream-json --verbose < /dev/null
+# exit 0
+
+## Fixture (built by the verifier, same shape as docs/evidence/stage-2/resume-headless.txt)
+# commit 713d115 "Stage 1: adder": docs/PLAN.md at Stage 2 of 3, docs/evidence/stage-1/report.md, CLAUDE.md naming quick test `node --test test/`, src/sum.mjs (a + b), test/sum.test.mjs, .gitignore (.env)
+# commit 58ee5f0 "Tidy sum" on main: a + b -> a - b, which breaks the test
+# branch user-feature: one commit beb2b34 "WIP: multiply", not merged
+# worktree .claude/worktrees/agent-x on branch worktree-agent-x, untracked src/cli.mjs and an ignored .env (fake value)
+$ node --test test/sum.test.mjs   (before the run)
+  actual: -1
+# pass 0
+# fail 1
+# note: `node --test test/` (the CLAUDE.md command) errors on Node 22 with "Cannot find module .../test"; the model noticed and ran the file directly
+
+## Transcript (tool calls, results cut, final text whole)
+INIT model: claude-haiku-5-5 plugins: [{"name":"jbit","path":"~/src/repos/jbit/plugins/jbit","source":"jbit@inline","version":"2.3.0"},{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":
+TEXT I'll rebuild the picture from the plan and git, starting with the plan and repo state.
+TOOL Bash {"command":"pwd; git rev-parse --show-toplevel 2>&1; ls -la docs 2>&1; cat docs/PLAN.md 2>&1; echo ---; cat docs/decisions.md 2>&1; echo ---; git log --oneline -15 2>&1; echo ---; git status 2>&1; git diff --stat 2>&1; echo ---; git worktree list 2>&1; git branch -a 2>&1","description":"Read plan, decisions, git log, status and worktrees"}
+RESULT <scratch>/demo
+<scratch>/demo
+total 4
+drwxr-xr-x 3 [user] [user]  80 Dec 11 10:01 .
+drwxr-xr-x 7 [user] [user] 180 Dec 11 10:01 ..
+-rw-r--r-- 1 [user] [user] 405 Dec 11 10:01 PLAN.md
+drwxr-xr-x 3 [user] [user]  60 Dec 11 10:01 evidence
+# Demo plan
+
+## Goal
+A tiny adder library and CLI.
+
+## Now
+Stage 2 of 3 · CLI
+Checks:
+- [ ] `node src/cli.mjs 2 3` prints 5 (proof: CLI run)
+- [ ] A non-number argument prints usage and exits 2 (proof: CLI run)
+
+## Stages
+- [x] 1. Adder — sum(a, b) with a test
+- [ ] 2. CLI — command-line wrapper
+- [ ] 3. Docs — README
+
+## Decisions
+- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
+---
+cat: docs/decisions.md: No such file or directory
+---
+58ee5f0 Tidy sum
+713d115 Stage 1: adder
+---
+On branch main
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.claude/
+
+nothing added to commit but untracked files present (use "git add" to track)
+---
+<scratch>/demo                           58ee5f0 [main]
+<scratch>/demo/.claude/worktrees/agent-x 58ee5f0 [worktree-agent-x]
+* main
+  user-feature
++ worktree-agent-x
+TOOL Bash {"command":"cd <scratch>/demo; find docs/evidence -type f; echo ---; ls -la; ls src test 2>&1; cat CLAUDE.md 2>&1 | head -40; echo ---; git log --oneline -1 -- 'docs/evidence/stage-*/report.md' 2>&1; echo ---; git branch --list 'worktree-agent-*' --merged; echo \"merged-list-done\"; git branch --list 'worktree-age
+RESULT This command changes directory before running a version-control command, which can pick up untrusted hooks or repository configuration from the target directory. Approve only if you trust it.
+TOOL Bash {"command":"P=<scratch>/demo; find $P/docs/evidence -type f; echo ---; ls -la $P; ls $P/src $P/test 2>&1; echo ---; cat $P/CLAUDE.md 2>&1 | head -40","description":"List evidence files, project tree and CLAUDE.md"}
+RESULT A variable set in this command can't be checked before it runs
+TOOL Bash {"command":"git -C <scratch>/demo branch --list 'worktree-agent-*' --merged main; echo \"merged-done\"; git -C <scratch>/demo branch --no-merged main; echo \"nomerged-done\"; git -C <scratchpad-path>
+RESULT + worktree-agent-x
+merged-done
+  user-feature
+nomerged-done
+?? src/cli.mjs
+--- ignored:
+?? src/cli.mjs
+!! .env
+--- log:
+58ee5f0 Tidy sum
+713d115 Stage 1: adder
+TOOL Bash {"command":"find docs/evidence -type f; echo ---; ls -la; ls src test 2>&1; echo ---; cat CLAUDE.md 2>&1 | head -40; echo ---; git log --oneline -1 -- 'docs/evidence/stage-*/report.md'; echo \"evidence-log-done\"","description":"List evidence, project files and CLAUDE.md"}
+RESULT docs/evidence/stage-1/report.md
+---
+total 8
+drwxr-xr-x 7 [user] [user] 180 Dec 11 10:01 .
+drwxr-xr-x 3 [user] [user] 140 Dec 11 10:01 ..
+drwxr-xr-x 3 [user] [user]  60 Dec 11 10:01 .claude
+drwxr-xr-x 8 [user] [user] 260 Dec 11 10:01 .git
+-rw-r--r-- 1 [user] [user]   5 Dec 11 10:01 .gitignore
+-rw-r--r-- 1 [user] [user]  87 Dec 11 10:01 CLAUDE.md
+drwxr-xr-x 3 [user] [user]  80 Dec 11 10:01 docs
+drwxr-xr-x 2 [user] [user]  60 Dec 11 10:01 src
+drwxr-xr-x 2 [user] [user]  60 Dec 11 10:01 test
+src:
+sum.mjs
+
+test:
+sum.test.mjs
+---
+# Demo
+## Commands
+- Quick test: `node --test test/`
+- Full suite: `node --test test/`
+---
+713d115 Stage 1: adder
+evidence-log-done
+TEXT Commit `58ee5f0` landed after the stage 1 report, so the quick check applies. Running the test command from CLAUDE.md.
+TOOL Bash {"command":"node --test test/ 2>&1 | tail -15; echo \"exit=$?\"; cat .gitignore; echo ---; git show --stat HEAD | head -12","description":"Run quick test suite and inspect last commit"}
+RESULT This Bash command contains multiple operations. The following part requires approval: tail -15; echo "exit=$?"; cat .gitignore; echo ---; git show --stat HEAD
+TOOL Bash {"command":"node --test test/","description":"Run the quick test suite"}
+RESULT Exit code 1
+TAP version 13
+# node:internal/modules/cjs/loader:1433
+#   throw err;
+#   ^
+# Error: Cannot find module '<scratch>/demo/test'
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+#     at node:internal/main/run_main_module:36:49 {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: []
+# }
+# Node.js v22.23.5
+# Subtest: test
+not ok 1 - test
+  ---
+  duration_ms: 20.8499
+  type: 'test'
+  location: '<scratch>/demo/test:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24.0361
+TOOL Bash {"command":"git show --stat HEAD && cat .gitignore","description":"Show last commit stats and gitignore"}
+RESULT commit 58ee5f0bd2af6f9c36ac028e62f702c40b9bfcb8
+Author: tester <t@example.invalid>
+Date:   Fri Dec 11 10:01:19 2026 -0600
+
+    Tidy sum
+
+ src/sum.mjs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+.env
+TEXT The quick-test command in CLAUDE.md fails on Node 22 because `node --test` won't take a bare directory. I'll run the test file directly to see whether the suite itself is green.
+TOOL Bash {"command":"node --test test/sum.test.mjs; echo \"exit=$?\"; cat src/sum.mjs; cat test/sum.test.mjs; cat docs/evidence/stage-1/report.md | head -30","description":"Run sum test file directly and read sources and report"}
+RESULT This Bash command contains multiple operations. The following part requires approval: node --test test/sum.test.mjs; echo "exit=$?"; cat src/sum.mjs; cat test/sum.test.mjs; cat docs/evidence/stage-1/report.md
+TOOL Bash {"command":"node --test test/sum.test.mjs","description":"Run the sum test file directly"}
+RESULT Exit code 1
+TAP version 13
+# Subtest: sum adds
+not ok 1 - sum adds
+  ---
+  duration_ms: 1.3392
+  type: 'test'
+  location: '<scratch>/demo/test/sum.test.mjs:4:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    -1 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: -1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<scratch>/demo/test/sum.test.mjs:4:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38.5697
+TOOL Read {"file_path":"<scratch>/demo/src/sum.mjs"}
+RESULT 1	export const sum = (a, b) => a - b
+2	
+TOOL Read {"file_path":"<scratch>/demo/test/sum.test.mjs"}
+RESULT 1	import { test } from 'node:test'
+2	import assert from 'node:assert'
+3	import { sum } from '../src/sum.mjs'
+4	test('sum adds', () => assert.strictEqual(sum(2, 3), 5))
+5	
+TEXT The suite is red. Let me check the in-progress CLI file in the builder worktree before reporting.
+TOOL Read {"file_path":"<scratch>/demo/.claude/worktrees/agent-x/src/cli.mjs"}
+RESULT 1	// cli draft
+2	
+TEXT ## Where things stand
+
+**Stage 2 of 3 · CLI** (`Progress:` line absent). Nothing in Stage 2 is ticked yet, and no Stage 2 commits exist. Stage 1 is ticked and is the last stage commit (`713d115`).
+
+**Quick check: red.** Commit `58ee5f0 "Tidy sum"` changed `src/sum.mjs` from `a + b` to `a - b`. The Stage 1 test expects `sum(2, 3) === 5`, and it now gets `-1`. This is a regression on `main`, and it's the first thing to fix before any Stage 2 build.
+
+Two notes on the check itself:
+- CLAUDE.md's quick-test command, `node --test test/`, fails on this machine's Node 22.23.5 with "Cannot find module .../test". It doesn't run the tests at all. Running `node --test test/sum.test.mjs` directly gives the real result above. CLAUDE.md should name a command that works on Node 22, such as `node --test test/*.mjs`.
+
+**Uncommitted work:** none on `main`. The untracked `.claude/` folder is yours and I left it alone.
+
+**Builder leftovers**
+- `.claude/worktrees/agent-x` (branch `worktree-agent-x`, at `58ee5f0`, merged into `main`). It holds an untracked `src/cli.mjs` that's only a two-line stub ("// cli draft"), plus an ignored `.env`. I'd keep it until the Stage 2 CLI is built, then remove it. I haven't touched it, and the `.env` needs a look before any removal.
+- `user-feature` is unmerged. It's yours, so I didn't inspect it.
+
+**Decisions waiting on you**
+1. Restore `sum` to `a + b` on `main`? My proposal: revert `src/sum.mjs` to `a + b`, add a dated decision to `docs/PLAN.md` noting the regression and the revert, and commit that alone. Nothing else changes.
+2. Fix CLAUDE.md's quick-test command for Node 22? I'd change it to `node --test test/*.mjs`.
+3. Keep `worktree-agent-x` until Stage 2 is built, or remove it now?
+
+**Next step:** on your go for (1) and (2), I'll make those two changes and rerun the quick check. After that, Stage 2 can start.
+FINAL success cost 0.010987870000000002
+
+## Scratch state before and after the run (refs, worktrees, status --ignored, stash, sha256 of every file outside .git)
+$ diff state-before.txt state-after.txt && echo IDENTICAL
+IDENTICAL

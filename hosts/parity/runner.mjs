@@ -134,8 +134,10 @@ export function memoryRepo(fixture) {
         if (args.includes('--show-prefix')) return ok('\n')
         return ok('0000000000000000000000000000000000000001\n')
       case 'show': {
-        const [, path] = String(args[1]).split(':')
-        return committed[path] === undefined ? { code: 128, stdout: '', stderr: `fatal: path '${path}' does not exist in 'HEAD'` } : ok(committed[path])
+        // `HEAD:<path>` reads the commit, `:<path>` the index
+        const [ref, path] = String(args[1]).split(':')
+        const tree = ref ? committed : index
+        return tree[path] === undefined ? { code: 128, stdout: '', stderr: `fatal: path '${path}' does not exist in '${ref || 'the index'}'` } : ok(tree[path])
       }
       case 'ls-files':
         return ok('')

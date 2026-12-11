@@ -11,6 +11,7 @@ A stage is done when its checks pass against the running product, the suite is g
 
 - Read the plan (`docs/PLAN.md`, or the plan the project already keeps), and `docs/decisions.md` if it exists. No plan yet: run `jbit:plan` first.
 - Take the stage the user named, or the first unchecked one.
+- **Quick check first.** If commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md` (`git log --oneline "$(git log -1 --format=%H -- 'docs/evidence/stage-*/report.md')"..HEAD` lists them; with no report yet, skip it), run the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged as a dated decision, or reported to the user, before any build.
 - A new request that isn't a planned stage and fits `jbit:fix`'s bar goes to `jbit:fix`, not into a stage; recommend it in one line.
 - Write its `## Now` section: scope, risk line, acceptance checks each with its proof, open decisions. Keep the Mode and Agents lines as they stand. If the scope is ambiguous or the user's latest words changed it, confirm in one short message before building; otherwise go.
 
@@ -29,6 +30,7 @@ A stage is done when its checks pass against the running product, the suite is g
 - **Tests travel with risky logic.** Money, dates, parsing, permissions, state machines: write the test with the code. A `fail-first` check's test is written with the code, by the builder, and asserts the specific behavior (values at the boundary, the guarded case) so a planted defect fails it: `jbit:verify` will plant defects. A bug fix starts with a test that fails for the bug.
 - **Pin down untested code before changing it.** When the stage changes code that no test covers, first write a test that records what it does today and see it pass, then make the change. If the change alters that behavior on purpose, update the test in the same commit and say why in the message.
 - **Match the codebase.** Its naming, comment density, file layout and idioms win over your defaults.
+- **Keep a `Progress:` line in `## Now`.** One line, what's built and what's next: a plain `Progress:` line, below the stage line (`Progress: parser and tests built; next: README`), updated as parts land, so a restart picks up mid-stage. It's optional; drop it at the close.
 
 ## 3. Verify it
 
@@ -40,7 +42,7 @@ First check the risk line against what the diff actually touches. The line was a
 
 ## 5. Close it
 
-- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "<verify skill folder>/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
+- Update the plan in the same change: tick the stage, record decisions made along the way (dated, with the why), set `## Now` to the next stage with a one-line scope (its full checks get written when it starts), keeping the Agents line and dropping the `Progress:` line. When this is the plan's last stage, once the plan is updated and before the commit, run `node "<verify skill folder>/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.
 - Commit. One commit per stage, or a few if the stage has clearly separate parts. Stage files by name rather than `git add -A`, including the stage's evidence: the files in `docs/evidence/stage-<n>/` and `docs/evidence/.gitignore`. Files git ignores (screenshots, traces, videos by default) stay local; never force-add them. The message says what the stage delivers and anything a reviewer should know. The JBIT hook blocks a commit that carries a secret; if it fires, fix the cause, never work around it.
 
 ## 6. Stop and report

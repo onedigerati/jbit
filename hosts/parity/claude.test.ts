@@ -11,7 +11,8 @@ type Step = { kind: string; text?: string; fromUser?: boolean; tool?: string; in
 /** A Claude session over the scenario's fixture: an adapter session for runner.mjs. */
 function claudeSession($: Engine, on: On, scenario: { fixture: { committed: Record<string, string>; staged?: Record<string, string | null> } }) {
   const repo = memoryRepo(scenario.fixture)
-  const clock = mock.clock(on)
+  // a real date, as the command hosts' clocks give, so a dated `## Decisions` line isn't after today
+  const clock = mock.clock(on, { now: new Date(2026, 11, 11, 9, 0).getTime() })
   mock.store(on)
   // the hook asks for project files by repo path, which the test kit resolves against its own folder, and for the
   // session's files under ROOT: either way a path names the project file it ends with

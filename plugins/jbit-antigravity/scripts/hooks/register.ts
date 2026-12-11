@@ -13,6 +13,15 @@ const RESEARCH_DIR = 'docs/research'
 
 /** The most of the plan's "Now" section that rides in every request. */
 const NOW_MAX_LINES = 40
+/** The longest `Progress:` note kept from `## Now`, in characters. */
+const PROGRESS_MAX = 200
+/**
+ * A `Progress:` line in `## Now`: a running note, never read as a check, stage, Mode, Agents, Models, Risk or Open line.
+ * Plain or in markdown dress: an optional `- `, `* `, `+ ` or `> ` bullet, and up to two `*` or `_` on each side of the
+ * label and after the colon (`**Progress:**`, `**Progress**:`, `__Progress__:`, `- Progress:`). Every part is bounded
+ * and anchored, so a match costs one pass over the line's leading blanks.
+ */
+const PROGRESS_LINE = /^\s*(?:[-*+>]\s+)?[*_]{0,2}Progress[*_]{0,2}:[*_]{0,2}/i
 
 /** Context fill, in percent, past which autopilot compacts before carrying on. */
 const COMPACT_AT = 65
@@ -64,6 +73,8 @@ interface Plan {
   models: Models | undefined
   /** Whether `## Now` has a `Models:` line at all, understood or not. */
   hasModelsLine: boolean
+  /** The first `Progress:` line's note (`PROGRESS_MAX` characters at most); undefined without one. */
+  progress?: string
   stage: Stage | undefined
   done: number
   total: number
@@ -174,8 +185,16 @@ export function parsePlan(path: string, text: string): Plan {
     else if (heading) sections.set(heading, [...(sections.get(heading) ?? []), line])
   }
 
-  const nowLines = sections.get('now')
-  const now = nowLines?.join('\n').trim() ? nowLines.slice(0, NOW_MAX_LINES).join('\n').trim() : undefined
+  // a Progress line is set aside before anything reads `## Now`, so whatever it says, every other reading is as without it
+  const nowAll = sections.get('now')
+  const nowLines = nowAll?.filter(l => !PROGRESS_LINE.test(l))
+  const noteOf = (line: string) => cutAt(line.replace(PROGRESS_LINE, '').trim(), PROGRESS_MAX)
+  const progressLine = nowAll?.find(l => PROGRESS_LINE.test(l))
+  const progress = progressLine === undefined ? undefined : noteOf(progressLine)
+  // the stage is read from `## Now` without its Progress lines; the text shown in context keeps them, each as a plain
+  // `Progress:` line cut to its note, so a compaction doesn't lose the note (a section of only Progress lines shows nothing)
+  const nowParsed = nowLines?.join('\n').trim() ? nowLines.slice(0, NOW_MAX_LINES).join('\n').trim() : undefined
+  const now = nowParsed && nowAll ? nowAll.slice(0, NOW_MAX_LINES).map(l => (PROGRESS_LINE.test(l) ? `Progress: ${noteOf(l)}` : l)).join('\n').trim() : undefined
   const modeLine = nowLines?.map(l => l.match(/^Mode:\s*(autopilot|paused)\b\s*[—–:-]?\s*(.*)$/i)).find(Boolean)
   const mode: Mode | undefined = !modeLine
     ? undefined
@@ -189,10 +208,10 @@ export function parsePlan(path: string, text: string): Plan {
   const models = modelsLine === undefined ? undefined : parseModels(modelsLine)
 
   let stage: Stage | undefined
-  if (now && nowLines) {
+  if (nowParsed && nowLines) {
     // the stage line is the first line of `## Now` that isn't the Mode, Agents or Models line, which may sit above it
     // (a pause reason can itself name a stage, so Mode lines never count)
-    const lines = now.split('\n').map(l => l.trim()).filter(l => l && !/^(Mode|Agents|Models):/i.test(l))
+    const lines = nowParsed.split('\n').map(l => l.trim()).filter(l => l && !/^(Mode|Agents|Models):/i.test(l))
     const key = lines.find(l => /\bstage\s+\d+/i.test(l) && !/^[-*]\s+\[/.test(l)) ?? lines[0] ?? ''
     const risk = nowLines.map(l => l.match(/^Risk:\s*(.*)$/i)?.[1]).find(r => r !== undefined) ?? ''
     const risky = [...new Set([...risk.matchAll(RISKY)].map(m => (m[1] ?? '').toLowerCase()))]
@@ -214,7 +233,10 @@ export function parsePlan(path: string, text: string): Plan {
 
   const done = stages.length - stages.filter(l => /\[ \]/.test(l)).length
   const goal = sections.get('goal')?.join('\n').trim() || undefined
-  return { path, goal, now, mode, agents, agentsLine, agentsStamp, models, hasModelsLine: modelsLine !== undefined, stage, done, total: stages.length, current }
+  return {
+    path, goal, now, mode, agents, agentsLine, agentsStamp, models, hasModelsLine: modelsLine !== undefined, stage, done, total: stages.length, current,
+    ...(progress !== undefined && { progress }),
+  }
 }
 
 // ---- the roadmap: a large project's milestones and requirement ledger, read only when docs/ROADMAP.md exists ----
@@ -428,6 +450,14 @@ const GOAL = { plugin: 'jbit', key: 'goal' } as const
 const MAIN_ROOT = { plugin: 'jbit', key: 'mainRoot' } as const
 const CHECK_COUNTS = { plugin: 'jbit', key: 'checkCounts' } as const
 const FAIL_FIRST_COUNTS = { plugin: 'jbit', key: 'failFirstCounts' } as const
+/**
+ * For each of the last `FIRST_GOALS_KEPT` Goals (by `goalKey`, latest first), each stage number's check texts as this
+ * session first saw them in `## Now` (or at HEAD, when HEAD's `## Now` held the stage then): a Goal changed and changed
+ * back gets its record back rather than a fresh one.
+ */
+const FIRST_CHECKS = { plugin: 'jbit', key: 'firstChecks' } as const
+/** For each stage number, its checks' texts as `## Now` listed them when last seen there. */
+const SEEN_CHECKS = { plugin: 'jbit', key: 'seenChecks' } as const
 const FIRST_AGENTS = { plugin: 'jbit', key: 'firstAgents' } as const
 /** The Models line this session honours, as `modelsText` writes it (`''` for none): see `syncModels`. */
 const MODELS_HONOURED = { plugin: 'jbit', key: 'modelsHonoured' } as const
@@ -788,6 +818,12 @@ interface Session {
   checkCounts: Record<string, number>
   /** For each stage number, how many of its checks `## Now` marked fail-first when last seen there. */
   failFirstCounts: Record<string, number>
+  /** For each stage number, its checks' texts as first seen under the current Goal (`FIRST_CHECKS`): the check-change gate compares against them. */
+  firstChecks: Record<string, string[]>
+  /** Every Goal's first-seen record as stored (`FIRST_CHECKS`), latest first. */
+  firstByGoal: FirstRecord[]
+  /** For each stage number, its checks' texts as last seen in `## Now`. */
+  seenChecks: Record<string, string[]>
   /** The Agents line as this session first read it; undefined until the session has looked. */
   firstAgents: FirstAgents | undefined
   /** The time (ms) at the last sync, read only while the plan asks for wide; undefined when the clock can't be read. */
@@ -807,13 +843,15 @@ interface Session {
 }
 
 async function readSession($: EngineInterface): Promise<Session> {
-  const [armed, unattended, cleared, openChecks, checkCounts, failFirstCounts, firstAgents, modelsHonoured, modelsDefault, modelsPending, modelsChosen, modelsDefaultConfirmed, modelsMine] = await Promise.all([
+  const [armed, unattended, cleared, openChecks, checkCounts, failFirstCounts, firstChecks, seenChecks, firstAgents, modelsHonoured, modelsDefault, modelsPending, modelsChosen, modelsDefaultConfirmed, modelsMine, seenGoal] = await Promise.all([
     $.state.get(ARMED),
     $.state.get(UNATTENDED),
     $.state.get(CLEARED),
     $.state.get(OPEN_CHECKS),
     $.state.get(CHECK_COUNTS),
     $.state.get(FAIL_FIRST_COUNTS),
+    $.state.get(FIRST_CHECKS),
+    $.state.get(SEEN_CHECKS),
     $.state.get(FIRST_AGENTS),
     $.state.get(MODELS_HONOURED),
     $.state.get(MODELS_DEFAULT),
@@ -821,7 +859,9 @@ async function readSession($: EngineInterface): Promise<Session> {
     $.state.get(MODELS_CHOSEN),
     $.state.get(MODELS_DEFAULT_CONFIRMED),
     $.state.get(MODELS_MINE),
+    $.state.get(GOAL),
   ])
+  const firstByGoal = firstRecords(firstChecks.value)
   return {
     armed: armed.value ?? false,
     unattended: UNATTENDED_LEVELS.includes(unattended.value as Unattended) ? (unattended.value as Unattended) : 'off',
@@ -829,6 +869,9 @@ async function readSession($: EngineInterface): Promise<Session> {
     openChecks: openChecks.value ?? {},
     checkCounts: checkCounts.value ?? {},
     failFirstCounts: failFirstCounts.value ?? {},
+    firstChecks: firstFor(firstByGoal, seenGoal.value ?? ''),
+    firstByGoal,
+    seenChecks: textsRecord(seenChecks.value),
     firstAgents: typeof firstAgents.value === 'object' ? firstAgents.value : undefined,
     now: undefined,
     modelsHonoured: typeof modelsHonoured.value === 'string' ? modelsHonoured.value : undefined,
@@ -1207,6 +1250,9 @@ async function sync($: EngineInterface, plan: Plan | undefined, agentId?: string
       session.cleared = []
       session.checkCounts = {}
       session.failFirstCounts = {}
+      // a Goal seen before (changed and changed back) gets its record back
+      session.firstChecks = firstFor(session.firstByGoal, goal)
+      session.seenChecks = {}
       // a new Goal is a plan the user gave no command for (one Claude cut, say), so it runs attended until they do: the
       // hold and outward check come back
       session.unattended = 'off'
@@ -1215,6 +1261,7 @@ async function sync($: EngineInterface, plan: Plan | undefined, agentId?: string
       await $.state.set(CLEARED, [])
       await $.state.set(CHECK_COUNTS, {})
       await $.state.set(FAIL_FIRST_COUNTS, {})
+      await $.state.set(SEEN_CHECKS, {})
       await $.state.set(ANNOUNCED, [])
       await $.state.set(REOPEN, [])
     }
@@ -1253,6 +1300,19 @@ async function sync($: EngineInterface, plan: Plan | undefined, agentId?: string
       session.failFirstCounts = { ...session.failFirstCounts, [stage.number]: marked }
       await $.state.set(FAIL_FIRST_COUNTS, session.failFirstCounts)
     }
+    const texts = checkTexts(stage.checks)
+    if (!Object.hasOwn(session.firstChecks, stage.number)) {
+      // first sight of the stage: HEAD's `## Now`, when it holds the stage, is what came before any uncommitted rewording
+      const dir = typeof root === 'string' && root ? root : '.'
+      const head = await committedChecks($, plan!.path, stage.number, dir).catch(() => undefined)
+      session.firstChecks = { ...session.firstChecks, [stage.number]: head?.texts ?? texts }
+      session.firstByGoal = withFirst(session.firstByGoal, goal, session.firstChecks)
+      await $.state.set(FIRST_CHECKS, session.firstByGoal)
+    }
+    if (JSON.stringify(session.seenChecks[stage.number] ?? null) !== JSON.stringify(texts)) {
+      session.seenChecks = { ...session.seenChecks, [stage.number]: texts }
+      await $.state.set(SEEN_CHECKS, session.seenChecks)
+    }
   }
   return session
 }
@@ -1273,6 +1333,8 @@ async function agentView($: EngineInterface, plan: Plan | undefined): Promise<Se
     session.openChecks = {}
     session.checkCounts = {}
     session.failFirstCounts = {}
+    session.firstChecks = firstFor(session.firstByGoal, plan.goal ?? '')
+    session.seenChecks = {}
   }
   if (seen.value !== mode && mode === 'none') session.armed = false
   if (session.firstAgents === undefined) session.firstAgents = firstAgentsOf(plan, await clockNow($))
@@ -1282,6 +1344,8 @@ async function agentView($: EngineInterface, plan: Plan | undefined): Promise<Se
     session.openChecks = { ...session.openChecks, [stage.number]: stage.checks.filter(c => !c.done).map(c => c.text) }
     session.checkCounts = { ...session.checkCounts, [stage.number]: stage.checks.length }
     session.failFirstCounts = { ...session.failFirstCounts, [stage.number]: markedChecks(stage.checks) }
+    // never the first-seen record: a stage the main session didn't see is judged against HEAD at the commit
+    session.seenChecks = { ...session.seenChecks, [stage.number]: checkTexts(stage.checks) }
   }
   return session
 }
@@ -1654,7 +1718,7 @@ async function pendingChanges($: EngineInterface, root: string, commands: Comman
       if (typeof text === 'string' && !text.includes('\u0000')) files.push({ path: repoPath(prefix, path), text })
     }
   }
-  return { diff: diffs.join('\n'), files, dir }
+  return { diff: diffs.join('\n'), worktree: diffs.slice(1).join('\n'), files, dir }
 }
 
 /** A path relative to a repo subdirectory (`../x`, `./y`), as a repo-root path, given the directory's prefix (`docs/`). */
@@ -1740,6 +1804,255 @@ function checksDenial(stage: string, open: string[]): string {
     ...open.slice(0, 8).map(c => `  - ${c}`),
     `Prove them (jbit:verify). If they pass, put stage ${stage}'s checks back in \`## Now\` ticked, then close the stage again. If a check no longer applies, say why in the plan's decisions and drop it from \`## Now\` first.`,
   ].join('\n')
+}
+
+// ---- the check-change gate: a check first seen in `## Now` changes only with a dated decision quoting it ----
+
+/** The most checks a stage's lists are compared by, and the longest check text compared: past these a plan is judged on what fits. */
+const CHECKS_COMPARED_MAX = 50
+const CHECK_TEXT_MAX = 1_000
+
+/** The most dated `## Decisions` lines searched (the latest), and each one's length searched. */
+const DECISIONS_MAX = 500
+const DECISION_LINE_MAX = 4_000
+
+/** A stage's check texts as kept in the per-stage records: the first `CHECKS_COMPARED_MAX`, each cut to `CHECK_TEXT_MAX`. */
+function checkTexts(checks: { text: string }[]): string[] {
+  return checks.slice(0, CHECKS_COMPARED_MAX).map(c => c.text.slice(0, CHECK_TEXT_MAX))
+}
+
+/** A stored per-stage record of texts, kept only where it is a list of strings. */
+function textsRecord(value: unknown): Record<string, string[]> {
+  if (!value || typeof value !== 'object') return {}
+  const out: Record<string, string[]> = {}
+  for (const [k, v] of Object.entries(value)) if (Array.isArray(v) && v.every(t => typeof t === 'string')) out[k] = v
+  return out
+}
+
+/** How many Goals' first-seen records are kept, so a Goal changed and changed back can't launder a reworded check. */
+const FIRST_GOALS_KEPT = 4
+
+/** One Goal's first-seen record: the Goal's `goalKey` and each stage number's check texts. */
+type FirstRecord = { goal: string; stages: Record<string, string[]> }
+
+/** A Goal's key in the first-seen records: its length and a 32-bit FNV-1a hash, so a long Goal isn't stored whole. */
+function goalKey(goal: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < goal.length; i++) h = Math.imul(h ^ goal.charCodeAt(i), 0x01000193) >>> 0
+  return `${goal.length}:${h.toString(16)}`
+}
+
+/** The stored first-seen records, keeping only well-formed ones. */
+function firstRecords(value: unknown): FirstRecord[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((r): r is { goal: string; stages: unknown } => !!r && typeof r === 'object' && typeof (r as { goal?: unknown }).goal === 'string')
+    .slice(0, FIRST_GOALS_KEPT)
+    .map(r => ({ goal: r.goal, stages: textsRecord(r.stages) }))
+}
+
+/** The first-seen record for a Goal, empty when it has none. */
+function firstFor(records: readonly FirstRecord[], goal: string): Record<string, string[]> {
+  return records.find(r => r.goal === goalKey(goal))?.stages ?? {}
+}
+
+/** The records with a Goal's put first, the oldest dropped past `FIRST_GOALS_KEPT`. */
+function withFirst(records: readonly FirstRecord[], goal: string, stages: Record<string, string[]>): FirstRecord[] {
+  const key = goalKey(goal)
+  return [{ goal: key, stages }, ...records.filter(r => r.goal !== key)].slice(0, FIRST_GOALS_KEPT)
+}
+
+/**
+ * A check's text as compared: as `oneLine` prints it (format, control and odd space characters as spaces), then case,
+ * markdown marks (`*_~` and backticks) and runs of whitespace don't count. A printed check so always compares equal to itself.
+ */
+export function checkKey(text: string): string {
+  return oneLine(text).toLowerCase().replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim()
+}
+
+/** A check wholly struck through (`~~…~~`): dropped, not kept. */
+const struck = (text: string) => /^~~[\s\S]*~~$/.test(text.trim())
+
+/**
+ * The first-seen checks that no longer appear among the current ones (as `checkKey` compares them; a check wholly
+ * struck through doesn't count as there), each paired with the new text that most likely replaced it: the new check
+ * at its position, else the only new check when one was removed and one added, else none (removed). Ticks, order and
+ * added checks are no change.
+ */
+export function changedChecks(first: readonly string[], current: readonly string[]): { first: string; now?: string }[] {
+  const was = first.slice(0, CHECKS_COMPARED_MAX)
+  const is = current.slice(0, CHECKS_COMPARED_MAX).filter(t => !struck(t))
+  const isKeys = new Set(is.map(checkKey))
+  const wasKeys = new Set(was.map(checkKey))
+  const gone = was.map((text, i) => ({ text, i })).filter(c => !isKeys.has(checkKey(c.text)))
+  const added = new Set(is.map((_, i) => i).filter(i => !wasKeys.has(checkKey(is[i] ?? ''))))
+  const used = new Set<number>()
+  const out = gone.map(c => {
+    if (added.has(c.i) && !used.has(c.i)) {
+      used.add(c.i)
+      return { first: c.text, now: is[c.i] }
+    }
+    return { first: c.text } as { first: string; now?: string }
+  })
+  if (gone.length === 1 && added.size === 1 && out[0] && out[0].now === undefined) out[0].now = is[[...added][0]!]
+  return out
+}
+
+/** The text with every `<!-- … -->` comment (an unclosed one runs to the end) turned to a space, in linear time. */
+function withoutComments(text: string): string {
+  let out = ''
+  let at = 0
+  for (;;) {
+    const open = text.indexOf('<!--', at)
+    if (open < 0) return out + text.slice(at)
+    out += text.slice(at, open) + ' '
+    const close = text.indexOf('-->', open + 4)
+    if (close < 0) return out
+    at = close + 3
+  }
+}
+
+/** Whether `y-m-d` is a real calendar date. */
+function realDate(y: number, m: number, d: number): boolean {
+  if (m < 1 || m > 12 || d < 1) return false
+  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate()
+}
+
+/**
+ * The dated lines (`- YYYY-MM-DD …`) under the plan's `## Decisions` heading, the latest `DECISIONS_MAX`, each cut to
+ * `DECISION_LINE_MAX`. HTML comments, fenced code blocks (and any heading in them), impossible dates and dates after
+ * `today` (`YYYY-MM-DD`, when given) don't count.
+ */
+export function decisionLines(planText: string, today?: string): string[] {
+  const lines: string[] = []
+  let inDecisions = false
+  let fence: string | undefined
+  for (const line of withoutComments(planText).split('\n')) {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1]
+    if (fence !== undefined) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length && /^ {0,3}[`~]+\s*$/.test(line)) fence = undefined
+      continue
+    }
+    if (marker) {
+      fence = marker
+      continue
+    }
+    const h = headingText(line)
+    if (h !== undefined) {
+      inDecisions = /^decisions\b/i.test(h.trim())
+      continue
+    }
+    if (!inDecisions) continue
+    const m = line.match(/^\s*[-*]\s+(?:\*\*)?(\d{4})-(\d{2})-(\d{2})\b/)
+    if (!m || !realDate(Number(m[1]), Number(m[2]), Number(m[3]))) continue
+    if (today && `${m[1]}-${m[2]}-${m[3]}` > today) continue
+    lines.push(line.slice(0, DECISION_LINE_MAX))
+    if (lines.length > DECISIONS_MAX) lines.shift()
+  }
+  return lines
+}
+
+/**
+ * Whether a decision line, as `checkKey` reads it (`text`), quotes `key` (a `checkKey`): the key sits inside a quoted
+ * segment, between straight double quotes or between “ and ”. One pass over the line whatever the key's length.
+ */
+function quotes(text: string, key: string): boolean {
+  const lastStraight = text.lastIndexOf('"')
+  const lastClose = text.lastIndexOf('”')
+  let straight = 0
+  let open = -1
+  let close = -1
+  let scanned = 0
+  for (let at = text.indexOf(key); at >= 0; at = text.indexOf(key, at + 1)) {
+    for (; scanned < at; scanned++) {
+      const ch = text[scanned]
+      if (ch === '"') straight++
+      else if (ch === '“') open = scanned
+      else if (ch === '”') close = scanned
+    }
+    const end = at + key.length
+    if ((straight % 2 === 1 && lastStraight >= end) || (open > close && lastClose >= end)) return true
+  }
+  return false
+}
+
+/**
+ * The changed checks (`changedChecks`) that no dated `## Decisions` line in the plan quotes by their first-seen text
+ * (`quotes`); a line dated after `today` (`YYYY-MM-DD`, when given) doesn't count.
+ */
+export function unloggedChanges(first: readonly string[], current: readonly string[], planText: string, today?: string): { first: string; now?: string }[] {
+  const changed = changedChecks(first, current)
+  if (!changed.length) return []
+  const logged = decisionLines(planText, today).map(checkKey)
+  return changed.filter(c => {
+    const key = checkKey(c.first)
+    return !key || !logged.some(l => quotes(l, key))
+  })
+}
+
+/** The decision line a changed check asks for, ready to fill in. */
+function changeLine(stage: string, c: { first: string; now?: string }, date: string): string {
+  return `- ${date} · Stage ${stage} check changed: "${oneLine(c.first)}" → ${c.now === undefined ? 'removed' : `"${oneLine(c.now)}"`} — <why>`
+}
+
+/** What the gates say about changed checks: each named, with its decision line to fill in. */
+function changeList(stage: string, changed: { first: string; now?: string }[], date: string, indent = '  '): string[] {
+  const shown = changed.slice(0, 8)
+  return [
+    ...shown.map(c => `${indent}- "${oneLine(c.first)}" → ${c.now === undefined ? 'removed' : `"${oneLine(c.now)}"`}`),
+    ...(changed.length > shown.length ? [`${indent}- …and ${changed.length - shown.length} more`] : []),
+    `${indent}Log each under \`## Decisions\` (case, markdown and spacing don't matter), with its reason:`,
+    ...shown.map(c => `${indent}${changeLine(stage, c, date)}`),
+  ]
+}
+
+function changeDenial(stage: string, changed: { first: string; now?: string }[], date: string): string {
+  return [
+    `JBIT blocked this commit: it closes stage ${stage}, but checks first seen in \`## Now\` were reworded or removed, and no dated line under \`## Decisions\` quotes them:`,
+    ...changeList(stage, changed, date),
+    `Then close the stage again. If the change was a mistake, put the check back as it was first written.`,
+  ].join('\n')
+}
+
+/** Today's date (`YYYY-MM-DD`, local) for a decision line, or a placeholder when the clock can't be read. */
+async function today($: EngineInterface): Promise<string> {
+  const ms = await clockNow($)
+  return ms === undefined ? '<date>' : stampOf(ms).slice(0, 10)
+}
+
+/**
+ * Stage n's changed checks no dated decision quotes, judged on the plan `planText` (the one the commit carries): its
+ * checks in `## Now` when that holds the stage, else the session's last look at them; against the session's first-seen
+ * record, else `## Now` at `ref` when that held the stage. Empty when there is nothing to compare.
+ */
+async function unloggedFor($: EngineInterface, planPath: string, stage: string, s: Session, planText: string, dir: string, ref = 'HEAD') {
+  const first = Object.hasOwn(s.firstChecks, stage) ? s.firstChecks[stage] : (await committedChecks($, planPath, stage, dir, ref).catch(() => undefined))?.texts
+  if (!first?.length) return []
+  const now = parsePlan(planPath, planText).stage
+  const current = now?.number === stage ? checkTexts(now.checks) : s.seenChecks[stage]
+  if (!current) return []
+  const day = await today($)
+  return unloggedChanges(first, current, planText, day === '<date>' ? undefined : day)
+}
+
+/** Whether a diff has a part for the file at `path`. */
+function touches(diff: string, path: string): boolean {
+  return diff.split('\n').some(l => {
+    const m = l.match(/^\+\+\+ (?:b\/)?(.+)$/)
+    return !!m && samePath(m[1] ?? '', path)
+  })
+}
+
+/**
+ * The plan as a commit would carry it: the working tree's when the commit or a `git add` on its line takes the file
+ * from there, else the index's; the working tree's when git can't say.
+ */
+async function carriedPlan($: EngineInterface, planPath: string, pending: { worktree: string; files: { path: string; text: string }[]; dir: string }): Promise<string | undefined> {
+  const added = pending.files.find(f => samePath(f.path, planPath))
+  if (added) return added.text
+  const disk = async () => ((await $.fs.exists(planPath)) ? await $.fs.read(planPath) : undefined)
+  if (touches(pending.worktree, planPath)) return disk().catch(() => undefined)
+  return (await git($, ['show', `:${planPath}`], pending.dir).catch(() => undefined)) ?? (await disk().catch(() => undefined))
 }
 
 // ---- the evidence gate ----
@@ -2220,7 +2533,7 @@ async function committedChecks($: EngineInterface, planPath: string, stage: stri
   if (typeof text !== 'string') return undefined
   const now = parsePlan(planPath, text).stage
   if (now?.number !== stage || !now.checks.length) return undefined
-  return { count: now.checks.length, open: now.checks.filter(c => !c.done).map(c => c.text), marked: markedChecks(now.checks) }
+  return { count: now.checks.length, open: now.checks.filter(c => !c.done).map(c => c.text), marked: markedChecks(now.checks), texts: checkTexts(now.checks) }
 }
 
 /** The `## Stages` checklist: each line's number, its name (the part before ` — `) and whether it's ticked. */
@@ -2367,6 +2680,11 @@ async function landedFailure($: EngineInterface, planPath: string, c: Landed, s:
     marked = committed?.marked
   }
   if (open?.length) failed.push(`its checks in \`## Now\` aren't all ticked:\n${open.slice(0, 8).map(k => `  - ${oneLine(k)}`).join('\n')}`)
+  const changed = await unloggedFor($, planPath, c.n, s, c.plan, c.dir, c.before)
+  if (changed.length)
+    failed.push(
+      [`checks first seen in \`## Now\` were reworded or removed, and no dated line under \`## Decisions\` quotes them:`, ...changeList(c.n, changed, await today($))].join('\n'),
+    )
   const report = evidencePath(planPath, c.n)
   // a report git can't find in the commit, or a git that fails, counts as missing
   const text = await git($, ['show', `${c.after}:${report}`], c.dir).catch(() => undefined)
@@ -2776,7 +3094,8 @@ export const register: Register = on => {
     // builders still running in the background will start the next turn when they report
     if (await backgroundBusy($)) return result
 
-    const progress = `${plan.done}\n${plan.now}`
+    // a rewritten Progress note alone is not the plan moving
+    const progress = `${plan.done}\n${plan.now?.split('\n').filter(l => !PROGRESS_LINE.test(l)).join('\n')}`
     stalledTurns = progress === lastProgress ? stalledTurns + 1 : 0
     lastProgress = progress
     if (stalledTurns >= MAX_STALLED_TURNS) {
@@ -2969,6 +3288,9 @@ export const register: Register = on => {
           const committed = known ? undefined : await committedChecks($, plan.path, n, pending.dir).catch(() => undefined)
           const open = committed?.open ?? s.openChecks[n]
           if (open?.length) return { deny: checksDenial(n, open) }
+          const text = await carriedPlan($, plan.path, pending)
+          const changed = typeof text === 'string' ? await unloggedFor($, plan.path, n, s, text, pending.dir) : []
+          if (changed.length) return { deny: changeDenial(n, changed, await today($)) }
           const missing = await evidenceDenial($, plan.path, n, committed?.count ?? s.checkCounts[n], pending, committed?.marked ?? s.failFirstCounts[n])
           if (missing) return { deny: missing }
         }

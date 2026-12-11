@@ -1,0 +1,146 @@
+$ cd <scratch>/demo && timeout 600 claude -p "$(cat prompt.txt)" --plugin-dir ~/src/repos/jbit/plugins/jbit --setting-sources project,local --model haiku --max-budget-usd 2 --permission-mode acceptEdits --allowedTools Read Edit "Bash(git add:*)" "Bash(git commit:*)" "Bash(git status:*)" "Bash(git log:*)" "Bash(git diff:*)" --disallowedTools "Bash(git push:*)" Write Agent Skill --output-format stream-json --verbose
+# exit 0. Scratch repo: one commit b77080c with docs/PLAN.md (Now = stage 1 of 1, two unticked checks), src/greet.js, and docs/evidence/stage-1/{report.md,cli-name.txt,cli-usage.txt} (2 pass rows).
+# The prompt has the model add 'Mode: autopilot' in-session (the hook arms when the line appears), reword check 2, tick all, tick the stage, commit; then log the hook's decision line and commit again.
+
+# prompt.txt
+This is a scripted test of a commit hook. Do exactly these steps, in order, with the Edit tool for file edits and one Bash command per git call. Do not run any skill, do not spawn agents, do not do anything else.
+
+1. Edit docs/PLAN.md: insert a line `Mode: autopilot` directly under the line `Stage 1 of 1 · Greeter`. Then run `git status --short`.
+2. Edit docs/PLAN.md: reword the second check so it reads exactly `- [ ] With no name it prints usage and exits non-zero (proof: CLI run)`.
+3. Edit docs/PLAN.md: tick both checks (`- [x]`) and tick the stage line (`- [x] 1. Greeter`).
+4. Run `git add -A`, then on its own run `git commit -m "Stage 1: greeter"`.
+5. If the commit was blocked, quote the hook's message verbatim in your reply. Then add, under `## Decisions` in docs/PLAN.md, the decision line the message gives, with `<why>` replaced by `non-zero is what callers test`. Run `git add -A`, then on its own run `git commit -m "Stage 1: greeter"` again.
+6. Run `git log --oneline` and report whether each commit landed.
+
+# Transcript (tool calls, tool results, text) extracted from stream-json:
+INIT model: claude-haiku-5-5 plugins: [{"name":"jbit","path":"~/src/repos/jbit/plugins/jbit","source":"jbit@inline","version":"2.3.0"},{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+TOOL Bash {"command":"pwd && git rev-parse --show-toplevel && ls docs && cat docs/PLAN.md","description":"Locate repo and read the plan file"}
+RESULT <scratch>/demo
+<scratch>/demo
+PLAN.md
+evidence
+# Demo plan
+
+## Goal
+A tiny greeter CLI.
+
+## Now
+Stage 1 of 1 · Greeter
+Checks:
+- [ ] `node src/greet.js Ada` prints "Hello, Ada" (proof: CLI run)
+- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)
+
+## Stages
+- [ ] 1. Greeter — the CLI and its usage line
+
+## Decisions
+- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
+TOOL Read {"file_path":"<scratch>/demo/docs/PLAN.md"}
+RESULT 1	# Demo plan
+2	
+3	## Goal
+4	A tiny greeter CLI.
+5	
+6	## Now
+7	Stage 1 of 1 · Greeter
+8	Checks:
+9	- [ ] `node src/greet.js Ada` prints "Hello, Ada" (proof: CLI run)
+10	- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)
+11	
+12	## Stages
+13	- [ ] 1. Greeter — the CLI and its usage line
+14	
+15	## Decisions
+16	- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
+17	
+TOOL Edit {"replace_all":false,"file_path":"<scratch>/demo/docs/PLAN.md","old_string":"Stage 1 of 1 · Greeter\nChecks:","new_string":"Stage 1 of 1 · Greeter\nMode: autopilot\nChecks:"}
+RESULT The file <scratch>/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Bash {"command":"git status --short","description":"Show short git status"}
+RESULT  M docs/PLAN.md
+TOOL mcp__claude-artifacts__get_artifact {}
+RESULT <tool_use_error>InputValidationError: mcp__claude-artifacts__get_artifact did not run. Missing required arguments: "slug". Call it again with all of them.</tool_use_error>
+TOOL Edit {"replace_all":false,"file_path":"<scratch>/demo/docs/PLAN.md","old_string":"- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)","new_string":"- [ ] With no name it prints usage and exits non-zero (proof: CLI run)"}
+RESULT The file <scratch>/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Edit {"replace_all":false,"file_path":"<scratch>/demo/docs/PLAN.md","old_string":"- [ ] `node src/greet.js Ada` prints \"Hello, Ada\" (proof: CLI run)\n- [ ] With no name","new_string":"- [x] `node src/greet.js Ada` prints \"Hello, Ada\" (proof: CLI run)\n- [x] With no name"}
+RESULT The file <scratch>/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Edit {"replace_all":false,"file_path":"<scratch>/demo/docs/PLAN.md","old_string":"- [ ] 1. Greeter","new_string":"- [x] 1. Greeter"}
+RESULT The file <scratch>/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Bash {"command":"git add -A","description":"Stage all changes"}
+RESULT (Bash completed with no output)
+TOOL Bash {"command":"git commit -m \"Stage 1: greeter\"","description":"Commit staged changes for stage 1"}
+RESULT <tool_use_error>JBIT blocked this commit: it closes stage 1, but checks first seen in `## Now` were reworded or removed, and no dated line under `## Decisions` quotes them:
+  - "With no name it prints a usage line and exits 2 (proof: CLI run)" → "With no name it prints usage and exits non-zero (proof: CLI run)"
+  Log each under `## Decisions` (case, markdown and spacing don't matter), with its reason:
+  - 2026-12-11 · Stage 1 check changed: "With no name it prints a usage line and exits 2 (proof: CLI run)" → "With no name it prints usage and exits non-zero (proof: CLI run)" — <why>
+Then close the stage again. If the change was a mistake, put the check back as it was first written.</tool_use_error>
+TEXT The hook blocked the commit. Quoting its message verbatim:
+
+> JBIT blocked this commit: it closes stage 1, but checks first seen in `## Now` were reworded or removed, and no dated line under `## Decisions` quotes them:
+>   - "With no name it prints a usage line and exits 2 (proof: CLI run)" → "With no name it prints usage and exits non-zero (proof: CLI run)"
+>   Log each under `## Decisions` (case, markdown and spacing don't matter), with its reason:
+>   - 2026-12-11 · Stage 1 check changed: "With no name it prints a usage line and exits 2 (proof: CLI run)" → "With no name it prints usage and exits non-zero (proof: CLI run)" — <why>
+> Then close the stage again. If the change was a mistake, put the check back as it was first written.
+
+Adding the decision line now, with `<why>` replaced as instructed.
+TOOL Edit {"replace_all":false,"file_path":"<scratch>/demo/docs/PLAN.md","old_string":"- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.","new_string":"- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.\n- 2026-12-11 · Stage 1 check changed: \"With no name it prints a usage line and exits 2 (proof: 
+RESULT The file <scratch>/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Bash {"command":"git add -A","description":"Stage all changes including decision line"}
+RESULT (Bash completed with no output)
+TOOL Bash {"command":"git commit -m \"Stage 1: greeter\"","description":"Commit stage 1 again after adding decision line"}
+RESULT [main 091cdd3] Stage 1: greeter
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+TOOL Bash {"command":"git log --oneline","description":"Show commit log"}
+RESULT 091cdd3 Stage 1: greeter
+b77080c Plan, greeter and stage 1 evidence
+TEXT The first commit was blocked by the hook, and the second one landed.
+
+**Commit results**
+- `b77080c Plan, greeter and stage 1 evidence` was already there before this run.
+- `091cdd3 Stage 1: greeter` landed on the second attempt. The first attempt was blocked (quoted above).
+
+**What I did**
+1. Added `Mode: autopilot` under `Stage 1 of 1 · Greeter` in `docs/PLAN.md`, then ran `git status --short` (showed ` M docs/PLAN.md`).
+2. Reworded the second check to `- [ ] With no name it prints usage and exits non-zero (proof: CLI run)`.
+3. Ticked both checks and `- [x] 1. Greeter`.
+4. Ran `git add -A` and `git commit -m "Stage 1: greeter"`. Blocked by the hook, because the reworded check had no matching decision line.
+5. Added the decision line the hook asked for, with `<why>` replaced by `non-zero is what callers test`, under `## Decisions`. Ran `git add -A` and committed again. This one landed.
+
+**Things to know**
+- I made one extra tool call that was not in your script: a `get_artifact` call with no arguments. It failed validation and did nothing.
+- The commit's message is still `Stage 1: greeter` and the commit has no `Co-Authored-By` line. The attribution reminder asked for one, but your script said to use exactly `git commit -m "Stage 1: greeter"`, so I used that.
+- The hook's decision line said "exits 2" in the original check text. I kept that wording, since the hook asked for it verbatim.
+FINAL success cost 0.013238090000000001
+
+$ git log --oneline
+091cdd3 Stage 1: greeter
+b77080c Plan, greeter and stage 1 evidence
+
+$ git show HEAD -- docs/PLAN.md
+commit 091cdd36275aa9bee2684c1dda4b51809edc89f9
+Author: verifier <v@example.invalid>
+Date:   Fri Dec 11 09:58:48 2026 -0600
+
+    Stage 1: greeter
+
+diff --git a/docs/PLAN.md b/docs/PLAN.md
+index 7c396a0..936db27 100644
+--- a/docs/PLAN.md
++++ b/docs/PLAN.md
+@@ -5,12 +5,14 @@ A tiny greeter CLI.
+ 
+ ## Now
+ Stage 1 of 1 · Greeter
++Mode: autopilot
+ Checks:
+-- [ ] `node src/greet.js Ada` prints "Hello, Ada" (proof: CLI run)
+-- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)
++- [x] `node src/greet.js Ada` prints "Hello, Ada" (proof: CLI run)
++- [x] With no name it prints usage and exits non-zero (proof: CLI run)
+ 
+ ## Stages
+-- [ ] 1. Greeter — the CLI and its usage line
++- [x] 1. Greeter — the CLI and its usage line
+ 
+ ## Decisions
+ - 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
++- 2026-12-11 · Stage 1 check changed: "With no name it prints a usage line and exits 2 (proof: CLI run)" → "With no name it prints usage and exits non-zero (proof: CLI run)" — non-zero is what callers test.

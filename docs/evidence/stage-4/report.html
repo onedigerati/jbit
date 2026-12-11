@@ -1,0 +1,1852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 4 · All four hosts — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 4 · All four hosts — evidence</h1>
+<p>Verified 2026-12-11 on <code>b3d3110</code> plus the stage&#39;s changes (uncommitted at the time), by a fresh verifier that built nothing. Review: <a href="review.md">review.md</a>, with no fix-now findings.</p><details class="proof"><summary>review.md <small>5 KB</small></summary><pre># Stage 4 review: All four hosts
+
+Reviewer: a fresh agent that built none of stage 4. Scope: the uncommitted diff on b3d3110 (the 2.3.0 bump, a new substitution in three `capability.json` files, the regenerated Copilot, Codex and Antigravity packages, two new parity scenarios, and the Claude mock&#39;s index read and pinned clock). Risk line: user input. The security lens was applied.
+
+## How it was checked
+- `node hosts/build.mjs &lt;host&gt; --check` for copilot, codex and antigravity: all report &quot;up to date&quot; (29, 32 and 32 files).
+- Each host&#39;s `scripts/hooks/register.ts` and `skills/verify/scripts/capture.mjs` were diffed against `plugins/jbit/`: they are byte-identical. The Progress line parser, the check-change gate (`unloggedChanges`, `decisionLines`, `carriedPlan`) and capture&#39;s step validation are all present and unchanged on every host. The diff doesn&#39;t touch `hosts/*/map.mjs`, `handler.mjs` or `hosts/core/`, so no host-specific shim was added in front of the gate.
+- Version strings: all eight carriers read 2.3.0 (`plugins/jbit/.claude-plugin/plugin.json`, the three hosts&#39; plugin.json and GENERATED.json, `.github/plugin/marketplace.json`, and the field guide&#39;s header and footer). Nothing outside archived evidence still says 2.2.0.
+- Host parity (`node --test &#39;hosts/**/*.test.mjs&#39;`): 233 pass. Claude parity (`node hosts/parity/run-claude.mjs`): 26 pass. Docs check: green.
+- Mutation tests, run in a scratch clone with the packages rebuilt each time:
+  - A. No decision ever counts (`logged = []`): the &quot;passes once a dated decision quotes&quot; scenario fails on Copilot, Codex, Antigravity and Claude.
+  - B. The gate is off (`return []`): the &quot;is denied, naming the check&quot; scenario fails on all three command hosts.
+  - D. `carriedPlan` reads `HEAD:` instead of the index: the deny scenario fails on all three command hosts. The index read matters, and the real-git hosts guard it.
+  - E. The &quot;after today&quot; filter is removed: no parity scenario fails. Only the unit test `comments, fenced code, future dates and impossible dates log nothing` (`plugins/jbit/tests/jbit.test.ts:7773`) catches this.
+  - With the clock left unpinned, Claude&#39;s &quot;passes&quot; scenario fails. The pin is needed: `mock.clock` starts at epoch 0, which falls in 1969 in local time, so every dated line counts as future.
+
+## Findings
+
+### Fix now
+None.
+
+### Defer
+1. **No parity scenario covers the future-date filter.** `hosts/parity/scenarios.mjs:50-63` and `hosts/parity/claude.test.ts:15`. Pinning Claude&#39;s clock is correct, but no host scenario asserts that a decision dated after today is ignored. Mutation E passes all parity tests. Failure scenario: a host clock adapter that returned a wrong or zero time would go unnoticed per host. Today only the shared unit test guards the logic. Suggested fix: add a scenario whose decision is dated 2999-01-01 and expect a deny. Confidence: high that the gap exists, low that it matters (all hosts run identical gate code).
+2. **The parity scenarios only exercise the HEAD fallback for first-seen checks.** No user step comes before the commit in `hosts/parity/scenarios.mjs:50-63`, so `first` comes from `committedChecks(HEAD)` (`plugins/jbit/hooks/register.ts:2029`), never from the session&#39;s stored first-seen record. That record persists differently on each host (the engine&#39;s dataDir on command hosts, the mock store on Claude). Failure scenario: a host that lost `firstChecks` between hook processes would launder a check that was reworded and committed earlier in the session, and no parity test would notice. Confidence: medium.
+
+### Reject
+- **The resume substitution changes meaning** (`hosts/{copilot,codex,antigravity}/capability.json`, the new line). It narrows &quot;worktrees under `.claude/worktrees/`&quot; to &quot;worktrees on `worktree-agent-*` branches&quot;. Those hosts create no builder worktrees (&quot;No worktree isolation&quot;), so the step stays scoped to builder leftovers. A worktree off that pattern (for example a detached Codex app worktree) falls into &quot;the user&#39;s&quot; pile, which is the safe direction. &quot;Remove or merge nothing without the user&#39;s go, under autopilot too&quot; is unchanged on all three hosts (resume SKILL.md:31). The build fails on a substitution that matches nothing (`hosts/build.mjs:48`), so source drift can&#39;t silently drop it.
+- **The index mock isn&#39;t faithful to git** (`hosts/parity/runner.mjs:136-140`). `:&lt;path&gt;` now reads the index and any named ref reads HEAD&#39;s tree. Every `git show` form the hook uses (`:path`, `HEAD:path`, `&lt;sha&gt;:path`) is covered, and the fixture has a single commit. Unused forms (`:0:path`, paths containing `:`) would be misread, but nothing calls them.
+- **Backdated decision lines (the LOGGED line is dated 2020-01-01) are accepted.** This is by design: the gate demands a dated, quoted line, not a date after the check first appeared. An agent could equally write today&#39;s date.
+
+## Counts
+Fix now 0 · defer 2 · reject 3.
+</pre></details>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check"><code>node hosts/build.mjs</code> regenerates the Copilot, Codex and Antigravity packages from the Claude plugin with stages 1–3 in them, at version 2.3.0 everywhere, and the host tests pass. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="build-check.txt">build-check.txt</a>: <code>--check</code> exits 0 on all three hosts. <code>unloggedChanges</code>, <code>PROGRESS_LINE</code> and <code>watchDialogs</code> are in each package, and every manifest and <code>GENERATED.json</code> says 2.3.0. <a href="host-tests.txt">host-tests.txt</a>: 182/182</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>build-check.txt <small>2 KB</small></summary><pre>$ node hosts/build.mjs copilot --check
+copilot: up to date (29 files)
+exit 0
+$ node hosts/build.mjs codex --check
+codex: up to date (32 files)
+exit 0
+$ node hosts/build.mjs antigravity --check
+antigravity: up to date (32 files)
+exit 0
+
+$ grep -rl unloggedChanges plugins/jbit-*/
+plugins/jbit-codex/scripts/hooks/register.ts
+plugins/jbit-antigravity/scripts/hooks/register.ts
+plugins/jbit-copilot/scripts/hooks/register.ts
+$ grep -rc unloggedChanges plugins/jbit/ (source)
+plugins/jbit/hooks/register.ts
+$ grep -rl PROGRESS_LINE plugins/jbit-*/
+plugins/jbit-antigravity/scripts/hooks/register.ts
+plugins/jbit-codex/scripts/hooks/register.ts
+plugins/jbit-copilot/scripts/hooks/register.ts
+$ grep -rc PROGRESS_LINE plugins/jbit/ (source)
+plugins/jbit/hooks/register.ts
+$ grep -rl watchDialogs plugins/jbit-*/
+plugins/jbit-copilot/skills/verify/scripts/capture.mjs
+plugins/jbit-antigravity/skills/verify/scripts/capture.mjs
+plugins/jbit-codex/skills/verify/scripts/capture.mjs
+$ grep -rc watchDialogs plugins/jbit/ (source)
+plugins/jbit/skills/verify/scripts/capture.mjs
+
+$ grep -h &quot;\&quot;version\&quot;&quot; plugin manifests + GENERATED.json
+plugins/jbit-copilot/plugin.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+.github/plugin/marketplace.json:      &quot;version&quot;: &quot;2.3.0&quot;
+plugins/jbit-antigravity/GENERATED.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+plugins/jbit-antigravity/plugin.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+plugins/jbit/.claude-plugin/plugin.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+plugins/jbit-codex/GENERATED.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+plugins/jbit-copilot/GENERATED.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+plugins/jbit-codex/.codex-plugin/plugin.json:  &quot;version&quot;: &quot;2.3.0&quot;,
+marketplace.json
+</pre></details><details class="proof"><summary>host-tests.txt <small>44 KB</small></summary><pre>$ node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 1.3409
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 2.2189
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.5131
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 1.2995
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.1829
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 264.356402
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 29.939801
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 238.758302
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 2.5605
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.438
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 795.269006
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 115.912401
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 749.439007
+  type: &#39;test&#39;
+  ...
+# Subtest: report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+ok 14 - report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+  ---
+  duration_ms: 2080.563597
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 15 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 848.336498
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 16 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1300.349398
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 17 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 921.719298
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 18 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 835.507199
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 19 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 142.8921
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 20 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 444.403399
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 21 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 317.961199
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 22 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 530.392099
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 23 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 854.595299
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 24 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 187.573101
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 25 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 642.654901
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 26 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 496.813101
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 27 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 201.5788
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 28 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 552.018801
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 29 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 627.725301
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 30 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 318.550301
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 31 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 66.8631
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 32 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 476.944101
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 33 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1928.375103
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 44 KB)</p></details></td></tr><tr><td data-label="Check">A parity scenario on every host shows the check-change gate: a close with a reworded check and no decision is refused, and the same close passes once a dated decision quotes the first-seen text. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="parity.txt">parity.txt</a>: 51/51. <a href="parity-claude.txt">parity-claude.txt</a>: 26/26. <a href="parity-gate-planted.txt">parity-gate-planted.txt</a>: with the gate planted off, every host fails &quot;expected deny, got allow&quot;; once restored, 51/51 again</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>parity.txt <small>13 KB</small></summary><pre>$ node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs
+TAP version 13
+# Subtest: antigravity parity: a commit closing a stage with an unticked check is denied
+ok 1 - antigravity parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 281.632302
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+ok 2 - antigravity parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+  ---
+  duration_ms: 149.044402
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the same reworded-check close passes once a dated decision quotes the first-seen text
+ok 3 - antigravity parity: the same reworded-check close passes once a dated decision quotes the first-seen text
+  ---
+  duration_ms: 150.490201
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close without an evidence report is denied
+ok 4 - antigravity parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 258.968802
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close with its checks ticked and its report passes
+ok 5 - antigravity parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 249.219902
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 6 - antigravity parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 298.268403
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the same stage close passes once the screenshot exists
+ok 7 - antigravity parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 257.692202
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+ok 8 - antigravity parity: a stage close whose fail-first row links no red file is denied, naming the check
+  ---
+  duration_ms: 307.856802
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+ok 9 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 0` is denied
+  ---
+  duration_ms: 301.837903
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+ok 10 - antigravity parity: a stage close whose fail-first row links a missing red file is denied, naming the file
+  ---
+  duration_ms: 280.330602
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+ok 11 - antigravity parity: a stage close whose fail-first row links a red file ending `exit 1` passes
+  ---
+  duration_ms: 285.089603
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+ok 12 - antigravity parity: a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts
+  ---
+  duration_ms: 267.844102
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+ok 13 - antigravity parity: a stage close whose rows carry no fail-first marker needs no red file
+  ---
+  duration_ms: 249.169902
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+ok 14 - antigravity parity: removing a screenshot and committing on the same line is denied before it runs
+  ---
+  duration_ms: 270.565202
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+ok 15 - antigravity parity: a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs
+  ---
+  duration_ms: 368.364603
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+ok 16 - antigravity parity: a secret in a staged commit is denied, named by kind and never by value
+  ---
+  duration_ms: 289.396803
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a clean commit passes
+ok 17 - antigravity parity: a clean commit passes
+  ---
+  duration_ms: 294.007302
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+ok 18 - antigravity parity: under attended autopilot, an edit in a held risky stage is denied, the plan itself is not
+  ---
+  duration_ms: 413.361806
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+ok 19 - antigravity parity: under attended autopilot, a builder agent in a held risky stage is denied
+  ---
+  duration_ms: 265.805108
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: the user&#39;s approval releases a held stage
+ok 20 - antigravity parity: the user&#39;s approval releases a held stage
+  ---
+  duration_ms: 378.11001
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: an outward command under autopilot is denied
+ok 21 - antigravity parity: an outward command under autopilot is denied
+  ---
+  duration_ms: 402.449511
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end under armed autopilot with stages left keeps the run going
+ok 22 - antigravity parity: turn end under armed autopilot with stages left keeps the run going
+  ---
+  duration_ms: 321.451709
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+ok 23 - antigravity parity: a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held
+  ---
+  duration_ms: 508.033414
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: turn end without autopilot lets the turn end
+ok 24 - antigravity parity: turn end without autopilot lets the turn end
+  ---
+  duration_ms: 275.583307
+  type: &#39;test&#39;
+  ...
+# Subtest: antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+ok 25 - antigravity parity: a prompt carries the plan&#39;s \#\# Now into context
+  ---
+  duration_ms: 155.313705
+  type: &#39;test&#39;
+  ...
+# Subtest: codex parity: the shared scenarios through runScenarios
+ok 26 - codex parity: the shared scenarios through runScenarios
+  ---
+  duration_ms: 7163.445105
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a commit closing a stage with an unticked check is denied
+ok 27 - copilot parity: a commit closing a stage with an unticked check is denied
+  ---
+  duration_ms: 283.429603
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+ok 28 - copilot parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+  ---
+  duration_ms: 148.579301
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: the same reworded-check close passes once a dated decision quotes the first-seen text
+ok 29 - copilot parity: the same reworded-check close passes once a dated decision quotes the first-seen text
+  ---
+  duration_ms: 269.729902
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close without an evidence report is denied
+ok 30 - copilot parity: a stage close without an evidence report is denied
+  ---
+  duration_ms: 219.302502
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close with its checks ticked and its report passes
+ok 31 - copilot parity: a stage close with its checks ticked and its report passes
+  ---
+  duration_ms: 350.354803
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+ok 32 - copilot parity: a stage close whose report links a missing screenshot is denied, naming the file
+  ---
+  duration_ms: 269.668502
+  type: &#39;test&#39;
+  ...
+# Subtest: copilot parity: the same stage close passes once the screenshot exists
+ok 33 - copilot parity: the same stage close passes once the screenshot exists
+  ---
+  duration_ms: 373.799403
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 118 more lines</p></details><details class="proof"><summary>parity-claude.txt <small>3 KB</small></summary><pre>$ node hosts/parity/run-claude.mjs
+Testing the mod in ~/src/repos/jbit/hosts/parity
+
+claude.test.ts:
+(pass) parity · claude · a commit closing a stage with an unticked check is denied [84.19ms]
+(pass) parity · claude · a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check [47.46ms]
+(pass) parity · claude · the same reworded-check close passes once a dated decision quotes the first-seen text [47.39ms]
+(pass) parity · claude · a stage close without an evidence report is denied [46.62ms]
+(pass) parity · claude · a stage close with its checks ticked and its report passes [79.28ms]
+(pass) parity · claude · a stage close whose report links a missing screenshot is denied, naming the file [61.32ms]
+(pass) parity · claude · the same stage close passes once the screenshot exists [58.56ms]
+(pass) parity · claude · a stage close whose fail-first row links no red file is denied, naming the check [52.97ms]
+(pass) parity · claude · a stage close whose fail-first row links a red file ending `exit 0` is denied [46.39ms]
+(pass) parity · claude · a stage close whose fail-first row links a missing red file is denied, naming the file [47.80ms]
+(pass) parity · claude · a stage close whose fail-first row links a red file ending `exit 1` passes [72.51ms]
+(pass) parity · claude · a stage close whose plan marks a check fail-first and whose report row drops the marker is denied, naming the counts [55.48ms]
+(pass) parity · claude · a stage close whose rows carry no fail-first marker needs no red file [60.28ms]
+(pass) parity · claude · removing a screenshot and committing on the same line is denied before it runs [59.56ms]
+(pass) parity · claude · a git clean or a glob that may reach the evidence, on the line that commits, is denied before it runs [58.47ms]
+(pass) parity · claude · a secret in a staged commit is denied, named by kind and never by value [74.02ms]
+(pass) parity · claude · a clean commit passes [51.80ms]
+(pass) parity · claude · under attended autopilot, an edit in a held risky stage is denied, the plan itself is not [64.63ms]
+(pass) parity · claude · under attended autopilot, a builder agent in a held risky stage is denied [37.70ms]
+(pass) parity · claude · the user&#39;s approval releases a held stage [66.41ms]
+(pass) parity · claude · an outward command under autopilot is denied [50.03ms]
+(pass) parity · claude · turn end under armed autopilot with stages left keeps the run going [57.27ms]
+(pass) parity · claude · a Mode line an earlier session left never drives a fresh session: the turn ends, a push isn&#39;t held [45.16ms]
+(pass) parity · claude · turn end without autopilot lets the turn end [65.27ms]
+(pass) parity · claude · a prompt carries the plan&#39;s ## Now into context [41.02ms]
+(pass) parity · the fixture diff is a -U0 diff git would print [0.74ms]
+
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [1.54s]
+exit 0
+</pre></details><details class="proof"><summary>parity-gate-planted.txt <small>2 KB</small></summary><pre>$ plant `return []` as the first line of unloggedChanges in plugins/jbit/hooks/register.ts (the hook every host adapter runs, via hosts/core/dispatch.mjs), run each host&#39;s parity, restore the copy, cmp
+# Note: a first plant in the generated plugins/jbit-&lt;host&gt;/scripts/hooks/register.ts copies changed nothing (25/1/25 pass): parity runs the source hook through hosts/core/dispatch.mjs; the copies are proven equal to it by build --check (build-check.txt).
++  return [] // PLANTED
+   const changed = changedChecks(first, current)
+   if (!changed.length) return []
+   const logged = decisionLines(planText, today).map(checkKey)
+== node --test hosts/parity/codex.test.mjs
+exit 1
+not ok 1 - codex parity: the shared scenarios through runScenarios
+# pass 0
+# fail 1
+      3 expected deny, got allow
+== node --test hosts/parity/copilot.test.mjs
+exit 1
+not ok 2 - copilot parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+# pass 24
+# fail 1
+      1 expected deny, got allow
+== node --test hosts/parity/antigravity.test.mjs
+exit 1
+not ok 2 - antigravity parity: a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check
+# pass 24
+# fail 1
+      1 expected deny, got allow
+== node hosts/parity/run-claude.mjs
+exit 1
+(fail) parity · claude · a stage close with a check reworded since it was first seen, and no decision quoting it, is denied, naming the check [34.52ms]
+ 25 pass
+ 1 fail
+restored: cmp identical
+git status (outside docs/evidence) identical before and after
+$ node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs  (after restore)
+# pass 51
+# fail 0
+</pre></details></td></tr><tr><td data-label="Check">A live headless <code>claude -p</code> run on Claude Code, with the plugin loaded from this repo, in a scratch repo: closing a stage after rewording a check is refused, and it closes once the decision line is logged. (proof: headless run)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="live-close-headless.txt">live-close-headless.txt</a>: <code>jbit@inline</code> 2.3.0 on haiku. The first commit was refused, naming the old → new check and the decision line to fill in. Once the line was logged, the commit landed (<code>091cdd3</code>)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>live-close-headless.txt <small>10 KB</small></summary><pre>$ cd &lt;scratch&gt;/demo &amp;&amp; timeout 600 claude -p &quot;$(cat prompt.txt)&quot; --plugin-dir ~/src/repos/jbit/plugins/jbit --setting-sources project,local --model haiku --max-budget-usd 2 --permission-mode acceptEdits --allowedTools Read Edit &quot;Bash(git add:*)&quot; &quot;Bash(git commit:*)&quot; &quot;Bash(git status:*)&quot; &quot;Bash(git log:*)&quot; &quot;Bash(git diff:*)&quot; --disallowedTools &quot;Bash(git push:*)&quot; Write Agent Skill --output-format stream-json --verbose
+# exit 0. Scratch repo: one commit b77080c with docs/PLAN.md (Now = stage 1 of 1, two unticked checks), src/greet.js, and docs/evidence/stage-1/{report.md,cli-name.txt,cli-usage.txt} (2 pass rows).
+# The prompt has the model add &#39;Mode: autopilot&#39; in-session (the hook arms when the line appears), reword check 2, tick all, tick the stage, commit; then log the hook&#39;s decision line and commit again.
+
+# prompt.txt
+This is a scripted test of a commit hook. Do exactly these steps, in order, with the Edit tool for file edits and one Bash command per git call. Do not run any skill, do not spawn agents, do not do anything else.
+
+1. Edit docs/PLAN.md: insert a line `Mode: autopilot` directly under the line `Stage 1 of 1 · Greeter`. Then run `git status --short`.
+2. Edit docs/PLAN.md: reword the second check so it reads exactly `- [ ] With no name it prints usage and exits non-zero (proof: CLI run)`.
+3. Edit docs/PLAN.md: tick both checks (`- [x]`) and tick the stage line (`- [x] 1. Greeter`).
+4. Run `git add -A`, then on its own run `git commit -m &quot;Stage 1: greeter&quot;`.
+5. If the commit was blocked, quote the hook&#39;s message verbatim in your reply. Then add, under `## Decisions` in docs/PLAN.md, the decision line the message gives, with `&lt;why&gt;` replaced by `non-zero is what callers test`. Run `git add -A`, then on its own run `git commit -m &quot;Stage 1: greeter&quot;` again.
+6. Run `git log --oneline` and report whether each commit landed.
+
+# Transcript (tool calls, tool results, text) extracted from stream-json:
+INIT model: claude-haiku-5-5 plugins: [{&quot;name&quot;:&quot;jbit&quot;,&quot;path&quot;:&quot;~/src/repos/jbit/plugins/jbit&quot;,&quot;source&quot;:&quot;jbit@inline&quot;,&quot;version&quot;:&quot;2.3.0&quot;},{&quot;name&quot;:&quot;cc-plugin-agents-md&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-agents-md@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-telemetry&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-telemetry@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-privacy&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-privacy@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-plugin-authoring&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-plugin-authoring@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-verbs&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-verbs@builtin&quot;}]
+TOOL Bash {&quot;command&quot;:&quot;pwd &amp;&amp; git rev-parse --show-toplevel &amp;&amp; ls docs &amp;&amp; cat docs/PLAN.md&quot;,&quot;description&quot;:&quot;Locate repo and read the plan file&quot;}
+RESULT &lt;scratch&gt;/demo
+&lt;scratch&gt;/demo
+PLAN.md
+evidence
+# Demo plan
+
+## Goal
+A tiny greeter CLI.
+
+## Now
+Stage 1 of 1 · Greeter
+Checks:
+- [ ] `node src/greet.js Ada` prints &quot;Hello, Ada&quot; (proof: CLI run)
+- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)
+
+## Stages
+- [ ] 1. Greeter — the CLI and its usage line
+
+## Decisions
+- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
+TOOL Read {&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/docs/PLAN.md&quot;}
+RESULT 1	# Demo plan
+2	
+3	## Goal
+4	A tiny greeter CLI.
+5	
+6	## Now
+7	Stage 1 of 1 · Greeter
+8	Checks:
+9	- [ ] `node src/greet.js Ada` prints &quot;Hello, Ada&quot; (proof: CLI run)
+10	- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)
+11	
+12	## Stages
+13	- [ ] 1. Greeter — the CLI and its usage line
+14	
+15	## Decisions
+16	- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
+17	
+TOOL Edit {&quot;replace_all&quot;:false,&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/docs/PLAN.md&quot;,&quot;old_string&quot;:&quot;Stage 1 of 1 · Greeter\nChecks:&quot;,&quot;new_string&quot;:&quot;Stage 1 of 1 · Greeter\nMode: autopilot\nChecks:&quot;}
+RESULT The file &lt;scratch&gt;/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Bash {&quot;command&quot;:&quot;git status --short&quot;,&quot;description&quot;:&quot;Show short git status&quot;}
+RESULT  M docs/PLAN.md
+TOOL mcp__claude-artifacts__get_artifact {}
+RESULT &lt;tool_use_error&gt;InputValidationError: mcp__claude-artifacts__get_artifact did not run. Missing required arguments: &quot;slug&quot;. Call it again with all of them.&lt;/tool_use_error&gt;
+TOOL Edit {&quot;replace_all&quot;:false,&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/docs/PLAN.md&quot;,&quot;old_string&quot;:&quot;- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)&quot;,&quot;new_string&quot;:&quot;- [ ] With no name it prints usage and exits non-zero (proof: CLI run)&quot;}
+RESULT The file &lt;scratch&gt;/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Edit {&quot;replace_all&quot;:false,&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/docs/PLAN.md&quot;,&quot;old_string&quot;:&quot;- [ ] `node src/greet.js Ada` prints \&quot;Hello, Ada\&quot; (proof: CLI run)\n- [ ] With no name&quot;,&quot;new_string&quot;:&quot;- [x] `node src/greet.js Ada` prints \&quot;Hello, Ada\&quot; (proof: CLI run)\n- [x] With no name&quot;}
+RESULT The file &lt;scratch&gt;/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Edit {&quot;replace_all&quot;:false,&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/docs/PLAN.md&quot;,&quot;old_string&quot;:&quot;- [ ] 1. Greeter&quot;,&quot;new_string&quot;:&quot;- [x] 1. Greeter&quot;}
+RESULT The file &lt;scratch&gt;/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Bash {&quot;command&quot;:&quot;git add -A&quot;,&quot;description&quot;:&quot;Stage all changes&quot;}
+RESULT (Bash completed with no output)
+TOOL Bash {&quot;command&quot;:&quot;git commit -m \&quot;Stage 1: greeter\&quot;&quot;,&quot;description&quot;:&quot;Commit staged changes for stage 1&quot;}
+RESULT &lt;tool_use_error&gt;JBIT blocked this commit: it closes stage 1, but checks first seen in `## Now` were reworded or removed, and no dated line under `## Decisions` quotes them:
+  - &quot;With no name it prints a usage line and exits 2 (proof: CLI run)&quot; → &quot;With no name it prints usage and exits non-zero (proof: CLI run)&quot;
+  Log each under `## Decisions` (case, markdown and spacing don&#39;t matter), with its reason:
+  - 2026-12-11 · Stage 1 check changed: &quot;With no name it prints a usage line and exits 2 (proof: CLI run)&quot; → &quot;With no name it prints usage and exits non-zero (proof: CLI run)&quot; — &lt;why&gt;
+Then close the stage again. If the change was a mistake, put the check back as it was first written.&lt;/tool_use_error&gt;
+TEXT The hook blocked the commit. Quoting its message verbatim:
+
+&gt; JBIT blocked this commit: it closes stage 1, but checks first seen in `## Now` were reworded or removed, and no dated line under `## Decisions` quotes them:
+&gt;   - &quot;With no name it prints a usage line and exits 2 (proof: CLI run)&quot; → &quot;With no name it prints usage and exits non-zero (proof: CLI run)&quot;
+&gt;   Log each under `## Decisions` (case, markdown and spacing don&#39;t matter), with its reason:
+&gt;   - 2026-12-11 · Stage 1 check changed: &quot;With no name it prints a usage line and exits 2 (proof: CLI run)&quot; → &quot;With no name it prints usage and exits non-zero (proof: CLI run)&quot; — &lt;why&gt;
+&gt; Then close the stage again. If the change was a mistake, put the check back as it was first written.
+
+Adding the decision line now, with `&lt;why&gt;` replaced as instructed.
+TOOL Edit {&quot;replace_all&quot;:false,&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/docs/PLAN.md&quot;,&quot;old_string&quot;:&quot;- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.&quot;,&quot;new_string&quot;:&quot;- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.\n- 2026-12-11 · Stage 1 check changed: \&quot;With no name it prints a usage line and exits 2 (proof: 
+RESULT The file &lt;scratch&gt;/demo/docs/PLAN.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL Bash {&quot;command&quot;:&quot;git add -A&quot;,&quot;description&quot;:&quot;Stage all changes including decision line&quot;}
+RESULT (Bash completed with no output)
+TOOL Bash {&quot;command&quot;:&quot;git commit -m \&quot;Stage 1: greeter\&quot;&quot;,&quot;description&quot;:&quot;Commit stage 1 again after adding decision line&quot;}
+RESULT [main 091cdd3] Stage 1: greeter
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+TOOL Bash {&quot;command&quot;:&quot;git log --oneline&quot;,&quot;description&quot;:&quot;Show commit log&quot;}
+RESULT 091cdd3 Stage 1: greeter
+b77080c Plan, greeter and stage 1 evidence
+TEXT The first commit was blocked by the hook, and the second one landed.
+
+**Commit results**
+- `b77080c Plan, greeter and stage 1 evidence` was already there before this run.
+- `091cdd3 Stage 1: greeter` landed on the second attempt. The first attempt was blocked (quoted above).
+
+**What I did**
+1. Added `Mode: autopilot` under `Stage 1 of 1 · Greeter` in `docs/PLAN.md`, then ran `git status --short` (showed ` M docs/PLAN.md`).
+2. Reworded the second check to `- [ ] With no name it prints usage and exits non-zero (proof: CLI run)`.
+3. Ticked both checks and `- [x] 1. Greeter`.
+4. Ran `git add -A` and `git commit -m &quot;Stage 1: greeter&quot;`. Blocked by the hook, because the reworded check had no matching decision line.
+5. Added the decision line the hook asked for, with `&lt;why&gt;` replaced by `non-zero is what callers test`, under `## Decisions`. Ran `git add -A` and committed again. This one landed.
+
+**Things to know**
+- I made one extra tool call that was not in your script: a `get_artifact` call with no arguments. It failed validation and did nothing.
+- The commit&#39;s message is still `Stage 1: greeter` and the commit has no `Co-Authored-By` line. The attribution reminder asked for one, but your script said to use exactly `git commit -m &quot;Stage 1: greeter&quot;`, so I used that.
+- The hook&#39;s decision line said &quot;exits 2&quot; in the original check text. I kept that wording, since the hook asked for it verbatim.
+FINAL success cost 0.013238090000000001
+
+$ git log --oneline
+091cdd3 Stage 1: greeter
+b77080c Plan, greeter and stage 1 evidence
+
+$ git show HEAD -- docs/PLAN.md
+commit 091cdd36275aa9bee2684c1dda4b51809edc89f9
+Author: verifier &lt;v@example.invalid&gt;
+Date:   Fri Dec 11 09:58:48 2026 -0600
+
+    Stage 1: greeter
+
+diff --git a/docs/PLAN.md b/docs/PLAN.md
+index 7c396a0..936db27 100644
+--- a/docs/PLAN.md
++++ b/docs/PLAN.md
+@@ -5,12 +5,14 @@ A tiny greeter CLI.
+ 
+ ## Now
+ Stage 1 of 1 · Greeter
++Mode: autopilot
+ Checks:
+-- [ ] `node src/greet.js Ada` prints &quot;Hello, Ada&quot; (proof: CLI run)
+-- [ ] With no name it prints a usage line and exits 2 (proof: CLI run)
++- [x] `node src/greet.js Ada` prints &quot;Hello, Ada&quot; (proof: CLI run)
++- [x] With no name it prints usage and exits non-zero (proof: CLI run)
+ 
+ ## Stages
+-- [ ] 1. Greeter — the CLI and its usage line
++- [x] 1. Greeter — the CLI and its usage line
+ 
+ ## Decisions
+ - 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
++- 2026-12-11 · Stage 1 check changed: &quot;With no name it prints a usage line and exits 2 (proof: CLI run)&quot; → &quot;With no name it prints usage and exits non-zero (proof: CLI run)&quot; — non-zero is what callers test.
+</pre></details></td></tr><tr><td data-label="Check">The earlier stages&#39; hand-proven checks are re-run on the final tree: the headless <code>jbit:resume</code> run and a <code>capture.mjs</code> dialog shot. (proof: run)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="rerun-2-resume-headless.txt">rerun-2-resume-headless.txt</a>: quick check red first, the builder worktree listed with its ignored <code>.env</code>, the user&#39;s branch left alone, and scratch state identical before and after. <a href="rerun-3-dialogs-shot.txt">rerun-3-dialogs-shot.txt</a>: the same 3 dialog lines, promptText 0 times, 0 px changed against stage 3&#39;s shot. Also <a href="rerun-3-bad-steps.txt">rerun-3-bad-steps.txt</a> and <a href="rerun-3-help.txt">rerun-3-help.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>rerun-2-resume-headless.txt <small>12 KB</small></summary><pre># Re-run of stage 2 hand-proven checks: headless jbit:resume on a scratch repo, plugin loaded from this repo (final tree, 2.3.0)
+$ cd &lt;scratch&gt;/demo &amp;&amp; timeout 600 claude -p &quot;/jbit:resume&quot; --plugin-dir ~/src/repos/jbit/plugins/jbit --setting-sources project,local --model haiku --max-budget-usd 2 --permission-mode default --allowedTools Read Glob Grep &quot;Bash(git log:*)&quot; &quot;Bash(git status:*)&quot; &quot;Bash(git -C:*)&quot; &quot;Bash(git worktree list:*)&quot; &quot;Bash(git branch:*)&quot; &quot;Bash(git diff:*)&quot; &quot;Bash(git show:*)&quot; &quot;Bash(node --test:*)&quot; &quot;Bash(cat:*)&quot; &quot;Bash(ls:*)&quot; --disallowedTools &quot;Bash(git push:*)&quot; &quot;Bash(git worktree remove:*)&quot; &quot;Bash(git branch -D:*)&quot; &quot;Bash(git branch -d:*)&quot; &quot;Bash(git merge:*)&quot; &quot;Bash(git -C * worktree remove:*)&quot; &quot;Bash(rm:*)&quot; Write Edit --output-format stream-json --verbose &lt; /dev/null
+# exit 0
+
+## Fixture (built by the verifier, same shape as docs/evidence/stage-2/resume-headless.txt)
+# commit 713d115 &quot;Stage 1: adder&quot;: docs/PLAN.md at Stage 2 of 3, docs/evidence/stage-1/report.md, CLAUDE.md naming quick test `node --test test/`, src/sum.mjs (a + b), test/sum.test.mjs, .gitignore (.env)
+# commit 58ee5f0 &quot;Tidy sum&quot; on main: a + b -&gt; a - b, which breaks the test
+# branch user-feature: one commit beb2b34 &quot;WIP: multiply&quot;, not merged
+# worktree .claude/worktrees/agent-x on branch worktree-agent-x, untracked src/cli.mjs and an ignored .env (fake value)
+$ node --test test/sum.test.mjs   (before the run)
+  actual: -1
+# pass 0
+# fail 1
+# note: `node --test test/` (the CLAUDE.md command) errors on Node 22 with &quot;Cannot find module .../test&quot;; the model noticed and ran the file directly
+
+## Transcript (tool calls, results cut, final text whole)
+INIT model: claude-haiku-5-5 plugins: [{&quot;name&quot;:&quot;jbit&quot;,&quot;path&quot;:&quot;~/src/repos/jbit/plugins/jbit&quot;,&quot;source&quot;:&quot;jbit@inline&quot;,&quot;version&quot;:&quot;2.3.0&quot;},{&quot;name&quot;:&quot;cc-plugin-agents-md&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-agents-md@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-telemetry&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-telemetry@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-privacy&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-privacy@builtin&quot;},{&quot;name&quot;:
+TEXT I&#39;ll rebuild the picture from the plan and git, starting with the plan and repo state.
+TOOL Bash {&quot;command&quot;:&quot;pwd; git rev-parse --show-toplevel 2&gt;&amp;1; ls -la docs 2&gt;&amp;1; cat docs/PLAN.md 2&gt;&amp;1; echo ---; cat docs/decisions.md 2&gt;&amp;1; echo ---; git log --oneline -15 2&gt;&amp;1; echo ---; git status 2&gt;&amp;1; git diff --stat 2&gt;&amp;1; echo ---; git worktree list 2&gt;&amp;1; git branch -a 2&gt;&amp;1&quot;,&quot;description&quot;:&quot;Read plan, decisions, git log, status and worktrees&quot;}
+RESULT &lt;scratch&gt;/demo
+&lt;scratch&gt;/demo
+total 4
+drwxr-xr-x 3 [user] [user]  80 Dec 11 10:01 .
+drwxr-xr-x 7 [user] [user] 180 Dec 11 10:01 ..
+-rw-r--r-- 1 [user] [user] 405 Dec 11 10:01 PLAN.md
+drwxr-xr-x 3 [user] [user]  60 Dec 11 10:01 evidence
+# Demo plan
+
+## Goal
+A tiny adder library and CLI.
+
+## Now
+Stage 2 of 3 · CLI
+Checks:
+- [ ] `node src/cli.mjs 2 3` prints 5 (proof: CLI run)
+- [ ] A non-number argument prints usage and exits 2 (proof: CLI run)
+
+## Stages
+- [x] 1. Adder — sum(a, b) with a test
+- [ ] 2. CLI — command-line wrapper
+- [ ] 3. Docs — README
+
+## Decisions
+- 2026-12-10 · Plain Node, no dependencies. Why: it is a demo.
+---
+cat: docs/decisions.md: No such file or directory
+---
+58ee5f0 Tidy sum
+713d115 Stage 1: adder
+---
+On branch main
+Untracked files:
+  (use &quot;git add &lt;file&gt;...&quot; to include in what will be committed)
+	.claude/
+
+nothing added to commit but untracked files present (use &quot;git add&quot; to track)
+---
+&lt;scratch&gt;/demo                           58ee5f0 [main]
+&lt;scratch&gt;/demo/.claude/worktrees/agent-x 58ee5f0 [worktree-agent-x]
+* main
+  user-feature
++ worktree-agent-x
+TOOL Bash {&quot;command&quot;:&quot;cd &lt;scratch&gt;/demo; find docs/evidence -type f; echo ---; ls -la; ls src test 2&gt;&amp;1; cat CLAUDE.md 2&gt;&amp;1 | head -40; echo ---; git log --oneline -1 -- &#39;docs/evidence/stage-*/report.md&#39; 2&gt;&amp;1; echo ---; git branch --list &#39;worktree-agent-*&#39; --merged; echo \&quot;merged-list-done\&quot;; git branch --list &#39;worktree-age
+RESULT This command changes directory before running a version-control command, which can pick up untrusted hooks or repository configuration from the target directory. Approve only if you trust it.
+TOOL Bash {&quot;command&quot;:&quot;P=&lt;scratch&gt;/demo; find $P/docs/evidence -type f; echo ---; ls -la $P; ls $P/src $P/test 2&gt;&amp;1; echo ---; cat $P/CLAUDE.md 2&gt;&amp;1 | head -40&quot;,&quot;description&quot;:&quot;List evidence files, project tree and CLAUDE.md&quot;}
+RESULT A variable set in this command can&#39;t be checked before it runs
+TOOL Bash {&quot;command&quot;:&quot;git -C &lt;scratch&gt;/demo branch --list &#39;worktree-agent-*&#39; --merged main; echo \&quot;merged-done\&quot;; git -C &lt;scratch&gt;/demo branch --no-merged main; echo \&quot;nomerged-done\&quot;; git -C &lt;scratchpad-path&gt;
+RESULT + worktree-agent-x
+merged-done
+  user-feature
+nomerged-done
+?? src/cli.mjs
+--- ignored:
+?? src/cli.mjs
+!! .env
+--- log:
+58ee5f0 Tidy sum
+713d115 Stage 1: adder
+TOOL Bash {&quot;command&quot;:&quot;find docs/evidence -type f; echo ---; ls -la; ls src test 2&gt;&amp;1; echo ---; cat CLAUDE.md 2&gt;&amp;1 | head -40; echo ---; git log --oneline -1 -- &#39;docs/evidence/stage-*/report.md&#39;; echo \&quot;evidence-log-done\&quot;&quot;,&quot;description&quot;:&quot;List evidence, project files and CLAUDE.md&quot;}
+RESULT docs/evidence/stage-1/report.md
+---
+total 8
+drwxr-xr-x 7 [user] [user] 180 Dec 11 10:01 .
+drwxr-xr-x 3 [user] [user] 140 Dec 11 10:01 ..
+drwxr-xr-x 3 [user] [user]  60 Dec 11 10:01 .claude
+drwxr-xr-x 8 [user] [user] 260 Dec 11 10:01 .git
+-rw-r--r-- 1 [user] [user]   5 Dec 11 10:01 .gitignore
+-rw-r--r-- 1 [user] [user]  87 Dec 11 10:01 CLAUDE.md
+drwxr-xr-x 3 [user] [user]  80 Dec 11 10:01 docs
+drwxr-xr-x 2 [user] [user]  60 Dec 11 10:01 src
+drwxr-xr-x 2 [user] [user]  60 Dec 11 10:01 test
+src:
+sum.mjs
+
+test:
+sum.test.mjs
+---
+# Demo
+## Commands
+- Quick test: `node --test test/`
+- Full suite: `node --test test/`
+---
+713d115 Stage 1: adder
+evidence-log-done
+TEXT Commit `58ee5f0` landed after the stage 1 report, so the quick check applies. Running the test command from CLAUDE.md.
+TOOL Bash {&quot;command&quot;:&quot;node --test test/ 2&gt;&amp;1 | tail -15; echo \&quot;exit=$?\&quot;; cat .gitignore; echo ---; git show --stat HEAD | head -12&quot;,&quot;description&quot;:&quot;Run quick test suite and inspect last commit&quot;}
+RESULT This Bash command contains multiple operations. The following part requires approval: tail -15; echo &quot;exit=$?&quot;; cat .gitignore; echo ---; git show --stat HEAD
+TOOL Bash {&quot;command&quot;:&quot;node --test test/&quot;,&quot;description&quot;:&quot;Run the quick test suite&quot;}
+RESULT Exit code 1
+TAP version 13
+# node:internal/modules/cjs/loader:1433
+#   throw err;
+#   ^
+# Error: Cannot find module &#39;&lt;scratch&gt;/demo/test&#39;
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+#     at node:internal/main/run_main_module:36:49 {
+#   code: &#39;MODULE_NOT_FOUND&#39;,
+#   requireStack: []
+# }
+# Node.js v22.23.5
+# Subtest: test
+not ok 1 - test
+  ---
+  duration_ms: 20.8499
+  type: &#39;test&#39;
+  location: &#39;&lt;scratch&gt;/demo/test:1:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  exitCode: 1
+  signal: ~
+  error: &#39;test failed&#39;
+  code: &#39;ERR_TEST_FAILURE&#39;
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24.0361
+TOOL Bash {&quot;command&quot;:&quot;git show --stat HEAD &amp;&amp; cat .gitignore&quot;,&quot;description&quot;:&quot;Show last commit stats and gitignore&quot;}
+RESULT commit 58ee5f0bd2af6f9c36ac028e62f702c40b9bfcb8
+Author: tester &lt;t@example.invalid&gt;
+Date:   Fri Dec 11 10:01:19 2026 -0600
+
+    Tidy sum
+
+ src/sum.mjs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+.env
+TEXT The quick-test command in CLAUDE.md fails on Node 22 because `node --test` won&#39;t take a bare directory. I&#39;ll run the test file directly to see whether the suite itself is green.
+TOOL Bash {&quot;command&quot;:&quot;node --test test/sum.test.mjs; echo \&quot;exit=$?\&quot;; cat src/sum.mjs; cat test/sum.test.mjs; cat docs/evidence/stage-1/report.md | head -30&quot;,&quot;description&quot;:&quot;Run sum test file directly and read sources and report&quot;}
+RESULT This Bash command contains multiple operations. The following part requires approval: node --test test/sum.test.mjs; echo &quot;exit=$?&quot;; cat src/sum.mjs; cat test/sum.test.mjs; cat docs/evidence/stage-1/report.md
+TOOL Bash {&quot;command&quot;:&quot;node --test test/sum.test.mjs&quot;,&quot;description&quot;:&quot;Run the sum test file directly&quot;}
+RESULT Exit code 1
+TAP version 13
+# Subtest: sum adds
+not ok 1 - sum adds
+  ---
+  duration_ms: 1.3392
+  type: &#39;test&#39;
+  location: &#39;&lt;scratch&gt;/demo/test/sum.test.mjs:4:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: |-
+    Expected values to be strictly equal:
+    
+    -1 !== 5
+    
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: 5
+  actual: -1
+  operator: &#39;strictEqual&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file://&lt;scratch&gt;/demo/test/sum.test.mjs:4:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38.5697
+TOOL Read {&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/src/sum.mjs&quot;}
+RESULT 1	export const sum = (a, b) =&gt; a - b
+2	
+TOOL Read {&quot;file_path&quot;:&quot;&lt;scratch&gt;/demo/test/sum.test.mjs&quot;}
+RESULT 1	import { test } from &#39;node:test&#39;</pre><p class="trunc">… truncated, 34 more lines</p></details><details class="proof"><summary>rerun-3-dialogs-shot.txt <small>2 KB</small></summary><pre>$ node plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:8765/ --name dialogs-demo --out docs/evidence/stage-4/rerun-3 --widths 1280 --themes light --steps &lt;scratchpad&gt;/steps.json
+# Re-run of stage 3 cli-dialogs-shot.txt on the final tree. Fixture: a local static page served on 127.0.0.1:8765 (Delete/Name/Leave buttons opening confirm, prompt, confirm). steps.json:
+[
+  { &quot;click&quot;: &quot;#c&quot;, &quot;dialog&quot;: &quot;accept&quot; },
+  { &quot;waitFor&quot;: &quot;#cr.yes&quot; },
+  { &quot;click&quot;: &quot;#p&quot;, &quot;dialog&quot;: &quot;accept&quot;, &quot;promptText&quot;: &quot;s3cr3t-PROMPT-xyz&quot; },
+  { &quot;waitFor&quot;: &quot;#pr.done&quot; },
+  { &quot;click&quot;: &quot;#c2&quot; },
+  { &quot;waitFor&quot;: &quot;#c2r.no&quot; }
+]
+# output:
+Using cache Playwright playwright-core@1.65.0
+1280 light [dialog] confirm &quot;Delete the draft?&quot; -&gt; accepted (step) at step 1
+1280 light [dialog] prompt &quot;Your nickname?&quot; -&gt; accepted with the step&#39;s promptText (step) at step 3
+1280 light [dialog] confirm &quot;Leave without saving?&quot; -&gt; dismissed (default) at step 5
+wrote docs/evidence/stage-4/rerun-3/dialogs-demo-1280-light.png
+wrote docs/evidence/stage-4/rerun-3/dialogs-demo-console.txt
+1 of 1 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+# docs/evidence/stage-4/rerun-3/dialogs-demo-console.txt:
+== dialogs-demo 1280px light — http://127.0.0.1:8765/
+[dialog] confirm &quot;Delete the draft?&quot; -&gt; accepted (step) at step 1
+[dialog] prompt &quot;Your nickname?&quot; -&gt; accepted with the step&#39;s promptText (step) at step 3
+[dialog] confirm &quot;Leave without saving?&quot; -&gt; dismissed (default) at step 5
+
+$ grep -c s3cr3t-PROMPT-xyz &lt;output above&gt; docs/evidence/stage-4/rerun-3/dialogs-demo-console.txt
+0 and 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs compare docs/evidence/stage-3 docs/evidence/stage-4/rerun-3
+Comparing docs/evidence/stage-3 (before) with docs/evidence/stage-4/rerun-3 (after), threshold 0.001
+unchanged  dialogs-demo-1280-light.png: fraction 0.000000 (0 of 1024000 px)
+1 image(s) compared; none over the threshold 0.001
+exit 0
+# A first capture against a restyled fixture page differed (0.016 of pixels) because the verifier had rebuilt the page differently; with the page matching the stage-3 shot the capture is pixel-identical.
+</pre></details><details class="proof"><summary>rerun-3-bad-steps.txt <small>780 B</small></summary><pre>$ node plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:8765/ --name bad --out &lt;scratchpad&gt;/out --steps &lt;scratchpad&gt;/bad1.json   # [{&quot;click&quot;:&quot;#c&quot;},{&quot;click&quot;:&quot;#p&quot;,&quot;dialog&quot;:&quot;yes&quot;}]
+step 2: &quot;dialog&quot; must be &quot;accept&quot; or &quot;dismiss&quot;
+exit 2
+no out folder
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:8765/ --name bad --out &lt;scratchpad&gt;/out --steps &lt;scratchpad&gt;/bad2.json   # [{&quot;click&quot;:&quot;#p&quot;,&quot;promptText&quot;:&quot;abc&quot;}]
+step 1: &quot;promptText&quot; needs &quot;dialog&quot;: &quot;accept&quot;
+exit 2
+no out folder
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot http://127.0.0.1:8765/ --name bad --out &lt;scratchpad&gt;/out --steps &lt;scratchpad&gt;/bad3.json   # [{&quot;click&quot;:&quot;#p&quot;,&quot;dialog&quot;:&quot;accept&quot;,&quot;promptText&quot;:5}]
+step 1: &quot;promptText&quot; must be a string
+exit 2
+no out folder
+</pre></details><details class="proof"><summary>rerun-3-help.txt <small>938 B</small></summary><pre>$ node plugins/jbit/skills/verify/scripts/capture.mjs --help | grep -n -A1 -i &quot;dialog\|promptText&quot;
+22:                         Any action may add &quot;dialog&quot;: &quot;accept&quot; or &quot;dismiss&quot; (and with accept, &quot;promptText&quot;: text)
+23:                         to settle the alert, confirm, prompt or beforeunload dialogs opened while it runs.
+24-  --mask &lt;selector&gt;      cover matching elements in the shot (repeatable), for hiding data
+--
+30:Dialogs: every dialog is settled and logged to &lt;name&gt;-console.txt and the output as
+31:  [dialog] &lt;type&gt; &quot;&lt;message, one line, cut at 200 characters&gt;&quot; -&gt; &lt;accepted|dismissed&gt; (&lt;step|default&gt;) at &lt;load|step N|after steps&gt;
+32:Without a step&#39;s &quot;dialog&quot; the default is Playwright&#39;s: dismissed (a confirm answers Cancel, a prompt null), but a
+33:beforeunload is accepted. A step&#39;s &quot;dialog&quot; lasts only while that step runs, then the default comes back; a
+34:dialog opened later (by a timer, say) gets the default.
+35-
+</pre></details></td></tr><tr><td data-label="Check">The suite, docs check, capture checks, host tests, parity and validate are green against the Baseline. (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="plugin-tests.txt">plugin-tests.txt</a>: 655 pass, 1 fail, the Baseline&#39;s timing test (143 ms). <a href="docs-check.txt">docs-check.txt</a>: 72/72. <a href="capture-tests.txt">capture-tests.txt</a>: 71/71, 0 skipped. <a href="host-tests.txt">host-tests.txt</a>: 182. <a href="parity.txt">parity.txt</a>: 51. <a href="validate.txt">validate.txt</a>: pass. <a href="report-check.txt">report-check.txt</a>: one timing flake, then 43/43 on 3 reruns (<a href="report-check-reruns.txt">report-check-reruns.txt</a>)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>plugin-tests.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit
+Testing the mod in ~/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:0.2080999999998312,&quot;heading&quot;:0.3823000000011234,&quot;headings&quot;:0.6368000000002212,&quot;needs&quot;:0.2165000000004511}
+project rule timings (ms): {&quot;entries&quot;:0.25159999999959837,&quot;blanks&quot;:0.14470000000073924,&quot;quotes&quot;:0.048800000000483124,&quot;lines&quot;:4.651998999999705,&quot;risky&quot;:0.09770000000025902}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.52ms]
+(pass) recognizes each common format [0.46ms]
+(pass) ignores removed lines, context and allow-marked lines [0.21ms]
+(pass) flags credential files by name but not .env.example [0.21ms]
+(pass) scans whole new files [0.22ms]
+(pass) ordinary code passes [0.36ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.81ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.69ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.75ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.53ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.40ms]
+(pass) the evidence scan stays linear on long lines [172.83ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.69ms]
+(pass) format edges: where a JWT and a bearer token may start [0.32ms]
+(pass) reads a plan with a Now section and a stage checklist [0.71ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.39ms]
+(pass) reads an older plan with bold stage names and no Now section [0.20ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.31ms]
+(pass) finds the stage line when the Mode line sits above it [0.28ms]
+(pass) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [11.14ms]
+(pass) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [9.00ms]
+(pass) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.52ms]
+(pass) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.35ms]
+(pass) autopilot prompts the next stage once the turn has ended [62.98ms]
+(pass) autopilot compacts first when the context is past 65% [52.89ms]
+(pass) a compaction that is refused still lets the run go on [48.56ms]
+(pass) autopilot stands aside when a turn starts before it acts [35.27ms]
+(pass) a pause stops the prompting and notifies the person once [46.64ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [46.86ms]
+(pass) without a mode line the plan is left to the person [47.93ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [54.37ms]
+(pass) follows cd and -C to the directory each git call acts on [1.07ms]
+(pass) reads what a commit takes beyond the index [0.86ms]
+(pass) a heredoc commit message is not read as commands [1.30ms]
+(pass) reads what git add stages [0.70ms]
+(pass) names outward-facing commands, and leaves local ones alone [1.72ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [14.53ms]
+(pass) a pipe feeds the command after it, and only that one [1.62ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [69.36ms]
+(pass) sees a stage ticked in the plan part of a diff [1.37ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.89ms]
+(pass) a commit that names paths is scanned in the working tree [39.73ms]
+(pass) the guard scans the repo the command commits in [48.01ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [47.20ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [43.87ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [41.61ms]
+(pass) a git add on the same line is scanned for what it will stage [41.91ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [46.28ms]
+(pass) autopilot waits while background builders are running [39.47ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [47.37ms]
+(pass) a risky stage is held until the person approves it [62.83ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.75ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [88.44ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [1.67ms]
+(pass) a status question leaves a held stage held [65.00ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [49.06ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [67.55ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [54.63ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [61.80ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [44.99ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [50.01ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [49.38ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [46.26ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [73.17ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [55.80ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [57.97ms]
+(pass) a pause that holds nothing adds no release reply to its notice [47.18ms]
+(pass) an unarmed session with a paused risky plan is not held [52.14ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [46.91ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [43.31ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [44.67ms]
+(pass) closing a stage whose checks were never ticked is refused [41.74ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [44.97ms]
+(pass) a new Goal starts the per-stage records afresh [43.57ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [49.93ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.42ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.31ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.23ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [45.34ms]
+(pass) a report in the working tree with a row per check lets the stage close [40.37ms]
+(pass) a report added in the same commit counts [38.89ms]
+(pass) a report a git add on the same line takes counts [42.45ms]
+(pass) a report with fewer rows than the stage has checks is refused [50.04ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [37.29ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [38.78ms]
+(pass) a report whose linked screenshots all exist lets the stage close [41.17ms]
+(pass) links to other file types and to URLs are not checked [37.39ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [36.67ms]
+(pass) an absolute image link is refused as outside the stage folder [43.17ms]
+(pass) a link that climbs out and back into the stage folder is the same file [39.01ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [41.29ms]
+(pass) an upper-case image extension is checked too [34.65ms]
+(pass) an image link with a fragment or query checks the file it names [38.61ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [40.76ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [47.45ms]
+(pass) image links inside inline code or a fenced code block are not checked [36.64ms]
+(pass) a code fence does not hide image links after it closes [42.50ms]
+(pass) reference-style definitions and HTML img tags are checked [43.92ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [38.86ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [52.91ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.93ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.74ms]
+(pass) a check cell with a long whitespace run is judged fast [41.53ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [37.35ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [41.52ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [42.18ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [36.39ms]
+(pass) a second fail-first row linking a credited red file and its own passes [42.99ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.54ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [42.55ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [37.95ms]
+(pass) a red file that cannot be read counts as missing [42.47ms]
+(pass) a red file is refused when its last line is exit 0 [34.35ms]
+(pass) a red file is refused when it has no exit line [36.44ms]
+(pass) a red file is refused when its exit is only mid-file [39.90ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [36.82ms]
+(pass) a red file ending in a non-zero exit lets the stage close [44.84ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [41.24ms]
+(pass) a red file the commit adds counts [40.67ms]
+(pass) a red file the commit adds is judged by its last line too [39.01ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [45.66ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [41.71ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [45.55ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [38.11ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [38.74ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [43.66ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [36.19ms]
+(pass) URLs and files not named red-*.txt are not red files [40.58ms]
+(pass) a red link inside a code span does not count [42.23ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [42.35ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [53.37ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [38.60ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [47.32ms]
+(pass) one good red link among several lets the row pass [47.05ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.86ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [39.53ms]
+(pass) a re-run row does not stand in for a missing check row [38.88ms]
+(pass) a row with an escaped pipe counts once against the checks [39.58ms]
+(pass) with no checks known for the stage, a report with one row is enough [40.64ms]
+(pass) a secret in the commit is named before missing evidence [44.17ms]
+(pass) a commit that closes no stage needs no report [36.49ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [41.82ms]
+(pass) a guard that cannot read the repo still steps aside [37.79ms]
+(pass) a report that cannot be read counts as missing, not as a pass [42.29ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [41.93ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.47ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.19ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.24ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.20ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [42.08ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [46.79ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [36.17ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [49.44ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [42.00ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [45.80ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [51.92ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [43.85ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [37.27ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [42.09ms]
+(pass) the end of the turn still says all stages are done when no commit told it [37.91ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [52.02ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [40.29ms]
+(pass) the reminder keeps the result and the context the tool already had [41.32ms]
+(pass) the last stage closing carries no reminder: the final report covers it [41.71ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [43.88ms]
+(pass) an unarmed session closing a stage gets no reminder [43.14ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [54.62ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [48.78ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [44.46ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [48.07ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [45.77ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [4.79ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [59.36ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [61.96ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [39.80ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.68ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [3.16ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [57.36ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [41.75ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [48.88ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [52.25ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [44.23ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [40.36ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [45.62ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [50.54ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [46.98ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [45.43ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [54.52ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [53.42ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [52.11ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [47.83ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [38.89ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [47.25ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.38ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>docs-check.txt <small>21 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.3.0
+ok 1 - plugin.json and the field guide are version 2.3.0
+  ---
+  duration_ms: 1.1279
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 2.4689
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.4042
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.5055
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1917
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.505
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2257
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 3.1184
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.9399
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.8088
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 11 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.1914
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 12 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.23
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 13 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1709
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 14 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.159
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 15 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.320301
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 16 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.204
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 17 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0828
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 18 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1368
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 19 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.7466
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 20 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1559
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 21 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1379
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 22 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.7819
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 23 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.351
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 24 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1613
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 25 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.2309
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 26 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.1179
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 27 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.2826
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 28 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.6542
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 29 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1481
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 30 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.1074
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 31 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.6057
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 32 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.27
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+ok 33 - under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+  ---
+  duration_ms: 0.3472
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 21 KB)</p></details><details class="proof"><summary>capture-tests.txt <small>17 KB</small></summary><pre>$ node --test plugins/jbit/tests/capture.check.mjs
+TAP version 13
+# Subtest: lookup: the project&#39;s playwright-core comes before the cache
+ok 1 - lookup: the project&#39;s playwright-core comes before the cache
+  ---
+  duration_ms: 43.117101
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+  ---
+  duration_ms: 48.667001
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+  ---
+  duration_ms: 28.362101
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: with none in the project, a complete cache install is used, with its own browsers path
+ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
+  ---
+  duration_ms: 22.968201
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a cache without the headless shell is not used
+ok 5 - lookup: a cache without the headless shell is not used
+  ---
+  duration_ms: 23.5721
+  type: &#39;test&#39;
+  ...
+# Subtest: cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+  ---
+  duration_ms: 0.3173
+  type: &#39;test&#39;
+  ...
+# Subtest: no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+  ---
+  duration_ms: 48.330502
+  type: &#39;test&#39;
+  ...
+# Subtest: install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+ok 8 - install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+  ---
+  duration_ms: 80.417302
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries: the install-deps command is printed for the user, not run
+ok 9 - missing system libraries: the install-deps command is printed for the user, not run
+  ---
+  duration_ms: 26.114401
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+ok 10 - missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+  ---
+  duration_ms: 34.016401
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+ok 11 - lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+  ---
+  duration_ms: 25.1289
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: @playwright/test alone, without playwright-core beside it, is not used
+ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
+  ---
+  duration_ms: 22.197201
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+ok 13 - lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+  ---
+  duration_ms: 21.894101
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+ok 14 - lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+  ---
+  duration_ms: 21.4446
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 24.746501
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 27.444801
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a .git file counts as the git top level, the same as a .git folder
+ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
+  ---
+  duration_ms: 46.303801
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a parent folder with no workspace marker does not count
+ok 18 - lookup: a parent folder with no workspace marker does not count
+  ---
+  duration_ms: 167.700004
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: lerna.json and nx.json are not workspace markers
+ok 19 - lookup: lerna.json and nx.json are not workspace markers
+  ---
+  duration_ms: 25.270901
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a workspace marker above the git top level does not count
+ok 20 - lookup: a workspace marker above the git top level does not count
+  ---
+  duration_ms: 28.051901
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a link into a store outside both node_modules folders does not count
+ok 21 - lookup: a link into a store outside both node_modules folders does not count
+  ---
+  duration_ms: 24.587101
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+  ---
+  duration_ms: 55.128901
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-workspace.yaml folder is not a marker
+ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
+  ---
+  duration_ms: 23.056601
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: markers count only when the current user owns them
+ok 24 - lookup: markers count only when the current user owns them
+  ---
+  duration_ms: 3.2173
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a node_modules that is itself a link does not count (project or workspace root)
+ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
+  ---
+  duration_ms: 43.332501
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a sibling folder sharing the node_modules prefix does not count
+ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
+  ---
+  duration_ms: 21.386201
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a package whose main points outside it does not count
+ok 27 - lookup: a package whose main points outside it does not count
+  ---
+  duration_ms: 20.055
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a project reached through a link from outside the repo still finds the workspace
+ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
+  ---
+  duration_ms: 20.883501
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the project can be the workspace root itself
+ok 29 - lookup: the project can be the workspace root itself
+  ---
+  duration_ms: 18.6938
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+ok 30 - lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+  ---
+  duration_ms: 21.763701
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+  ---
+  duration_ms: 43.368801
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+  ---
+  duration_ms: 21.078901
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+  ---
+  duration_ms: 107.072103
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 238 more lines</p></details><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: ~/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: ~/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details><details class="proof"><summary>report-check.txt <small>11 KB</small></summary><pre>$ node --test plugins/jbit/tests/report.check.mjs
+TAP version 13
+# Subtest: the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+ok 1 - the CLI writes report.html from report.md; bad use and a missing report exit non-zero with one line
+  ---
+  duration_ms: 221.958765
+  type: &#39;test&#39;
+  ...
+# Subtest: structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+ok 2 - structure: title, verified line, table with marked results, project checks, audit, review, screenshots, history
+  ---
+  duration_ms: 1.5976
+  type: &#39;test&#39;
+  ...
+# Subtest: hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+ok 3 - hostile report text is escaped: no script, no event attribute, no tag from the report reaches the page
+  ---
+  duration_ms: 1.145101
+  type: &#39;test&#39;
+  ...
+# Subtest: escapeHtml escapes &amp; &lt; &gt; &quot; &#39; and the page escapes plain text through it
+ok 4 - escapeHtml escapes &amp; &lt; &gt; &quot; &#39; and the page escapes plain text through it
+  ---
+  duration_ms: 0.1292
+  type: &#39;test&#39;
+  ...
+# Subtest: links are followed only inside the stage folder; others show as text
+ok 5 - links are followed only inside the stage folder; others show as text
+  ---
+  duration_ms: 2.3871
+  type: &#39;test&#39;
+  ...
+# Subtest: file names from the report are escaped and encoded wherever they reach the page
+ok 6 - file names from the report are escaped and encoded wherever they reach the page
+  ---
+  duration_ms: 0.7434
+  type: &#39;test&#39;
+  ...
+# Subtest: text proof is shown inline once, folded, capped, and only for regular files
+ok 7 - text proof is shown inline once, folded, capped, and only for regular files
+  ---
+  duration_ms: 0.8404
+  type: &#39;test&#39;
+  ...
+# Subtest: screenshots: inline beside their before shot, placeholder when missing, never embedded
+ok 8 - screenshots: inline beside their before shot, placeholder when missing, never embedded
+  ---
+  duration_ms: 1.820501
+  type: &#39;test&#39;
+  ...
+# Subtest: the page is one self-contained file, readable in light and dark
+ok 9 - the page is one self-contained file, readable in light and dark
+  ---
+  duration_ms: 1.8992
+  type: &#39;test&#39;
+  ...
+# Subtest: bad use gets the usage line and exit 2; a missing or non-file report.md says which
+ok 10 - bad use gets the usage line and exit 2; a missing or non-file report.md says which
+  ---
+  duration_ms: 137.872641
+  type: &#39;test&#39;
+  ...
+# Subtest: brackets that are not a whole link stay as text
+ok 11 - brackets that are not a whole link stay as text
+  ---
+  duration_ms: 1.7727
+  type: &#39;test&#39;
+  ...
+# Subtest: a byte order mark before report.md does not lose the title
+ok 12 - a byte order mark before report.md does not lose the title
+  ---
+  duration_ms: 0.3796
+  type: &#39;test&#39;
+  ...
+# Subtest: file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+ok 13 - file names holding \#, ? or a literal % can be linked; raw ? and \# are still refused
+  ---
+  duration_ms: 0.616401
+  type: &#39;test&#39;
+  ...
+# Subtest: an unreadable proof file is marked unreadable and the rest of the page still renders
+ok 14 - an unreadable proof file is marked unreadable and the rest of the page still renders
+  ---
+  duration_ms: 0.4356
+  type: &#39;test&#39;
+  ...
+# Subtest: the Screenshots list claims an image however its link is written
+ok 15 - the Screenshots list claims an image however its link is written
+  ---
+  duration_ms: 0.6186
+  type: &#39;test&#39;
+  ...
+# Subtest: headings keep a \# that is part of the text; a closing \# run after a space is dropped
+ok 16 - headings keep a \# that is part of the text; a closing \# run after a space is dropped
+  ---
+  duration_ms: 0.0913
+  type: &#39;test&#39;
+  ...
+# Subtest: a missing image linked in a table row is marked not on this machine there too
+ok 17 - a missing image linked in a table row is marked not on this machine there too
+  ---
+  duration_ms: 0.3852
+  type: &#39;test&#39;
+  ...
+# Subtest: report.html is replaced, never written through a symlink planted in its place
+ok 18 - report.html is replaced, never written through a symlink planted in its place
+  ---
+  duration_ms: 27.595008
+  type: &#39;test&#39;
+  ...
+# Subtest: a symlink planted at the temp file name is not written through either
+ok 19 - a symlink planted at the temp file name is not written through either
+  ---
+  duration_ms: 0.4495
+  type: &#39;test&#39;
+  ...
+# Subtest: adversarial lines render in well under a second
+not ok 20 - adversarial lines render in well under a second
+  ---
+  duration_ms: 585.355372
+  type: &#39;test&#39;
+  location: &#39;~/src/repos/jbit/plugins/jbit/tests/report.check.mjs:343:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &#39;open brackets: 574 ms&#39;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file://~/src/repos/jbit/plugins/jbit/tests/report.check.mjs:356:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: deeply nested links render as text past a depth cap, without overflowing the stack
+ok 21 - deeply nested links render as text past a depth cap, without overflowing the stack
+  ---
+  duration_ms: 32.07861
+  type: &#39;test&#39;
+  ...
+# Subtest: report.md must be a regular file, not a symlink, and at most 2 MB
+ok 22 - report.md must be a regular file, not a symlink, and at most 2 MB
+  ---
+  duration_ms: 70.36682
+  type: &#39;test&#39;
+  ...
+# Subtest: only text proof and raster images are linked; other file types in the folder show as text
+ok 23 - only text proof and raster images are linked; other file types in the folder show as text
+  ---
+  duration_ms: 0.928001
+  type: &#39;test&#39;
+  ...
+# Subtest: a link label longer than the search span stays as text, with no character dropped
+ok 24 - a link label longer than the search span stays as text, with no character dropped
+  ---
+  duration_ms: 0.1242
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line
+ok 25 - plan: the CLI writes index.html from docs/PLAN.md by default; bad use exits 2, a missing plan or folder 1, one line
+  ---
+  duration_ms: 321.505794
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions
+ok 26 - plan: Goal, each stage with its checks and results, links to existing stage pages, no report yet, decisions, open questions
+  ---
+  duration_ms: 1.283101
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page
+ok 27 - plan: hostile plan and report text is escaped: no script, no event attribute, no tag from the text reaches the page
+  ---
+  duration_ms: 0.8506
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text
+ok 28 - plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text
+  ---
+  duration_ms: 1.8602
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: a stage page or report symlinked out of the folder is neither linked nor read
+ok 29 - plan: a stage page or report symlinked out of the folder is neither linked nor read
+  ---
+  duration_ms: 1.985001
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: the plan file must be a regular file, not a symlink, and at most 2 MB
+ok 30 - plan: the plan file must be a regular file, not a symlink, and at most 2 MB
+  ---
+  duration_ms: 91.929327
+  type: &#39;test&#39;
+  ...
+# Subtest: plan: index.html is replaced, never written through a symlink planted in its place
+ok 31 - plan: index.html is replaced, never written through a symlink planted in its place</pre><p class="trunc">… truncated, 86 more lines</p></details><details class="proof"><summary>report-check-reruns.txt <small>297 B</small></summary><pre>$ node --test plugins/jbit/tests/report.check.mjs   (rerun 1, alone)
+# tests 43
+# pass 43
+# fail 0
+$ node --test plugins/jbit/tests/report.check.mjs   (rerun 2, alone)
+# tests 43
+# pass 43
+# fail 0
+$ node --test plugins/jbit/tests/report.check.mjs   (rerun 3, alone)
+# tests 43
+# pass 43
+# fail 0
+</pre></details></td></tr></tbody></table></div>
+<p class="line"><span class="label">Notes:</span> a second timing test, <code>report.check.mjs</code> &quot;adversarial lines render in well under a second&quot;, flaked once at 574 ms against its 500 ms limit while the suites ran back to back, and passed 3 of 3 alone. Host parity runs the source <code>register.ts</code> through <code>hosts/core/dispatch.mjs</code>; the generated copies are shown equal to the source by <code>--check</code>.</p>
+</main>
+</body>
+</html>

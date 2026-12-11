@@ -35,6 +35,8 @@ From then on, the plan's `## Now` rides in Claude's context on every request, so
 
 `/jbit:stage` (or "go") takes the next stage and writes its `## Now`: scope, risk line and checks. Shared pieces are built first. Independent parts can go to subagents, each in its own worktree, as far as the Agents line allows. Tests travel with risky logic (money, dates, parsing, permissions). Untested code gets a test of its current behaviour before it changes. A domain fact that turns up mid-build (what a rule requires, how an outside API behaves) is researched before it's decided, and the decision links the note.
 
+The quick check comes first: when commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md` (a `/jbit:fix`, hand edits, a dependency bump), it runs the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to you, before any build. During the stage, `## Now` can carry a `Progress:` line, one line on what's built and what's next, kept current and dropped at the close, so a restart picks up mid-stage.
+
 ### 4. Verify it, and keep the evidence
 
 `/jbit:verify` runs the type check, lint, tests, build and a dependency audit. Then it proves each acceptance check by its test or by driving the running product: requests, CLI runs, scripted clicks, screenshots. It saves a per-check report and the output behind it to `docs/evidence/stage-<n>/`, with secrets and personal data masked (see [Evidence](#evidence)). At the plan's last stage it also re-runs the earlier stages' checks that weren't proven by a test, so a later stage can't break one without it showing. A stage is never called done on red.
@@ -89,7 +91,7 @@ A plan covers one body of work with one goal: a single feature, several features
 
 - **A small change.** A change too small for a plan (moving a style, fixing a typo, rewording a message) goes through `/jbit:fix`: made and checked in the main session, logged as one dated line under the plan's `## Fixes` and committed alone. Anything that touches risky logic misses the bar and is planned. The other skills recommend it when a request fits, and you choose.
 - **A project too big for one plan.** For a PRD with many requirements or several releases, `/jbit:plan` asks once whether to chart it. `/jbit:charter` turns it into `docs/ROADMAP.md`, and plans are cut from it one milestone at a time (see [Large projects](#large-projects)).
-- **After a break.** `/jbit:resume` (or "where were we") reads the plan, the commits since the last stage and any uncommitted work, then says where things stand and what's next.
+- **After a break.** `/jbit:resume` (or "where were we") reads the plan, the commits since the last stage and any uncommitted work, then says where things stand and what's next. It runs the same quick check, reads the `Progress:` line, and lists builder worktrees and branches not merged into the current one, with what to do with each: look before removing a worktree with uncommitted work, delete a merged branch, review an unmerged one with commits and merge or report it.
 
 ## Moving from 1.x
 

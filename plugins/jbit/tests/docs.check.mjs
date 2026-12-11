@@ -1072,3 +1072,62 @@ test('stage renders report.html each time it writes report.md, and the plan page
   assert.ok(closeStep.includes('When this is the plan\'s last stage, once the plan is updated and before the commit, run `node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs" plan` so the committed `docs/evidence/index.html` is current.'), 'stage step 5 doesn\'t render the plan page')
   assert.ok(closeStep.indexOf('report.mjs" plan') < closeStep.indexOf('- Commit.'), 'the plan page is rendered before the commit')
 })
+
+const QUICK_TRIGGER = 'commits have landed since the last commit that touched a stage\'s `docs/evidence/stage-<k>/report.md`'
+
+test('stage and resume run the quick check when commits landed since the last evidence report, and deal with a break before any build', () => {
+  for (const name of ['stage', 'resume']) {
+    const text = skill(name)
+    for (const words of [
+      QUICK_TRIGGER,
+      'run the quick test command named in `CLAUDE.md`, else the suite.',
+      'A break is fixed and logged as a dated decision, or reported to the user, before any build.',
+      '`git log --oneline "$(git log -1 --format=%H -- \'docs/evidence/stage-*/report.md\')"..HEAD`',
+    ]) assert.ok(text.includes(words), `${name} SKILL.md lacks: ${words}`)
+  }
+  const stage = skill('stage')
+  assert.ok(stage.indexOf('**Quick check first.**') < stage.indexOf('## 2. Build it'), 'stage runs the quick check after building starts')
+  assert.ok(skill('resume').includes('- the quick check\'s result, a break first;'), 'resume doesn\'t report the quick check')
+  assert.ok(skill('autopilot').includes('Run the quick check as `jbit:stage` says'), 'autopilot doesn\'t point to the quick check')
+})
+
+test('resume lists builder worktrees and unmerged branches and says what to do with each', () => {
+  const text = skill('resume')
+  for (const words of [
+    '`git worktree list` and `git branch --no-merged`: builder worktrees and branches not merged into the current one.',
+    'each leftover worktree and branch, and what to do with it:',
+    'a worktree with uncommitted work, look before removing it;',
+    'a merged branch or a clean worktree on one, delete it;',
+    'an unmerged branch with commits, review it, then merge it or report it;',
+  ]) assert.ok(text.includes(words), `resume SKILL.md lacks: ${words}`)
+})
+
+test('stage keeps an optional Progress line in ## Now current and drops it at the close; resume reads it', () => {
+  const stage = skill('stage')
+  const build = stage.slice(stage.indexOf('## 2. Build it'), stage.indexOf('## 3. Verify it'))
+  const close = stage.slice(stage.indexOf('## 5. Close it'), stage.indexOf('## 6. Stop and report'))
+  assert.ok(build.includes('**Keep a `Progress:` line in `## Now`.** One line, what\'s built and what\'s next'), 'stage step 2 doesn\'t keep the Progress line')
+  assert.ok(build.includes('It\'s optional; drop it at the close.'), 'stage doesn\'t say the Progress line is optional')
+  assert.ok(close.includes('keeping the Agents line and dropping the `Progress:` line'), 'stage step 5 doesn\'t drop the Progress line')
+  const resume = skill('resume')
+  assert.ok(resume.includes('its `Progress:` line, if any, says what\'s built and what\'s next'), 'resume doesn\'t read the Progress line')
+  assert.ok(resume.includes('which of its checks have passed, and its `Progress:` line;'), 'resume doesn\'t report the Progress line')
+  assert.ok(skill('plan').includes('`## Now` can also carry a `Progress:` line during a stage'), 'plan doesn\'t describe the Progress line')
+})
+
+test('the plugin README and the field guide describe the quick check, the resume listing and the Progress line', () => {
+  for (const words of [
+    QUICK_TRIGGER,
+    'it runs the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to you, before any build.',
+    '`## Now` can carry a `Progress:` line, one line on what\'s built and what\'s next, kept current and dropped at the close',
+    'It runs the same quick check, reads the `Progress:` line, and lists builder worktrees and branches not merged into the current one, with what to do with each',
+    'look before removing a worktree with uncommitted work, delete a merged branch',
+  ]) assert.ok(readmes.plugin.includes(words), `plugin README lacks: ${words}`)
+  for (const words of [
+    '<h3>Picking back up: the quick check, leftovers and the Progress line</h3>',
+    'runs the quick check when commits have landed since the last commit that touched a stage\'s <code>docs/evidence/stage-&lt;k&gt;/report.md</code>: the quick test command named in <code>CLAUDE.md</code>, else the suite. A break is fixed and logged, or reported to you, before any build.',
+    'lists builder worktrees and branches not merged into the current one, with what to do with each',
+    '<code>## Now</code> can carry a <code>Progress:</code> line (what\'s built, what\'s next), kept current and dropped at the close; resume reads it.',
+    'It runs the quick check, lists leftover worktrees and unmerged branches, and reads the <code>Progress:</code> line.',
+  ]) assert.ok(guide.includes(words), `field guide lacks: ${words}`)
+})

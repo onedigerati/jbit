@@ -9,10 +9,12 @@ Rebuild the picture from what's written down, not from memory. A summary of the 
 
 ## Gather
 
-1. The plan (`docs/PLAN.md`, or the plan the project keeps): goal, baseline, `## Now`, stages, recent decisions, open questions. If `docs/decisions.md` exists, read it too: the standing decisions from earlier plans live there.
+1. The plan (`docs/PLAN.md`, or the plan the project keeps): goal, baseline, `## Now` (its `Progress:` line, if any, says what's built and what's next), stages, recent decisions, open questions. If `docs/decisions.md` exists, read it too: the standing decisions from earlier plans live there.
 2. `git log --oneline -15` and the date of the last stage commit; anything after it is work in the current stage.
 3. `git status` and `git diff --stat`: uncommitted work, and whether it matches the current stage.
 4. Anything the plan or memory says is running or pending (a dev server, a background job, a question put to the user).
+5. `git worktree list` and `git branch --no-merged`: builder worktrees and branches not merged into the current one. Run `git status --short` in each worktree.
+6. **The quick check.** If commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md` (`git log --oneline "$(git log -1 --format=%H -- 'docs/evidence/stage-*/report.md')"..HEAD` lists them; with no report yet, skip it), run the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged as a dated decision, or reported to the user, before any build.
 
 ## Reconcile
 
@@ -23,8 +25,10 @@ Decisions, in the plan or `docs/decisions.md`, shape the work but never waive th
 ## Report
 
 In a few lines:
-- where things stand: the stage, and which of its checks have passed;
+- where things stand: the stage, which of its checks have passed, and its `Progress:` line;
 - what changed since the last stage commit, and any uncommitted work;
+- the quick check's result, a break first;
+- each leftover worktree and branch, and what to do with it: a worktree with uncommitted work, look before removing it; a merged branch or a clean worktree on one, delete it; an unmerged branch with commits, review it, then merge it or report it;
 - decisions waiting on the user;
 - the next step you'd take.
 

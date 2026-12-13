@@ -1158,22 +1158,86 @@ test('capture --help documents the step "dialog" option and the dialog log line;
   assert.ok(now <= before + 9, `verify has ${now} words, ${now - before} over 7c2bc98's ${before}; stage 3 allows 9`)
 })
 
+/** Lines of a README that mention the field guide and also tell readers to download, save or open it locally. */
+const guideDownloadLines = readme => readme.split('\n')
+  .filter(l => /field-guide\.html|field[\s-]guide|onedigerati\.github\.io\/jbit/i.test(l))
+  .filter(l => /download|\bsav(e|es|ed|ing)\b|\blocally\b/i.test(l))
+
 test('the root README links the live field guide and its source, and no longer says to download it', () => {
-  const prose = markdownProse(readmes.root)
   assert.ok(readmes.root.includes('](https://onedigerati.github.io/jbit/)'), 'root README does not link the live guide')
   assert.ok(readmes.root.includes('](docs/field-guide.html)'), 'root README does not link the guide\'s source')
-  assert.doesNotMatch(prose, /download[^.\n]*field.guide|field.guide[^.\n]*download/i, 'root README still tells readers to download the guide')
+  assert.deepEqual(guideDownloadLines(readmes.root), [], 'root README still tells readers to download, save or open the guide locally')
+  for (const bad of ['Download the [field guide](docs/field-guide.html).', 'Save field-guide.html and open it locally.', 'Or keep a copy: save https://onedigerati.github.io/jbit/ to disk.'])
+    assert.equal(guideDownloadLines(`# x\n${bad}\n`).length, 1, `planted line not caught: ${bad}`)
 })
 
-test('the Pages workflow uploads a site built from only the field guide, with every action pinned to a commit SHA', () => {
-  const path = join(repo, '.github', 'workflows', 'pages.yml')
+/** The lines of a YAML block that belong to the item whose line is at `index`: every following line indented deeper than it. */
+const yamlBlock = (lines, index, indent) => {
+  const out = []
+  for (let i = index + 1; i < lines.length; i++) {
+    if (lines[i].trim() && lines[i].search(/\S/) <= indent) break
+    out.push(lines[i])
+  }
+  return out
+}
+
+/** Why a Pages workflow could publish more than the field guide, or '' when it builds _site from the guide alone. */
+const pagesProblem = workflow => {
+  const lines = workflow.split('\n')
+  const runs = lines.map((l, i) => [l, i]).filter(([l]) => /^\s*(-\s+)?run:/.test(l))
+  if (runs.length !== 1) return `expected exactly one run: step, found ${runs.length}`
+  const [runLine, runAt] = runs[0]
+  const inline = runLine.replace(/^\s*(-\s+)?run:\s*/, '').trim()
+  const body = /^[|>][-+]?$/.test(inline) || inline === '' ? yamlBlock(lines, runAt, runLine.search(/run:/)) : [inline]
+  const commands = body.map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean)
+  const want = ['rm -rf _site', 'mkdir _site', 'cp docs/field-guide.html _site/index.html']
+  if (JSON.stringify(commands) !== JSON.stringify(want)) return `build step runs ${JSON.stringify(commands)}, not ${JSON.stringify(want)}`
+  const uploadAt = lines.findIndex(l => /^\s*(-\s+)?uses:\s*actions\/upload-pages-artifact@/.test(l))
+  if (uploadAt < 0) return 'no upload-pages-artifact step'
+  const dash = lines[uploadAt].match(/^(\s*)-\s/) ? lines[uploadAt].search(/-/) : lines[uploadAt].search(/\S/) - 2
+  const step = yamlBlock(lines, uploadAt, dash)
+  const withAt = step.findIndex(l => /^\s*with:\s*$/.test(l))
+  if (withAt < 0) return 'upload-pages-artifact step has no with:'
+  const paths = yamlBlock(step, withAt, step[withAt].search(/\S/)).filter(l => /^\s*path:/.test(l)).map(l => l.replace(/^\s*path:\s*/, '').replace(/\s+#.*$/, '').trim())
+  if (JSON.stringify(paths) !== '["_site"]') return `upload-pages-artifact uploads ${JSON.stringify(paths)}, not _site`
+  return ''
+}
+
+test('the Pages workflow uploads a site built from only the field guide, with every action in every workflow pinned to a commit SHA', () => {
+  const dir = join(repo, '.github', 'workflows')
+  const path = join(dir, 'pages.yml')
   assert.ok(existsSync(path), '.github/workflows/pages.yml is missing')
   const workflow = read(path)
-  assert.match(workflow, /^\s*cp docs\/field-guide\.html _site\/index\.html\s*$/m, 'site is not built by copying the guide to _site/index.html')
-  const copies = workflow.split('\n').filter(l => /^\s*(cp|mv|rsync|ln)\b/.test(l) || /\b_site\b/.test(l) && /\b(cp|mv|rsync|ln|>)\b/.test(l))
-  assert.deepEqual(copies.map(l => l.trim()), ['cp docs/field-guide.html _site/index.html'], 'something other than the guide goes into _site')
-  assert.match(workflow, /uses: actions\/upload-pages-artifact@[\s\S]*?\n\s+path: _site\s*$/m, 'upload-pages-artifact does not upload _site')
-  const uses = [...workflow.matchAll(/uses:\s*(\S+)/g)].map(m => m[1])
-  assert.ok(uses.length >= 4, `expected at least 4 actions, found ${uses.length}`)
-  for (const action of uses) assert.match(action, /@[0-9a-f]{40}$/, `${action} is not pinned to a full commit SHA`)
+  assert.equal(pagesProblem(workflow), '', 'the Pages site is not built from the field guide alone')
+  const build = '          cp docs/field-guide.html _site/index.html\n'
+  for (const [what, bad] of [
+    ['redirection', workflow.replace(build, `${build}          cat README.md > _site/readme.html\n`)],
+    ['touch', workflow.replace(build, `${build}          touch _site/.nojekyll\n`)],
+    ['curl', workflow.replace(build, `${build}          curl -o _site/x https://example.com\n`)],
+    ['tar', workflow.replace(build, `${build}          tar -x -C _site -f a.tar\n`)],
+    ['install', workflow.replace(build, `${build}          install README.md _site/\n`)],
+    ['second run', workflow.replace('      - uses: actions/configure-pages', '      - run: cp README.md _site/\n      - uses: actions/configure-pages')],
+    ['upload path', workflow.replace('          path: _site', '          path: .')],
+    ['path only later', workflow.replace('        with:\n          path: _site', '        with:\n          name: x').replace('    steps:\n      - id: deployment', '    steps:\n      - id: deployment\n        with:\n          path: _site')],
+  ]) {
+    assert.notEqual(bad, workflow, `planted ${what} did not change the workflow`)
+    assert.notEqual(pagesProblem(bad), '', `planted ${what} not caught`)
+  }
+  const files = readdirSync(dir).filter(f => /\.ya?ml$/.test(f))
+  const pinned = text => [...text.matchAll(/^\s*(?:-\s+)?uses:\s*['"]?([^\s'"#]+)/gm)].map(m => m[1])
+  assert.ok(pinned(workflow).length >= 4, `expected at least 4 actions in pages.yml, found ${pinned(workflow).length}`)
+  const unpinned = text => pinned(text).filter(a => !/@[0-9a-f]{40}$/.test(a))
+  for (const file of files) assert.deepEqual(unpinned(read(join(dir, file))), [], `${file} has actions not pinned to a full commit SHA`)
+  assert.deepEqual(unpinned('jobs:\n  x:\n    steps:\n      - uses: actions/checkout@v4\n'), ['actions/checkout@v4'], 'planted tag pin not caught')
+})
+
+/** src= and href= values in the guide's tags (script bodies dropped) that would not resolve on the published site. */
+const relativeLinks = html => [...html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, '$1')
+  .matchAll(/\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi)]
+  .map(m => m[1] ?? m[2] ?? m[3])
+  .filter(v => !/^(https:\/\/|#|mailto:|data:)/i.test(v.trim()))
+
+test('the field guide stays self-contained for Pages: every src and href is https, a fragment, mailto: or data:', () => {
+  assert.deepEqual(relativeLinks(guide), [], 'the guide links relative paths that would 404 on the published site')
+  assert.deepEqual(relativeLinks('<link href="style.css"><img src=\'img/a.png\'><a href=../README.md>x</a><a href="http://x.y">y</a>'), ['style.css', 'img/a.png', '../README.md', 'http://x.y'], 'planted relative links not caught')
 })

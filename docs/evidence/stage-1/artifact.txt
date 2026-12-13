@@ -1,0 +1,17 @@
+$ gh run download 49130672585 -n github-pages -D <scratch>/art && tar -tvf <scratch>/art/artifact.tar
+drwxr-xr-x runner/runner     0 2026-12-13 09:55 ./
+-rw-r--r-- runner/runner 80384 2026-12-13 09:55 ./index.html
+
+$ cmp <extracted>/index.html <(git show b135f4f:docs/field-guide.html)
+identical (exit 0)
+
+$ sha256sum
+d143eca2dc943b3cbd6adb48054694335a45dbc4a5c1b18bc927a46c9b319e6e  ext/index.html
+d143eca2dc943b3cbd6adb48054694335a45dbc4a5c1b18bc927a46c9b319e6e  guide-b135f4f.html
+
+$ git show b135f4f:.github/workflows/pages.yml | grep -n -A3 -i "path\|cp \|mkdir"
+6:    branches: [main]
+7:    paths:
+30:          mkdir _site
+31:          cp docs/field-guide.html _site/index.html
+35:          path: _site

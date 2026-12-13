@@ -13,27 +13,27 @@ Publish the field guide (`docs/field-guide.html`, the interactive walkthrough wi
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 1 of 1 · Field guide on Pages
-Mode: autopilot — unattended
-Agents: wide — confirmed 2026-12-11 14:11
-Risk: deploy config, external service (GitHub Pages)
-Checks:
-- [ ] A Pages workflow on `main` deploys a site holding only `index.html`, byte-identical to `docs/field-guide.html`, with no other repo files (proof: the workflow run and its downloaded artifact, a test can't see GitHub's deploy)
-- [ ] `https://onedigerati.github.io/jbit/` answers 200 with the guide from the deployed commit, and in a headless browser the autopilot simulation runs with no page errors, in light and dark and at phone width (proof: curl and screenshots of the live site, a test can't reach it)
-- [ ] The root README links the live guide where it said to download it, keeps a link to the source file, and no longer tells readers to download it (proof: test)
-- [ ] The suite, docs check, host tests, parity and validate stay green against the Baseline (proof: test)
-Open: none
+All stages done. Stage 1 · Field guide on Pages closed 2026-12-13: `https://onedigerati.github.io/jbit/` serves only the guide, deployed by `.github/workflows/pages.yml`, and the README links it ([evidence](evidence/stage-1/report.md)).
+Agents: wide — confirmed 2026-12-13 09:55
 
 ## Stages
-- [ ] 1. Field guide on Pages — a GitHub Actions workflow publishes only `docs/field-guide.html` as the site's `index.html` on pushes to `main` that touch it (and on demand); Pages set to deploy from Actions; README links the live page
+- [x] 1. Field guide on Pages — a GitHub Actions workflow publishes only `docs/field-guide.html` as the site's `index.html` on pushes to `main` that touch it (and on demand); Pages set to deploy from Actions; README links the live page
 
 ## Decisions
 - 2026-12-13 · Publish only the field guide, through a GitHub Actions workflow, not Pages serving `main:/docs`; turn Pages on and push. Why: the user's pick ("Let's go with your recommendations."); serving `/docs` would also put the plan, research and every evidence page on the site.
 - 2026-12-13 · Autopilot, unattended and outward. Why: the user's own command ("jbit Autopilot outward").
+- 2026-12-13 · Pages turned on (deploy from Actions) and `main` pushed at `b135f4f`. Why: the user's command ("JBIT autopilot outward").
+- 2026-12-13 · Agents: wide; autopilot unattended and outward. Why: the user's own commands ("jbit autopilot wide", then "jbit autopilot wide outward").
 - 2026-12-13 · (pm) Scale: one stage, one plan; no charter. Research: none; nothing outside the repo changes this plan beyond GitHub's documented Pages-from-Actions flow, which the stage proves live.
 - 2026-12-13 · (pm) Archived the long-run hardening plan, whose goal was met; its binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal, so it starts a fresh plan, as `jbit:plan` says.
+- 2026-12-13 · (pm) Review fixes tightened the docs tests: the build step's `run:` must be exactly the three commands, no README line naming the guide may say download, save or locally, the guide's every `src`/`href` must be https, a fragment, mailto: or data:, and every workflow's actions must be SHA-pinned. Why: the reviewers showed the first tests let a second file onto the site and a relative link 404 unseen ([review](evidence/stage-1/review.md)).
+- 2026-12-13 · Stage 1 closed: the guide on Pages, verified on the live site by a fresh agent, after one review fix round ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)).
 
 ## Open questions
+- From stage 1's review ([review](evidence/stage-1/review.md)), deferred, for the user:
+  - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
+  - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.
+  - The commit author email shows a local machine name (`jonah@POIZen.localdomain`) on the public repo; a git config setting, not this change.
 - From stage 1's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-1/review.md)), deferred:
   - A new session that starts after a commit that reworded checks without closing the stage seeds from HEAD, so it misses that reword. This is the HEAD fallback the plan decided on; closing the gap would mean seeding from the commit that first put the stage in `## Now`.
   - Outside autopilot the post-run gate doesn't run, so `sed -i … PLAN.md && git commit -am` gets past the gate, which reads the plan before `sed` changes it. The open-checks gate already has the same gap.

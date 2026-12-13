@@ -1157,3 +1157,23 @@ test('capture --help documents the step "dialog" option and the dialog log line;
   const now = countWords(text)
   assert.ok(now <= before + 9, `verify has ${now} words, ${now - before} over 7c2bc98's ${before}; stage 3 allows 9`)
 })
+
+test('the root README links the live field guide and its source, and no longer says to download it', () => {
+  const prose = markdownProse(readmes.root)
+  assert.ok(readmes.root.includes('](https://onedigerati.github.io/jbit/)'), 'root README does not link the live guide')
+  assert.ok(readmes.root.includes('](docs/field-guide.html)'), 'root README does not link the guide\'s source')
+  assert.doesNotMatch(prose, /download[^.\n]*field.guide|field.guide[^.\n]*download/i, 'root README still tells readers to download the guide')
+})
+
+test('the Pages workflow uploads a site built from only the field guide, with every action pinned to a commit SHA', () => {
+  const path = join(repo, '.github', 'workflows', 'pages.yml')
+  assert.ok(existsSync(path), '.github/workflows/pages.yml is missing')
+  const workflow = read(path)
+  assert.match(workflow, /^\s*cp docs\/field-guide\.html _site\/index\.html\s*$/m, 'site is not built by copying the guide to _site/index.html')
+  const copies = workflow.split('\n').filter(l => /^\s*(cp|mv|rsync|ln)\b/.test(l) || /\b_site\b/.test(l) && /\b(cp|mv|rsync|ln|>)\b/.test(l))
+  assert.deepEqual(copies.map(l => l.trim()), ['cp docs/field-guide.html _site/index.html'], 'something other than the guide goes into _site')
+  assert.match(workflow, /uses: actions\/upload-pages-artifact@[\s\S]*?\n\s+path: _site\s*$/m, 'upload-pages-artifact does not upload _site')
+  const uses = [...workflow.matchAll(/uses:\s*(\S+)/g)].map(m => m[1])
+  assert.ok(uses.length >= 4, `expected at least 4 actions, found ${uses.length}`)
+  for (const action of uses) assert.match(action, /@[0-9a-f]{40}$/, `${action} is not pinned to a full commit SHA`)
+})

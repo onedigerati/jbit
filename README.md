@@ -11,7 +11,7 @@
 
 It's a plugin for Claude Code—with generated packages for GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity CLI—for long, multi-stage work, on new projects and existing ones. All project state lives in one plan file plus git, with no tracker or codebase map to keep current.
 
-For a visual walkthrough (interactive autopilot simulation, the stage loop, guardrails and roadmaps), download [docs/field-guide.html](docs/field-guide.html) and open it in a browser.
+For a visual walkthrough (interactive autopilot simulation, the stage loop, guardrails and roadmaps), open the [field guide](https://onedigerati.github.io/jbit/) in your browser. Its source is [docs/field-guide.html](docs/field-guide.html).
 
 ## From goal to done
 

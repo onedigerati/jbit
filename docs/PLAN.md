@@ -27,13 +27,13 @@ Agents: wide — confirmed 2026-12-13 09:55
 - 2026-12-13 · (pm) Scale: one stage, one plan; no charter. Research: none; nothing outside the repo changes this plan beyond GitHub's documented Pages-from-Actions flow, which the stage proves live.
 - 2026-12-13 · (pm) Archived the long-run hardening plan, whose goal was met; its binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal, so it starts a fresh plan, as `jbit:plan` says.
 - 2026-12-13 · (pm) Review fixes tightened the docs tests: the build step's `run:` must be exactly the three commands, no README line naming the guide may say download, save or locally, the guide's every `src`/`href` must be https, a fragment, mailto: or data:, and every workflow's actions must be SHA-pinned. Why: the reviewers showed the first tests let a second file onto the site and a relative link 404 unseen ([review](evidence/stage-1/review.md)).
+- 2026-12-13 · Commits now use the GitHub noreply email (global `user.email`); earlier commits keep the machine-name email, since rewriting pushed history isn't worth it. Why: the user's pick ("let's set no-reply email"), after stage 1's review found the machine name exposed.
 - 2026-12-13 · Stage 1 closed: the guide on Pages, verified on the live site by a fresh agent, after one review fix round ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)).
 
 ## Open questions
 - From stage 1's review ([review](evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
   - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.
-  - The commit author email shows a local machine name (`jonah@POIZen.localdomain`) on the public repo; a git config setting, not this change.
 - From stage 1's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-1/review.md)), deferred:
   - A new session that starts after a commit that reworded checks without closing the stage seeds from HEAD, so it misses that reword. This is the HEAD fallback the plan decided on; closing the gap would mean seeding from the commit that first put the stage in `## Now`.
   - Outside autopilot the post-run gate doesn't run, so `sed -i … PLAN.md && git commit -am` gets past the gate, which reads the plan before `sed` changes it. The open-checks gate already has the same gap.

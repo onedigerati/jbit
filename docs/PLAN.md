@@ -1,84 +1,48 @@
 # JBIT plan
 
 ## Goal
-Harden JBIT for long runs, with four gaps found by comparing it with Anthropic's "Effective harnesses for long-running agents" ([note](research/long-running-harnesses-2026-12.md)):
-- **Checks stay as approved.** The hook remembers each stage's checks as it first saw them. It refuses a close where one was reworded or removed, unless a dated decision quotes it.
-- **No building on a broken tree.** `jbit:stage` and `jbit:resume` run a quick check when commits have landed since the last stage's evidence, and deal with a break first.
-- **Crash recovery.** `jbit:resume` lists builder worktrees and unmerged branches, and `## Now` can carry a `Progress:` line that the stage keeps current.
-- **Dialogs in evidence.** `capture.mjs` logs every browser dialog and lets a step accept or dismiss one.
-
-Done means:
-- all four ship from the Claude Code plugin and the Copilot, Codex and Antigravity packages;
-- the suite, docs check, capture checks, host tests, parity and validate stay green against the Baseline.
+Publish the field guide (`docs/field-guide.html`, the interactive walkthrough with the autopilot simulation) on GitHub Pages, so someone reading the README on GitHub opens it in one click instead of downloading the HTML. Only the guide is published, not the rest of `docs/`. Done means `https://onedigerati.github.io/jbit/` serves the current guide, it redeploys when the guide changes on `main`, the README links to it, and the suites stay green against the Baseline.
 
 ## Baseline
-2026-12-11 · at `9067946`:
-- tests: 622 pass, 1 fail (`claude plugin test plugins/jbit`). The failure is "long pathological lines parse in well under 100 ms": the `cat <<A; ` line takes about 136 ms on this machine, the same on three runs. It's timing, not behaviour.
-- docs checks: 67 pass (`node --test plugins/jbit/tests/docs.check.mjs`)
-- capture checks: 49 pass, 11 skipped, no browser cache set (`node --test plugins/jbit/tests/capture.check.mjs`)
+2026-12-13 · at `e9a60d8`:
+- tests: 656 pass, 0 fail (`claude plugin test plugins/jbit`)
+- docs checks: 72 pass (`node --test plugins/jbit/tests/docs.check.mjs`), counted with the archive's decisions moved into `docs/decisions.md`
+- capture checks: 71 pass, 0 skipped (`node --test plugins/jbit/tests/capture.check.mjs`)
 - host tests: 182 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`)
-- parity: 47 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`)
+- parity: 51 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`)
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-All stages done. 2.3.0 released on all four hosts.
+Stage 1 of 1 · Field guide on Pages
+Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-11 14:11
+Risk: deploy config, external service (GitHub Pages)
+Checks:
+- [ ] A Pages workflow on `main` deploys a site holding only `index.html`, byte-identical to `docs/field-guide.html`, with no other repo files (proof: the workflow run and its downloaded artifact, a test can't see GitHub's deploy)
+- [ ] `https://onedigerati.github.io/jbit/` answers 200 with the guide from the deployed commit, and in a headless browser the autopilot simulation runs with no page errors, in light and dark and at phone width (proof: curl and screenshots of the live site, a test can't reach it)
+- [ ] The root README links the live guide where it said to download it, keeps a link to the source file, and no longer tells readers to download it (proof: test)
+- [ ] The suite, docs check, host tests, parity and validate stay green against the Baseline (proof: test)
+Open: none
 
 ## Stages
-- [x] 1. Check-change gate — the hook remembers each stage's first-seen checks and refuses a close that reworded or removed one without a dated decision quoting it; tests
-- [x] 2. Smoke and resume — stage and resume run a quick check when commits landed since the last evidence and deal with a break first; resume lists worktrees and unmerged branches; an optional `Progress:` line in `## Now` the parser never misreads; README and field guide
-- [x] 3. Dialogs in capture — `capture.mjs` logs every dialog (type, message, action) with Playwright's defaults kept, and a step can accept or dismiss them; a bad value is refused; tests with the local fixture
-- [x] 4. All four hosts — rebuilt Copilot, Codex and Antigravity packages, a parity scenario for the gate on every host, a live headless close on Claude Code, and the earlier stages' hand-proven checks re-run
-
-## Fixes
-- 2026-12-11 · The timing tests (four in `jbit.test.ts`, one in `report.check.mjs`) compare against a reference workload measured on the same machine in the same run, not a fixed 100 ms or 500 ms; a run over budget is retried twice before it counts — both suites green idle and twice under 24 busy processes, and a 3 s run fails ("3002 ms, budget 600 ms")
+- [ ] 1. Field guide on Pages — a GitHub Actions workflow publishes only `docs/field-guide.html` as the site's `index.html` on pushes to `main` that touch it (and on demand); Pages set to deploy from Actions; README links the live page
 
 ## Decisions
-- 2026-12-11 · Plan all four improvements from the review of the harness article. Why: the user's request ("jbit plan all four"), after the review ranked the check-change gate highest ([note](research/long-running-harnesses-2026-12.md)).
-- 2026-12-11 · Agents: wide. Why: the user confirmed it in this session.
-- 2026-12-11 · Ship on all four hosts. Why: the user's pick.
-- 2026-12-11 · A reworded or removed check blocks the close unless it's logged; a warning alone isn't enough. Why: the user's pick.
-- 2026-12-11 · Include the optional `Progress:` line in `## Now`. Why: the user's pick.
-- 2026-12-11 · (pm) A change is logged by a dated line under `## Decisions` that contains the check's first-seen text, compared with case, markdown and spacing ignored. The denial prints a line to fill in: `- <date> · Stage <n> check changed: "<first-seen text>" → "<new text or removed>" — <why>`. Why: checks have no IDs, and the old wording is what a reader of the decision needs anyway.
-- 2026-12-11 · (pm) A change means a first-seen check text that no longer appears among the stage's checks; ticks, order and new checks don't count. Why: ticking is the normal path, and an added check only raises the bar.
-- 2026-12-11 · (pm) A session that never saw the stage takes its first-seen checks from the stage's `## Now` at HEAD, when HEAD's `## Now` holds that stage; otherwise the rule doesn't apply. Why: it matches how the gate already falls back (`committedChecks`), and a plan written and closed in one uncommitted change has nothing earlier to compare with.
-- 2026-12-11 · (pm) The quick check runs when commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md`. It uses the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to the user, before any build. Why: a stage commit always closes on green, so only later commits (a `jbit:fix`, hand edits, dependency bumps) can break the tree.
-- 2026-12-11 · (pm) Dialog defaults stay as Playwright's: dismiss, with `beforeunload` accepted. A step takes `"dialog": "accept" | "dismiss"` and an optional `"promptText"`, applied to the dialogs that step opens. The details go in `capture.mjs`'s help, and verify's skill text gains no more than its 9 spare words. Why: existing evidence doesn't change, a handler must settle every dialog or the page hangs ([note](research/playwright-dialogs-2026-12.md)), and verify sits near its word cap.
-- 2026-12-11 · (pm) Stage 4 proves the other hosts through parity scenarios, with a live headless run on Claude Code only. Why: every host runs the same `register.ts` through `hosts/core/dispatch.mjs`, and earlier plans proved each host's dispatch live.
-- 2026-12-11 · (pm) Scale: four stages, one plan; no charter. Research: the article note and the Playwright dialogs note; nothing else outside the repo changes this plan.
-- 2026-12-11 · (pm) The Baseline's timing test is left as it is. Why: it measures this machine's speed, and changing its budget is outside this plan.
-- 2026-12-11 · Autopilot, unattended and outward, with Agents: wide. Why: the user's own command ("jbit autopilot wide outward").
-- 2026-12-11 · (pm) The first-seen record is seeded from HEAD's `## Now` when it holds the stage, else from the working tree, at the session's first look. Why: a session whose first look is the commit call itself would otherwise record the reworded text and pass on the retry. Side effect: refining a stage's checks after the first look, even before any commit, needs a decision line too.
-- 2026-12-11 · (pm) When the closing commit moves `## Now` past the stage, the gate compares against the session's last look at it; with no look, it skips the comparison. A `## Now` that still names the stage with no checks counts as all removed. Why: the commit no longer carries the stage's checks, and the last look is the best record left.
-- 2026-12-11 · (pm) A decision logs a change only when the first-seen text sits inside a quoted segment of a dated line ("…" or “…”), not just anywhere in it. Lines inside HTML comments or fenced code don't count, and neither do future or impossible dates. A check struck through whole counts as removed. Why: review and verify found that a short check was matched by any unrelated decision, and that a line quoting only the new text passed ([review](evidence/stage-1/review.md)). The denial's own line already quotes the text.
-- 2026-12-11 · (pm) First-seen records are kept per Goal (the last few), and going back to a known Goal restores its record instead of reseeding it. Why: toggling a Goal word reseeded from HEAD and laundered a reword committed earlier; a new Goal still starts fresh.
-- 2026-12-11 · Stage 1 closed: the check-change gate, verified by a fresh agent after one review fix round ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)).
-- 2026-12-11 · (pm) With no committed evidence report yet (a plan's first stage in a fresh repo), the quick check is skipped. Why: no stage has closed on green, so there is no earlier green to compare against.
-- 2026-12-11 · (pm) A `Progress:` line is set aside from parsing in plain or markdown form (bullet, bold, italic), stays in the `## Now` text kept for context, and doesn't count as the plan moving for autopilot's stall counter. `jbit:resume` lists only builder worktrees and their branches, and removes or merges nothing without the user's go. Why: stage 2's review found that formatted Progress lines misled the stage parse, and that a broad listing put the user's own branches at risk ([review](evidence/stage-2/review.md)).
-- 2026-12-11 · Stage 2 closed: the quick check, the resume listing and the `Progress:` line, verified by a fresh agent after one review fix round, with a headless `jbit:resume` run ([report](evidence/stage-2/report.md), [review](evidence/stage-2/review.md)).
-- 2026-12-11 · (pm) Each dialog is logged as one line to `<name>-console.txt` and stdout: `[dialog] <type> "<message>" -> <accepted|dismissed> (<step|default>) at <load|step N|after steps>`. The message is cut at 200 characters with control and format characters removed, and `promptText` is never logged. A step's `dialog` must ride on an action, applies to a `beforeunload` that step opens too, and `promptText` is capped at 1000 characters. Why: one line per dialog keeps the evidence readable, and what a step types into a prompt may be a test secret.
-- 2026-12-11 · Install Playwright for capture (`capture.mjs install`, into `~/.cache/jbit/capture`). Why: the user's yes ("Yes go with your recommendation."), so stage 3's browser checks can be proven.
-- 2026-12-11 · Stage 3 closed: browser dialogs logged and settled in `capture.mjs`, with a per-step accept or dismiss. A fresh agent verified it in a real browser after one review fix round ([report](evidence/stage-3/report.md), [review](evidence/stage-3/review.md)).
-- 2026-12-11 · (pm) A prompt accepted with the step's `promptText` logs `-> accepted with the step's promptText`, never the text itself. Why: the reader learns the step typed something, and nothing leaks.
-- 2026-12-11 · (unattended) Release this work as 2.3.0 on all four hosts and push `main` after stage 4 closes. Why: it adds features without changing earlier behaviour, so a minor bump fits, as 2.1.0 and 2.2.0 did. The user armed the run `outward`, and every earlier release here was pushed.
-- 2026-12-11 · (pm) The host builds rewrite resume's `.claude/worktrees/` mention, through each host's `capability.json`, as "the worktrees `git worktree list` shows on `worktree-agent-*` branches". The Claude parity mock now answers `git show :<path>` from the index rather than HEAD, and its clock is pinned to 2026-12-11. Why: the build's leak check refuses Claude-specific paths, the gate must read the staged plan, and a 1969 clock made every dated decision count as future.
-- 2026-12-11 · Stage 4 closed: 2.3.0 on all four hosts, the gate's parity scenarios on each, a live headless close on Claude Code, and stages 2 and 3 re-run. A fresh agent verified it, and the review found nothing to fix now ([report](evidence/stage-4/report.md), [review](evidence/stage-4/review.md)).
-- 2026-12-11 · (pm) The comparison is bounded: 50 checks, 1,000 characters a check, the latest 500 dated decision lines, 4,000 characters a line. Why: the plan text is user input, and the hook runs on every commit.
-- 2026-12-11 · Timing tests budget in multiples of a reference workload measured on the same machine: 8 for the hook's readers, 25 for the report renderer. Why: the user's pick, after the fixed 100 ms limit failed on this machine and the report's 500 ms one flaked under load; this replaces the earlier call to leave the Baseline's test as it was.
-- 2026-12-11 · Removed the 11 builder worktrees left from earlier sessions and their `worktree-agent-*` branches, and the untracked `docs/research/vanilla-claude-code-2026-11.md`. Why: the user asked; the four branches with commits not in `main` held Dec 6 builds whose files have since landed in `main` through other commits.
-- 2026-12-11 · Agents: wide, again. Why: the user's own command ("jbit autopilot wide outward") in this session.
+- 2026-12-13 · Publish only the field guide, through a GitHub Actions workflow, not Pages serving `main:/docs`; turn Pages on and push. Why: the user's pick ("Let's go with your recommendations."); serving `/docs` would also put the plan, research and every evidence page on the site.
+- 2026-12-13 · Autopilot, unattended and outward. Why: the user's own command ("jbit Autopilot outward").
+- 2026-12-13 · (pm) Scale: one stage, one plan; no charter. Research: none; nothing outside the repo changes this plan beyond GitHub's documented Pages-from-Actions flow, which the stage proves live.
+- 2026-12-13 · (pm) Archived the long-run hardening plan, whose goal was met; its binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal, so it starts a fresh plan, as `jbit:plan` says.
 
 ## Open questions
-- Stage 3's browser tests need Playwright: the `JBIT_CAPTURE_CACHE` cache, or an install, which waits for your yes (as `jbit:verify` says). Without it, 11 capture checks stay skipped and stage 3's dialog checks can't be proven.
-- From stage 1's review ([review](evidence/stage-1/review.md)), deferred:
+- From stage 1's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-1/review.md)), deferred:
   - A new session that starts after a commit that reworded checks without closing the stage seeds from HEAD, so it misses that reword. This is the HEAD fallback the plan decided on; closing the gap would mean seeding from the commit that first put the stage in `## Now`.
   - Outside autopilot the post-run gate doesn't run, so `sed -i … PLAN.md && git commit -am` gets past the gate, which reads the plan before `sed` changes it. The open-checks gate already has the same gap.
-- From stage 2's review ([review](evidence/stage-2/review.md)), deferred:
+- From stage 2's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-2/review.md)), deferred:
   - A plan saved with CRLF line endings loses its Mode line and every check, so the close gate sees no checks. This comes from older regexes, not this plan.
   - `jbit:resume` now runs the quick test command `CLAUDE.md` names before the user says go. A hostile repo with a planted evidence report could use that to run a command. Stage and verify already run the project's tests, but the `JBIT models:` line in `CLAUDE.md` waits for the user's word. Your call.
   - Every worktree merge commit lands after the last report, so the quick check runs again after each merge. It only costs time.
-- From stage 3's review ([review](evidence/stage-3/review.md)), deferred: the browser tests never open a dialog during load or after the steps, so `at load` and `after steps` are proven only by a fake-page unit test.
-- From stage 4's review ([review](evidence/stage-4/review.md)), deferred: no parity scenario checks that a future-dated decision is ignored (only a unit test does), and none reads the first-seen record kept in session state (the scenarios seed it from the last commit), so a host that lost that state between hook calls would go unnoticed.
+- From stage 3's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-3/review.md)), deferred: the browser tests never open a dialog during load or after the steps, so `at load` and `after steps` are proven only by a fake-page unit test.
+- From stage 4's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-4/review.md)), deferred: no parity scenario checks that a future-dated decision is ignored (only a unit test does), and none reads the first-seen record kept in session state (the scenarios seed it from the last commit), so a host that lost that state between hook calls would go unnoticed.
 - Next to stage 2, not in scope: `jbit:resume` doesn't look for a defect a dead session left planted (from the fail-first plan below). It could join stage 2 if you want it.
 - From stage 3 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
 - From stage 2 of [HTML evidence report](plans/2026-12-06-html-evidence-report.md) ([review](plans/2026-12-06-html-evidence-report/evidence/stage-2/review.md), [report](plans/2026-12-06-html-evidence-report/evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.
@@ -144,6 +108,7 @@ Agents: wide — confirmed 2026-12-11 14:11
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).
 
 ## Shipped
+- 2026-12-11 · Long-run hardening: the hook refuses a stage close whose checks were reworded or removed without a dated decision quoting them; stage and resume run a quick check when commits landed since the last evidence; resume lists builder worktrees; an optional `Progress:` line; `capture.mjs` logs and drives browser dialogs; on all four hosts (2.3.0, pushed) — [plan](plans/2026-12-11-long-run-hardening.md) · [evidence](plans/2026-12-11-long-run-hardening/evidence/)
 - 2026-12-06 · HTML evidence report: `report.mjs` in the verify skill renders each stage's `report.md` to `report.html` and the finished plan to `docs/evidence/index.html`, screenshots linked locally, on all four hosts (2.2.0, pushed) — [plan](plans/2026-12-06-html-evidence-report.md) · [evidence](plans/2026-12-06-html-evidence-report/evidence/)
 - 2026-12-06 · Fail-first trim: verify's fail-first step cut to the red run, revert and one guard step (mutation pass and tool section removed); an experiment against JBIT at `8d673e5` found the old verify passing checks with an untested, unnamed guard 10 of 10, which the guard step fails; a new eval case for it (2.2.0, pushed) — [plan](plans/2026-12-06-fail-first-trim.md) · [evidence](plans/2026-12-06-fail-first-trim/evidence/)
 - 2026-12-06 · Fail-first: verify plants a defect in risky logic and shows its test failing, then restores the code; a hand-planted mutation pass; the commit hook refuses a stage close without a red file per `fail-first` check, on all four hosts; two eval cases (2.2.0, pushed) — [plan](plans/2026-12-06-fail-first.md) · [evidence](plans/2026-12-06-fail-first/evidence/)

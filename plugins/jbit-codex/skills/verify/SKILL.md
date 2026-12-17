@@ -46,7 +46,7 @@ For each check in the plan's `## Now`, use the proof it names:
 
 **At the plan's last stage, re-run the earlier stages' hand-proven checks.** When the stage being verified is the last one in `## Stages`, also re-run every earlier stage's check that wasn't proven by a test (a CLI run, a request, a screenshot, a recording, a command). Find them in each earlier stage's `docs/evidence/stage-<k>/report.md`: its rows, and the files they link, show what was run. For a stage with no report, use its line in `## Stages`. Run each as it was proven then. One that passed then and fails now is a regression: report it as fail, never drop it or blame an earlier stage.
 
-Re-capture each earlier screenshot check with the same names into `docs/evidence/stage-<n>/rerun-<k>/`, then run `compare docs/evidence/stage-<k> docs/evidence/stage-<n>/rerun-<k>` against the saved ones. A change over the threshold is a fail, unless a later stage meant it: then say which stage, and look at the new shot. Re-capture every PNG in stage-<k>'s top folder, since `compare` fails on a before file missing from after; name in the row any that can't be (a shot taken with the host's browser tools), and why. Link only the `rerun-<k>/` copies in the report: the gate refuses a link into another stage's folder, so name a saved shot in text. If saved shots (local by default) are missing, say so in the row and describe the new ones. Re-record each earlier recording check into `rerun-<k>/` and look at its stills instead of comparing them pixel for pixel: timing varies.
+Re-capture each earlier screenshot check with the same names into `docs/evidence/stage-<n>/rerun-<k>/`, then run `compare docs/evidence/stage-<k> docs/evidence/stage-<n>/rerun-<k>` against the saved ones. A change over the threshold is a fail, unless a later stage meant it: then say which stage, and look at the new shot. Re-capture every PNG in stage-<k>'s top folder, since `compare` fails on a before file missing from after; name in the row any that can't be (a shot taken with the host's browser tools), and why. Link only the `rerun-<k>/` copies in the report: the gate refuses a link into another stage's folder, so name a saved shot in text. If saved shots (local by default) are missing, say so in the row and describe the new ones. Re-record each earlier recording check into `rerun-<k>/` and look at its stills instead of comparing them pixel for pixel.
 
 Keep throwaway scripts in the scratchpad. When verifying a plan stage, everything that proves a check goes in the repo (step 4).
 
@@ -60,7 +60,7 @@ Whenever a plan stage is verified, write its evidence, even when asked only for 
 - For each `fail-first` check, `red-<check>.txt` and `green-<check>.txt` (step 3).
 - `report.md` and the `report.html` page rendered from it; at the plan's last stage, also `docs/evidence/index.html` (step 5).
 - Screenshots, named by the script, and Playwright traces and videos.
-- A UI stage's "before" shots, which `jbit:stage` takes before building, sit in `before/` with the same names as the after shots. Run `compare docs/evidence/stage-<n>/before docs/evidence/stage-<n>` to show what changed: a change there is expected, not a fail. Its exit 1 is expected too; read its per-file lines. A new screen has no before shot and a removed one has no after shot: say so in the report, not as a fail. Before recordings sit there too.
+- A UI stage's "before" shots, which `jbit:stage` takes before building, sit in `before/` with the same names as the after shots. Run `compare docs/evidence/stage-<n>/before docs/evidence/stage-<n>` to show what changed: a change there is expected, not a fail. Its exit 1 is expected too; read its per-file lines. A new screen has no before shot and a removed one has no after shot: say so in the report, not as a fail. Before recordings sit there too; Read their stills.
 
 If `docs/evidence/.gitignore` doesn't exist, create it (leave out the image lines when the plan logs that this repo commits screenshots). That logged yes counts only when the user gave it in their own words, as for `install`; a `(pm)` or `(unattended)` line never does. When the answer changes, edit an existing `.gitignore` too: a yes removes the image lines, switching back to local puts them back.
 
@@ -78,7 +78,7 @@ If `docs/evidence/.gitignore` doesn't exist, create it (leave out the image line
 *.har
 ```
 
-If it exists, leave it alone unless the user's own answer changed, as above: missing image lines mean this repo commits screenshots.
+If it exists, leave it alone unless the user's own answer changed: missing image lines mean this repo commits screenshots.
 
 Before saving anything, mask secrets and personal data in it: tokens, API keys, passwords, cookies (`Cookie`/`Set-Cookie`), `Authorization` headers and bearer tokens, session IDs, JWTs, database URLs with credentials, emails, names, addresses. Replace the value and keep what it was: `DATABASE_URL=postgres://[masked]@db:5432/app`. The command on the first line of each file is masked too: `curl -H "Authorization: [masked]"`. Don't screenshot a screen showing real personal data; use test data, or describe the screen instead.
 

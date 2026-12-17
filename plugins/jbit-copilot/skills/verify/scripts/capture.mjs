@@ -5,9 +5,9 @@
 // Run `node capture.mjs --help` for usage.
 import Module, { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, realpathSync, writeFileSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, lstatSync, realpathSync, rmSync, writeFileSync, statSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -22,6 +22,7 @@ const HELP = `JBIT capture — screenshots and pixel compare with Playwright (Ch
 
 Usage:
   node capture.mjs shot <url|file> --name <name> --out <dir> [options]
+  node capture.mjs record <url|file> --name <name> --out <dir> --steps <file.json> [options]
   node capture.mjs compare <before-dir> <after-dir> [--threshold <fraction>]
   node capture.mjs where              which Playwright would be used
   node capture.mjs install            install playwright-core@${PIN} + Chromium headless shell into the JBIT cache
@@ -53,6 +54,18 @@ Without a step's "dialog" the default is Playwright's: dismissed (a confirm answ
 beforeunload is accepted. A step's "dialog" lasts only while that step runs, then the default comes back; a
 dialog opened later (by a timer, say) gets the default.
 
+record films the page while its steps run, for checks that depend on motion (a transition, an animation, a drag).
+It writes <out>/<name>-<width>-<theme>.webm for every width x theme, stills from the recording at
+<out>/frames/<name>-<width>-<theme>-<ms>ms.png (animations keep running), and <out>/<name>-console.txt as shot does.
+It takes shot's --widths, --height, --themes, --wait-for, --steps (required), --mask (stills only) and --timeout, and:
+  --frames <ms,...>      still times in ms from the start of the first step (approximate); given, the recording runs
+                         until the last one. Default 0,250,500,1000,2000, keeping those inside the recording
+  --hold <ms>            keep recording this long after the last step, default 1000
+A recording never runs past 30 s from the page's opening. --name may not hold "..", and --out must be inside the
+project (the git top level of the current folder or --project, else that folder) or the temp folder (the scratchpad);
+both are refused before any browser starts. Video needs Playwright's ffmpeg: without it record names the command
+that installs it and writes nothing.
+
 compare reports, for each PNG in both folders, changed or unchanged and the fraction of pixels that differ (a size
 change counts as fully changed). A before file missing from after fails; files only in after are listed.
 
@@ -72,7 +85,7 @@ class Exit extends Error {
 
 // ---------- arguments
 
-const VALUE_FLAGS = new Set(['--name', '--out', '--widths', '--height', '--themes', '--wait-for', '--steps', '--mask', '--timeout', '--compare', '--threshold', '--project'])
+const VALUE_FLAGS = new Set(['--frames', '--hold', '--name', '--out', '--widths', '--height', '--themes', '--wait-for', '--steps', '--mask', '--timeout', '--compare', '--threshold', '--project'])
 const BOOL_FLAGS = new Set(['--viewport-only', '--help', '-h'])
 
 function parseArgs(argv) {
@@ -598,11 +611,90 @@ async function runStep(page, step, baseUrl, timeout) {
   }
 }
 
+/** Log the page's console, page errors, dialogs, failed requests and HTTP errors; console and page errors are problems. */
+function watchPage(context, page, label, current, { log, note, problem }) {
+  page.on('console', m => {
+    const loc = m.location?.()
+    note(`[console.${m.type()}] ${m.text()}${loc?.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
+    if (m.type() === 'error') problem(`${label}: console error: ${m.text()}`)
+  })
+  page.on('pageerror', e => {
+    note(`[pageerror] ${e?.message ?? e}`)
+    problem(`${label}: page error: ${e?.message ?? e}`)
+  })
+  watchDialogs(context, page, current, line => { log.push(line); console.log(`${label} ${line}`) })
+  page.on('requestfailed', r => note(`[requestfailed] ${r.method()} ${r.url()} — ${r.failure()?.errorText ?? 'failed'}`))
+  page.on('response', r => { if (r.status() >= 400) note(`[http ${r.status()}] ${r.request().method()} ${r.url()}`) })
+}
+
+const firstLine = err => String(err?.message ?? err).split('\n')[0]
+
+/** Open the URL; false (logged as a problem) when it fails to load or answers HTTP 400 or more. */
+async function load(page, url, timeout, label, { note, problem }) {
+  let response
+  try {
+    response = await page.goto(url, { waitUntil: 'load', timeout })
+  } catch (err) {
+    note(`[load failed] ${firstLine(err)}`)
+    problem(`${label}: page failed to load: ${firstLine(err)}`)
+    return false
+  }
+  if (response && response.status() >= 400) {
+    note(`[load failed] HTTP ${response.status()} for ${url}`)
+    problem(`${label}: page failed to load: HTTP ${response.status()} for ${url}`)
+    return false
+  }
+  return true
+}
+
+/** The name and output checks shot and record share; record's are stricter (see checkRecordOutput). */
+function checkName(name) {
+  if (!name || !/^[\w.-]+$/.test(name)) throw new Exit(EXIT.usage, '--name is required: letters, digits, ".", "_" or "-"')
+  return name
+}
+
+/** The real path a folder would have: its nearest existing ancestor's real path, then the rest. Null when a link in it can't be resolved. */
+function realTarget(dir) {
+  const rest = []
+  let d = resolve(dir)
+  for (;;) {
+    let exists = true
+    try { lstatSync(d) } catch { exists = false }
+    if (exists) { try { return join(realpathSync(d), ...rest) } catch { return null } }
+    if (d === dirname(d)) return join(d, ...rest)
+    rest.unshift(basename(d))
+    d = dirname(d)
+  }
+}
+
+/** Where record may write: the git top level of the current folder and of --project (else the folder itself), and the temp folder. */
+export function outRoots(projectDir, { cwd = process.cwd(), temp = tmpdir(), owned = ownedByMe } = {}) {
+  const roots = []
+  for (const d of [cwd, projectDir]) {
+    if (!d) continue
+    const real = realOrResolved(d)
+    roots.push(gitTop(real, owned) ?? real)
+  }
+  for (const t of [temp, process.platform === 'win32' ? null : '/tmp']) if (t && existsSync(t)) roots.push(realOrResolved(t))
+  return [...new Set(roots)]
+}
+
+/** record's name and --out checks, run before any browser: no ".." in the name, and --out inside outRoots by real path. */
+export function checkRecordOutput(name, out, projectDir, roots = outRoots(projectDir)) {
+  checkName(name)
+  if (name.includes('..')) throw new Exit(EXIT.usage, `--name may not hold "..": ${name}`)
+  if (!out) throw new Exit(EXIT.usage, '--out <dir> is required')
+  const real = realTarget(out)
+  const inside = real && roots.some(r => real === r || real.startsWith(r.endsWith(sep) ? r : r + sep))
+  if (!inside) throw new Exit(EXIT.usage, `--out ${out} is outside the project and the temp folder (allowed: ${roots.join(', ')}); refused`)
+  return resolve(out)
+}
+
 async function shot(opts) {
   const [target, ...rest] = opts._
   if (!target || rest.length) throw new Exit(EXIT.usage, 'shot takes one URL or file (see --help)')
   const url = checkUrl(target)
-  if (!opts.name || !/^[\w.-]+$/.test(opts.name)) throw new Exit(EXIT.usage, '--name is required: letters, digits, ".", "_" or "-"')
+  checkName(opts.name)
   if (!opts.out) throw new Exit(EXIT.usage, '--out <dir> is required')
   const widths = list(opts.widths, '390,1280').map(w => number(w, 0, 'a width', 200, 4000))
   const themes = list(opts.themes, 'light,dark')
@@ -621,7 +713,6 @@ async function shot(opts) {
   const written = []
   const note = text => log.push(redact(text))
   const problem = text => problems.push(redact(text))
-  const firstLine = err => String(err?.message ?? err).split('\n')[0]
   const logFile = join(out, `${opts.name}-console.txt`)
   try {
     for (const width of widths) {
@@ -632,32 +723,9 @@ async function shot(opts) {
         try {
           context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: 1 })
           const page = await context.newPage()
-          page.on('console', m => {
-            const loc = m.location?.()
-            note(`[console.${m.type()}] ${m.text()}${loc?.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
-            if (m.type() === 'error') problem(`${label}: console error: ${m.text()}`)
-          })
-          page.on('pageerror', e => {
-            note(`[pageerror] ${e?.message ?? e}`)
-            problem(`${label}: page error: ${e?.message ?? e}`)
-          })
           let at = { label: 'load' }
-          watchDialogs(context, page, () => at, line => { log.push(line); console.log(`${label} ${line}`) })
-          page.on('requestfailed', r => note(`[requestfailed] ${r.method()} ${r.url()} — ${r.failure()?.errorText ?? 'failed'}`))
-          page.on('response', r => { if (r.status() >= 400) note(`[http ${r.status()}] ${r.request().method()} ${r.url()}`) })
-          let response
-          try {
-            response = await page.goto(url, { waitUntil: 'load', timeout })
-          } catch (err) {
-            note(`[load failed] ${firstLine(err)}`)
-            problem(`${label}: page failed to load: ${firstLine(err)}`)
-            continue
-          }
-          if (response && response.status() >= 400) {
-            note(`[load failed] HTTP ${response.status()} for ${url}`)
-            problem(`${label}: page failed to load: HTTP ${response.status()} for ${url}`)
-            continue
-          }
+          watchPage(context, page, label, () => at, { log, note, problem })
+          if (!await load(page, url, timeout, label, { note, problem })) continue
           try {
             for (const [i, step] of steps.entries()) {
               at = { label: `step ${i + 1}`, step }
@@ -701,6 +769,158 @@ async function shot(opts) {
     if (c !== EXIT.ok) code = c
   }
   return code
+}
+
+// ---------- record
+
+const RECORD_MAX = 30000
+const DEFAULT_FRAMES = [0, 250, 500, 1000, 2000]
+const sleepUntil = when => new Promise(ok => setTimeout(ok, Math.max(0, when - Date.now())))
+
+/** The message for a Playwright without ffmpeg, naming the command that installs it. */
+function ffmpegMessage(found, msg) {
+  const fix = found.source === 'cache'
+    ? `the JBIT cache at ${dirname(found.browsers)} has no ffmpeg; with the user's yes run: node ${sq(SELF)} install`
+    : `the project's Playwright has no ffmpeg; with the user's yes run \`npx playwright install ffmpeg\` in the project`
+  return `record needs Playwright's ffmpeg to write video, and none was found: ${fix}\nNothing was written.\n\n${msg.split('\n')[0]}`
+}
+
+async function record(opts) {
+  const [target, ...rest] = opts._
+  if (!target || rest.length) throw new Exit(EXIT.usage, 'record takes one URL or file (see --help)')
+  const url = checkUrl(target)
+  const projectDir = opts.project ?? process.cwd()
+  const out = checkRecordOutput(opts.name, opts.out, projectDir)
+  if (!opts.steps) throw new Exit(EXIT.usage, 'record needs --steps <file.json>: the actions to film')
+  const widths = list(opts.widths, '390,1280').map(w => number(w, 0, 'a width', 200, 4000))
+  const themes = list(opts.themes, 'light,dark')
+  for (const t of themes) if (!['light', 'dark'].includes(t)) throw new Exit(EXIT.usage, `theme must be light or dark, got ${t}`)
+  const height = number(opts.height, 800, '--height', 200, 4000)
+  const timeout = number(opts.timeout, 30000, '--timeout', 100, 600000)
+  const hold = number(opts.hold, 1000, '--hold', 0, RECORD_MAX)
+  const frames = opts.frames === undefined ? DEFAULT_FRAMES
+    : [...new Set(list(opts.frames, '').map(f => Math.round(number(f, 0, 'a --frames time', 0, RECORD_MAX))))].sort((a, b) => a - b)
+  if (!frames.length) throw new Exit(EXIT.usage, '--frames needs at least one time in ms')
+  const steps = readSteps(opts.steps)
+
+  const { browser, found } = await launch(projectDir)
+  console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
+  const log = []
+  const problems = []
+  const written = []
+  const note = text => log.push(redact(text))
+  const problem = text => problems.push(redact(text))
+  const logFile = join(out, `${opts.name}-console.txt`)
+  const framesDir = join(out, 'frames')
+  // Playwright names its videos itself: they land here and are saved under our names once the context closes
+  const videoTmp = mkdtempSync(join(tmpdir(), 'jbit-record-'))
+  let noFfmpeg = false
+  try {
+    for (const width of widths) {
+      for (const theme of themes) {
+        const label = `${width} ${theme}`
+        const stem = `${opts.name}-${width}-${theme}`
+        note(`== ${opts.name} ${width}px ${theme} — ${url} (recording)`)
+        let context
+        let page
+        let keep = false
+        try {
+          context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: 1, recordVideo: { dir: videoTmp, size: { width, height } } })
+          try {
+            page = await context.newPage()
+          } catch (err) {
+            const msg = String(err?.message ?? err)
+            if (/ffmpeg/i.test(msg)) { noFfmpeg = true; throw new Exit(EXIT.launch, ffmpegMessage(found, msg)) }
+            throw err
+          }
+          const deadline = Date.now() + RECORD_MAX
+          mkdirSync(framesDir, { recursive: true })
+          let at = { label: 'load' }
+          watchPage(context, page, label, () => at, { log, note, problem })
+          if (!await load(page, url, Math.min(timeout, deadline - Date.now()), label, { note, problem })) continue
+          keep = true
+          const t0 = Date.now()
+          let stopAt = Infinity
+          const stills = (async () => {
+            for (const ms of frames) {
+              if (t0 + ms > deadline) { note(`[frame] ${ms}ms skipped: past the 30 s cap`); continue }
+              await sleepUntil(Math.min(t0 + ms, stopAt))
+              if (t0 + ms > stopAt) break
+              const file = join(framesDir, `${stem}-${ms}ms.png`)
+              try {
+                await page.screenshot({ path: file, mask: opts.mask.map(sel => page.locator(sel)), timeout: Math.max(100, deadline - Date.now()) })
+                written.push(file)
+                note(`[frame] ${ms}ms (taken at ${Date.now() - t0}ms)`)
+              } catch (err) {
+                note(`[frame failed] ${ms}ms: ${firstLine(err)}`)
+                problem(`${label}: still at ${ms}ms failed: ${firstLine(err)}`)
+              }
+            }
+          })()
+          let capTimer
+          const capped = new Promise(ok => { capTimer = setTimeout(() => ok('cap'), Math.max(0, deadline - Date.now())) })
+          const drive = (async () => {
+            for (const [i, step] of steps.entries()) {
+              at = { label: `step ${i + 1}`, step }
+              await runStep(page, step, url, Math.max(100, Math.min(timeout, deadline - Date.now())))
+            }
+            at = { label: 'after steps' }
+            if (opts['wait-for']) await page.waitForSelector(opts['wait-for'], { state: 'visible', timeout: Math.max(100, Math.min(timeout, deadline - Date.now())) })
+          })()
+          try {
+            if (await Promise.race([drive, capped]) === 'cap') {
+              drive.catch(() => {})
+              note('[state failed] the steps ran past the 30 s recording cap')
+              problem(`${label}: the steps ran past the 30 s recording cap`)
+            }
+          } catch (err) {
+            note(`[state failed] ${firstLine(err)}`)
+            problem(`${label}: couldn't reach the state: ${firstLine(err)}`)
+          } finally { clearTimeout(capTimer) }
+          const last = Date.now()
+          // explicit frames keep the recording going until the last one; default frames only fill the recording
+          stopAt = Math.min(deadline, Math.max(last + hold, opts.frames === undefined ? 0 : t0 + frames.at(-1)))
+          note(`[recording] steps done at ${last - t0}ms, stopped at ${stopAt - t0}ms`)
+          await sleepUntil(stopAt)
+          await stills
+        } catch (err) {
+          if (err instanceof Exit) throw err
+          note(`[record failed] ${firstLine(err)}`)
+          problem(`${label}: record failed: ${firstLine(err)}`)
+        } finally {
+          const video = page?.video()
+          await context?.close().catch(() => {})
+          if (video) {
+            const file = join(out, `${stem}.webm`)
+            try {
+              if (keep) { await video.saveAs(file); written.push(file); console.log(`wrote ${file}`) }
+            } catch (err) {
+              note(`[video failed] ${firstLine(err)}`)
+              problem(`${label}: saving the video failed: ${firstLine(err)}`)
+            }
+            await video.delete().catch(() => {})
+          }
+        }
+      }
+    }
+  } finally {
+    await browser.close().catch(() => {})
+    rmSync(videoTmp, { recursive: true, force: true })
+    if (!noFfmpeg) {
+      mkdirSync(out, { recursive: true })
+      writeFileSync(logFile, log.join('\n') + '\n')
+      console.log(`wrote ${logFile}`)
+    }
+  }
+  const videos = written.filter(f => f.endsWith('.webm')).length
+  console.log(`${videos} of ${widths.length * themes.length} recordings and ${written.length - videos} stills written (stills in ${framesDir})`)
+  if (problems.length) {
+    console.error(`FAILED: ${problems.length} problem(s) — see ${logFile}`)
+    for (const p of problems) console.error(`  ${p}`)
+    return EXIT.failed
+  }
+  console.log('No load failures, console errors or page errors.')
+  return EXIT.ok
 }
 
 // ---------- compare
@@ -833,6 +1053,7 @@ export async function main(argv) {
   const [cmd, ...args] = opts._
   opts._ = args
   if (cmd === 'shot') return shot(opts)
+  if (cmd === 'record') return record(opts)
   if (cmd === 'compare' || cmd === '--compare') return compare(opts)
   if (cmd === 'install' || cmd === '--install') return install()
   if (cmd === 'where' || cmd === '--where') {

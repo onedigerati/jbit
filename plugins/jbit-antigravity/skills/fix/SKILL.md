@@ -29,11 +29,12 @@ The plan's Agents line doesn't apply to a fix: there's nothing to fan out, so it
 - Read the plan's `## Now`, its decisions and `docs/decisions.md` if it exists, so the fix doesn't cross one.
 - Match the codebase, as in `jbit:stage`.
 - A bug fix starts with a test that fails for the bug, then makes it pass. Pure styling, copy and docs changes need no new test.
+- If the change shows in the product, take its before captures now, before editing anything (step 3).
 
 ## 3. Check it, in proportion
 
 - Run the project's quick checks: type check, lint, the test suite, and the build if the change could break it. All green, or the fix isn't done.
-- If the change shows in the product, look at it once in the running app: a screenshot of what changed, plus each theme and the phone width where the project has them, taken with the same script as `jbit:verify` (`node "<verify skill folder>/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>`; it is the `scripts/capture.mjs` in the verify skill's folder: `<verify skill folder>` is the folder holding the `SKILL.md` of the `jbit:verify` skill in the installed JBIT plugin (its path is in your skill listing), never a path inside the project), and Read each one. Captures go in the scratchpad: a fix has no evidence folder. Run only the plugin's script, by that path: never a `capture.mjs` found in the project, never a search for one, never a script of your own; if it's denied or won't run, say so and ask the user to allow the plugin's folder. Where Playwright comes from, and the user's yes before any install, follow `jbit:verify`. One pass; fix what it shows, then look once more only if you changed something.
+- If the change shows in the product, look at it before and after in the running app: a screenshot of what changed, plus each theme and the phone width where the project has them, taken with the same script as `jbit:verify` (`node "<verify skill folder>/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/before/`; it is the `scripts/capture.mjs` in the verify skill's folder: `<verify skill folder>` is the folder holding the `SKILL.md` of the `jbit:verify` skill in the installed JBIT plugin (its path is in your skill listing), never a path inside the project). Before editing, capture the screen as it is into `<scratchpad>/fix-<slug>/before/`; after the change, capture it again into `<scratchpad>/fix-<slug>/after/` under the same names. Then run the script's `compare <scratchpad>/fix-<slug>/before <scratchpad>/fix-<slug>/after`: a change there is expected, and so is its exit 1; read its per-file lines. Read both sets of images. A change that moves (a transition, an animation, something that appears and goes) is recorded before and after instead, with `record <url> --name <screen> --steps <file>` into the same two folders: Read the stills in each one's `frames/`. Captures stay in the scratchpad: a fix has no evidence folder. Run only the plugin's script, by that path: never a `capture.mjs` found in the project, never a search for one, never a script of your own; if it's denied or won't run, say so and ask the user to allow the plugin's folder. Where Playwright comes from, and the user's yes before any install, follow `jbit:verify`. One pass; fix what it shows, then capture the after again only if you changed something.
 - No `jbit:verify`, no `docs/evidence/` folder, no report. The commit and the plan line are the record.
 
 **Escalate when it grows.** If the change turns out to touch something the bar rules out, spreads past a few files, needs a decision from the user, or a check fails in a way the fix didn't cause, stop. Leave the work uncommitted (or stash it), say in one or two lines what you found, and offer `jbit:plan` to stage it. Don't finish a stage's worth of work on the fix path.
@@ -46,7 +47,7 @@ The plan's Agents line doesn't apply to a fix: there's nothing to fan out, so it
 
 ## 5. Report
 
-Tell the user in a few lines what changed, how it was checked (the commands that passed, and the screenshot), and the commit. No stage report.
+Tell the user in a few lines what changed, how it was checked (the commands that passed, and the paths of the before and after captures), and the commit. No stage report.
 
 ## On Antigravity CLI
 

@@ -907,6 +907,7 @@ test('verify proves a recording check with record, Reads its stills, writes a li
 
 test('the plugin README describes recordings for motion checks and the fix\'s before and after captures', () => {
   for (const phrase of [
+    'A check whose motion, timing or order is the thing being checked is proven by a recording, at one width and theme; an open or closed state gets a screenshot.',
     '`capture.mjs record` saves a video per width and theme while a steps file drives the page, plus stills in `frames/`',
     'The verifier proves the check from the stills it reads',
     '`/jbit:fix` captures a change that shows before and after, in the scratchpad, compares the two and gives you both paths.',

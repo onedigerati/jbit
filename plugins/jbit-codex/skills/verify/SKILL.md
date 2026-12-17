@@ -5,7 +5,7 @@ description: Verify work against the running product and the project's own check
 
 # JBIT: verify
 
-Verification proves it does what the plan says, in the running product.
+Verification proves the work does what the plan says, in the running product.
 
 Who runs it follows the plan's Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn't honouring yet counts as balanced), a plan stage's verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, how it was checked, 20 lines at most, no diffs or file dumps, and then its full table under `## Report`. Never brief it to write `report.md`: a subagent's report file isn't trusted as the main session's, so the main session writes `report.md` itself, from its rows as they came, in the report's format, before any fix. Under `lean`, the main session runs it with no other agent running. No line (`balanced`): either. A fresh verifier agent gets the plan's Models line's `verify` setting: pass the line's model and effort for the role on the `spawn_agent` call, and leave out a half it doesn't set (with no `verify` setting, name neither). Never choose an effort yourself. Under `lean`, verify stays in the main session, on the session's model, whatever the line sets. If you were spawned to verify, run it yourself, and hand the table back under `## Report` instead of writing `report.md`.
 

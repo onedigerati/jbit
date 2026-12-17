@@ -868,7 +868,8 @@ test('fix captures a change that shows before and after with the same capture sc
     'Before editing, capture the screen as it is into `<scratchpad>/fix-<slug>/before/`; after the change, capture it again into `<scratchpad>/fix-<slug>/after/` under the same names.',
     'Then run the script\'s `compare <scratchpad>/fix-<slug>/before <scratchpad>/fix-<slug>/after`',
     'Read both sets of images.',
-    'A change that moves (a transition, an animation, something that appears and goes) is recorded before and after instead, with `record <url> --name <screen> --steps <file>` into the same two folders: Read the stills in each one\'s `frames/`.',
+    'Only when the bug is in the motion itself (its timing, order or smoothness) record before and after instead, at one width and theme, with `record <url> --name <screen> --steps <file> --widths <w> --themes <t>` into the same two folders: Read the stills in each one\'s `frames/`.',
+    'Anything else gets before and after screenshots, even something that opens, closes or animates.',
     'Captures stay in the scratchpad: a fix has no evidence folder.',
     '- If the change shows in the product, take its before captures now, before editing anything (step 3).',
     '(the commands that passed, and the paths of the before and after captures)',
@@ -878,22 +879,27 @@ test('fix captures a change that shows before and after with the same capture sc
 })
 
 // Video evidence for motion (2026-12-17): plan writes recording proofs, stage records befores, verify proves from stills.
-test('plan writes a motion check\'s proof as a recording', () => {
-  assert.ok(skill('plan').includes('A check that depends on motion (a transition, an animation, a drag, something that appears and goes) is proven by a video: `proof: recording of <state> at <widths>, <themes>; a screenshot can\'t show the motion`.'), 'plan doesn\'t write recording proofs')
+test('plan writes a recording proof only when the motion is what\'s checked, at one width and theme', () => {
+  for (const phrase of [
+    'A check is proven by a recording only when a still of its start or end state can\'t show pass or fail, because the motion, timing or order is what\'s checked: `proof: recording of <state> at <width>, <theme>; a screenshot can\'t show the motion`.',
+    'An open or closed state (a modal, a dropdown, a toast) gets a screenshot.',
+    'A recording proof names one width and one theme, unless the check says the motion differs across them.',
+  ]) assert.ok(skill('plan').includes(phrase), `plan doesn't say: ${phrase}`)
+  assert.ok(!skill('plan').includes('something that appears and goes'), 'plan still records anything that appears and goes')
 })
 
-test('stage takes before recordings for its recording checks into before/ under the names verify will use', () => {
+test('stage takes before recordings for its recording checks into before/ at the proof\'s width and theme, under the names verify will use', () => {
   const stage = skill('stage')
-  assert.ok(stage.includes('Take before recordings for the stage\'s recording checks the same way, with `record <url> --name <screen> --steps <file> --out docs/evidence/stage-<n>/before/`, under the names verify will use'), 'stage doesn\'t take before recordings')
+  assert.ok(stage.includes('Take before recordings for the stage\'s recording checks the same way, with `record <url> --name <screen> --steps <file> --out docs/evidence/stage-<n>/before/` at the one width and theme each proof names (`--widths`, `--themes`), not every pair, under the names verify will use'), 'stage doesn\'t take before recordings at the proof\'s width and theme')
   assert.ok(stage.indexOf('Take before recordings') < stage.indexOf('**Foundation yourself'), 'stage takes the before recordings after building starts')
 })
 
 test('verify proves a recording check with record, Reads its stills, writes a line per recording, and re-records at the last stage instead of comparing', () => {
   const text = skill('verify')
   for (const phrase of [
-    '**Recording checks** need motion: prove each with `record`: `shot`\'s widths and themes, a required `--steps`, a stills-only `--mask`, plus `--frames <ms,…>` and `--hold <ms>`. It writes `<name>-<width>-<theme>.webm` plus stills in `frames/`.',
+    '**Recording checks** need motion: prove each with `record` at the one width and theme its proof names (`--widths`, `--themes`), with a required `--steps`, a stills-only `--mask`, plus `--frames <ms,…>` and `--hold <ms>`. It writes `<name>-<width>-<theme>.webm` plus stills in `frames/`.',
     'Read its stills and prove the check from them, not the video; write one line per recording under `Screenshots:` on what they show.',
-    'Re-record each earlier recording check into `rerun-<k>/` and look at its stills instead of comparing them pixel for pixel',
+    'Re-record each earlier recording check into `rerun-<k>/`, at its proof\'s width and theme, and look at its stills instead of comparing them pixel for pixel',
     'Before recordings sit there too; Read their stills.',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
   assert.ok(text.indexOf('Re-record each earlier') > text.indexOf('At the plan\'s last stage, re-run'), 'verify re-records outside the last-stage re-run')

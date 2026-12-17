@@ -38,14 +38,20 @@ dialog opened later (by a timer, say) gets the default.
 record films the page while its steps run, for checks that depend on motion (a transition, an animation, a drag).
 It writes <out>/<name>-<width>-<theme>.webm for every width x theme, stills from the recording at
 <out>/frames/<name>-<width>-<theme>-<ms>ms.png (animations keep running), and <out>/<name>-console.txt as shot does.
-It takes shot's --widths, --height, --themes, --wait-for, --steps (required), --mask (stills only) and --timeout, and:
-  --frames <ms,...>      still times in ms from the start of the first step (approximate); given, the recording runs
-                         until the last one. Default 0,250,500,1000,2000, keeping those inside the recording
+It takes shot's --widths, --height, --themes, --wait-for, --steps (required), --mask and --timeout, and:
+  --frames <ms,...>      still times in ms from the start of the first step (approximate), at most 50; given, the
+                         recording runs until the last one, and one that can't be taken fails the run.
+                         Default 0,250,500,1000,2000, keeping those inside the recording
   --hold <ms>            keep recording this long after the last step, default 1000
-A recording never runs past 30 s from the page's opening. --name may not hold "..", and --out must be inside the
-project (the git top level of the current folder or --project, else that folder) or the temp folder (the scratchpad);
-both are refused before any browser starts. Video needs Playwright's ffmpeg: without it record names the command
-that installs it and writes nothing.
+  --mask covers stills only; the video is not masked: don't record a screen showing real personal data.
+At most 8 recordings (widths x themes). A recording never runs past 30 s from the page's opening, and no still is
+taken after it stops. An earlier run's video and stills under the same name, width and theme are removed first.
+Refused before any browser starts: a --name holding "..", "/" or "\"; an --out outside the git top level of the
+current folder (outside git, the current folder itself), where neither may be / or the home folder and a non-git
+folder may not be writable by others (/tmp), and outside the temp folder's private folders (the first folder below
+the temp folder must be yours, a real folder and closed to everyone else, mode 700, as the scratchpad is); and any
+output file or the frames folder that exists as a link. The console log keeps at most 1000 lines of 2000 characters.
+Video needs Playwright's ffmpeg: without it record names the command that installs it and writes nothing.
 
 compare reports, for each PNG in both folders, changed or unchanged and the fraction of pixels that differ (a size
 change counts as fully changed). A before file missing from after fails; files only in after are listed.

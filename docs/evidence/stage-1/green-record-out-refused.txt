@@ -1,10 +1,11 @@
 JBIT_CAPTURE_CACHE=$HOME/.cache/jbit/capture node --test plugins/jbit/tests/capture.check.mjs
 ## revert: cmp <copy> plugins/jbit/skills/verify/scripts/capture.mjs
 identical
-and identical to HEAD (fcad563)
+and identical to HEAD (2380143)
 ## status before planting (git status --short -- . ':!docs/evidence'):
 (empty)
-## status after revert:
+## status after every revert (same check, run by the guard loop after each one): same
+## status now:
 (empty)
 ## green run
 ok 1 - lookup: the project's playwright-core comes before the cache
@@ -86,22 +87,26 @@ ok 76 - record: a drawer sliding in gives a playable webm and a console log
 ok 77 - record: a still per --frames time, with animations running (mid-transition differs from first and last)
 ok 78 - record: a console or page error exits 1 and is named in the console file
 ok 79 - record: the JBIT cache without ffmpeg names ffmpeg and the script's install, and leaves no partial files
-# tests 79
-# pass 79
+ok 80 - record: no --name or no --out is a usage refusal before any browser starts
+ok 81 - record: an --out under a dangling link is refused cleanly and nothing is created
+ok 82 - record: --out set to the project root itself is allowed
+# tests 82
+# pass 82
 # fail 0
 # skipped 0
 exit 0
 
-## guards (each removed alone, full capture suite run, reverted with cmp identical; per-run output in scratchpad)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:685 name.includes('..') — killed by 'record: --name with /, \\ or .. is refused before any browser starts' (the red run)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:652 !/^[\w.-]+$/.test(name) (right of ||) — killed by 'record: --name with /, \\ or .. is refused before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:689 if (!inside) throw — killed by 'record: --out outside the project and the temp folder is refused ...'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:688 real.startsWith(...) (right of ||) — killed by 'record: --out outside ...' (allowed --out never reached the browser) and tests 75-79
-guard plugins/jbit/skills/verify/scripts/capture.mjs:652 !name (left of ||) — survived: gap, record with no --name: TypeError at name.includes, exit 1 instead of the usage exit 2 (still refused before the browser)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:686 if (!out) throw — survived: gap, record with no --out: TypeError in path.resolve, exit 1 instead of exit 2 (still before the browser)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:688 real && (left of &&) — survived: gap, --out under a dangling symlink inside /tmp: TypeError, exit 1 instead of the clean refusal (still before the browser)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:688 real === r (left of ||) — survived: gap, --out equal to the project root itself is then refused; no test passes the root as --out
-guard plugins/jbit/skills/verify/scripts/capture.mjs:674 if (!d) continue — survived: unreachable (record always passes projectDir = --project ?? cwd, and cwd is always set); equivalent, no input exposes it
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 t && (left of &&) — survived: unreachable on Linux (t is null only for the win32 /tmp entry); equivalent here
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 existsSync(t) (right of &&) — survived: a missing temp folder would only add a root no real path can sit under unless created later; no test
-note: two guard runs (real === r, t &&) also failed 'dialogs: a confirm in a popup the capture opened' (test 71); that test is flaky on clean code too: base flaky: 2/30 at f9e0eb7, head 4/30 (interleaved runs of: JBIT_CAPTURE_CACHE=$HOME/.cache/jbit/capture node --test --test-name-pattern='popup the capture opened' plugins/jbit/tests/capture.check.mjs); earlier isolated 15 each: base 0/15, head 3/15
+## guards (each removed alone, full capture suite run, reverted, cmp identical, status unchanged; per-run output in the scratchpad)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:652 `!name` (left of ||) — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:652 `!/^[\w.-]+$/.test(name)` (right of ||) — killed by 'record: --name with /, \\ or .. is refused before any browser starts'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:685 `if (name.includes('..')) throw` — killed by 'record: --name with /, \\ or .. is refused before any browser starts' (the red run)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:686 `if (!out) throw` — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:688 `if (!real) throw` (dangling link) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real === r` (left of ||) — killed by 'record: --out set to the project root itself is allowed'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real.startsWith(...)` (right of ||) — killed by 'record: --out outside the project and the temp folder is refused ...' and the five record tests that write into an allowed --out
+guard plugins/jbit/skills/verify/scripts/capture.mjs:690 `if (!inside) throw` — killed by 'record: --out outside the project and the temp folder is refused ...' and 'record: --out set to the project root itself is allowed'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:663 realTarget's `catch { return null }` (unresolvable link) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:664 realTarget's `if (d === dirname(d)) return` — survived: unreachable on Linux ("/" always exists, so the climb stops at the exists branch first); equivalent
+guard plugins/jbit/skills/verify/scripts/capture.mjs:674 outRoots' `if (!d) continue` — survived: unreachable from the CLI (record passes --project ?? cwd, and cwd is always set); equivalent
+guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `t &&` (left of &&) — survived: equivalent (existsSync(null) is false, so removing it changes nothing)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `existsSync(t)` (right of &&) — survived: gap, TMPDIR set to a folder that doesn't exist: as committed, `--out <that folder>/x` is refused with exit 2; with the guard removed it passes the refusal and reaches the browser (exit 4 only because Playwright can't mkdtemp there; nothing written). Probe: guard-existsSync-tmpdir.txt. The exposing input is the environment, not a CLI argument or the steps file.

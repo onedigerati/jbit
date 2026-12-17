@@ -250,6 +250,15 @@ test('videos: with before/ under the same name, before and after players sit sid
   assert.doesNotMatch(html, /data:/)
 })
 
+test('videos: a report linking before/x.webm directly shows it once, never paired with itself', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  const html = renderStage(stage('# T\n\nScreenshots:\n- [x](before/x.webm): the old drawer\n', { 'before/x.webm': WEBM, 'before/before/x.webm': WEBM }))
+  assert.doesNotMatch(html, /shots pair/)
+  assert.equal((html.match(/<video /g) || []).length, 1)
+  assert.ok(html.includes('<div class="shots"><figure><video controls preload="metadata" muted playsinline src="before/x.webm"'))
+  assert.doesNotMatch(html, /src="before\/before\/x.webm"/)
+})
+
 test('videos: a missing video gets a placeholder, no player', () => {
   const html = renderStage(stage('# T\n\nScreenshots:\n- [gone.webm](gone.webm): gone\n'))
   assert.match(html, /gone.webm — local only, not on this machine/)

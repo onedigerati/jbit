@@ -1630,6 +1630,18 @@ test('an absolute image link is refused as outside the stage folder', async ($, 
   expect(deny).toContain('outside')
 })
 
+test('a video link that climbs above the repo root and back down is refused as outside, even when the file exists', async ($, on) => {
+  const deny = await closeWithImages($, on, reportLinking('[x](../../../../docs/evidence/stage-2/x.webm)'), ['docs/evidence/stage-2/x.webm'])
+  expect(deny).toContain('../../../../docs/evidence/stage-2/x.webm')
+  expect(deny).toContain('outside')
+})
+
+test('an image link that climbs above the repo root and back down is refused as outside, even when the file exists', async ($, on) => {
+  const deny = await closeWithImages($, on, reportLinking('![x](../../../../docs/evidence/stage-2/x.png)'), ['docs/evidence/stage-2/x.png'])
+  expect(deny).toContain('../../../../docs/evidence/stage-2/x.png')
+  expect(deny).toContain('outside')
+})
+
 test('a link that climbs out and back into the stage folder is the same file', async ($, on) => {
   expect(await closeWithImages($, on, reportLinking('![x](../stage-2/before/../x.png)'), ['docs/evidence/stage-2/x.png'])).toBeUndefined()
 })

@@ -66,10 +66,11 @@ It takes shot's --widths, --height, --themes, --wait-for, --steps (required), --
 At most 8 recordings (widths x themes). A recording never runs past 30 s from the page's opening, and no still is
 taken after it stops. An earlier run's video and stills under the same name, width and theme are removed first.
 Refused before any browser starts: a --name holding "..", "/" or "\\"; an --out outside the git top level of the
-current folder (outside git, the current folder itself, unless it is / or the home folder) and outside the temp
-folder's private folders (the first folder below the temp folder must be yours, a real folder and writable only by
-you, as the scratchpad is); and any output file or the frames folder that exists as a link. Video needs Playwright's
-ffmpeg: without it record names the command that installs it and writes nothing.
+current folder (outside git, the current folder itself), where neither may be / or the home folder and a non-git
+folder may not be writable by others (/tmp), and outside the temp folder's private folders (the first folder below
+the temp folder must be yours, a real folder and closed to everyone else, mode 700, as the scratchpad is); and any
+output file or the frames folder that exists as a link. The console log keeps at most 1000 lines of 2000 characters.
+Video needs Playwright's ffmpeg: without it record names the command that installs it and writes nothing.
 
 compare reports, for each PNG in both folders, changed or unchanged and the fraction of pixels that differ (a size
 change counts as fully changed). A before file missing from after fails; files only in after are listed.
@@ -616,6 +617,33 @@ async function runStep(page, step, baseUrl, timeout) {
   }
 }
 
+const LOG_LINE_MAX = 2000
+const LOG_LINES_MAX = 1000
+
+/**
+ * The run's console log, bounded: each line cut at LOG_LINE_MAX characters, and at most LOG_LINES_MAX lines kept, then
+ * one "[truncated: N more lines]" line. Dialog lines and the "==" headers have their own allowance of as many again,
+ * so a console flood can't push them out. Problems are kept apart from the log, so an error past the cap still fails the run.
+ */
+export function boundedLog({ lineMax = LOG_LINE_MAX, linesMax = LOG_LINES_MAX } = {}) {
+  const lines = []
+  let kept = 0
+  let keptKey = 0
+  let dropped = 0
+  return {
+    push(line) {
+      line = String(line)
+      if (line.length > lineMax) line = `${line.slice(0, lineMax)}… [cut at ${lineMax} characters]`
+      const key = line.startsWith('[dialog]') || line.startsWith('== ')
+      if (key ? keptKey++ < linesMax : kept++ < linesMax) lines.push(line)
+      else dropped++
+    },
+    join(separator) {
+      return [...lines, ...(dropped ? [`[truncated: ${dropped} more lines]`] : [])].join(separator)
+    },
+  }
+}
+
 /** Log the page's console, page errors, dialogs, failed requests and HTTP errors; console and page errors are problems. */
 function watchPage(context, page, label, current, { log, note, problem }) {
   page.on('console', m => {
@@ -672,18 +700,27 @@ function realTarget(dir) {
   }
 }
 
-/** Where record may write in the project: the git top level of the current folder; outside git the folder itself, unless it is / or the home folder. */
-export function projectRoot({ cwd = process.cwd(), home = homedir(), owned = ownedByMe } = {}) {
+/**
+ * Where record may write in the project: the git top level of the current folder, unless that is / or the home folder;
+ * outside git the folder itself, unless it is / or the home folder or others may write to it.
+ */
+export function projectRoot({ cwd = process.cwd(), home = homedir(), owned = ownedByMe, platform = process.platform, findTop = gitTop } = {}) {
   const real = realOrResolved(cwd)
-  const top = gitTop(real, owned)
-  if (top) return top
-  if (real === dirname(real) || real === realOrResolved(home)) return null
+  const wide = dir => dir === dirname(dir) || dir === realOrResolved(home)
+  const top = findTop(real, owned)
+  // a dotfiles repo at home (or a .git at /) would make all of it a project: no root then
+  if (top) return wide(top) ? null : top
+  if (wide(real)) return null
+  // a shared folder (/tmp, /var/tmp, /dev/shm) isn't a project: anyone may write there
+  if (platform !== 'win32') {
+    try { if (statSync(real).mode & 0o022) return null } catch { return null }
+  }
   return real
 }
 
 /**
  * A temp folder counts for `real` only below its first folder, and only when that folder is a real directory (not a
- * link) that we own and no one else can write, as the agent's own scratchpad folder (e.g. /tmp/claude-1000, mode 700) is.
+ * link) that we own and only we can read, write or enter (no group or other bits), as the agent's own scratchpad folder (e.g. /tmp/claude-1000, mode 700) is.
  */
 export function trustedTemp(real, tempRoot, { owned = ownedByMe, platform = process.platform } = {}) {
   if (!real.startsWith(tempRoot.endsWith(sep) ? tempRoot : tempRoot + sep)) return false
@@ -692,7 +729,7 @@ export function trustedTemp(real, tempRoot, { owned = ownedByMe, platform = proc
   try { st = lstatSync(first) } catch { return false }
   if (!st.isDirectory()) return false
   if (platform === 'win32') return true
-  return owned(first, st) && (st.mode & 0o022) === 0
+  return owned(first, st) && (st.mode & 0o077) === 0
 }
 
 const defaultTemps = () => [tmpdir(), process.platform === 'win32' ? null : '/tmp']
@@ -704,11 +741,11 @@ export function checkRecordOutput(name, out, { cwd = process.cwd(), home = homed
   if (!out) throw new Exit(EXIT.usage, '--out <dir> is required')
   const real = realTarget(out)
   if (!real) throw new Exit(EXIT.usage, `--out ${out} goes through a link that doesn't resolve; refused`)
-  const root = projectRoot({ cwd, home, owned })
+  const root = projectRoot({ cwd, home, owned, platform })
   if (root && (real === root || real.startsWith(root.endsWith(sep) ? root : root + sep))) return resolve(out)
   const tempRoots = [...new Set(temps.filter(t => t && existsSync(t)).map(realOrResolved))]
   if (tempRoots.some(t => trustedTemp(real, t, { owned, platform }))) return resolve(out)
-  throw new Exit(EXIT.usage, `--out ${out} is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (${root ?? 'none: outside git the current folder counts unless it is / or the home folder'}), or a folder below the temp folder's own private folder (yours, not a link, writable only by you, like the scratchpad)`)
+  throw new Exit(EXIT.usage, `--out ${out} is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (${root ?? 'none: a git top level or current folder that is / or the home folder, or a current folder others may write to, does not count'}), or a folder below the temp folder's own private folder (yours, a real folder, open to no one else, like the scratchpad)`)
 }
 
 /** A folder record writes into: refused when it exists as anything but a real directory (a link, a file). */
@@ -746,7 +783,7 @@ async function shot(opts) {
 
   const { browser, found } = await launch(opts.project ?? process.cwd())
   console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
-  const log = []
+  const log = boundedLog()
   const problems = []
   const written = []
   const note = text => log.push(redact(text))
@@ -866,7 +903,7 @@ async function record(opts) {
 
   const { browser, found } = await launch(projectDir)
   console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
-  const log = []
+  const log = boundedLog()
   const problems = []
   const written = []
   const note = text => log.push(redact(text))
@@ -931,6 +968,8 @@ async function record(opts) {
               }
             }
           })()
+          // a refusal inside the stills (a folder or file swapped for a link mid-run) is awaited below, never left unhandled
+          stills.catch(() => {})
           let capTimer
           const capped = new Promise(ok => { capTimer = setTimeout(() => ok('cap'), Math.max(0, deadline - Date.now())) })
           const drive = (async () => {

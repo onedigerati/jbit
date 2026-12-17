@@ -7,11 +7,11 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { chmodSync, cpSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, lstatSync,  realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput } from '../skills/verify/scripts/capture.mjs'
+import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput, trustedTemp } from '../skills/verify/scripts/capture.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(plugin, '..', '..')
@@ -1296,8 +1296,8 @@ test('record: an --out under a dangling link is refused cleanly and nothing is c
 test('record: --out set to the project root itself is allowed', async () => {
   const project = realpathSync(stubProject())
   // with the project as the only allowed root, the root itself passes and a sibling doesn't
-  assert.equal(checkRecordOutput('x', project, project, [project]), project)
-  assert.throws(() => checkRecordOutput('x', `${project}-sibling`, project, [project]), /outside the project/)
+  assert.equal(checkRecordOutput('x', project, { cwd: project, temps: [] }), project)
+  assert.throws(() => checkRecordOutput('x', `${project}-sibling`, { cwd: project, temps: [] }), /outside the project/)
   const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', project, '--steps', stepsFile(OPEN), '--project', project], { cwd: project })
   assert.notEqual(r.code, 2, r.out)
   assert.ok(existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'the project root as --out never reached the browser')
@@ -1313,4 +1313,151 @@ test('record: a TMPDIR that doesn\'t exist is no allowed root: an --out under it
   assert.match(r.out, /--out .* is outside the project and the temp folder/)
   assert.ok(!existsSync(missing), `${missing} was created`)
   assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})
+
+// ---------- record: review fixes
+
+const refusedOut = (out, opts) => assert.throws(() => checkRecordOutput('x', out, opts), err => err.code === 2 && /outside the project and the temp folder/.test(err.message), `${out} was allowed`)
+
+test('record --out roots: outside git, the current folder counts unless it is / or the home folder', () => {
+  const plain = realpathSync(dir('plain'))
+  assert.equal(checkRecordOutput('x', join(plain, 'ev'), { cwd: plain, temps: [] }), join(plain, 'ev'))
+  refusedOut('/etc/jbit-record-x', { cwd: '/', temps: [] })
+  const home = realpathSync(dir('home'))
+  refusedOut(join(home, 'ev'), { cwd: home, home, temps: [] })
+  // inside git, the git top level counts, from any folder below it
+  const repoDir = realpathSync(dir('repo'))
+  mkdirSync(join(repoDir, '.git'))
+  mkdirSync(join(repoDir, 'app', 'src'), { recursive: true })
+  assert.equal(checkRecordOutput('x', join(repoDir, 'docs', 'evidence'), { cwd: join(repoDir, 'app', 'src'), temps: [] }), join(repoDir, 'docs', 'evidence'))
+})
+
+test('record --out roots: --project / does not widen them; it only picks the Playwright', async () => {
+  const cwd = dir('cwd')
+  const out = join(homedir(), `.jbit-record-refused-${process.pid}`)
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', out, '--steps', stepsFile(OPEN), '--project', '/'], { cwd })
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /outside the project and the temp folder/)
+  assert.ok(!existsSync(out), `${out} was created`)
+})
+
+test('record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)', () => {
+  const temp = realpathSync(dir('temp'))
+  const opts = { cwd: '/', temps: [temp], platform: 'linux' }
+  const sub = (name, mode) => { const d = join(temp, name); mkdirSync(d); chmodSync(d, mode); return d }
+  const mine = sub('mine', 0o700)
+  assert.equal(checkRecordOutput('x', join(mine, 'fix', 'before'), opts), join(mine, 'fix', 'before'))
+  refusedOut(join(sub('world', 0o777), 'x'), opts)
+  refusedOut(join(sub('group', 0o770), 'x'), opts)
+  refusedOut(join(mine, 'x'), { ...opts, owned: () => false })
+  refusedOut(join(temp, 'missing', 'x'), opts)
+  refusedOut(temp, opts)
+  writeFileSync(join(temp, 'file'), '')
+  refusedOut(join(temp, 'file', 'x'), opts)
+  assert.equal(trustedTemp(join(mine, 'x'), temp, { platform: 'win32', owned: () => false }), true, 'win32 skips owner and mode')
+})
+
+test('record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched', async () => {
+  const project = stubProject()
+  const victim = join(dir('victim'), 'v.txt')
+  writeFileSync(victim, 'keep me\n')
+  const victimDir = dir('victim-dir')
+  const cases = {
+    'drawer-console.txt': victim,
+    'drawer-390-light.webm': victim,
+    'frames': victimDir,
+    'frames/drawer-390-light-0ms.png': victim,
+  }
+  for (const [name, target] of Object.entries(cases)) {
+    const out = dir('out-links')
+    mkdirSync(dirname(join(out, name)), { recursive: true })
+    symlinkSync(target, join(out, name))
+    const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'drawer', '--out', out, '--steps', stepsFile(OPEN), '--widths', '390', '--themes', 'light', '--frames', '0', '--project', project])
+    assert.equal(r.code, 2, `${name}: ${r.out}`)
+    assert.match(r.out, /is not a (regular file|real folder) \(a link\?\); refused/, name)
+    assert.equal(readFileSync(victim, 'utf8'), 'keep me\n', name)
+    assert.deepEqual(readdirSync(victimDir), [], name)
+  }
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})
+
+test('record: an existing regular console file is replaced, not appended to or refused', async () => {
+  const project = stubProject()
+  const out = dir('out-regular')
+  writeFileSync(join(out, 'drawer-console.txt'), 'old run\n')
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'drawer', '--out', out, '--steps', stepsFile(OPEN), '--widths', '390', '--themes', 'light', '--project', project])
+  assert.notEqual(r.code, 2, r.out)
+  const log = readFileSync(join(out, 'drawer-console.txt'), 'utf8')
+  assert.doesNotMatch(log, /old run/)
+  assert.match(log, /== drawer 390px light/)
+  assert.ok(lstatSync(join(out, 'drawer-console.txt')).isFile())
+})
+
+test('record: more than 50 --frames times, or more than 8 widths x themes, is refused; duplicates count once', async () => {
+  const project = stubProject()
+  const go = extra => run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', join(tmp, `lim-${++n}`), '--steps', stepsFile(OPEN), ...extra, '--project', project])
+  const times = k => Array.from({ length: k }, (_, i) => i * 10).join(',')
+  let r = await go(['--frames', times(51)])
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /--frames has 51 times; keep it to 50/)
+  r = await go(['--widths', '300,400,500,600,700', '--themes', 'light,dark'])
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /10 recordings; keep it to 8/)
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+  r = await go(['--frames', times(50), '--widths', Array(9).fill('390').join(','), '--themes', Array(9).fill('light').join(',')])
+  assert.notEqual(r.code, 2, `50 times and duplicate widths and themes were refused: ${r.out}`)
+})
+
+test('record: a missing-ffmpeg error from newContext is treated as from newPage: exit 4, nothing written', async () => {
+  const project = dir('project')
+  const root = join(project, 'node_modules', 'playwright-core')
+  mkdirSync(root, { recursive: true })
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'playwright-core', version: '0.0.0-stub', main: 'index.js' }))
+  writeFileSync(join(root, 'index.js'), `module.exports = { chromium: { async launch() { return {
+  async newContext() { throw new Error("browser.newContext: Executable doesn't exist at /x/ffmpeg-1013/ffmpeg-linux") },
+  async close() {} } } } }\n`)
+  const out = join(project, 'evidence')
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'drawer', '--out', out, '--steps', stepsFile(OPEN), '--widths', '390', '--themes', 'light', '--project', project], { cwd: project })
+  assert.equal(r.code, 4, r.out)
+  assert.match(r.out, /npx playwright install ffmpeg/)
+  assert.ok(!existsSync(out) || readdirSync(out).length === 0, `files were left in ${out}`)
+})
+
+test('record: an earlier run\'s video and stills go first; a load failure leaves neither, nor an empty frames folder', { skip: noBrowser }, async () => {
+  const out = dir('stale')
+  const go = (path, frames) => browserRun(['record', `${base}${path}`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light', '--frames', frames, '--hold', '0'], { env: pwEnv })
+  let r = await go('/drawer', '0,300')
+  assert.equal(r.code, 0, r.out)
+  assert.deepEqual(readdirSync(join(out, 'frames')).sort(), ['drawer-390-light-0ms.png', 'drawer-390-light-300ms.png'])
+  r = await go('/missing', '0')
+  assert.equal(r.code, 1, r.out)
+  assert.ok(!existsSync(join(out, 'drawer-390-light.webm')), 'the earlier run\'s video was left')
+  assert.ok(!existsSync(join(out, 'frames')), `frames left: ${existsSync(join(out, 'frames')) && readdirSync(join(out, 'frames'))}`)
+  r = await go('/drawer', '0')
+  assert.equal(r.code, 0, r.out)
+  writeFileSync(join(out, 'frames', 'other-390-light-300ms.png'), '')
+  r = await go('/drawer', '100')
+  assert.equal(r.code, 0, r.out)
+  assert.deepEqual(readdirSync(join(out, 'frames')).sort(), ['drawer-390-light-100ms.png', 'other-390-light-300ms.png'], 'stills mixed with an earlier run\'s, or another name\'s were removed')
+})
+
+test('record: no still after the stop, and a waiting still does not hold the recording open past --hold', { skip: noBrowser }, async () => {
+  const out = dir('stop')
+  const r = await browserRun(['record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light', '--hold', '0'], { env: pwEnv })
+  assert.equal(r.code, 0, r.out)
+  // default stills: only 0 ms falls inside a recording that stops right after the click
+  assert.deepEqual(readdirSync(join(out, 'frames')), ['drawer-390-light-0ms.png'])
+  const ms = webmDuration(join(out, 'drawer-390-light.webm'))
+  assert.ok(ms > 0 && ms < 1500, `the recording ran ${ms} ms: the 2000 ms still held it open`)
+})
+
+test('record: a --frames time past the cap is not taken, fails the run and is named', { skip: noBrowser }, async () => {
+  const out = dir('cap')
+  const r = await browserRun(['record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light', '--frames', '0,3000'], { env: { ...pwEnv, JBIT_CAPTURE_RECORD_CAP_MS: '1500' } })
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /still at 3000ms not taken: past the 1\.5 s recording cap/)
+  assert.match(readFileSync(join(out, 'drawer-console.txt'), 'utf8'), /\[frame\] 3000ms not taken/)
+  assert.deepEqual(readdirSync(join(out, 'frames')), ['drawer-390-light-0ms.png'])
+  const ms = webmDuration(join(out, 'drawer-390-light.webm'))
+  assert.ok(ms > 0 && ms < 2500, `the recording ran ${ms} ms, past the 1.5 s cap`)
 })

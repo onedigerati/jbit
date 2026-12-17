@@ -1302,3 +1302,15 @@ test('record: --out set to the project root itself is allowed', async () => {
   assert.notEqual(r.code, 2, r.out)
   assert.ok(existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'the project root as --out never reached the browser')
 })
+
+test('record: a TMPDIR that doesn\'t exist is no allowed root: an --out under it is refused before any browser starts', async () => {
+  const project = stubProject()
+  // outside /tmp and the project, so only a missing TMPDIR counted as a root would let it through
+  const missing = join(homedir(), `.jbit-missing-tmpdir-${process.pid}-${++n}`)
+  const out = join(missing, 'out')
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', out, '--steps', stepsFile(OPEN), '--project', project], { cwd: project, env: { TMPDIR: missing, TMP: missing, TEMP: missing } })
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /--out .* is outside the project and the temp folder/)
+  assert.ok(!existsSync(missing), `${missing} was created`)
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})

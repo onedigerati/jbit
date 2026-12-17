@@ -1,0 +1,62 @@
+# Hand run of jbit:fix step 3 on a tiny page. $SP is the session scratchpad (/tmp/claude-1000/-home-jonah-src-repos-jbit/20d19c16-d20f-4938-9368-2cbf7ceac7fa/scratchpad). Display bug: total reads 'Totl' and sits right-aligned; fix makes it 'Total', left-aligned.
+$ JBIT_CAPTURE_CACHE=~/.cache/jbit/capture node plugins/jbit/skills/verify/scripts/capture.mjs where
+playwright: cache — playwright-core@1.65.0
+  module:   /home/jonah/.cache/jbit/capture/lib/node_modules/playwright-core/index.js
+  browsers: /home/jonah/.cache/jbit/capture/browsers
+
+$ cat $SP/demo-app/index.html   # before
+<!doctype html><html><head><meta charset="utf-8"><title>Demo</title>
+<style>body{font-family:sans-serif;margin:2rem} .total{font-size:2rem;color:#c00;text-align:right} @media (prefers-color-scheme: dark){body{background:#111;color:#eee}}</style></head>
+<body><h1>Cart</h1><p class="total">Totl: 12.00</p></body></html>
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot $SP/demo-app/index.html --name cart --out $SP/fix-demo/before/
+Using cache Playwright playwright-core@1.65.0
+wrote $SP/fix-demo/before/cart-390-light.png
+wrote $SP/fix-demo/before/cart-390-dark.png
+wrote $SP/fix-demo/before/cart-1280-light.png
+wrote $SP/fix-demo/before/cart-1280-dark.png
+wrote $SP/fix-demo/before/cart-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+
+# the change:
+$ sed -i 's/Totl: 12.00/Total: 12.00/; s/text-align:right/text-align:left/' $SP/demo-app/index.html
+<!doctype html><html><head><meta charset="utf-8"><title>Demo</title>
+<style>body{font-family:sans-serif;margin:2rem} .total{font-size:2rem;color:#c00;text-align:left} @media (prefers-color-scheme: dark){body{background:#111;color:#eee}}</style></head>
+<body><h1>Cart</h1><p class="total">Total: 12.00</p></body></html>
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot $SP/demo-app/index.html --name cart --out $SP/fix-demo/after/
+Using cache Playwright playwright-core@1.65.0
+wrote $SP/fix-demo/after/cart-390-light.png
+wrote $SP/fix-demo/after/cart-390-dark.png
+wrote $SP/fix-demo/after/cart-1280-light.png
+wrote $SP/fix-demo/after/cart-1280-dark.png
+wrote $SP/fix-demo/after/cart-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs compare $SP/fix-demo/before $SP/fix-demo/after
+Comparing $SP/fix-demo/before (before) with $SP/fix-demo/after (after), threshold 0.001
+changed    cart-1280-dark.png: fraction 0.003124 (3199 of 1024000 px) — over threshold
+changed    cart-1280-light.png: fraction 0.003124 (3199 of 1024000 px) — over threshold
+changed    cart-390-dark.png: fraction 0.010253 (3199 of 312000 px) — over threshold
+changed    cart-390-light.png: fraction 0.010253 (3199 of 312000 px) — over threshold
+FAILED: 4 of 4 image(s) changed more than the threshold 0.001
+exit 1
+
+$ ls $SP/fix-demo/before $SP/fix-demo/after
+$SP/fix-demo/after:
+cart-1280-dark.png
+cart-1280-light.png
+cart-390-dark.png
+cart-390-light.png
+cart-console.txt
+
+$SP/fix-demo/before:
+cart-1280-dark.png
+cart-1280-light.png
+cart-390-dark.png
+cart-390-light.png
+cart-console.txt

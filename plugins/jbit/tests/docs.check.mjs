@@ -165,6 +165,14 @@ test('READMEs, plugin.json and the marketplace lead with "Just build it." and th
   assert.equal(marketplace.plugins[0].description, manifest.description)
 })
 
+test('the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference', () => {
+  // the detail lives in the plugin README and the field guide, whose exact wording the tests below pin
+  const words = markdownProse(readmes.root).split(/\s+/).filter(Boolean).length
+  assert.ok(words < 900, `root README is ${words} words`)
+  for (const term of ['`docs/research/`', '`Spike:`', '`docs/evidence/stage-<n>/`', 'progress note', 'secret', '`Agents: lean | wide`', '`Models: build sonnet/medium · review opus/high`', 'Only you set effort', '`JBIT risk:`', '`JBIT outward:`', '](plugins/jbit/README.md)', '](docs/hosts.md)'])
+    assert.ok(readmes.root.includes(term), `root README lacks ${term}`)
+})
+
 test('READMEs describe the arming rule', () => {
   for (const [name, text] of Object.entries(readmes)) {
     for (const words of ['JBIT, just build it. Autopilot, lean.', '`attended`', '`outward`', 'Plain words without the name'])
@@ -308,15 +316,6 @@ test('autopilot tells a concern in one line when it happens and carries on', () 
 
 test('READMEs and the field guide describe research, spikes and progress updates', () => {
   const phrases = {
-    root: [
-      'one research agent answers the questions that would change the plan',
-      'with dated sources, to `docs/research/<topic>.md`',
-      'decisions resting on a finding link the note',
-      'becomes a `Spike:` stage, answered by a throwaway prototype',
-      'A goal with no such question skips research in one line.',
-      'After each stage you get a notification and, when someone reads along, a short progress note',
-      'A concern (a check failing again, a review finding being fixed, a risk line that grows) is told in one line when it happens.',
-    ],
     plugin: [
       'With none, it says so in one line ("No research: nothing outside the repo changes this plan.")',
       'each answer goes to `docs/research/<topic>.md`: the question, the answer, its sources each with the date it read them',
@@ -346,11 +345,6 @@ test('READMEs and the field guide describe research, spikes and progress updates
 
 test('READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report', () => {
   const phrases = {
-    root: [
-      'After each stage you get a notification and, when someone reads along, a short progress note',
-      'A headless run leaves the note to the final report.',
-      'A headless run leaves the progress note between stages to the final report, which covers each stage.',
-    ],
     plugin: [
       'when someone reads along, Claude gives a short progress note in the chat before going on (a headless run leaves it to the final report)',
       'After each stage it gives a short progress note when someone reads along',
@@ -373,10 +367,6 @@ test('READMEs and the field guide say the progress note is for when someone read
 
 test('READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen', () => {
   const phrases = {
-    root: [
-      'Under autopilot, a command line that writes the plan and commits is refused',
-      'a close found only after a line ran is checked against its commit and flagged to reopen if it fails.',
-    ],
     plugin: [
       'under autopilot a line that names the plan file and commits is refused before it runs (edit the plan, then commit on its own line)',
       'is told only if that commit passes the same gates',
@@ -397,7 +387,6 @@ test('READMEs and the field guide describe the commit gate: a line that writes t
 
 test('the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches', () => {
   const holds = {
-    root: ['A held stage gets no file edits outside the plan and its `docs/research/` notes.'],
     plugin: [
       'The hook holds it, with no file edits outside the plan and its `docs/research/` notes and no builder agents',
       'gets no file edits outside the plan and its `docs/research/` notes (one level deep, a plain name, never `CLAUDE.md`) and no builder agents',
@@ -408,7 +397,6 @@ test('the hold descriptions name the docs/research/ note exception, and the outw
     ],
   }
   const outward = {
-    root: ['The outward check covers shell commands, not web searches'],
     plugin: ['The outward check reads shell commands only: web searches and fetches aren\'t covered', 'The hook blocks outward shell commands while autopilot is armed; it doesn\'t see web searches or fetches'],
     'field-guide.html': ['It covers shell commands, not web searches'],
   }
@@ -522,16 +510,6 @@ test('plan describes the Models line: roles, form, a role left out takes the def
 
 test('READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can\'t be set, and that only the user sets effort', () => {
   const phrases = {
-    root: [
-      '`Models: build sonnet/medium · review opus/high`',
-      '`build`, `research`, `review` and `verify`, each `model/effort`',
-      'A role the line leaves out takes your own default (or a confirmed project default) when there is one, else runs as the session.',
-      '`JBIT models build sonnet/medium`',
-      '`JBIT models default` goes back to the project default (a `JBIT models:` line in `CLAUDE.md`',
-      '`JBIT models none` removes the line',
-      'Planning and project management run in the main session, so they stay on the session\'s model: change that with `/model`.',
-      'Only you set effort',
-    ],
     plugin: [
       '### Models',
       'Models: build sonnet/medium · review opus/high · verify sonnet/medium',
@@ -564,7 +542,6 @@ test('READMEs and the field guide describe the Models line, JBIT models, the CLA
 
 test('READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read', () => {
   const phrases = {
-    root: ['Reading isn\'t held: a read-only `curl` or `wget` GET passes, while anything that sends (a body, an upload, credentials, an auth or cookie header) waits, and the hold points to WebFetch and WebSearch for reading pages.'],
     plugin: [
       'A research read isn\'t a send: a `curl` or `wget` GET to an outside host passes when every option is a known-harmless one',
       'still waits, and the hold points to WebFetch and WebSearch for reading pages',
@@ -703,13 +680,6 @@ test('the plugin README and the field guide say subagent calls never move the ma
 // 0.18.0 docs: the research role, small agents, the user's own default, and a CLAUDE.md default waiting for the user's word.
 test('READMEs and the field guide describe the research role, small agents, the user\'s own default and a CLAUDE.md default waiting for the user\'s word', () => {
   const phrases = {
-    root: [
-      'Research agents get the `research` setting, so the research that once ran on the session\'s model can run on a cheaper one.',
-      'A project default counts only once you confirm it in the session, so a cloned repo\'s committed default never raises spend unasked.',
-      '`JBIT models build sonnet/medium · research sonnet/high — my default` also saves the settings as your own default, kept outside every repo: a new plan in any repo starts from it. `JBIT models clear my default` removes it',
-      '- **Small agents.** A fan-out gives each agent a small batch, a few items at most (a nine-item research list goes to agents of at most three each)',
-      'read narrowly, stop when its brief is done and hand back a short report (20 lines at most, no diffs or dumps)',
-    ],
     plugin: [
       'Builders, research agents, verifiers and reviewers start on the model and effort the plan\'s Models line sets for their role',
       'starts the Models line from your own default and a `CLAUDE.md` default you\'ve confirmed in the session',

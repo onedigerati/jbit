@@ -19,6 +19,9 @@ Agents: wide — confirmed 2026-12-13 09:55
 ## Stages
 - [x] 1. Field guide on Pages — a GitHub Actions workflow publishes only `docs/field-guide.html` as the site's `index.html` on pushes to `main` that touch it (and on demand); Pages set to deploy from Actions; README links the live page
 
+## Fixes
+- 2026-12-17 · Root README cut from about 1,700 words to about 770: same banner, install steps and key points, with the detail left to the plugin README and field guide; its docs checks now pin key terms and a 900-word cap instead of exact sentences — docs check 76/76, plugin tests 656/656, validate passed
+
 ## Decisions
 - 2026-12-13 · Publish only the field guide, through a GitHub Actions workflow, not Pages serving `main:/docs`; turn Pages on and push. Why: the user's pick ("Let's go with your recommendations."); serving `/docs` would also put the plan, research and every evidence page on the site.
 - 2026-12-13 · Autopilot, unattended and outward. Why: the user's own command ("jbit Autopilot outward").

@@ -31,7 +31,7 @@ function stage(report, files = {}) {
 const tags = html => html.match(/<[a-zA-Z!][^>]*>/g) || []
 const ALLOWED = new Set(['!doctype', 'html', 'head', 'meta', 'title', 'style', 'body', 'main', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span',
   'small', 'strong', 'em', 'code', 'a', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ul', 'ol', 'li', 'details', 'summary', 'pre',
-  'figure', 'figcaption', 'img'])
+  'figure', 'figcaption', 'img', 'video'])
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex')
 
 const REPORT = `# Stage 2 · Cart totals — evidence
@@ -228,6 +228,70 @@ test('screenshots: inline beside their before shot, placeholder when missing, ne
   assert.match(solo, /<tr class="attach"><td colspan="3"><div class="shots"><figure><a href="s.png"><img src="s.png"/)
 })
 
+test('videos: a linked .webm or .mp4 gets a player, linked relatively, never embedded', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  const d = stage('# T\n\n| Check | Result | Evidence |\n|---|---|---|\n| a | pass | [clip.mp4](clip.mp4) |\n\nScreenshots:\n- [drawer-390-light.webm](drawer-390-light.webm): the drawer opening\n',
+    { 'drawer-390-light.webm': WEBM, 'clip.mp4': WEBM })
+  const html = renderStage(d)
+  assert.ok(html.includes('<div class="shots"><figure><video controls preload="metadata" muted playsinline src="drawer-390-light.webm"'), 'player, relative src')
+  assert.match(html, /<li><a href="drawer-390-light.webm">drawer-390-light.webm<\/a>: the drawer opening.*?<video /s)
+  assert.match(html, /<tr class="attach"><td colspan="3"><div class="shots"><figure><video controls preload="metadata" muted playsinline src="clip.mp4"/)
+  assert.equal((html.match(/<video /g) || []).length, 2, 'one player each')
+  assert.doesNotMatch(html, /data:|base64|<source|<img/, 'never embedded')
+  assert.ok(html.length < 20000)
+})
+
+test('videos: with before/ under the same name, before and after players sit side by side, labelled', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  const d = stage('# T\n\nScreenshots:\n- [drawer-390-light.webm](drawer-390-light.webm): drawer\n',
+    { 'drawer-390-light.webm': WEBM, 'before/drawer-390-light.webm': WEBM })
+  const html = renderStage(d)
+  assert.match(html, /<div class="shots pair"><figure><video controls preload="metadata" muted playsinline src="before\/drawer-390-light.webm"[^>]*>.*?<figcaption>before<\/figcaption><\/figure><figure><video controls preload="metadata" muted playsinline src="drawer-390-light.webm"[^>]*>.*?<figcaption>after<\/figcaption><\/figure><\/div>/s)
+  assert.doesNotMatch(html, /data:/)
+})
+
+test('videos: a missing video gets a placeholder, no player', () => {
+  const html = renderStage(stage('# T\n\nScreenshots:\n- [gone.webm](gone.webm): gone\n'))
+  assert.match(html, /gone.webm — local only, not on this machine/)
+  assert.doesNotMatch(html, /<video/)
+})
+
+test('videos: a file name holding < " & or spaces is escaped and encoded in the player markup', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  for (const evil of ['a<b', 'q"x', 'r&d', 'my clip', 'q" onclick="alert(1) <b>&x']) {
+    const enc = encodeURIComponent(evil)
+    const d = stage(`# T\n\nScreenshots:\n- [v](${enc}.webm): v\n`, { [`${evil}.webm`]: WEBM, [`before/${evil}.webm`]: WEBM })
+    const html = renderStage(d)
+    for (const t of tags(html)) {
+      assert.ok(ALLOWED.has(/^<([a-zA-Z!][\w-]*)/.exec(t)[1].toLowerCase()), `unexpected tag ${t}`)
+      assert.doesNotMatch(t.replace(/"[^"]*"/g, '""'), /\son\w+\s*=/i, `event handler attribute in ${t}`)
+    }
+    assert.ok(html.includes(`<video controls preload="metadata" muted playsinline src="${enc}.webm" aria-label="after: ${escapeHtml(evil)}.webm"><a href="${enc}.webm">${escapeHtml(evil)}.webm</a></video>`), `after player for ${evil}`)
+    assert.ok(html.includes(`src="before/${enc}.webm" aria-label="before: ${escapeHtml(evil)}.webm"`), `before player for ${evil}`)
+    assert.ok(!html.includes(`${evil}.webm`) || !/[<"&]/.test(evil), `raw name never on the page: ${evil}`)
+  }
+})
+
+test('videos: a link leaving the stage folder gets no player', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  const outside = join(tmp, `outside-${++n}.webm`)
+  writeFileSync(outside, WEBM)
+  const up = `../${outside.split('/').pop()}`
+  const d = stage(`# T\n\nScreenshots:\n- [up](${up}): up\n- [deep](sub/../${up}): deep\n- [abs](${outside}): abs\n- [web](https://example.com/v.webm): web\n- [link](escape.webm): link\n- [linkdir](sub/escape.mp4): linkdir\n`, { 'sub/x.txt': 'x' })
+  symlinkSync(outside, join(d, 'escape.webm'))
+  symlinkSync(tmp, join(d, 'sub', 'dir'))
+  symlinkSync(outside, join(d, 'sub', 'escape.mp4'))
+  writeFileSync(join(d, 'report.md'), readFileSync(join(d, 'report.md'), 'utf8') + '- [via](sub/dir/' + outside.split('/').pop() + '): via\n- [gone](../gone.webm): gone\n- [gone2](sub/../../gone.mp4): gone\n')
+  const html = renderStage(d)
+  assert.doesNotMatch(html, /<video/)
+  assert.doesNotMatch(html, /(?:href|src)="[^"]*\.(webm|mp4)"/)
+  for (const t of [up, `sub/../${up}`, outside, 'https://example.com/v.webm', 'escape.webm', 'sub/escape.mp4', '../gone.webm', 'sub/../../gone.mp4'])
+    assert.ok(html.includes(`<code>(${escapeHtml(t)})</code>`), `${t} shown as text`)
+  assert.doesNotMatch(html, /gone\.(webm|mp4) — local only/, 'a missing file outside the folder gets no placeholder either')
+  assert.equal(safeTarget(d, 'escape.webm'), null)
+  assert.equal(safeTarget(d, up), null)
+})
+
 test('the page is one self-contained file, readable in light and dark', () => {
   const html = renderStage(stage(REPORT, FILES))
   assert.doesNotMatch(html, /<script/i)
@@ -239,7 +303,7 @@ test('the page is one self-contained file, readable in light and dark', () => {
   assert.match(html, /@media \(prefers-color-scheme: dark\)/)
   assert.match(html, /<meta name="color-scheme" content="light dark">/)
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/)
-  assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"/)
+  assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'"/)
 })
 
 test('bad use gets the usage line and exit 2; a missing or non-file report.md says which', () => {
@@ -661,7 +725,7 @@ test('plan: the page is one self-contained file, readable in light and dark', ()
   assert.equal((html.match(/<style>/g) || []).length, 1)
   assert.match(html, /@media \(prefers-color-scheme: dark\)/)
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/)
-  assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"/)
+  assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'"/)
 })
 
 test('plan: headings inside fenced code are text; the first H1 before any section is the title, a later H1 is not', () => {

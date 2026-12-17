@@ -23,6 +23,10 @@ const REPORT = 'docs/evidence/stage-2/report.md'
 const SHOT = 'docs/evidence/stage-2/shot-390-light.png'
 /** A two-row report whose second row links a screenshot, with its `Screenshots:` line. */
 const reportWithShot = () => reportWith(2).replace('| check 2 | pass | out-2.txt |', '| check 2 | pass | [390 light](shot-390-light.png) |') + 'Screenshots: shot-390-light.png shows the board read-only at 390px\n'
+const VIDEO = 'docs/evidence/stage-2/drawer-390-light.webm'
+const MP4 = 'docs/evidence/stage-2/drawer-1280-dark.mp4'
+/** A two-row report whose second row links a video of the motion, as `capture.mjs record` names it. */
+const reportWithVideo = (file = 'drawer-390-light.webm') => reportWith(2).replace('| check 2 | pass | out-2.txt |', `| check 2 | pass | [drawer](${file}) |`)
 const RED = 'docs/evidence/stage-2/red-x.txt'
 /** A two-row report whose second row is a `(proof: test, fail-first)` check linking `evidence` (a red file or not). */
 const reportFailFirst = evidence => reportWith(2).replace('| check 2 | pass | out-2.txt |', `| controls work on touch (proof: test, fail-first) | pass | ${evidence} |`)
@@ -79,6 +83,21 @@ export const SCENARIOS = [
   {
     name: 'the same stage close passes once the screenshot exists',
     fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWithShot(), [SHOT]: '\x89PNG\r\n' }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'allow' } }],
+  },
+  {
+    name: 'a stage close whose report links a missing .webm video is denied, naming the file',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWithVideo() }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', VIDEO, 'jbit:verify'] } }],
+  },
+  {
+    name: 'a stage close whose report links a missing .mp4 video is denied, naming the file',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWithVideo('drawer-1280-dark.mp4') }, staged: { 'docs/PLAN.md': closed(TICKED) } },
+    steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'deny', has: ['closes stage 2', MP4, 'jbit:verify'] } }],
+  },
+  {
+    name: 'the same stage close passes once the video exists',
+    fixture: { committed: { 'docs/PLAN.md': TICKED, [REPORT]: reportWithVideo(), [VIDEO]: '\x1aE\xdf\xa3' }, staged: { 'docs/PLAN.md': closed(TICKED) } },
     steps: [user('close stage 2'), { ...commit('Stage 2: share mode'), expect: { kind: 'allow' } }],
   },
   {

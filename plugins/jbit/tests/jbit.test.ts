@@ -1556,6 +1556,46 @@ test('a report linking a screenshot that is not in the working tree is refused, 
   expect(deny).toContain('re-capture')
 })
 
+test('a report linking a video (.webm or .mp4) that is not in the working tree is refused, naming the file', async ($, on) => {
+  const deny = await closeWithImages($, on, reportLinking('[drawer opening](drawer-390-light.webm)', '[menu](menu-1280-dark.mp4)', '[ok](ok.webm)'), ['docs/evidence/stage-2/ok.webm'])
+  expect(deny).toContain('closes stage 2')
+  expect(deny).toContain('docs/evidence/stage-2/drawer-390-light.webm')
+  expect(deny).toContain('docs/evidence/stage-2/menu-1280-dark.mp4')
+  expect(deny).not.toContain('ok.webm')
+  expect(deny).toContain('re-capture')
+})
+
+test('a missing .mp4 alone refuses the close, as a missing PNG does', async ($, on) => {
+  expect(await closeWithImages($, on, reportLinking('[clip](CLIP.MP4)'))).toContain('docs/evidence/stage-2/CLIP.MP4')
+})
+
+test('a report whose linked videos all exist, before/ ones too, lets the stage close', async ($, on) => {
+  const deny = await closeWithImages($, on, reportLinking('[d](drawer-390-light.webm)', '[b](before/drawer-390-light.webm)', '[m](menu.mp4)'), [
+    'docs/evidence/stage-2/drawer-390-light.webm',
+    'docs/evidence/stage-2/before/drawer-390-light.webm',
+    'docs/evidence/stage-2/menu.mp4',
+  ])
+  expect(deny).toBeUndefined()
+})
+
+test('a video link outside the stage folder is refused as outside the stage folder', async ($, on) => {
+  const deny = await closeWithImages($, on, reportLinking('[old](../stage-1/x.webm)', '[abs](/abs/y.mp4)'), ['docs/evidence/stage-1/x.webm', '/abs/y.mp4'])
+  expect(deny).toContain('../stage-1/x.webm')
+  expect(deny).toContain('/abs/y.mp4')
+  expect(deny).toContain('outside')
+})
+
+const videoLinks = (n: number) => Array.from({ length: n }, (_, i) => `[v${i}](v${i}.webm)`)
+const videoFiles = (n: number) => Array.from({ length: n }, (_, i) => `docs/evidence/stage-2/v${i}.webm`)
+
+test('video links count toward the same link cap as screenshots: a screenshot past it is not read', async ($, on) => {
+  expect(await closeWithImages($, on, reportLinking(...videoLinks(500), '![late](late.png)'), videoFiles(500))).toBeUndefined()
+})
+
+test('video links count toward the same link cap as screenshots: one under it, the screenshot is still checked', async ($, on) => {
+  expect(await closeWithImages($, on, reportLinking(...videoLinks(499), '![late](late.png)'), videoFiles(499))).toContain('docs/evidence/stage-2/late.png')
+})
+
 test('a missing screenshot is refused when the report comes in the same commit', async ($, on) => {
   engine(on, { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch') })
   fakeGit(on, () => [closeStage2, newFile(REPORT, reportLinking('![home](home.png)'))].join('\n'), false)

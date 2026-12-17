@@ -861,12 +861,50 @@ test('plan writes screenshot proofs with state, widths and themes, and asks once
   assert.ok(skill('verify').includes('leave out the image lines when the plan logs that this repo commits screenshots'), 'verify doesn\'t honour a logged answer to commit screenshots')
 })
 
-test('fix takes its one look with the same capture script, its captures in the scratchpad', () => {
+test('fix captures a change that shows before and after with the same capture script, compares them and gives both paths', () => {
   const text = skill('fix')
   for (const phrase of [
-    'taken with the same script as `jbit:verify` (`node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>`)',
-    'Captures go in the scratchpad: a fix has no evidence folder.',
+    'taken with the same script as `jbit:verify` (`node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/before/`)',
+    'Before editing, capture the screen as it is into `<scratchpad>/fix-<slug>/before/`; after the change, capture it again into `<scratchpad>/fix-<slug>/after/` under the same names.',
+    'Then run the script\'s `compare <scratchpad>/fix-<slug>/before <scratchpad>/fix-<slug>/after`',
+    'Read both sets of images.',
+    'A change that moves (a transition, an animation, something that appears and goes) is recorded before and after instead, with `record <url> --name <screen> --steps <file>` into the same two folders: Read the stills in each one\'s `frames/`.',
+    'Captures stay in the scratchpad: a fix has no evidence folder.',
+    '- If the change shows in the product, take its before captures now, before editing anything (step 3).',
+    '(the commands that passed, and the paths of the before and after captures)',
   ]) assert.ok(text.includes(phrase), `fix doesn't say: ${phrase}`)
+  assert.ok(text.indexOf('take its before captures now') < text.indexOf('## 3.'), 'fix takes its before captures only after making the change')
+  assert.ok(!text.includes('look at it once in the running app'), 'fix still takes a single after-shot')
+})
+
+// Video evidence for motion (2026-12-17): plan writes recording proofs, stage records befores, verify proves from stills.
+test('plan writes a motion check\'s proof as a recording', () => {
+  assert.ok(skill('plan').includes('A check that depends on motion (a transition, an animation, a drag, something that appears and goes) is proven by a video: `proof: recording of <state> at <widths>, <themes>; a screenshot can\'t show the motion`.'), 'plan doesn\'t write recording proofs')
+})
+
+test('stage takes before recordings for its recording checks into before/ under the names verify will use', () => {
+  const stage = skill('stage')
+  assert.ok(stage.includes('Take before recordings for the stage\'s recording checks the same way, with `record <url> --name <screen> --steps <file> --out docs/evidence/stage-<n>/before/`, under the names verify will use'), 'stage doesn\'t take before recordings')
+  assert.ok(stage.indexOf('Take before recordings') < stage.indexOf('**Foundation yourself'), 'stage takes the before recordings after building starts')
+})
+
+test('verify proves a recording check with record, Reads its stills, writes a line per recording, and re-records at the last stage instead of comparing', () => {
+  const text = skill('verify')
+  for (const phrase of [
+    '**Recording checks** need motion: prove each with `record`, which takes `shot`\'s options plus `--frames <ms,…>` and `--hold <ms>`, and writes `<name>-<width>-<theme>.webm` plus stills in `frames/`.',
+    'Read its stills and prove the check from them, not the video; write one line per recording under `Screenshots:` on what they show.',
+    'Re-record each earlier recording check into `rerun-<k>/` and look at its stills instead of comparing them pixel for pixel',
+    'Before recordings sit there too; Read their stills.',
+  ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
+  assert.ok(text.indexOf('Re-record each earlier') > text.indexOf('At the plan\'s last stage, re-run'), 'verify re-records outside the last-stage re-run')
+})
+
+test('the plugin README describes recordings for motion checks and the fix\'s before and after captures', () => {
+  for (const phrase of [
+    '`capture.mjs record` saves a video per width and theme while a steps file drives the page, plus stills in `frames/`',
+    'The verifier proves the check from the stills it reads',
+    '`/jbit:fix` captures a change that shows before and after, in the scratchpad, compares the two and gives you both paths.',
+  ]) assert.ok(readmes.plugin.includes(phrase), `the plugin README doesn't say: ${phrase}`)
 })
 
 test('the plugin README\'s Evidence section describes the capture script, before and after shots, the one-time install yes and the image check', () => {

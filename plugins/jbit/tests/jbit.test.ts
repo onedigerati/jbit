@@ -1613,6 +1613,10 @@ test('a report whose linked screenshots all exist lets the stage close', async (
   expect(deny).toBeUndefined()
 })
 
+test('protocol-relative //host image and video links are URLs, not checked', async ($, on) => {
+  expect(await closeWithImages($, on, reportLinking('![r](//cdn.example.com/s.png)', '[c](//cdn.example.com/v.webm)'))).toBeUndefined()
+})
+
 test('links to other file types and to URLs are not checked', async ($, on) => {
   const deny = await closeWithImages($, on, reportLinking('[log](out-1.txt)', '![remote](https://example.com/shot.png)', '[mail](mailto:a@b.png)', '[data](data:image/png;base64,AAAA.png)', '[top](#check-1)'))
   expect(deny).toBeUndefined()

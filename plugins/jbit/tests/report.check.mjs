@@ -234,7 +234,10 @@ test('videos: a linked .webm or .mp4 gets a player, linked relatively, never emb
     { 'drawer-390-light.webm': WEBM, 'clip.mp4': WEBM })
   const html = renderStage(d)
   assert.ok(html.includes('<div class="shots"><figure><video controls preload="metadata" muted playsinline src="drawer-390-light.webm"'), 'player, relative src')
-  assert.match(html, /<li><a href="drawer-390-light.webm">drawer-390-light.webm<\/a>: the drawer opening.*?<video /s)
+  const li = /<li><a href="drawer-390-light.webm">drawer-390-light.webm<\/a>: the drawer opening[\s\S]*?<\/li>/.exec(html)?.[0]
+  assert.ok(li, 'the Screenshots list item')
+  assert.ok(li.includes('<video controls preload="metadata" muted playsinline src="drawer-390-light.webm"'), 'the player sits inside that list item')
+  assert.equal((li.match(/<li>/g) || []).length, 1, 'one list item, not a run past its end')
   assert.match(html, /<tr class="attach"><td colspan="3"><div class="shots"><figure><video controls preload="metadata" muted playsinline src="clip.mp4"/)
   assert.equal((html.match(/<video /g) || []).length, 2, 'one player each')
   assert.doesNotMatch(html, /data:|base64|<source|<img/, 'never embedded')
@@ -257,6 +260,44 @@ test('videos: a report linking before/x.webm directly shows it once, never paire
   assert.equal((html.match(/<video /g) || []).length, 1)
   assert.ok(html.includes('<div class="shots"><figure><video controls preload="metadata" muted playsinline src="before/x.webm"'))
   assert.doesNotMatch(html, /src="before\/before\/x.webm"/)
+})
+
+test('media links with a fragment or query resolve the file part, as the commit hook does; a video keeps its #t= time', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  const d = stage('# T\n\n| Check | Result | Evidence |\n|---|---|---|\n| a | pass | [clip](b.mp4#t=2) |\n| b | pass | [shot](x.png?v=2#top) |\n\nScreenshots:\n- [drawer](drawer.webm?raw=1#t=1.5,3): drawer\n- [odd](odd.webm#t=2%22onerror=x): odd\n- [other](other.webm#frag): other\n',
+    { 'b.mp4': WEBM, 'x.png': PNG, 'drawer.webm': WEBM, 'before/drawer.webm': WEBM, 'odd.webm': WEBM, 'other.webm': WEBM })
+  const html = renderStage(d)
+  assert.ok(html.includes('<a href="b.mp4">clip</a>'), 'linked by its file part')
+  assert.ok(html.includes('<video controls preload="metadata" muted playsinline src="b.mp4#t=2"'), 'player keeps the time')
+  assert.ok(html.includes('<a href="x.png">shot</a>'))
+  assert.ok(html.includes('<img src="x.png" loading="lazy"'), 'image: query and fragment dropped')
+  assert.ok(html.includes('src="before/drawer.webm#t=1.5,3"') && html.includes('src="drawer.webm#t=1.5,3"'), 'query dropped, time kept on the pair')
+  assert.ok(html.includes('src="odd.webm" '), 'a fragment that is not a plain time is dropped')
+  assert.ok(html.includes('src="other.webm" '), 'any other fragment is dropped')
+  assert.doesNotMatch(html, /onerror|raw=1|#top|#frag|v=2/)
+  assert.doesNotMatch(html, /class="nolink"/)
+  for (const t of tags(html)) assert.doesNotMatch(t.replace(/"[^"]*"/g, '""'), /\son\w+\s*=/i, `event handler attribute in ${t}`)
+})
+
+test('media links with a fragment or query get no player when the file part leaves the folder', () => {
+  const WEBM = Buffer.from('1a45dfa3', 'hex')
+  const outside = join(tmp, `outside-${++n}.webm`)
+  writeFileSync(outside, WEBM)
+  const up = `../${outside.split('/').pop()}`
+  const targets = [`${up}#t=2`, `sub/../${up}?x=1`, `${outside}#t=2`, 'escape.webm#t=2', 'escape.webm?v=1', `../gone.mp4#t=2`, 'https://example.com/v.webm#t=2', '#t=2', `${up.replace('.webm', '.png')}#x`]
+  const d = stage('# T\n\nScreenshots:\n' + targets.map(t => `- [v](${t}): v\n`).join(''), { 'sub/x.txt': 'x' })
+  symlinkSync(outside, join(d, 'escape.webm'))
+  writeFileSync(join(tmp, outside.split('/').pop().replace('.webm', '.png')), PNG)
+  const html = renderStage(d)
+  assert.doesNotMatch(html, /<video|<img|— local only/)
+  for (const t of targets) assert.ok(html.includes(`<code>(${escapeHtml(t)})</code>`), `${t} shown as text`)
+  assert.doesNotMatch(html, /(?:href|src)="[^"]*\.(webm|mp4|png)/)
+})
+
+test('a text file linked with a raw fragment or query is still refused', () => {
+  const html = renderStage(stage('# T\n- [a](a.txt#top) [b](b.log?x=1)\n', { 'a.txt': 'a\n', 'b.log': 'b\n' }))
+  assert.ok(html.includes('<code>(a.txt#top)</code>') && html.includes('<code>(b.log?x=1)</code>'))
+  assert.doesNotMatch(html, /href=/)
 })
 
 test('videos: a missing video gets a placeholder, no player', () => {

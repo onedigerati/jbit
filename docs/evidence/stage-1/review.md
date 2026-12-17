@@ -13,3 +13,21 @@ Defer (1):
 - One capture browser test failed once in five runs (correctness, low), likely the dialog-in-a-popup test round 1 found flaky before this stage.
 
 Reject (0).
+
+## Security review, round 2 (after the fixes above)
+2026-12-17 · a fresh security reviewer on `3b0e344`, the hardening diffed from `1c9c35b`. Findings checked by the main session against the code.
+
+Fix now (5):
+- `TMPDIR` widens the temp rule (high, new): `TMPDIR=/home` with `--out ~/.ssh` was allowed, since a 750/755 home passes "not group- or world-writable". Fix: the first folder below the temp root must be private (`mode & 0o077 === 0`).
+- A non-git cwd of `/tmp`, `/var/tmp` or `/dev/shm` becomes a root (medium, new): another user could pre-create `/tmp/evil`. Fix: a group- or world-writable cwd isn't a root.
+- A git top level of home or `/` makes all of it allowed (medium, there before): a dotfiles `~/.git`. Fix: refuse those as roots.
+- The console log has no size limit (high, there before; `shot` too): a page logging fast wrote 2.28 MB in 10 s, and memory grows with it. Fix: cap line length and line count in the shared page watcher, errors still exit 1.
+- A refusal inside the stills loop is an unhandled rejection (medium, new): the run dies without closing the browser or removing its temp folder. Fix: handle it, clean up, exit 2.
+
+Defer (1):
+- `shot` has no `--out` confinement and follows a symlinked console file (there before; this stage only hardened `record`).
+
+Reject (1):
+- Parent-folder swap during a run (TOCTOU) by the same user: the same user can already write anywhere; the cross-user setup is closed by the cwd fix above.
+
+Holding: `JBIT_CAPTURE_RECORD_CAP_MS` can only lower the cap (NaN, Infinity and values ≤ 0 give 30 s).

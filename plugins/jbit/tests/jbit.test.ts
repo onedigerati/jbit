@@ -1556,46 +1556,6 @@ test('a report linking a screenshot that is not in the working tree is refused, 
   expect(deny).toContain('re-capture')
 })
 
-test('a report linking a video (.webm or .mp4) that is not in the working tree is refused, naming the file', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('[drawer opening](drawer-390-light.webm)', '[menu](menu-1280-dark.mp4)', '[ok](ok.webm)'), ['docs/evidence/stage-2/ok.webm'])
-  expect(deny).toContain('closes stage 2')
-  expect(deny).toContain('docs/evidence/stage-2/drawer-390-light.webm')
-  expect(deny).toContain('docs/evidence/stage-2/menu-1280-dark.mp4')
-  expect(deny).not.toContain('ok.webm')
-  expect(deny).toContain('re-capture')
-})
-
-test('a missing .mp4 alone refuses the close, as a missing PNG does', async ($, on) => {
-  expect(await closeWithImages($, on, reportLinking('[clip](CLIP.MP4)'))).toContain('docs/evidence/stage-2/CLIP.MP4')
-})
-
-test('a report whose linked videos all exist, before/ ones too, lets the stage close', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('[d](drawer-390-light.webm)', '[b](before/drawer-390-light.webm)', '[m](menu.mp4)'), [
-    'docs/evidence/stage-2/drawer-390-light.webm',
-    'docs/evidence/stage-2/before/drawer-390-light.webm',
-    'docs/evidence/stage-2/menu.mp4',
-  ])
-  expect(deny).toBeUndefined()
-})
-
-test('a video link outside the stage folder is refused as outside the stage folder', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('[old](../stage-1/x.webm)', '[abs](/abs/y.mp4)'), ['docs/evidence/stage-1/x.webm', '/abs/y.mp4'])
-  expect(deny).toContain('../stage-1/x.webm')
-  expect(deny).toContain('/abs/y.mp4')
-  expect(deny).toContain('outside')
-})
-
-const videoLinks = (n: number) => Array.from({ length: n }, (_, i) => `[v${i}](v${i}.webm)`)
-const videoFiles = (n: number) => Array.from({ length: n }, (_, i) => `docs/evidence/stage-2/v${i}.webm`)
-
-test('video links count toward the same link cap as screenshots: a screenshot past it is not read', async ($, on) => {
-  expect(await closeWithImages($, on, reportLinking(...videoLinks(500), '![late](late.png)'), videoFiles(500))).toBeUndefined()
-})
-
-test('video links count toward the same link cap as screenshots: one under it, the screenshot is still checked', async ($, on) => {
-  expect(await closeWithImages($, on, reportLinking(...videoLinks(499), '![late](late.png)'), videoFiles(499))).toContain('docs/evidence/stage-2/late.png')
-})
-
 test('a missing screenshot is refused when the report comes in the same commit', async ($, on) => {
   engine(on, { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch') })
   fakeGit(on, () => [closeStage2, newFile(REPORT, reportLinking('![home](home.png)'))].join('\n'), false)
@@ -1613,10 +1573,6 @@ test('a report whose linked screenshots all exist lets the stage close', async (
   expect(deny).toBeUndefined()
 })
 
-test('protocol-relative //host image and video links are URLs, not checked', async ($, on) => {
-  expect(await closeWithImages($, on, reportLinking('![r](//cdn.example.com/s.png)', '[c](//cdn.example.com/v.webm)'))).toBeUndefined()
-})
-
 test('links to other file types and to URLs are not checked', async ($, on) => {
   const deny = await closeWithImages($, on, reportLinking('[log](out-1.txt)', '![remote](https://example.com/shot.png)', '[mail](mailto:a@b.png)', '[data](data:image/png;base64,AAAA.png)', '[top](#check-1)'))
   expect(deny).toBeUndefined()
@@ -1632,22 +1588,6 @@ test('an absolute image link is refused as outside the stage folder', async ($, 
   const deny = await closeWithImages($, on, reportLinking('![abs](/abs/x.png)'), ['/abs/x.png'])
   expect(deny).toContain('/abs/x.png')
   expect(deny).toContain('outside')
-})
-
-test('a video link that climbs above the repo root and back down is refused as outside, even when the file exists', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('[x](../../../../docs/evidence/stage-2/x.webm)'), ['docs/evidence/stage-2/x.webm'])
-  expect(deny).toContain('../../../../docs/evidence/stage-2/x.webm')
-  expect(deny).toContain('outside')
-})
-
-test('an image link that climbs above the repo root and back down is refused as outside, even when the file exists', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('![x](../../../../docs/evidence/stage-2/x.png)'), ['docs/evidence/stage-2/x.png'])
-  expect(deny).toContain('../../../../docs/evidence/stage-2/x.png')
-  expect(deny).toContain('outside')
-})
-
-test('empty and . path segments are skipped: sub//../x.webm and ./../stage-2/y.png name files in the stage folder', async ($, on) => {
-  expect(await closeWithImages($, on, reportLinking('[v](sub//../x.webm)', '[w](./../stage-2/y.png)'), ['docs/evidence/stage-2/x.webm', 'docs/evidence/stage-2/y.png'])).toBeUndefined()
 })
 
 test('a link that climbs out and back into the stage folder is the same file', async ($, on) => {
@@ -1727,79 +1667,6 @@ test('an inline link whose target has spaces or balanced brackets is checked', a
 test('text and URL links before the screenshots do not push them past the link cap', async ($, on) => {
   const filler = Array.from({ length: 600 }, (_, i) => `[l${i}](https://example.com/${i}) [t${i}](out-${i}.txt)`)
   expect(await closeWithImages($, on, reportLinking(...filler, '![late](late.png)'))).toContain('docs/evidence/stage-2/late.png')
-})
-
-test('a URL-encoded image name is decoded before the exists check, so the file it names lets the stage close', async ($, on) => {
-  expect(await closeWithImages($, on, reportLinking('![a](enc%20oded.png)', '[v](clip%2D1.webm)'), ['docs/evidence/stage-2/enc oded.png', 'docs/evidence/stage-2/clip-1.webm'])).toBeUndefined()
-})
-
-test('a name with a stray % is checked as written, not crashed on', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('![p](gone50%.png)', '![q](here%.png)'), ['docs/evidence/stage-2/here%.png'])
-  expect(deny).toContain('docs/evidence/stage-2/gone50%.png')
-  expect(deny).not.toContain('here%.png')
-})
-
-test('a report whose only bad link leaves the folder names it as outside, not as missing', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('![old](../stage-1/x.png)'))
-  expect(deny).toContain('Links outside the stage folder')
-  expect(deny).not.toContain('Not in the working tree')
-  expect(deny).not.toContain('`outside`')
-})
-
-test('a report whose only bad link is missing names it as missing, with no outside line', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('![gone](gone.png)'))
-  expect(deny).toContain('Not in the working tree')
-  expect(deny).not.toContain('Links outside')
-})
-
-test('a missing image linked twice is checked once', async () => {
-  let calls = 0
-  const fake = { fs: { exists: () => { calls++; return Promise.resolve(false) } } } as unknown as Parameters<typeof imageDenial>[0]
-  const deny = await imageDenial(fake, REPORT, '2', reportLinking('![a](gone.png)', '![b](gone.png)', '[c](./gone.png)'))
-  expect(deny).toContain('docs/evidence/stage-2/gone.png')
-  expect(calls).toBe(1)
-})
-
-test('an angle-bracket target after spaces or a tab is still unwrapped and checked', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('![a]( <gone sp.png>)', '![b](\t<gone tab.png>)'))
-  expect(deny).toContain('docs/evidence/stage-2/gone sp.png')
-  expect(deny).toContain('docs/evidence/stage-2/gone tab.png')
-})
-
-test('a link whose target is broken across lines or never closes is not a link', async ($, on) => {
-  const deny = await closeWithImages($, on, ['![a](<gone', 'a.png>)', '![b](gone', 'b.png)', '', reportWith(2), '![c](<gone-c.png)'].join('\n'))
-  expect(deny).toBeUndefined()
-})
-
-test('a backslash-escaped ) inside a target does not end it', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('![a](esc\\).png)'))
-  expect(deny).toContain('esc')
-  expect(deny).toContain(').png')
-})
-
-test("a single-quoted or parenthesised link title is dropped from the target", async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking("![s](gone-sq.png 'a title')", '![p](gone-p.png (a title))'))
-  expect(deny).toContain('docs/evidence/stage-2/gone-sq.png`')
-  expect(deny).toContain('docs/evidence/stage-2/gone-p.png`')
-})
-
-test('a fence closes only on its own marker, at least as long, with nothing after it', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking(
-    '```', '~~~', '![a](in-fence-a.png)', '```',
-    '````', '```', '![b](in-fence-b.png)', '````',
-    '```', '```js', '![c](in-fence-c.png)', '```',
-  ))
-  expect(deny).toBeUndefined()
-})
-
-test('a line opening with backticks that recur on it is inline code, not a fence', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('```not a fence` here', '![b](gone-b.png)'))
-  expect(deny).toContain('docs/evidence/stage-2/gone-b.png')
-})
-
-test('a backtick run with no closing run of the same length opens no code span', async ($, on) => {
-  const deny = await closeWithImages($, on, reportLinking('Text ``` ![c](gone-c.png) `'))
-  expect(deny).toContain('docs/evidence/stage-2/gone-c.png')
 })
 
 test('an exists check on a screenshot that throws synchronously counts as missing', async () => {

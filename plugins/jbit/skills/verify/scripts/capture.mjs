@@ -5,9 +5,9 @@
 // Run `node capture.mjs --help` for usage.
 import Module, { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
-import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, lstatSync, realpathSync, rmdirSync, rmSync, unlinkSync, writeFileSync, statSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, realpathSync, writeFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -22,7 +22,6 @@ const HELP = `JBIT capture — screenshots and pixel compare with Playwright (Ch
 
 Usage:
   node capture.mjs shot <url|file> --name <name> --out <dir> [options]
-  node capture.mjs record <url|file> --name <name> --out <dir> --steps <file.json> [options]
   node capture.mjs compare <before-dir> <after-dir> [--threshold <fraction>]
   node capture.mjs where              which Playwright would be used
   node capture.mjs install            install playwright-core@${PIN} + Chromium headless shell into the JBIT cache
@@ -54,24 +53,6 @@ Without a step's "dialog" the default is Playwright's: dismissed (a confirm answ
 beforeunload is accepted. A step's "dialog" lasts only while that step runs, then the default comes back; a
 dialog opened later (by a timer, say) gets the default.
 
-record films the page while its steps run, for checks that depend on motion (a transition, an animation, a drag).
-It writes <out>/<name>-<width>-<theme>.webm for every width x theme, stills from the recording at
-<out>/frames/<name>-<width>-<theme>-<ms>ms.png (animations keep running), and <out>/<name>-console.txt as shot does.
-It takes shot's --widths, --height, --themes, --wait-for, --steps (required), --mask and --timeout, and:
-  --frames <ms,...>      still times in ms from the start of the first step (approximate), at most 50; given, the
-                         recording runs until the last one, and one that can't be taken fails the run.
-                         Default 0,250,500,1000,2000, keeping those inside the recording
-  --hold <ms>            keep recording this long after the last step, default 1000
-  --mask covers stills only; the video is not masked: don't record a screen showing real personal data.
-At most 8 recordings (widths x themes). A recording never runs past 30 s from the page's opening, and no still is
-taken after it stops. An earlier run's video and stills under the same name, width and theme are removed first.
-Refused before any browser starts: a --name holding "..", "/" or "\\"; an --out outside the git top level of the
-current folder (outside git, the current folder itself), where neither may be / or the home folder and a non-git
-folder may not be writable by others (/tmp), and outside the temp folder's private folders (the first folder below
-the temp folder must be yours, a real folder and closed to everyone else, mode 700, as the scratchpad is); and any
-output file or the frames folder that exists as a link. The console log keeps at most 1000 lines of 2000 characters.
-Video needs Playwright's ffmpeg: without it record names the command that installs it and writes nothing.
-
 compare reports, for each PNG in both folders, changed or unchanged and the fraction of pixels that differ (a size
 change counts as fully changed). A before file missing from after fails; files only in after are listed.
 
@@ -91,7 +72,7 @@ class Exit extends Error {
 
 // ---------- arguments
 
-const VALUE_FLAGS = new Set(['--frames', '--hold', '--name', '--out', '--widths', '--height', '--themes', '--wait-for', '--steps', '--mask', '--timeout', '--compare', '--threshold', '--project'])
+const VALUE_FLAGS = new Set(['--name', '--out', '--widths', '--height', '--themes', '--wait-for', '--steps', '--mask', '--timeout', '--compare', '--threshold', '--project'])
 const BOOL_FLAGS = new Set(['--viewport-only', '--help', '-h'])
 
 function parseArgs(argv) {
@@ -617,190 +598,11 @@ async function runStep(page, step, baseUrl, timeout) {
   }
 }
 
-const LOG_LINE_MAX = 2000
-const LOG_LINES_MAX = 1000
-const PROBLEMS_SHOWN = 20
-const DIALOGS_ECHOED = 50
-
-/** Text from the page, cut when it is captured, so a hostile page can't make us hold or redact megabytes. */
-export function clip(text, max = LOG_LINE_MAX) {
-  text = String(text)
-  return text.length > max ? `${text.slice(0, max)}… [cut at ${max} characters]` : text
-}
-
-/** The run's problems: every one counts (any fails the run), the first PROBLEMS_SHOWN are kept to print, each clipped. */
-export function problemList(shown = PROBLEMS_SHOWN) {
-  const kept = []
-  let count = 0
-  return {
-    push(text) { if (count++ < shown) kept.push(clip(text)) },
-    get length() { return count },
-    lines() { return [...kept, ...(count > kept.length ? [`and ${count - kept.length} more`] : [])] },
-  }
-}
-
-/** Print the FAILED summary: at most PROBLEMS_SHOWN problems, then "and N more". */
-function reportProblems(problems, logFile) {
-  console.error(`FAILED: ${problems.length} problem(s) — see ${logFile}`)
-  for (const p of problems.lines()) console.error(`  ${p}`)
-}
-
-/**
- * The run's console log, bounded: each line cut at LOG_LINE_MAX characters, and at most LOG_LINES_MAX lines kept, then
- * one "[truncated: N more lines]" line. Dialog lines and the "==" headers have their own allowance of as many again,
- * so a console flood can't push them out. Problems are kept apart from the log, so an error past the cap still fails the run.
- */
-export function boundedLog({ lineMax = LOG_LINE_MAX, linesMax = LOG_LINES_MAX, echoMax = DIALOGS_ECHOED, print = console.log } = {}) {
-  const lines = []
-  let kept = 0
-  let keptKey = 0
-  let dropped = 0
-  let echoed = 0
-  return {
-    /** Print a dialog line to stdout: the first echoMax only, the rest counted for echoSummary. */
-    echo(line) { if (echoed++ < echoMax) print(clip(line, lineMax)) },
-    echoSummary() { if (echoed > echoMax) print(`[dialog] ${echoed - echoMax} more (all in the console log, up to its cap)`) },
-    push(line) {
-      line = String(line)
-      if (line.length > lineMax) line = `${line.slice(0, lineMax)}… [cut at ${lineMax} characters]`
-      const key = line.startsWith('[dialog]') || line.startsWith('== ')
-      if (key ? keptKey++ < linesMax : kept++ < linesMax) lines.push(line)
-      else dropped++
-    },
-    join(separator) {
-      return [...lines, ...(dropped ? [`[truncated: ${dropped} more lines]`] : [])].join(separator)
-    },
-  }
-}
-
-/** Log the page's console, page errors, dialogs, failed requests and HTTP errors; console and page errors are problems. */
-export function watchPage(context, page, label, current, { log, note, problem }) {
-  page.on('console', m => {
-    const loc = m.location?.()
-    const text = clip(m.text())
-    note(`[console.${m.type()}] ${text}${loc?.url ? ` (${clip(loc.url)}:${loc.lineNumber})` : ''}`)
-    if (m.type() === 'error') problem(`${label}: console error: ${text}`)
-  })
-  page.on('pageerror', e => {
-    const text = clip(e?.message ?? e)
-    note(`[pageerror] ${text}`)
-    problem(`${label}: page error: ${text}`)
-  })
-  watchDialogs(context, page, current, line => { log.push(line); log.echo(`${label} ${line}`) })
-  page.on('requestfailed', r => note(`[requestfailed] ${r.method()} ${r.url()} — ${r.failure()?.errorText ?? 'failed'}`))
-  page.on('response', r => { if (r.status() >= 400) note(`[http ${r.status()}] ${r.request().method()} ${r.url()}`) })
-}
-
-const firstLine = err => String(err?.message ?? err).split('\n')[0]
-
-/** Open the URL; false (logged as a problem) when it fails to load or answers HTTP 400 or more. */
-async function load(page, url, timeout, label, { note, problem }) {
-  let response
-  try {
-    response = await page.goto(url, { waitUntil: 'load', timeout })
-  } catch (err) {
-    note(`[load failed] ${firstLine(err)}`)
-    problem(`${label}: page failed to load: ${firstLine(err)}`)
-    return false
-  }
-  if (response && response.status() >= 400) {
-    note(`[load failed] HTTP ${response.status()} for ${url}`)
-    problem(`${label}: page failed to load: HTTP ${response.status()} for ${url}`)
-    return false
-  }
-  return true
-}
-
-/** The name and output checks shot and record share; record's are stricter (see checkRecordOutput). */
-function checkName(name) {
-  if (!name || !/^[\w.-]+$/.test(name)) throw new Exit(EXIT.usage, '--name is required: letters, digits, ".", "_" or "-"')
-  return name
-}
-
-/** The real path a folder would have: its nearest existing ancestor's real path, then the rest. Null when a link in it can't be resolved. */
-function realTarget(dir) {
-  const rest = []
-  let d = resolve(dir)
-  for (;;) {
-    let exists = true
-    try { lstatSync(d) } catch { exists = false }
-    if (exists) { try { return join(realpathSync(d), ...rest) } catch { return null } }
-    if (d === dirname(d)) return join(d, ...rest)
-    rest.unshift(basename(d))
-    d = dirname(d)
-  }
-}
-
-/**
- * Where record may write in the project: the git top level of the current folder, unless that is / or the home folder;
- * outside git the folder itself, unless it is / or the home folder or others may write to it.
- */
-export function projectRoot({ cwd = process.cwd(), home = homedir(), owned = ownedByMe, platform = process.platform, findTop = gitTop } = {}) {
-  const real = realOrResolved(cwd)
-  const wide = dir => dir === dirname(dir) || dir === realOrResolved(home)
-  const top = findTop(real, owned)
-  // a dotfiles repo at home (or a .git at /) would make all of it a project: no root then
-  if (top) return wide(top) ? null : top
-  if (wide(real)) return null
-  // a shared folder (/tmp, /var/tmp, /dev/shm) isn't a project: anyone may write there
-  if (platform !== 'win32') {
-    try { if (statSync(real).mode & 0o022) return null } catch { return null }
-  }
-  return real
-}
-
-/**
- * A temp folder counts for `real` only below its first folder, and only when that folder is a real directory (not a
- * link) that we own and only we can read, write or enter (no group or other bits), as the agent's own scratchpad folder (e.g. /tmp/claude-1000, mode 700) is.
- */
-export function trustedTemp(real, tempRoot, { owned = ownedByMe, platform = process.platform } = {}) {
-  if (!real.startsWith(tempRoot.endsWith(sep) ? tempRoot : tempRoot + sep)) return false
-  const first = join(tempRoot, relative(tempRoot, real).split(sep)[0])
-  let st
-  try { st = lstatSync(first) } catch { return false }
-  if (!st.isDirectory()) return false
-  if (platform === 'win32') return true
-  return owned(first, st) && (st.mode & 0o077) === 0
-}
-
-const defaultTemps = () => [tmpdir(), process.platform === 'win32' ? null : '/tmp']
-
-/** record's name and --out checks, run before any browser: no ".." in the name, and --out (by real path) in the project root or a trusted temp folder. */
-export function checkRecordOutput(name, out, { cwd = process.cwd(), home = homedir(), temps = defaultTemps(), owned = ownedByMe, platform = process.platform } = {}) {
-  checkName(name)
-  if (name.includes('..')) throw new Exit(EXIT.usage, `--name may not hold "..": ${name}`)
-  if (!out) throw new Exit(EXIT.usage, '--out <dir> is required')
-  const real = realTarget(out)
-  if (!real) throw new Exit(EXIT.usage, `--out ${out} goes through a link that doesn't resolve; refused`)
-  const root = projectRoot({ cwd, home, owned, platform })
-  if (root && (real === root || real.startsWith(root.endsWith(sep) ? root : root + sep))) return resolve(out)
-  const tempRoots = [...new Set(temps.filter(t => t && existsSync(t)).map(realOrResolved))]
-  if (tempRoots.some(t => trustedTemp(real, t, { owned, platform }))) return resolve(out)
-  throw new Exit(EXIT.usage, `--out ${out} is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (${root ?? 'none: a git top level or current folder that is / or the home folder, or a current folder others may write to, does not count'}), or a folder below the temp folder's own private folder (yours, a real folder, open to no one else, like the scratchpad)`)
-}
-
-/** A folder record writes into: refused when it exists as anything but a real directory (a link, a file). */
-function realDir(dir) {
-  let st
-  try { st = lstatSync(dir) } catch { return dir }
-  if (!st.isDirectory()) throw new Exit(EXIT.usage, `${dir} exists and is not a real folder (a link?); refused`)
-  return dir
-}
-
-/** A file record writes: refused when it exists as a link or anything but a regular file; a regular file is removed for the fresh write. */
-function freshFile(file, { remove = true } = {}) {
-  let st
-  try { st = lstatSync(file) } catch { return file }
-  if (!st.isFile()) throw new Exit(EXIT.usage, `${file} exists and is not a regular file (a link?); refused`)
-  if (remove) unlinkSync(file)
-  return file
-}
-
 async function shot(opts) {
   const [target, ...rest] = opts._
   if (!target || rest.length) throw new Exit(EXIT.usage, 'shot takes one URL or file (see --help)')
   const url = checkUrl(target)
-  checkName(opts.name)
+  if (!opts.name || !/^[\w.-]+$/.test(opts.name)) throw new Exit(EXIT.usage, '--name is required: letters, digits, ".", "_" or "-"')
   if (!opts.out) throw new Exit(EXIT.usage, '--out <dir> is required')
   const widths = list(opts.widths, '390,1280').map(w => number(w, 0, 'a width', 200, 4000))
   const themes = list(opts.themes, 'light,dark')
@@ -814,11 +616,12 @@ async function shot(opts) {
 
   const { browser, found } = await launch(opts.project ?? process.cwd())
   console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
-  const log = boundedLog()
-  const problems = problemList()
+  const log = []
+  const problems = []
   const written = []
-  const note = text => log.push(redact(clip(text)))
-  const problem = text => problems.push(redact(clip(text)))
+  const note = text => log.push(redact(text))
+  const problem = text => problems.push(redact(text))
+  const firstLine = err => String(err?.message ?? err).split('\n')[0]
   const logFile = join(out, `${opts.name}-console.txt`)
   try {
     for (const width of widths) {
@@ -829,9 +632,32 @@ async function shot(opts) {
         try {
           context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: 1 })
           const page = await context.newPage()
+          page.on('console', m => {
+            const loc = m.location?.()
+            note(`[console.${m.type()}] ${m.text()}${loc?.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
+            if (m.type() === 'error') problem(`${label}: console error: ${m.text()}`)
+          })
+          page.on('pageerror', e => {
+            note(`[pageerror] ${e?.message ?? e}`)
+            problem(`${label}: page error: ${e?.message ?? e}`)
+          })
           let at = { label: 'load' }
-          watchPage(context, page, label, () => at, { log, note, problem })
-          if (!await load(page, url, timeout, label, { note, problem })) continue
+          watchDialogs(context, page, () => at, line => { log.push(line); console.log(`${label} ${line}`) })
+          page.on('requestfailed', r => note(`[requestfailed] ${r.method()} ${r.url()} — ${r.failure()?.errorText ?? 'failed'}`))
+          page.on('response', r => { if (r.status() >= 400) note(`[http ${r.status()}] ${r.request().method()} ${r.url()}`) })
+          let response
+          try {
+            response = await page.goto(url, { waitUntil: 'load', timeout })
+          } catch (err) {
+            note(`[load failed] ${firstLine(err)}`)
+            problem(`${label}: page failed to load: ${firstLine(err)}`)
+            continue
+          }
+          if (response && response.status() >= 400) {
+            note(`[load failed] HTTP ${response.status()} for ${url}`)
+            problem(`${label}: page failed to load: HTTP ${response.status()} for ${url}`)
+            continue
+          }
           try {
             for (const [i, step] of steps.entries()) {
               at = { label: `step ${i + 1}`, step }
@@ -860,12 +686,12 @@ async function shot(opts) {
     await browser.close().catch(() => {})
     writeFileSync(logFile, log.join('\n') + '\n')
     console.log(`wrote ${logFile}`)
-    log.echoSummary()
   }
   console.log(`${written.length} of ${widths.length * themes.length} screenshots taken`)
   let code = EXIT.ok
   if (problems.length) {
-    reportProblems(problems, logFile)
+    console.error(`FAILED: ${problems.length} problem(s) — see ${logFile}`)
+    for (const p of problems) console.error(`  ${p}`)
     code = EXIT.failed
   } else console.log('No load failures, console errors or page errors.')
   if (opts.compare) {
@@ -875,218 +701,6 @@ async function shot(opts) {
     if (c !== EXIT.ok) code = c
   }
   return code
-}
-
-// ---------- record
-
-const RECORD_MAX = 30000
-const FRAMES_MAX = 50
-const RECORDINGS_MAX = 8
-const DEFAULT_FRAMES = [0, 250, 500, 1000, 2000]
-const sleepUntil = when => new Promise(ok => setTimeout(ok, Math.max(0, when - Date.now())))
-/** Sleep until `when` or until `early` settles, whichever is first, leaving no timer behind. */
-const sleepUntilOr = (when, early) => new Promise(ok => {
-  const timer = setTimeout(ok, Math.max(0, when - Date.now()))
-  early.then(() => { clearTimeout(timer); ok() })
-})
-// a test seam: JBIT_CAPTURE_RECORD_CAP_MS can only lower the cap
-const recordCap = () => { const n = Number(process.env.JBIT_CAPTURE_RECORD_CAP_MS); return n > 0 ? Math.min(RECORD_MAX, n) : RECORD_MAX }
-
-/** The message for a Playwright without ffmpeg, naming the command that installs it. */
-function ffmpegMessage(found, msg) {
-  const fix = found.source === 'cache'
-    ? `the JBIT cache at ${dirname(found.browsers)} has no ffmpeg; with the user's yes run: node ${sq(SELF)} install`
-    : `the project's Playwright has no ffmpeg; with the user's yes run \`npx playwright install ffmpeg\` in the project`
-  return `record needs Playwright's ffmpeg to write video, and none was found: ${fix}\nNothing was written.\n\n${msg.split('\n')[0]}`
-}
-
-async function record(opts) {
-  const [target, ...rest] = opts._
-  if (!target || rest.length) throw new Exit(EXIT.usage, 'record takes one URL or file (see --help)')
-  const url = checkUrl(target)
-  const projectDir = opts.project ?? process.cwd()
-  const out = checkRecordOutput(opts.name, opts.out)
-  if (!opts.steps) throw new Exit(EXIT.usage, 'record needs --steps <file.json>: the actions to film')
-  const widths = [...new Set(list(opts.widths, '390,1280').map(w => number(w, 0, 'a width', 200, 4000)))]
-  const themes = [...new Set(list(opts.themes, 'light,dark'))]
-  for (const t of themes) if (!['light', 'dark'].includes(t)) throw new Exit(EXIT.usage, `theme must be light or dark, got ${t}`)
-  if (widths.length * themes.length > RECORDINGS_MAX) throw new Exit(EXIT.usage, `${widths.length} widths x ${themes.length} themes is ${widths.length * themes.length} recordings; keep it to ${RECORDINGS_MAX}`)
-  const height = number(opts.height, 800, '--height', 200, 4000)
-  const timeout = number(opts.timeout, 30000, '--timeout', 100, 600000)
-  const cap = recordCap()
-  const hold = number(opts.hold, 1000, '--hold', 0, RECORD_MAX)
-  const explicit = opts.frames !== undefined
-  const asked = explicit ? list(opts.frames, '') : []
-  if (asked.length > FRAMES_MAX) throw new Exit(EXIT.usage, `--frames has ${asked.length} times; keep it to ${FRAMES_MAX}`)
-  const frames = explicit ? [...new Set(asked.map(f => Math.round(number(f, 0, 'a --frames time', 0, RECORD_MAX))))].sort((a, b) => a - b) : DEFAULT_FRAMES
-  if (!frames.length) throw new Exit(EXIT.usage, '--frames needs at least one time in ms')
-  const steps = readSteps(opts.steps)
-  const logFile = join(out, `${opts.name}-console.txt`)
-  const framesDir = join(out, 'frames')
-  const stems = widths.flatMap(w => themes.map(t => `${opts.name}-${w}-${t}`))
-  // nothing record writes may be a link (or a folder in a file's place): refused before any browser
-  freshFile(logFile, { remove: false })
-  realDir(framesDir)
-  for (const stem of stems) {
-    freshFile(join(out, `${stem}.webm`), { remove: false })
-    for (const ms of frames) freshFile(join(framesDir, `${stem}-${ms}ms.png`), { remove: false })
-  }
-
-  const { browser, found } = await launch(projectDir)
-  console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
-  const log = boundedLog()
-  const problems = problemList()
-  const written = []
-  const note = text => log.push(redact(clip(text)))
-  const problem = text => problems.push(redact(clip(text)))
-  // Playwright names its videos itself: they land here and are copied under our names once the context closes
-  const videoTmp = mkdtempSync(join(tmpdir(), 'jbit-record-'))
-  // a crash (an uncaught error inside Playwright, say) or a signal still removes the temp folder
-  const cleanup = () => { try { rmSync(videoTmp, { recursive: true, force: true }) } catch {} }
-  process.on('exit', cleanup)
-  const onSignal = signal => {
-    const code = signal === 'SIGINT' ? 130 : 143
-    setTimeout(() => process.exit(code), 2000).unref()
-    browser.close().catch(() => {}).finally(() => process.exit(code))
-  }
-  process.once('SIGINT', onSignal)
-  process.once('SIGTERM', onSignal)
-  // a test seam: an uncaught error this many ms in, to prove the exit cleanup
-  const crashAfter = Number(process.env.JBIT_CAPTURE_TEST_CRASH_MS)
-  if (crashAfter > 0) setTimeout(() => { throw new Error('test crash (JBIT_CAPTURE_TEST_CRASH_MS)') }, crashAfter)
-  let noFfmpeg = false
-  try {
-    for (const width of widths) {
-      for (const theme of themes) {
-        const label = `${width} ${theme}`
-        const stem = `${opts.name}-${width}-${theme}`
-        note(`== ${opts.name} ${width}px ${theme} — ${url} (recording)`)
-        let context
-        let page
-        let keep = false
-        try {
-          try {
-            context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: 1, recordVideo: { dir: videoTmp, size: { width, height } } })
-            page = await context.newPage()
-          } catch (err) {
-            const msg = String(err?.message ?? err)
-            if (/ffmpeg/i.test(msg)) { noFfmpeg = true; throw new Exit(EXIT.launch, ffmpegMessage(found, msg)) }
-            throw err
-          }
-          const deadline = Date.now() + cap
-          // an earlier run's video and stills for this width and theme go first, so none mixes with this run's
-          freshFile(join(out, `${stem}.webm`))
-          if (existsSync(realDir(framesDir))) {
-            for (const f of readdirSync(framesDir)) if (f.startsWith(`${stem}-`) && /^\d+ms\.png$/.test(f.slice(stem.length + 1))) unlinkSync(join(framesDir, f))
-          }
-          let at = { label: 'load' }
-          watchPage(context, page, label, () => at, { log, note, problem })
-          if (!await load(page, url, Math.min(timeout, deadline - Date.now()), label, { note, problem })) continue
-          keep = true
-          const t0 = Date.now()
-          let stopAt = Infinity
-          let stop
-          const stopped = new Promise(ok => { stop = ok })
-          const stills = (async () => {
-            for (const ms of frames) {
-              const when = t0 + ms
-              // a default time outside the recording is only noted; a time asked for with --frames that isn't taken fails the run
-              const miss = why => {
-                note(`[frame] ${ms}ms not taken: ${why}`)
-                if (explicit) problem(`${label}: still at ${ms}ms not taken: ${why}`)
-              }
-              // a still waiting when the recording stops wakes and is skipped: it never holds the recording open
-              await sleepUntilOr(Math.min(when, deadline), stopped)
-              if (when > Math.min(stopAt, deadline)) { miss(when > deadline ? `past the ${cap / 1000} s recording cap` : 'after the recording stopped'); continue }
-              const file = join(framesDir, `${stem}-${ms}ms.png`)
-              try {
-                const png = await page.screenshot({ mask: opts.mask.map(sel => page.locator(sel)), timeout: Math.max(100, Math.min(stopAt, deadline) - Date.now()) })
-                mkdirSync(realDir(framesDir), { recursive: true })
-                writeFileSync(freshFile(file), png, { flag: 'wx' })
-                written.push(file)
-                note(`[frame] ${ms}ms (taken at ${Date.now() - t0}ms)`)
-              } catch (err) {
-                if (err instanceof Exit) throw err
-                note(`[frame failed] ${ms}ms: ${firstLine(err)}`)
-                problem(`${label}: still at ${ms}ms failed: ${firstLine(err)}`)
-              }
-            }
-          })()
-          // a refusal inside the stills (a folder or file swapped for a link mid-run) is awaited below, never left unhandled
-          stills.catch(() => {})
-          let capTimer
-          const capped = new Promise(ok => { capTimer = setTimeout(() => ok('cap'), Math.max(0, deadline - Date.now())) })
-          const drive = (async () => {
-            for (const [i, step] of steps.entries()) {
-              at = { label: `step ${i + 1}`, step }
-              await runStep(page, step, url, Math.max(100, Math.min(timeout, deadline - Date.now())))
-            }
-            at = { label: 'after steps' }
-            if (opts['wait-for']) await page.waitForSelector(opts['wait-for'], { state: 'visible', timeout: Math.max(100, Math.min(timeout, deadline - Date.now())) })
-          })()
-          try {
-            if (await Promise.race([drive, capped]) === 'cap') {
-              drive.catch(() => {})
-              note(`[state failed] the steps ran past the ${cap / 1000} s recording cap`)
-              problem(`${label}: the steps ran past the ${cap / 1000} s recording cap`)
-            }
-          } catch (err) {
-            note(`[state failed] ${firstLine(err)}`)
-            problem(`${label}: couldn't reach the state: ${firstLine(err)}`)
-          } finally { clearTimeout(capTimer) }
-          const last = Date.now()
-          // explicit frames keep the recording going until the last one; default frames only fill the recording
-          stopAt = Math.min(deadline, Math.max(last + hold, explicit ? t0 + frames.at(-1) : 0))
-          note(`[recording] steps done at ${last - t0}ms, stopped at ${stopAt - t0}ms`)
-          await sleepUntil(stopAt)
-          stop()
-          await stills
-        } catch (err) {
-          if (err instanceof Exit) throw err
-          note(`[record failed] ${firstLine(err)}`)
-          problem(`${label}: record failed: ${firstLine(err)}`)
-        } finally {
-          const video = page?.video()
-          await context?.close().catch(() => {})
-          if (video) {
-            const file = join(out, `${stem}.webm`)
-            try {
-              if (keep) {
-                copyFileSync(await video.path(), freshFile(file), constants.COPYFILE_EXCL)
-                written.push(file)
-                console.log(`wrote ${file}`)
-              }
-            } catch (err) {
-              note(`[video failed] ${firstLine(err)}`)
-              problem(`${label}: saving the video failed: ${firstLine(err)}`)
-            }
-            await video.delete().catch(() => {})
-          }
-        }
-      }
-    }
-  } finally {
-    await browser.close().catch(() => {})
-    cleanup()
-    process.off('exit', cleanup)
-    process.off('SIGINT', onSignal)
-    process.off('SIGTERM', onSignal)
-    try { if (lstatSync(framesDir).isDirectory() && !readdirSync(framesDir).length) rmdirSync(framesDir) } catch {}
-    if (!noFfmpeg) {
-      mkdirSync(out, { recursive: true })
-      writeFileSync(freshFile(logFile), log.join('\n') + '\n', { flag: 'wx' })
-      console.log(`wrote ${logFile}`)
-    }
-    log.echoSummary()
-  }
-  const videos = written.filter(f => f.endsWith('.webm')).length
-  console.log(`${videos} of ${stems.length} recordings and ${written.length - videos} stills written (stills in ${framesDir})`)
-  if (problems.length) {
-    reportProblems(problems, logFile)
-    return EXIT.failed
-  }
-  console.log('No load failures, console errors or page errors.')
-  return EXIT.ok
 }
 
 // ---------- compare
@@ -1219,7 +833,6 @@ export async function main(argv) {
   const [cmd, ...args] = opts._
   opts._ = args
   if (cmd === 'shot') return shot(opts)
-  if (cmd === 'record') return record(opts)
   if (cmd === 'compare' || cmd === '--compare') return compare(opts)
   if (cmd === 'install' || cmd === '--install') return install()
   if (cmd === 'where' || cmd === '--where') {

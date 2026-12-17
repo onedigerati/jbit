@@ -1,7 +1,7 @@
 # JBIT plan
 
 ## Goal
-Make UI evidence show the change, not just the result. `jbit:fix` captures a UI change before and after, compares the two and shows both, as stages already do. Any UI check that depends on motion (a transition, an animation, a drag, something that appears and goes) is proven with a video: `capture.mjs` records the page while a steps file drives it, saves still frames from the recording so the verifier can see what happened, and the HTML report plays the recordings, before and after side by side. Done means a live `jbit:fix` run on a sample app shows the before and after of a display bug, a live stage with a motion check saves before and after recordings that its `report.html` plays, all four hosts carry it (2.4.0), and the suites stay green against the Baseline.
+Make a fix's UI evidence show the change, not just the result. `jbit:fix` captures a UI change before and after, compares the two and shows both, as stages already do. Video evidence was planned and then dropped (see Decisions). Done means a live `jbit:fix` run on a sample app shows the before and after of a display bug, all four hosts carry it (2.4.0), and the suites stay green against the Baseline.
 
 ## Baseline
 2026-12-17 · at `f9e0eb7`:
@@ -14,62 +14,41 @@ Make UI evidence show the change, not just the result. `jbit:fix` captures a UI 
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 1 of 4 · Recording in capture
-Risk: user input (CLI arguments and the steps file decide what is written where)
+Stage 1 of 2 · Fix before and after
+Risk: UI only (skill text)
 Checks:
-- [ ] `record <url> --steps <file> --name drawer --widths 390 --themes light` on a fixture page whose drawer slides in writes `drawer-390-light.webm` (non-empty, plays with a duration over 0) and `drawer-console.txt` (proof: test)
-- [ ] It writes a still per `--frames` time to `frames/drawer-390-light-<ms>ms.png` with animations running: a frame taken mid-transition differs from both the first and the last (proof: test)
-- [ ] A console or page error exits 1 and is named in the console file, as for `shot` (proof: test)
-- [ ] With a Playwright that has no ffmpeg, `record` exits with a message naming ffmpeg and the command that installs it, and leaves no partial files (proof: test)
-- [ ] A `--name` holding `/`, `\` or `..`, or an `--out` outside the project or scratchpad, is refused before the browser starts, as for `shot` (proof: test, fail-first)
-- [ ] `shot`, `compare`, `install` and `where` behave as before: the 71 existing capture checks still pass (proof: test)
+- [ ] `jbit:fix`: for a change that shows in the product, before editing it captures the screen as it is into `<scratchpad>/fix-<slug>/before/`, after the change into `…/after/` under the same names, runs `compare`, Reads both sets and puts both paths in the reply (proof: test, docs check)
+- [ ] Every skill stays within its word cap, and no skill mentions recording video (proof: test)
+- [ ] The host copies carry the new fix text with the script path rewritten (proof: test, host build check)
 Open: none
 Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-17 11:44
-Progress: stages 1, 2 and 3 building in parallel worktrees
 
 ## Stages
-- [ ] 1. Recording in capture — `capture.mjs record`: a video per width and theme while a steps file drives the page, stills from the recording, console log, clear miss when ffmpeg is absent
-- [ ] 2. Video in reports — `report.mjs` plays linked recordings, before and after side by side; the commit hook refuses a close whose report links a missing video, on all four hosts
-- [ ] 3. Skills — `jbit:fix` takes before and after shots or recordings and compares them; `jbit:plan` writes recording proofs; `jbit:stage` takes before recordings; `jbit:verify` records motion checks and reads their stills
-- [ ] 4. Live and 2.4.0 — a live fix and a live motion stage on a sample app, hosts rebuilt, parity green, version 2.4.0
+- [ ] 1. Fix before and after — `jbit:fix` takes before and after screenshots of a UI change, compares them and shows both
+- [ ] 2. Live and 2.4.0 — a live fix on a sample app, hosts rebuilt, parity green, version 2.4.0
 
 ## Next checks (drafted, move into `## Now` when the stage starts)
-Stage 2 · Video in reports (risk: user input, since file names from the stage folder go into the page; the commit hook):
-- A report linking `drawer-390-light.webm` renders a `<video controls>` player in `report.html`, linked relatively, never embedded; with `before/drawer-390-light.webm` present, before and after players sit side by side, labelled (proof: test)
-- A video file name holding `<`, `"`, `&` or spaces is escaped in the player markup, and a link leaving the stage folder gets no player (proof: test, fail-first)
-- The commit hook refuses a stage close whose report links a missing `.webm` or `.mp4`, as for a missing PNG, on Claude Code, Copilot, Codex and Antigravity (proof: test, fail-first; parity)
-- The player shows on the rendered page (proof: screenshot of a sample `report.html` at 1280, light and dark; a test can't judge the layout)
-
-Stage 3 · Skills (risk: UI only, skill text):
-- `jbit:fix`: for a change that shows in the product, before editing it captures the screen as it is into `<scratchpad>/fix-<slug>/before/`, after the change into `…/after/` under the same names, runs `compare`, Reads both and puts both paths in the reply; a change that moves is recorded before and after instead (proof: test, docs check)
-- `jbit:plan` writes a motion check's proof as `proof: recording of <state> at <widths>, <themes>; a screenshot can't show the motion` (proof: test, docs check)
-- `jbit:stage` takes before recordings for a stage's recording checks into `before/` under the names verify will use (proof: test, docs check)
-- `jbit:verify` proves a recording check with `record`, Reads its stills and writes one line per recording; the last stage re-records earlier recording checks and looks at their stills instead of comparing them pixel for pixel (proof: test, docs check)
-- A check is proven by a recording only when pass or fail can't be judged from a still of the start or end state (the motion, timing or order is what's checked); an open or closed state gets a screenshot (proof: test, docs check)
-- A recording proof, its `before/` and `rerun-<k>/` re-records, and a fix's recordings use one width and one theme unless the check says the motion differs across them (proof: test, docs check)
-- `jbit:fix` records before and after only when the bug is in the motion itself; otherwise it takes before and after screenshots (proof: test, docs check)
-- Every skill stays within its word cap (proof: test)
-
-Stage 4 · Live and 2.4.0 (risk: UI only):
+Stage 2 · Live and 2.4.0 (risk: UI only):
 - A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
-- A headless stage run on the sample app with a motion check saves before and after recordings with stills under `docs/evidence/stage-<n>/`, and its `report.html` plays both side by side (proof: run the product, with a screenshot of the page; a test can't run a session)
 - `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
 
 ## Decisions
-- 2026-12-17 · Plan both asks together: before and after for `jbit:fix`, and video evidence for any UI check that needs motion. Why: the user's words ("Yes please proceed with that and also plan it").
+- 2026-12-17 · Drop video support; keep before and after for `jbit:fix`. All video work (stages 1 and 2, the recording parts of stage 3) is put back to the plan's start (`a197394`) in one commit, the old evidence and worktrees removed, and the plan cut to two stages. Why: the user's pick ("how about is we change plans to not support video? and keep the rest?", then "yes"), after stage 2's hook check failed a third fix round on pre-existing link-parsing guards and stage 1 needed three security rounds.
+- 2026-12-17 · (pm) Scale: two stages, one plan. Version 2.4.0, a minor bump: `jbit:fix` gains a feature (standing decision 2026-11-10).
+- ~~2026-12-17 · Plan both asks together: before and after for `jbit:fix`, and video evidence for any UI check that needs motion. Why: the user's words ("Yes please proceed with that and also plan it").~~ — video dropped 2026-12-17
 - 2026-12-17 · Agents: wide. Why: the user asked to optimise for parallel work to finish quickly ("optimizing for parallel work so that we can complete this quickly").
-- 2026-12-17 · (pm) Stages 1, 2 and 3 are built at the same time, each by its own builder in its own worktree, against the interface fixed below; each is then verified by a fresh agent and committed in order 1, 2, 3. Stage 4 runs after them. Why: the user asked for parallel work, and the three touch separate files (`capture.mjs` and its tests; `report.mjs`, the hook and their tests; the skills and docs checks).
-- 2026-12-17 · (pm) The recording interface, fixed now so the three stages can build at once: `capture.mjs record <url> --name <n> --out <dir> --steps <file> [--widths …] [--themes …] [--frames <ms,…>] [--hold <ms>] [--mask …]`. It writes `<out>/<n>-<width>-<theme>.webm`, stills at `<out>/frames/<n>-<width>-<theme>-<ms>ms.png` (times from the first step, approximate), and `<out>/<n>-console.txt`; animations stay on; recording stops `--hold` ms after the last step and never runs past 30 s. Exit codes match `shot`. Why: the skills and the report need the names before the script exists.
-- 2026-12-17 · (pm) Stills live in `frames/`, not the stage folder's top level. Why: `compare` and the last stage's re-run read the top-level PNGs, and stills of motion differ run to run by timing, which would read as regressions.
-- 2026-12-17 · (pm) The verifier proves a motion check from the stills it reads, not by watching the video. Why: an agent can read images, not play video; the video is for the person reviewing.
+- ~~2026-12-17 · (pm) Stages 1, 2 and 3 are built at the same time, each by its own builder in its own worktree, against the interface fixed below; each is then verified by a fresh agent and committed in order 1, 2, 3. Stage 4 runs after them. Why: the user asked for parallel work, and the three touch separate files (`capture.mjs` and its tests; `report.mjs`, the hook and their tests; the skills and docs checks).~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (pm) The recording interface, fixed now so the three stages can build at once: `capture.mjs record <url> --name <n> --out <dir> --steps <file> [--widths …] [--themes …] [--frames <ms,…>] [--hold <ms>] [--mask …]`. It writes `<out>/<n>-<width>-<theme>.webm`, stills at `<out>/frames/<n>-<width>-<theme>-<ms>ms.png` (times from the first step, approximate), and `<out>/<n>-console.txt`; animations stay on; recording stops `--hold` ms after the last step and never runs past 30 s. Exit codes match `shot`. Why: the skills and the report need the names before the script exists.~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (pm) Stills live in `frames/`, not the stage folder's top level. Why: `compare` and the last stage's re-run read the top-level PNGs, and stills of motion differ run to run by timing, which would read as regressions.~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (pm) The verifier proves a motion check from the stills it reads, not by watching the video. Why: an agent can read images, not play video; the video is for the person reviewing.~~ — dropped 2026-12-17 with video support
 - 2026-12-17 · (pm) `jbit:fix` keeps its before and after captures in the scratchpad and shows both in its reply; it still gets no evidence folder. Why: the standing quick-fix decisions keep a fix's record to its commit and plan line; a committed fix folder is a change you'd pick (see open questions).
-- 2026-12-17 · (pm) Videos stay local like screenshots: `*.webm` and `*.mp4` are already in the evidence `.gitignore`, and the pages link them, never embed them. Why: standing decisions 2026-11-06 and 2026-12-06.
-- 2026-12-17 · (pm) No research: the JBIT cache's `install --only-shell chromium` already put `ffmpeg-1013` beside the headless shell (seen in `~/.cache/jbit/capture/browsers`), and Playwright's `recordVideo` is its documented API; stage 1 tests the one unknown, a project Playwright without ffmpeg.
-- 2026-12-17 · (pm) Builders don't run `hosts/build.mjs`; the main session regenerates the host copies after each merge, before that stage's verify. Why: three worktrees regenerating the same files would conflict on every merge.
-- 2026-12-17 · (pm) Scale: four stages, one plan; no charter. Version 2.4.0, a minor bump for a new feature (standing decision 2026-11-10).
-- 2026-12-17 · Record video only when the motion is what's checked: a check gets a recording only when pass or fail can't be judged from a still of the start or end state (an open or closed state gets a screenshot); recordings default to one width and one theme unless the check says the motion differs across them, `before/` and `rerun-<k>/` included; `jbit:fix` records only when the bug is in the motion itself. Added to stage 3, which is verified but not yet committed. Why: the user passed on a separate review's recommendations ("Please weigh these as plan decisions"); the old wording pulled in modals, dropdowns and toasts, and a 2×2 check could mean up to 12 videos.
-- 2026-12-17 · (unattended) Stages 1–3 are verified and reviewed in parallel, then committed in order once all pass; review fixes go back to each stage's own builder. Why: same as the parallel build decision; the three touch separate files.
+- ~~2026-12-17 · (pm) Videos stay local like screenshots: `*.webm` and `*.mp4` are already in the evidence `.gitignore`, and the pages link them, never embed them. Why: standing decisions 2026-11-06 and 2026-12-06.~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (pm) No research: the JBIT cache's `install --only-shell chromium` already put `ffmpeg-1013` beside the headless shell (seen in `~/.cache/jbit/capture/browsers`), and Playwright's `recordVideo` is its documented API; stage 1 tests the one unknown, a project Playwright without ffmpeg.~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (pm) Builders don't run `hosts/build.mjs`; the main session regenerates the host copies after each merge, before that stage's verify. Why: three worktrees regenerating the same files would conflict on every merge.~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (pm) Scale: four stages, one plan; no charter. Version 2.4.0, a minor bump for a new feature (standing decision 2026-11-10).~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · Record video only when the motion is what's checked: a check gets a recording only when pass or fail can't be judged from a still of the start or end state (an open or closed state gets a screenshot); recordings default to one width and one theme unless the check says the motion differs across them, `before/` and `rerun-<k>/` included; `jbit:fix` records only when the bug is in the motion itself. Added to stage 3, which is verified but not yet committed. Why: the user passed on a separate review's recommendations ("Please weigh these as plan decisions"); the old wording pulled in modals, dropdowns and toasts, and a 2×2 check could mean up to 12 videos.~~ — dropped 2026-12-17 with video support
+- ~~2026-12-17 · (unattended) Stages 1–3 are verified and reviewed in parallel, then committed in order once all pass; review fixes go back to each stage's own builder. Why: same as the parallel build decision; the three touch separate files.~~ — dropped 2026-12-17 with video support
 - 2026-12-17 · Autopilot, unattended, Agents wide. Why: the user's own command ("jbit autopilot wide").
 - 2026-12-17 · (unattended) A fix's before and after captures stay in the scratchpad and the reply, with no repo folder, settling the open question. Why: it keeps the standing quick-fix rule (a fix's record is its commit and plan line) and adds no new gate; a kept folder can come later if wanted.
 - 2026-12-17 · (pm) Archived the Field guide on Pages plan, whose goal was met; its two binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal.

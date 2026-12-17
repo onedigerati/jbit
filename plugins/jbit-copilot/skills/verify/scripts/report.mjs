@@ -2,8 +2,7 @@
 // JBIT report: turns a stage's evidence report (docs/evidence/stage-<n>/report.md, the format in the verify skill's
 // "Report" section) into one self-contained page beside it, report.html. Node built-ins only, no Markdown library.
 // Every piece of report text is escaped; links are followed only to files inside the stage folder; text proof is shown
-// inline, folded and capped; screenshots and videos are shown inline (a video as a player, linked, never embedded), beside
-// their before/ file when there is one.
+// inline, folded and capped; screenshots are shown inline, beside their before/ shot when there is one.
 // The plan page (index.html in the evidence folder) pulls the plan's Goal, stages, decisions and open questions together
 // with each stage's checks and results from its report.md, under the same escaping and link rules.
 // Usage: node report.mjs stage <dir> | node report.mjs plan [plan-file] [evidence-dir]
@@ -20,9 +19,6 @@ const LINK_SPAN = 1000
 export const CAP = { lines: 200, bytes: 20 * 1024 }
 export const TEXT_EXT = new Set(['.txt', '.log', '.json', '.md', '.diff', '.patch'])
 export const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
-/** Videos (motion evidence) get a player, linked by relative path like a screenshot. */
-export const VIDEO_EXT = new Set(['.webm', '.mp4'])
-const MEDIA = ext => IMAGE_EXT.has(ext) || VIDEO_EXT.has(ext)
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 /** Escape text for HTML element content and quoted attribute values. */
@@ -67,30 +63,6 @@ function targetSegs(target) {
   const segs = raw.split('/').map(s => { try { return decodeURIComponent(s) } catch { return s } })
   if (segs.some(s => /[\0-\x1f\x7f]/.test(s))) return null // control characters, %00 included
   return segs
-}
-
-/** A media fragment the player keeps: a time (`t=2`, `t=1.5,3`, `t=npt:0:02`), nothing that needs escaping. */
-const TIME_FRAGMENT = /^t=(?:npt:)?[\d:.]+(?:,[\d:.]+)?$/
-
-/**
- * An image or video link with a query or fragment, split as the commit hook reads it: the file part (checked as any
- * link is) and the `#t=…` time a player keeps (any other fragment, and the query, dropped). Null for any other link,
- * so a text file named with a raw ? or # is still refused.
- */
-export function mediaParts(target) {
-  const m = /^([^?#]*)([?#][\s\S]*)$/.exec(String(target).trim())
-  if (!m || !MEDIA(extname(m[1]).toLowerCase())) return null
-  const hash = m[2].indexOf('#')
-  const frag = hash < 0 ? '' : m[2].slice(hash + 1)
-  return { file: m[1], frag: TIME_FRAGMENT.test(frag) ? frag : '' }
-}
-
-/** A report link's checked path (opts.link or safeTarget, on the file part of a media link) and kept time fragment. */
-function resolveLink(opts, target) {
-  const parts = mediaParts(target)
-  const want = parts ? parts.file : target
-  const rel = opts.link ? opts.link(want) : safeTarget(opts.dir, want)
-  return { rel, frag: rel && parts ? parts.frag : '' }
 }
 
 /** abs as a posix path relative to root when it lies inside root, through symlinks too; else null. */
@@ -223,12 +195,12 @@ const LOCAL = /^\s*\(local\)/
 
 function renderLink(label, target, ctx, depth = 0) {
   const inner = inlineToHtml(label, null, depth + 1)
-  const { rel, frag } = ctx?.dir ? resolveLink(ctx, target) : { rel: null, frag: '' }
+  const rel = ctx?.dir ? (ctx.link ? ctx.link(target) : safeTarget(ctx.dir, target)) : null
   const ext = rel ? extname(rel).toLowerCase() : ''
-  // Only text proof, raster images and videos are linked: other types (html, svg, ...) could carry script when opened.
-  if (!rel || !(MEDIA(ext) || TEXT_EXT.has(ext))) return `<span class="nolink">${inner} <code>(${escapeHtml(target)})</code></span>`
+  // Only text proof and raster images are linked: other types (html, svg, ...) could carry script when opened.
+  if (!rel || !(IMAGE_EXT.has(ext) || TEXT_EXT.has(ext))) return `<span class="nolink">${inner} <code>(${escapeHtml(target)})</code></span>`
   const file = regularFile(ctx.dir, rel)
-  if (ctx.proof !== false && MEDIA(ext) && ctx.imageHere(rel) && !ctx.shown.has(rel)) { ctx.shown.add(rel); ctx.attach.push(imageHtml(ctx.dir, rel, file, VIDEO_EXT.has(ext), frag)) }
+  if (ctx.proof !== false && IMAGE_EXT.has(ext) && ctx.imageHere(rel) && !ctx.shown.has(rel)) { ctx.shown.add(rel); ctx.attach.push(imageHtml(ctx.dir, rel, file)) }
   if (!file) return `<span class="missing">${inner} <small>(not on this machine)</small></span>`
   if (ctx.proof !== false && TEXT_EXT.has(ext) && !ctx.shown.has(rel) && rel !== 'report.md') {
     ctx.shown.add(rel)
@@ -242,18 +214,10 @@ function renderLink(label, target, ctx, depth = 0) {
   return `<a href="${hrefFor(rel)}">${inner}</a>`
 }
 
-/**
- * A screenshot, or with video a player (src linked relatively, metadata only until played, starting at a kept `#t=`
- * time), beside its before/ file.
- */
-function imageHtml(dir, rel, file, video = false, frag = '') {
+function imageHtml(dir, rel, file) {
   const name = basename(rel)
-  const time = video && TIME_FRAGMENT.test(frag) ? `#${escapeHtml(frag)}` : ''
-  const media = (r, cap) => video
-    ? `<video controls preload="metadata" muted playsinline src="${hrefFor(r)}${time}" aria-label="${escapeHtml(`${cap}: ${name}`)}"><a href="${hrefFor(r)}">${escapeHtml(name)}</a></video>`
-    : `<a href="${hrefFor(r)}"><img src="${hrefFor(r)}" loading="lazy" alt="${escapeHtml(`${cap}: ${name}`)}"></a>`
   const shot = (r, f, cap) => f
-    ? `<figure>${media(r, cap)}<figcaption>${escapeHtml(cap)}</figcaption></figure>`
+    ? `<figure><a href="${hrefFor(r)}"><img src="${hrefFor(r)}" loading="lazy" alt="${escapeHtml(`${cap}: ${name}`)}"></a><figcaption>${escapeHtml(cap)}</figcaption></figure>`
     : `<figure><div class="placeholder">${escapeHtml(name)} — local only, not on this machine</div><figcaption>${escapeHtml(cap)}</figcaption></figure>`
   const beforeRel = rel.startsWith('before/') ? null : safeTarget(dir, `before/${name}`)
   const before = beforeRel && regularFile(dir, beforeRel)
@@ -339,10 +303,10 @@ export function mdToHtml(md, opts = {}) {
   const lines = String(md).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n')
   // A screenshot is shown where a list item links it (the Screenshots list), else at its first link.
   const listed = new Set()
-  if (opts.dir) for (const l of lines) if (LIST.test(l)) for (const t of linkTargets(l)) { const r = resolveLink(opts, t).rel; if (r) listed.add(r) }
+  if (opts.dir) for (const l of lines) if (LIST.test(l)) for (const t of linkTargets(l)) { const r = opts.link ? opts.link(t) : safeTarget(opts.dir, t); if (r) listed.add(r) }
   // A text file marked (local) anywhere in the report is linked, never inlined: git ignores it, and the page is committed.
   const local = new Set()
-  if (opts.dir) for (const l of lines) for (const t of linkTargets(l, true)) { const r = resolveLink(opts, t).rel; if (r) local.add(r) }
+  if (opts.dir) for (const l of lines) for (const t of linkTargets(l, true)) { const r = opts.link ? opts.link(t) : safeTarget(opts.dir, t); if (r) local.add(r) }
   const shown = new Set()
   const mk = inList => ({ dir: opts.dir, link: opts.link, proof: opts.proof, shown, local, attach: [], imageHere: rel => inList || !listed.has(rel) })
   const inline = (s, inList = false) => { const ctx = opts.dir ? mk(inList) : null; return { html: inlineToHtml(s, ctx), attach: ctx ? ctx.attach.join('') : '' } }
@@ -483,8 +447,7 @@ td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;f
 tr.attach td{padding:4px 12px 8px}}
 figure{margin:0}
 figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
-.shots:not(.pair) img,.shots:not(.pair) video{max-width:min(100%,900px)}
-figure video{display:block;width:100%;max-height:80vh;border:1px solid var(--line);border-radius:6px;background:#000}
+.shots:not(.pair) img{max-width:min(100%,900px)}
 figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
 .stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
@@ -504,7 +467,7 @@ export function pageShell(title, body) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
 <title>${escapeHtml(title)}</title>
 <style>${STYLE}</style>
 </head>

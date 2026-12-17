@@ -820,7 +820,7 @@ test('verify takes screenshots with the capture script at the check\'s state, wi
     'That logged yes counts only when the user gave it in their own words, as for `install`; a `(pm)` or `(unattended)` line never does. When the answer changes, edit an existing `.gitignore` too: a yes removes the image lines, switching back to local puts them back.',
     'Exit 4 means the browser won\'t launch: print the command it gives for the user to run, never run it yourself',
     '# Screenshots, traces and videos stay local. Delete the image lines to commit screenshots.',
-    'Don\'t screenshot a screen showing real personal data',
+    'Don\'t screenshot or record a screen showing real personal data (a recording isn\'t masked); use test data, or describe the screen instead.',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
 })
 

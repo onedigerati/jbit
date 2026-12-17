@@ -19,7 +19,7 @@ exit 0
 status after:
 (empty)
 
-Guards (each removed one at a time, run with node --test plugins/jbit/tests/report.check.mjs, reverted, cmp identical, git status as before):
+Guards (each removed one at a time, run with node --test plugins/jbit/tests/report.check.mjs, reverted, cmp identical, git status as before; round 4 re-ran every one and added four escape/encode mutants in the player and placeholder markup):
 guard plugins/jbit/skills/verify/scripts/report.mjs:253 [video src not URI-encoded] -> exit 1 — killed by: videos: a file name holding < " & or spaces is escaped and encoded in the player markup (revert cmp identical; status as before)
 guard plugins/jbit/skills/verify/scripts/report.mjs:253 [video aria-label not escaped] -> exit 1 — killed by: videos: a file name holding < " & or spaces is escaped and encoded in the player markup (revert cmp identical; status as before)
 guard plugins/jbit/skills/verify/scripts/report.mjs:251 [imageHtml: time fragment not escaped] -> exit 0 — survived (revert cmp identical; status as before)
@@ -43,11 +43,15 @@ guard plugins/jbit/skills/verify/scripts/report.mjs:101 [containedRel: !inside(r
 guard plugins/jbit/skills/verify/scripts/report.mjs:229 [renderLink: !rel part] -> exit 0 — survived (revert cmp identical; status as before)
 guard plugins/jbit/skills/verify/scripts/report.mjs:229 [renderLink: type-allowlist part] -> exit 1 — killed by: links are followed only inside the stage folder; others show as text; only text proof and raster images are linked; other file types in the folder show as text; plan: links are rebased from the plan folder and followed only inside the evidence folder; others show as text (revert cmp identical; status as before)
 guard plugins/jbit/skills/verify/scripts/report.mjs:258 [imageHtml: before/ self-pair guard] -> exit 1 — killed by: videos: a report linking before/x.webm directly shows it once, never paired with itself (revert cmp identical; status as before)
-guard plugins/jbit/skills/verify/scripts/report.mjs:85+251 [both TIME_FRAGMENT filters removed together] -> exit 1 — killed by: media links with a fragment or query resolve the file part, as the commit hook does; a video keeps its \#t= time (revert cmp identical; status as before)
+guard plugins/jbit/skills/verify/scripts/report.mjs:85+251 [both TIME_FRAGMENT filters together (mediaParts and imageHtml)] -> exit 1 — killed by: videos: a linked .webm or .mp4 gets a player, linked relatively, never embedded; videos: with before/ under the same name, before and after players sit side by side, labelled; videos: a report linking before/x.webm directly shows it once, never paired with itself; media links with a fragment or query resolve the file part, as the commit hook does; a video keeps its \#t= time (+1 more) (revert cmp identical; status as before)
+guard plugins/jbit/skills/verify/scripts/report.mjs:253 [video fallback <a> text not escaped] -> exit 1 — killed by: videos: a file name holding < " & or spaces is escaped and encoded in the player markup (revert cmp identical; status as before)
+guard plugins/jbit/skills/verify/scripts/report.mjs:256 [figcaption not escaped (new this round)] -> exit 1 — killed by: file names from the report are escaped and encoded wherever they reach the page (revert cmp identical; status as before)
+guard plugins/jbit/skills/verify/scripts/report.mjs:257 [missing-video placeholder name not escaped (new this round)] -> exit 1 — killed by: file names from the report are escaped and encoded wherever they reach the page (revert cmp identical; status as before)
+guard plugins/jbit/skills/verify/scripts/report.mjs:253 [video fallback <a> href not encoded (new this round)] -> exit 1 — killed by: videos: a file name holding < " & or spaces is escaped and encoded in the player markup (revert cmp identical; status as before)
+Tally: 28 mutants, 22 killed, 6 survived, all equivalent (below); no gap.
 Notes on the survivors (equivalent mutants; no input exposes any of them):
 - report.mjs:251 time fragment not escaped: a fragment that passes TIME_FRAGMENT holds only t=, npt:, digits, ':', '.' and ',', none of which escapeHtml changes.
-- report.mjs:251 TIME_FRAGMENT part and report.mjs:85 mediaParts TIME_FRAGMENT filter: the two filters back each other up (frag reaches imageHtml only from mediaParts); each alone survives, and removing both is killed (line above), so no input gets a non-time fragment into a player src.
-- report.mjs:251 video part: time is used only in the <video> markup; an image's <img src> never takes it, so the mutant changes nothing.
-- report.mjs:93 resolveLink rel part: with rel null, renderLink returns the nolink span before frag is read.
-- report.mjs:229 renderLink !rel part: ext is '' whenever rel is null, so the type-allowlist part returns the nolink span anyway (as in rounds 1 and 2).
-- New in round 3 (review fixes): mediaParts !m, !MEDIA, query-as-fragment, resolveLink file part and both filters together are killed by the review-fix tests.
+- report.mjs:251 TIME_FRAGMENT part and report.mjs:85 mediaParts TIME_FRAGMENT filter: the two filters back each other up (frag reaches imageHtml only from mediaParts); each alone survives, and removing both is killed (85+251 line above).
+- report.mjs:251 video part: time is used only in the <video> markup; an <img src> never takes it.
+- report.mjs:93 resolveLink rel part: with rel null, renderLink returns the nolink span (line 229) before frag is read.
+- report.mjs:229 renderLink !rel part: ext is '' whenever rel is null, so the type-allowlist part returns the nolink span anyway.

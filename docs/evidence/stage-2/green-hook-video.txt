@@ -5,42 +5,44 @@ status before:
 (empty)
 status after:
 (empty)
-(pass) a report linking a video (.webm or .mp4) that is not in the working tree is refused, naming the file [35.64ms]
-(pass) a report whose linked videos all exist, before/ ones too, lets the stage close [31.19ms]
-(pass) a video link outside the stage folder is refused as outside the stage folder [34.41ms]
-(pass) video links count toward the same link cap as screenshots: a screenshot past it is not read [97.15ms]
-(pass) video links count toward the same link cap as screenshots: one under it, the screenshot is still checked [98.96ms]
-(pass) a video link that climbs above the repo root and back down is refused as outside, even when the file exists [34.05ms]
-(pass) an image link that climbs above the repo root and back down is refused as outside, even when the file exists [34.81ms]
- 664 pass
+(pass) a report linking a video (.webm or .mp4) that is not in the working tree is refused, naming the file [33.45ms]
+(pass) a report whose linked videos all exist, before/ ones too, lets the stage close [31.01ms]
+(pass) a video link outside the stage folder is refused as outside the stage folder [33.70ms]
+(pass) video links count toward the same link cap as screenshots: a screenshot past it is not read [94.91ms]
+(pass) video links count toward the same link cap as screenshots: one under it, the screenshot is still checked [96.96ms]
+(pass) protocol-relative //host image and video links are URLs, not checked [30.11ms]
+(pass) a video link that climbs above the repo root and back down is refused as outside, even when the file exists [30.26ms]
+(pass) an image link that climbs above the repo root and back down is refused as outside, even when the file exists [32.65ms]
+(pass) a link that climbs out and back into the stage folder is the same file [31.39ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [34.89ms]
+ 665 pass
  0 fail
 ok 8 - antigravity parity: a stage close whose report links a missing .webm video is denied, naming the file
 ok 9 - antigravity parity: a stage close whose report links a missing .mp4 video is denied, naming the file
 ok 10 - antigravity parity: the same stage close passes once the video exists
-ok 29 - codex parity: the shared scenarios through runScenarios
 ok 37 - copilot parity: a stage close whose report links a missing .webm video is denied, naming the file
 ok 38 - copilot parity: a stage close whose report links a missing .mp4 video is denied, naming the file
 ok 39 - copilot parity: the same stage close passes once the video exists
 # tests 57
 # pass 57
 # fail 0
-(pass) parity · claude · a stage close whose report links a missing .webm video is denied, naming the file [34.48ms]
-(pass) parity · claude · a stage close whose report links a missing .mp4 video is denied, naming the file [33.60ms]
-(pass) parity · claude · the same stage close passes once the video exists [49.86ms]
+(pass) parity · claude · a stage close whose report links a missing .webm video is denied, naming the file [35.27ms]
+(pass) parity · claude · a stage close whose report links a missing .mp4 video is denied, naming the file [34.97ms]
+(pass) parity · claude · the same stage close passes once the video exists [36.52ms]
  29 pass
  0 fail
 plugin=0 parity=0 claude-parity=0
 exit 0
 
-Guards (each removed one at a time, run with claude plugin test plugins/jbit, reverted, cmp identical, git status as before):
+Guards (each removed one at a time, run with claude plugin test plugins/jbit, reverted, cmp identical, git status as before; round 4 re-ran all 17 of round 3 and added four: imageDenial repeat-missing skip, the exists catch, and inReportFolder skip of empty and . segments):
 guard plugins/jbit/hooks/register.ts:2225 [linkedImage: IMAGE_EXT part] -> exit 1 — killed by: links to other file types and to URLs are not checked; text and URL links before the screenshots do not push them past the link cap; a red file in a subfolder, with trailing blank lines after its exit, lets the stage close; a red file the commit adds counts (+1 more) (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2225 [linkedImage: name !== undefined part] -> exit 0 — survived (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2233 [localName: fragment/query stripped] -> exit 1 — killed by: a missing screenshot is named without its fragment, and a URL-encoded name is decoded (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2236 [localName: !bare part] -> exit 0 — survived (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2236 [localName: scheme part] -> exit 1 — killed by: links to other file types and to URLs are not checked; URLs and files not named red-*.txt are not red files (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2236 [localName: !drive part] -> exit 1 — killed by: a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme; a red file linked outside the stage folder does not count: C:\red-link-opens.txt (revert cmp identical; status as before)
-guard plugins/jbit/hooks/register.ts:2236 [localName: //host part] -> exit 0 — survived (revert cmp identical; status as before)
-guard plugins/jbit/hooks/register.ts:2270 [imageDenial: not-media continue] -> exit 1 — killed by: links to other file types and to URLs are not checked; text and URL links before the screenshots do not push them past the link cap; a check the plan marks fail-first passes when its row carries the marker and a red file; a second fail-first row linking a credited red file and its own passes (+5 more) (revert cmp identical; status as before)
+guard plugins/jbit/hooks/register.ts:2236 [localName: //host part] -> exit 1 — killed by: protocol-relative //host image and video links are URLs, not checked (revert cmp identical; status as before)
+guard plugins/jbit/hooks/register.ts:2270 [imageDenial: not-media continue] -> exit 1 — killed by: protocol-relative //host image and video links are URLs, not checked; links to other file types and to URLs are not checked; text and URL links before the screenshots do not push them past the link cap; a check the plan marks fail-first passes when its row carries the marker and a red file (+6 more) (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2272 [imageDenial: link cap] -> exit 1 — killed by: video links count toward the same link cap as screenshots: a screenshot past it is not read (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2273 [imageDenial: outside branch] -> exit 1 — killed by: a video link outside the stage folder is refused as outside the stage folder; an image link into another stage folder is refused as outside the stage folder; an absolute image link is refused as outside the stage folder; a video link that climbs above the repo root and back down is refused as outside, even when the file exists (+2 more) (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2285 [imageDenial: missing add] -> exit 1 — killed by: a report linking a screenshot that is not in the working tree is refused, naming the file; a report linking a video (.webm or .mp4) that is not in the working tree is refused, naming the file; a missing .mp4 alone refuses the close, as a missing PNG does; video links count toward the same link cap as screenshots: one under it, the screenshot is still checked (+9 more) (revert cmp identical; status as before)
@@ -50,13 +52,22 @@ guard plugins/jbit/hooks/register.ts:2248 [inReportFolder: leading / part] -> ex
 guard plugins/jbit/hooks/register.ts:2248 [inReportFolder: drive-letter part] -> exit 1 — killed by: a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme; a red file linked outside the stage folder does not count: C:\red-link-opens.txt (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2254 [inReportFolder: pop past root] -> exit 1 — killed by: a video link that climbs above the repo root and back down is refused as outside, even when the file exists; an image link that climbs above the repo root and back down is refused as outside, even when the file exists (revert cmp identical; status as before)
 guard plugins/jbit/hooks/register.ts:2257 [inReportFolder: final containment] -> exit 1 — killed by: a video link outside the stage folder is refused as outside the stage folder; an image link into another stage folder is refused as outside the stage folder; a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt; a red file linked outside the stage folder does not count: ../../red-link-opens.txt (+1 more) (revert cmp identical; status as before)
+guard plugins/jbit/hooks/register.ts:2277 [imageDenial: repeat-missing skip (new this round)] -> exit 0 — survived (revert cmp identical; status as before)
+guard plugins/jbit/hooks/register.ts:2282 [imageDenial: exists that throws counts as missing (new this round)] -> exit 1 — killed by: an exists check on a screenshot that throws synchronously counts as missing (revert cmp identical; status as before)
+guard plugins/jbit/hooks/register.ts:2252 [inReportFolder: empty segment part of the skip (new this round)] -> exit 0 — survived (revert cmp identical; status as before)
+guard plugins/jbit/hooks/register.ts:2252 [inReportFolder: dot segment part of the skip (new this round)] -> exit 0 — survived (revert cmp identical; status as before)
+Tally: 21 mutants, 16 killed, 5 survived: 3 equivalent, 2 gaps.
+The //host guard (round 3's gap, register.ts:2236) is now killed by `protocol-relative //host image and video links are URLs, not checked` (a9b3dc3).
 
-Gap: guard plugins/jbit/hooks/register.ts:2236 [localName: //host part] — survived: gap, a report linking `[remote](//cdn.example.com/shot.webm)` (a protocol-relative URL, which localName's comment promises is not a local file). With the guard removed the stage close is refused as "Links outside the stage folder ... //cdn.example.com/shot.webm"; with it, the link is not checked. Shown by importing imageDenial from the current register.ts and from a scratchpad copy with the guard removed (node --experimental-strip-types):
-  current: undefined
-  mutant:  "JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots or videos that can't back it.\nLinks outside the stage folder `docs/evidence/stage-2/`: `//cdn.example.com/shot.webm`. ..."
-No test in plugins/jbit/tests/jbit.test.ts or the host and parity suites links a `//host` image or video (the URL test uses https:, mailto:, data: and #anchor). Not fixed here: this verifier was told to leave code (and tests) as found. A test that kills it: a stage close whose report links `![remote](//cdn.example.com/shot.png)` and `[clip](//cdn.example.com/v.webm)`, neither on disk, is not refused.
+Gap: guard plugins/jbit/hooks/register.ts:2252 [inReportFolder: empty segment part of `if (part === '' || part === '.') continue`] — survived: gap, a report linking `[v](sub//../x.webm)` (or `sub//../x.png`) with docs/evidence/stage-2/x.webm on disk. Without the '' part, the empty segment is pushed, `..` pops it, `!parts.pop()` reads '' as falsy and the link is refused as outside the stage folder; the path resolves to the stage folder's x.webm.
+Gap: guard plugins/jbit/hooks/register.ts:2252 [inReportFolder: '.' part of the same skip] — survived: gap, a report linking `[v](./../stage-2/x.webm)` (or `.png`) with docs/evidence/stage-2/x.webm on disk. Without the '.' part, '.' is pushed, `..` pops it instead of stage-2, and the link resolves to docs/evidence/stage-2/stage-2/x.webm, refused as not in the working tree.
+Shown by importing imageDenial (node --experimental-strip-types) from a scratchpad copy of plugins/jbit/hooks (current) and from copies with each part removed, with an exists that normalizes the path as a file system does and only docs/evidence/stage-2/x.png and x.webm on disk:
+  current:        x.webm, sub//../x.webm, ./../stage-2/x.webm, sub//../x.png, ./../stage-2/x.png -> all not refused
+  '' part gone:   sub//../x.webm -> REFUSED: Links outside the stage folder `docs/evidence/stage-2/`: `sub//../x.webm` (same for .png)
+  '.' part gone:  ./../stage-2/x.webm -> REFUSED: Not in the working tree: `docs/evidence/stage-2/stage-2/x.webm` (same for .png)
+Both mutants fail toward refusing a valid close (no bypass), but neither is killed by a test, so check 3 fails on them. Not fixed here: this verifier was told to leave code (and tests) as found. Tests that kill them: a stage close whose report links `[v](sub//../x.webm)` and `[w](./../stage-2/y.png)`, with x.webm and y.png in the stage folder, is not refused.
 
 Equivalent survivors (no input exposes them):
 - register.ts:2225 linkedImage `name !== undefined` part: IMAGE_EXT.test(undefined) tests the string "undefined", which has no image or video extension.
 - register.ts:2236 localName `!bare` part: an empty name has no extension (image gate) and doesn't match RED_NAME (red-file gate), so both callers skip it anyway.
-New in round 3: localName's guards (fragment/query strip, scheme, drive letter, !bare, //host) were added to the list; register.ts is unchanged since round 2 (last change b9522a0), so the other 11 guard lines are the same as round 2's.
+- register.ts:2277 imageDenial `if (missing.has(image)) continue`: missing is a Set, so a second add of the same path changes nothing; only a repeated exists call is saved.

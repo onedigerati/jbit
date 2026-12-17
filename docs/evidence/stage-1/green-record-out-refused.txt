@@ -1,35 +1,71 @@
 JBIT_CAPTURE_CACHE=$HOME/.cache/jbit/capture node --test plugins/jbit/tests/capture.check.mjs
 ## revert after the red run: cmp <copy> plugins/jbit/skills/verify/scripts/capture.mjs
-identical
-and identical to HEAD (f62044f)
+identical, and identical to HEAD (3b0e344): git diff --quiet HEAD -- capture.mjs
 ## status before planting (git status --short -- . ':!docs/evidence'):
 (empty)
-## status now:
+## status after revert:
 (empty)
 ## green run
-# tests 83
-# pass 83
+# tests 93
+# pass 93
 # fail 0
 # skipped 0
 exit 0
 
-## guards (each removed alone, full capture suite run, reverted by copy, cmp identical, status unchanged (empty) after each; per-run output in the scratchpad)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:652 `!name` (left of ||) — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:652 `!/^[\w.-]+$/.test(name)` (right of ||) — killed by 'record: --name with /, \\ or .. is refused before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:663 realTarget's `catch { return null }` (link that won't resolve) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:664 realTarget's `if (d === dirname(d)) return` (root climb) — survived (judged below)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:674 outRoots' `if (!d) continue` — survived (judged below)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `t &&` (left of &&) — survived (judged below)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `existsSync(t)` (right of &&) — killed by 'record: a TMPDIR that doesn't exist is no allowed root: an --out under it is refused before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:685 checkRecordOutput's `if (name.includes('..')) throw` — killed by 'record: --name with /, \\ or .. is refused before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:686 checkRecordOutput's `if (!out) throw` — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:688 checkRecordOutput's `if (!real) throw` (dangling link) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real === r` (left of ||) — killed by 'record: --out set to the project root itself is allowed'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real.startsWith(...)` (right of ||) — killed by 'record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too' and 'record: a project Playwright without ffmpeg names ffmpeg and npx playwright install ffmpeg, and writes nothing' and 'record: a drawer sliding in gives a playable webm and a console log' and 'record: a still per --frames time, with animations running (mid-transition differs from first and last)' and 'record: a console or page error exits 1 and is named in the console file' and 'record: the JBIT cache without ffmpeg names ffmpeg and the script's install, and leaves no partial files'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:690 checkRecordOutput's `if (!inside) throw` — killed by 'record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too' and 'record: --out set to the project root itself is allowed' and 'record: a TMPDIR that doesn't exist is no allowed root: an --out under it is refused before any browser starts'
+## guards: the 24 in the --name and --out checks (checkName, realTarget, projectRoot, trustedTemp, checkRecordOutput, realDir, freshFile), plus the pre-browser link refusals in record; each removed alone, full capture suite run, reverted by copy, cmp identical, status unchanged after each (harness and per-run output in the scratchpad)
+guard capture.mjs:657 checkName:!name — exit 1 (# pass 92, # fail 1); killed by 'record: no --name or no --out is a usage refusal before any browser starts'; revert cmp identical; status unchanged
+guard capture.mjs:657 checkName:regex — exit 1 (# pass 92, # fail 1); killed by 'record: --name with /, \\ or .. is refused before any browser starts'; revert cmp identical; status unchanged
+guard capture.mjs:668 realTarget:catch-null — exit 1 (# pass 92, # fail 1); killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'; revert cmp identical; status unchanged
+guard capture.mjs:669 realTarget:root-climb — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+guard capture.mjs:679 projectRoot:if(top) — exit 1 (# pass 92, # fail 1); killed by 'record --out roots: outside git, the current folder counts unless it is / or the home folder'; revert cmp identical; status unchanged
+guard capture.mjs:680 projectRoot:is-/ — exit 1 (# pass 91, # fail 2); killed by 'record --out roots: outside git, the current folder counts unless it is / or the home folder' and 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:680 projectRoot:is-home — exit 1 (# pass 92, # fail 1); killed by 'record --out roots: outside git, the current folder counts unless it is / or the home folder'; revert cmp identical; status unchanged
+guard capture.mjs:689 trustedTemp:prefix — exit 1 (# pass 92, # fail 1); killed by 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:692 trustedTemp:lstat-catch — exit 1 (# pass 92, # fail 1); killed by 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:693 trustedTemp:isDirectory — exit 1 (# pass 92, # fail 1); killed by 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:694 trustedTemp:win32 — exit 1 (# pass 92, # fail 1); killed by 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:695 trustedTemp:owned — exit 1 (# pass 92, # fail 1); killed by 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:695 trustedTemp:mode — exit 1 (# pass 92, # fail 1); killed by 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:703 checkRecordOutput:.. — exit 1 (# pass 92, # fail 1); killed by 'record: --name with /, \\ or .. is refused before any browser starts'; revert cmp identical; status unchanged
+guard capture.mjs:704 checkRecordOutput:!out — exit 1 (# pass 92, # fail 1); killed by 'record: no --name or no --out is a usage refusal before any browser starts'; revert cmp identical; status unchanged
+guard capture.mjs:706 checkRecordOutput:!real — exit 1 (# pass 92, # fail 1); killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'; revert cmp identical; status unchanged
+guard capture.mjs:708 checkRecordOutput:root&& — exit 1 (# pass 91, # fail 2); killed by 'record --out roots: outside git, the current folder counts unless it is / or the home folder' and 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:708 checkRecordOutput:real===root — exit 1 (# pass 92, # fail 1); killed by 'record: --out set to the project root itself is allowed'; revert cmp identical; status unchanged
+guard capture.mjs:708 checkRecordOutput:startsWith-root — exit 1 (# pass 92, # fail 1); killed by 'record --out roots: outside git, the current folder counts unless it is / or the home folder'; revert cmp identical; status unchanged
+guard capture.mjs:709 checkRecordOutput:existsSync(t) — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+guard capture.mjs:710 checkRecordOutput:trustedTemp-return — exit 1 (# pass 91, # fail 2); killed by 'record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too' and 'record --out in the temp folder: only below a private first folder (a real folder, mine, writable only by me)'; revert cmp identical; status unchanged
+guard capture.mjs:718 realDir:notDir — exit 1 (# pass 92, # fail 1); killed by 'record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched'; revert cmp identical; status unchanged
+guard capture.mjs:726 freshFile:notFile — exit 1 (# pass 92, # fail 1); killed by 'record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched'; revert cmp identical; status unchanged
+guard capture.mjs:860 record:pre-freshFile-log — exit 1 (# pass 92, # fail 1); killed by 'record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched'; revert cmp identical; status unchanged
+guard capture.mjs:861 record:pre-realDir-frames — exit 1 (# pass 92, # fail 1); killed by 'record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched'; revert cmp identical; status unchanged
+guard capture.mjs:863 record:pre-freshFile-webm — exit 1 (# pass 92, # fail 1); killed by 'record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched'; revert cmp identical; status unchanged
+guard capture.mjs:864 record:pre-freshFile-frames — exit 1 (# pass 92, # fail 1); killed by 'record: an output file or the frames folder that is a link is refused before any browser, and the link target is untouched'; revert cmp identical; status unchanged
+guard capture.mjs:709 checkRecordOutput:t&& — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged (rerun: the first run's only failure was the flaky popup-dialog test)
 
-## the three survivors, checked (probe runs with each removed: guard-survivor-probes.txt)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:664 realTarget's root-climb return — survived: unreachable on Linux. lstatSync('/') always succeeds, so the climb returns at the exists branch before d === dirname(d) can hold; --out /jbit-missing-root-r3/a/b is refused exit 2 with or without it. Not a gap here. (On Windows a missing drive root, e.g. Z:\x, would never exist, and without this line the loop would not end: a hang, not a bypass; not testable on this machine.)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:674 outRoots' if (!d) continue — survived: equivalent. record passes opts.project ?? cwd, never undefined; --project '' gives '', which realOrResolved turns into the cwd, already a root (Set dedupes). Same exit 2 with or without it.
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' t && — survived: equivalent. temp is tmpdir() (a string) and the second entry is '/tmp' or null; existsSync(null) is false, so removing t && changes nothing.
-gaps: none
+## the three survivors in scope, checked by hand with each removed (guard-survivor-probes.txt)
+guard capture.mjs:669 realTarget's root climb 'if (d === dirname(d)) return' — survived: unreachable on Linux (lstat('/') always succeeds, so the exists branch returns first); --out /jbit-missing-root-r4/a/b is refused exit 2 with or without it. Same verdict as round 3.
+guard capture.mjs:709 checkRecordOutput's 't &&' — survived: equivalent; existsSync(null) is false, a null temp entry is dropped either way.
+guard capture.mjs:709 checkRecordOutput's 'existsSync(t)' — survived: equivalent since the review fix; a missing temp root has no first folder, so trustedTemp's lstat fails and the --out is refused anyway. The TMPDIR-missing test that killed it in round 3 still passes without it, and the hand probe is refused exit 2 either way.
+The builder's claim that all 24 are killed doesn't hold: 21 killed, 3 survive (unreachable or equivalent). None is a gap.
+gaps (in the check's scope): none
+
+## outside the check's scope (record's other input checks and the stale-stills cleanup), removed the same way; survivors probed in guard-survivor-probes.txt
+guard capture.mjs:727 freshFile:if(remove) — exit 1 (# pass 90, # fail 3); killed by 'dialogs: a confirm in a popup the capture opened is logged and settled the default way' and 'record: an existing regular console file is replaced, not appended to or refused' and 'record: an earlier run's video and stills go first; a load failure leaves neither, nor an empty frames folder'; revert cmp identical; status unchanged
+guard capture.mjs:841 record:!steps — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+guard capture.mjs:845 record:RECORDINGS_MAX — exit 1 (# pass 92, # fail 1); killed by 'record: more than 50 --frames times, or more than 8 widths x themes, is refused; duplicates count once'; revert cmp identical; status unchanged
+guard capture.mjs:852 record:FRAMES_MAX — exit 1 (# pass 92, # fail 1); killed by 'record: more than 50 --frames times, or more than 8 widths x themes, is refused; duplicates count once'; revert cmp identical; status unchanged
+guard capture.mjs:854 record:!frames.length — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+guard capture.mjs:897 record:stale-webm — exit 1 (# pass 91, # fail 2); killed by 'dialogs: a confirm in a popup the capture opened is logged and settled the default way' and 'record: an earlier run's video and stills go first; a load failure leaves neither, nor an empty frames folder'; revert cmp identical; status unchanged
+guard capture.mjs:898 record:stale-frames-exists — exit 1 (# pass 92, # fail 1); killed by 'record: an earlier run's video and stills go first; a load failure leaves neither, nor an empty frames folder'; revert cmp identical; status unchanged
+guard capture.mjs:899 record:stale-frames-startsWith — exit 1 (# pass 92, # fail 1); killed by 'record: an earlier run's video and stills go first; a load failure leaves neither, nor an empty frames folder'; revert cmp identical; status unchanged
+guard capture.mjs:899 record:stale-frames-regex — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+guard capture.mjs:919 record:frame-past-stop — exit 1 (# pass 90, # fail 3); killed by 'dialogs: a confirm in a popup the capture opened is logged and settled the default way' and 'record: no still after the stop, and a waiting still does not hold the recording open past --hold' and 'record: a --frames time past the cap is not taken, fails the run and is named'; revert cmp identical; status unchanged
+guard capture.mjs:915 record:miss-explicit — exit 1 (# pass 92, # fail 1); killed by 'record: a --frames time past the cap is not taken, fails the run and is named'; revert cmp identical; status unchanged
+guard capture.mjs:971 record:keep-video — exit 1 (# pass 92, # fail 1); killed by 'record: an earlier run's video and stills go first; a load failure leaves neither, nor an empty frames folder'; revert cmp identical; status unchanged
+guard capture.mjs:988 record:empty-frames-rmdir — exit 1 (# pass 91, # fail 2); killed by 'dialogs: a confirm in a popup the capture opened is logged and settled the default way' and 'record: an earlier run's video and stills go first; a load failure leaves neither, nor an empty frames folder'; revert cmp identical; status unchanged
+guard capture.mjs:989 record:noFfmpeg — exit 1 (# pass 90, # fail 3); killed by 'record: a project Playwright without ffmpeg names ffmpeg and npx playwright install ffmpeg, and writes nothing' and 'record: the JBIT cache without ffmpeg names ffmpeg and the script's install, and leaves no partial files' and 'record: a missing-ffmpeg error from newContext is treated as from newPage: exit 4, nothing written'; revert cmp identical; status unchanged
+guard capture.mjs:837 record2:!target — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+guard capture.mjs:837 record2:rest.length — exit 1 (# pass 92, # fail 1); killed by 'dialogs: a confirm in a popup the capture opened is logged and settled the default way'; revert cmp identical; status unchanged
+guard capture.mjs:843 record2:theme — exit 0 (# pass 93, # fail 0); SURVIVED; revert cmp identical; status unchanged
+Survivors judged: !steps and !target equivalent (still exit 2 before any browser, other message). Not covered by any test (gaps outside this check): !frames.length (`--frames ,` then starts a browser and exits 1, not 2); the theme check (`--themes blue` starts a browser, exit 1); rest.length (an extra positional argument; its only failure was the flaky popup test); the stale-stills regex (name 'a' deletes name 'a-390-light-b''s stills in a shared frames/).
+Flaky: 'dialogs: a confirm in a popup the capture opened' failed in 5 of 50 full-suite runs here, each with an unrelated guard removed; known flaky (flaky-dialog-popup.txt, deferred in review.md).

@@ -1,112 +1,35 @@
 JBIT_CAPTURE_CACHE=$HOME/.cache/jbit/capture node --test plugins/jbit/tests/capture.check.mjs
-## revert: cmp <copy> plugins/jbit/skills/verify/scripts/capture.mjs
+## revert after the red run: cmp <copy> plugins/jbit/skills/verify/scripts/capture.mjs
 identical
-and identical to HEAD (2380143)
+and identical to HEAD (f62044f)
 ## status before planting (git status --short -- . ':!docs/evidence'):
 (empty)
-## status after every revert (same check, run by the guard loop after each one): same
 ## status now:
 (empty)
 ## green run
-ok 1 - lookup: the project's playwright-core comes before the cache
-ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
-ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
-ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
-ok 5 - lookup: a cache without the headless shell is not used
-ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
-ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
-ok 8 - install: npm into <cache>/lib with the pinned version, then the shell-only Chromium into <cache>/browsers
-ok 9 - missing system libraries: the install-deps command is printed for the user, not run
-ok 10 - missing system libraries with a cache: the cache's own cli, single-quoted, never the project's
-ok 11 - lookup: only the project's own node_modules counts, not a parent folder's or NODE_PATH
-ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
-ok 13 - lookup: a pnpm-style symlinked package under the project's node_modules counts
-ok 14 - lookup: pnpm workspace, the app's link into <root>/node_modules/.pnpm counts, reported by its real path
-ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in <root>/node_modules counts
-ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in <root>/node_modules counts
-ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
-ok 18 - lookup: a parent folder with no workspace marker does not count
-ok 19 - lookup: lerna.json and nx.json are not workspace markers
-ok 20 - lookup: a workspace marker above the git top level does not count
-ok 21 - lookup: a link into a store outside both node_modules folders does not count
-ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root's node_modules
-ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
-ok 24 - lookup: markers count only when the current user owns them
-ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
-ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
-ok 27 - lookup: a package whose main points outside it does not count
-ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
-ok 29 - lookup: the project can be the workspace root itself
-ok 30 - lookup: the app's own Playwright wins over the workspace root's
-ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in <root>/node_modules/.pnpm
-ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
-ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
-ok 34 - core only: a playwright-core reachable only from outside the repo is never loaded
-ok 35 - lookup: with no .git anywhere above, a workspace marker does not widen the lookup
-ok 36 - miss: a link into a global store is named with its real target and why
-ok 37 - miss: a linked node_modules is named with its target and why
-ok 38 - miss: an entry that resolves outside its package is named with the entry and why
-ok 39 - miss: a marker another user owns is named as skipped
-ok 40 - miss at a workspace root: members with their own Playwright are listed with a --project hint; ** and ! are skipped
-ok 41 - miss at a workspace root: apps/web is suggested first when it is the first member with Playwright
-ok 42 - at a workspace root, a member's Playwright is never chosen or loaded
-ok 43 - miss at a workspace root: the member list is capped at 10
-ok 44 - miss: Yarn Plug'n'Play in the project or the workspace root is named as unsupported
-ok 45 - runs when reached through a symlink
-ok 46 - local paths are files: Windows drive paths and existing paths with a colon
-ok 47 - URL schemes other than http, https and file are refused before anything runs
-ok 48 - steps files are checked: a JSON array of known actions
-ok 49 - steps: a bad "dialog", a bad or long "promptText", promptText without accept, or a dialog alone is refused before any browser, naming the step
-ok 50 - dialogs: with no step option the action is Playwright's default (dismiss, beforeunload accepted); a step's option wins
-ok 51 - dialogs: the handler settles every dialog even when reading, logging or the settle itself fails
-ok 52 - steps errors name the step and its keys, never a typed value (promptText, a fill's value), nor JSON text
-ok 53 - steps: an unknown key, or one its action doesn't take, is refused naming the step and the key; every documented shape passes
-ok 54 - dialogs: a message ending in a URL query keeps its closing quote (redacted first, then quoted)
-ok 55 - dialogs: popups the context opens are watched too, and no page gets two handlers
-ok 56 - dialogs: the logged message is one line, control characters stripped, cut at 200 characters
-ok 57 - the host build's import check finds no bare package import in the script
-ok 58 - capture: a local page at 2 widths x 2 themes, with PNGs and a console log
-ok 59 - capture: light and dark really differ (prefers-color-scheme)
-ok 60 - compare: identical folders pass and say unchanged; files in one folder are listed
-ok 61 - compare: a change over the threshold fails, under it passes, and a size change counts as changed
-ok 62 - capture: --compare checks the new shots against a before folder
-ok 63 - capture: steps, wait-for and mask reach a state and hide data
-ok 64 - failures are loud: HTTP 404 and a network error fail the load, with a non-zero exit
-ok 65 - failures are loud: a console error or page error exits non-zero and is logged
-ok 66 - a bad mask selector is a per-shot problem: console log still written, exit 1, no stack
-ok 67 - the console log hides credentials and query values in URLs
-ok 68 - a file URL is captured
-ok 69 - dialogs: with no step option every dialog is logged and settled the default way (confirm dismissed, beforeunload accepted)
-ok 70 - dialogs: a step's "dialog": "accept" takes the confirm-then-act path and lands its promptText; the next step is back to the default
-ok 71 - dialogs: a confirm in a popup the capture opened is logged and settled the default way
-ok 72 - record: --name with /, \\ or .. is refused before any browser starts
-ok 73 - record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too
-ok 74 - record: needs --steps, and checks --frames and --hold, before any browser
-ok 75 - record: a project Playwright without ffmpeg names ffmpeg and npx playwright install ffmpeg, and writes nothing
-ok 76 - record: a drawer sliding in gives a playable webm and a console log
-ok 77 - record: a still per --frames time, with animations running (mid-transition differs from first and last)
-ok 78 - record: a console or page error exits 1 and is named in the console file
-ok 79 - record: the JBIT cache without ffmpeg names ffmpeg and the script's install, and leaves no partial files
-ok 80 - record: no --name or no --out is a usage refusal before any browser starts
-ok 81 - record: an --out under a dangling link is refused cleanly and nothing is created
-ok 82 - record: --out set to the project root itself is allowed
-# tests 82
-# pass 82
+# tests 83
+# pass 83
 # fail 0
 # skipped 0
 exit 0
 
-## guards (each removed alone, full capture suite run, reverted, cmp identical, status unchanged; per-run output in the scratchpad)
+## guards (each removed alone, full capture suite run, reverted by copy, cmp identical, status unchanged (empty) after each; per-run output in the scratchpad)
 guard plugins/jbit/skills/verify/scripts/capture.mjs:652 `!name` (left of ||) — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
 guard plugins/jbit/skills/verify/scripts/capture.mjs:652 `!/^[\w.-]+$/.test(name)` (right of ||) — killed by 'record: --name with /, \\ or .. is refused before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:685 `if (name.includes('..')) throw` — killed by 'record: --name with /, \\ or .. is refused before any browser starts' (the red run)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:686 `if (!out) throw` — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:688 `if (!real) throw` (dangling link) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:663 realTarget's `catch { return null }` (link that won't resolve) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:664 realTarget's `if (d === dirname(d)) return` (root climb) — survived (judged below)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:674 outRoots' `if (!d) continue` — survived (judged below)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `t &&` (left of &&) — survived (judged below)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `existsSync(t)` (right of &&) — killed by 'record: a TMPDIR that doesn't exist is no allowed root: an --out under it is refused before any browser starts'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:685 checkRecordOutput's `if (name.includes('..')) throw` — killed by 'record: --name with /, \\ or .. is refused before any browser starts'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:686 checkRecordOutput's `if (!out) throw` — killed by 'record: no --name or no --out is a usage refusal before any browser starts'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:688 checkRecordOutput's `if (!real) throw` (dangling link) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
 guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real === r` (left of ||) — killed by 'record: --out set to the project root itself is allowed'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real.startsWith(...)` (right of ||) — killed by 'record: --out outside the project and the temp folder is refused ...' and the five record tests that write into an allowed --out
-guard plugins/jbit/skills/verify/scripts/capture.mjs:690 `if (!inside) throw` — killed by 'record: --out outside the project and the temp folder is refused ...' and 'record: --out set to the project root itself is allowed'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:663 realTarget's `catch { return null }` (unresolvable link) — killed by 'record: an --out under a dangling link is refused cleanly and nothing is created'
-guard plugins/jbit/skills/verify/scripts/capture.mjs:664 realTarget's `if (d === dirname(d)) return` — survived: unreachable on Linux ("/" always exists, so the climb stops at the exists branch first); equivalent
-guard plugins/jbit/skills/verify/scripts/capture.mjs:674 outRoots' `if (!d) continue` — survived: unreachable from the CLI (record passes --project ?? cwd, and cwd is always set); equivalent
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `t &&` (left of &&) — survived: equivalent (existsSync(null) is false, so removing it changes nothing)
-guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' `existsSync(t)` (right of &&) — survived: gap, TMPDIR set to a folder that doesn't exist: as committed, `--out <that folder>/x` is refused with exit 2; with the guard removed it passes the refusal and reaches the browser (exit 4 only because Playwright can't mkdtemp there; nothing written). Probe: guard-existsSync-tmpdir.txt. The exposing input is the environment, not a CLI argument or the steps file.
+guard plugins/jbit/skills/verify/scripts/capture.mjs:689 `real.startsWith(...)` (right of ||) — killed by 'record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too' and 'record: a project Playwright without ffmpeg names ffmpeg and npx playwright install ffmpeg, and writes nothing' and 'record: a drawer sliding in gives a playable webm and a console log' and 'record: a still per --frames time, with animations running (mid-transition differs from first and last)' and 'record: a console or page error exits 1 and is named in the console file' and 'record: the JBIT cache without ffmpeg names ffmpeg and the script's install, and leaves no partial files'
+guard plugins/jbit/skills/verify/scripts/capture.mjs:690 checkRecordOutput's `if (!inside) throw` — killed by 'record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too' and 'record: --out set to the project root itself is allowed' and 'record: a TMPDIR that doesn't exist is no allowed root: an --out under it is refused before any browser starts'
+
+## the three survivors, checked (probe runs with each removed: guard-survivor-probes.txt)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:664 realTarget's root-climb return — survived: unreachable on Linux. lstatSync('/') always succeeds, so the climb returns at the exists branch before d === dirname(d) can hold; --out /jbit-missing-root-r3/a/b is refused exit 2 with or without it. Not a gap here. (On Windows a missing drive root, e.g. Z:\x, would never exist, and without this line the loop would not end: a hang, not a bypass; not testable on this machine.)
+guard plugins/jbit/skills/verify/scripts/capture.mjs:674 outRoots' if (!d) continue — survived: equivalent. record passes opts.project ?? cwd, never undefined; --project '' gives '', which realOrResolved turns into the cwd, already a root (Set dedupes). Same exit 2 with or without it.
+guard plugins/jbit/skills/verify/scripts/capture.mjs:678 outRoots' t && — survived: equivalent. temp is tmpdir() (a string) and the second entry is '/tmp' or null; existsSync(null) is false, so removing t && changes nothing.
+gaps: none

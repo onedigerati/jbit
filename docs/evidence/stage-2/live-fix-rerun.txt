@@ -1,0 +1,30 @@
+$ node <plugin>/skills/verify/scripts/capture.mjs shot http://127.0.0.1:47431/ --name cart --out docs/evidence/stage-2/live-fix/rerun   # fixed app at 84fb3da, served by python3 -m http.server
+# <plugin> = ~/.claude/plugins/cache/jbit-local/jbit/2.3.0 (byte-identical to plugins/jbit/skills/verify/scripts/capture.mjs at a8b3a2b)
+# app HEAD: 84fb3da Fix: cart total label says 'Total' and lines up left; status: 0 changed files
+Using cache Playwright playwright-core@1.65.0
+wrote ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun/cart-390-light.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun/cart-390-dark.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun/cart-1280-light.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun/cart-1280-dark.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun/cart-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+
+$ node <plugin>/.../capture.mjs compare docs/evidence/stage-2/live-fix/before docs/evidence/stage-2/live-fix/rerun   # expect the label change
+Comparing ~/src/repos/jbit/docs/evidence/stage-2/live-fix/before (before) with ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun (after), threshold 0.001
+changed    cart-1280-dark.png: fraction 0.000698 (715 of 1024000 px)
+changed    cart-1280-light.png: fraction 0.000698 (715 of 1024000 px)
+changed    cart-390-dark.png: fraction 0.002282 (712 of 312000 px) — over threshold
+changed    cart-390-light.png: fraction 0.002282 (712 of 312000 px) — over threshold
+FAILED: 2 of 4 image(s) changed more than the threshold 0.001
+exit 1
+
+$ node <plugin>/.../capture.mjs compare docs/evidence/stage-2/live-fix/after docs/evidence/stage-2/live-fix/rerun   # expect no change
+Comparing ~/src/repos/jbit/docs/evidence/stage-2/live-fix/after (before) with ~/src/repos/jbit/docs/evidence/stage-2/live-fix/rerun (after), threshold 0.001
+unchanged  cart-1280-dark.png: fraction 0.000000 (0 of 1024000 px)
+unchanged  cart-1280-light.png: fraction 0.000000 (0 of 1024000 px)
+unchanged  cart-390-dark.png: fraction 0.000000 (0 of 312000 px)
+unchanged  cart-390-light.png: fraction 0.000000 (0 of 312000 px)
+4 image(s) compared; none over the threshold 0.001
+exit 0

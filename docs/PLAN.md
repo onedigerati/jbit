@@ -17,15 +17,15 @@ Make a fix's UI evidence show the change, not just the result. `jbit:fix` captur
 Stage 2 of 2 · Live and 2.4.0
 Risk: UI only
 Checks:
-- [ ] A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
-- [ ] `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
+- [x] A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
+- [x] `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
 Open: none
 Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-17 11:44
 
 ## Stages
 - [x] 1. Fix before and after — `jbit:fix` takes before and after screenshots of a UI change, compares them and shows both
-- [ ] 2. Live and 2.4.0 — a live fix on a sample app, hosts rebuilt, parity green, version 2.4.0
+- [x] 2. Live and 2.4.0 — a live fix on a sample app, hosts rebuilt, parity green, version 2.4.0
 
 ## Decisions
 - 2026-12-17 · Drop video support; keep before and after for `jbit:fix`. All video work (stages 1 and 2, the recording parts of stage 3) is put back to the plan's start (`a197394`) in one commit, the old evidence and worktrees removed, and the plan cut to two stages. Why: the user's pick ("how about is we change plans to not support video? and keep the rest?", then "yes"), after stage 2's hook check failed a third fix round on pre-existing link-parsing guards and stage 1 needed three security rounds.
@@ -36,6 +36,7 @@ Agents: wide — confirmed 2026-12-17 11:44
 - 2026-12-17 · Stage 1 check changed: "A `--name` holding `/`, `\` or `..`, or an `--out` outside the project or scratchpad, is refused before the browser starts, as for `shot` (proof: test, fail-first)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
 - 2026-12-17 · Stage 1 check changed: "`shot`, `compare`, `install` and `where` behave as before: the 71 existing capture checks still pass (proof: test)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
 - 2026-12-17 · Stage 1 closed: `jbit:fix` takes before and after screenshots, compares them and names both folders, verified by a fresh agent with a hand run of the steps ([report](evidence/stage-1/report.md)). Risk line held: UI only (skill text, docs test, host copies), so no review.
+- 2026-12-17 · Stage 2 closed: live headless `jbit:fix` run on a sample app and 2.4.0 on all four hosts, verified by a fresh agent with an independent re-shot and the stage 1 re-run ([report](evidence/stage-2/report.md)). Risk line held: UI only (version strings, regenerated host copies), so no review. Not pushed: pushing is outward and this run wasn't armed for it.
 - 2026-12-17 · (pm) Scale: two stages, one plan. Version 2.4.0, a minor bump: `jbit:fix` gains a feature (standing decision 2026-11-10).
 - ~~2026-12-17 · Plan both asks together: before and after for `jbit:fix`, and video evidence for any UI check that needs motion. Why: the user's words ("Yes please proceed with that and also plan it").~~ — video dropped 2026-12-17
 - 2026-12-17 · Agents: wide. Why: the user asked to optimise for parallel work to finish quickly ("optimizing for parallel work so that we can complete this quickly").

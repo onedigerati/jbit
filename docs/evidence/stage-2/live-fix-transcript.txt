@@ -1,0 +1,95 @@
+# Excerpt of the headless live run: claude -p "$(cat prompt.txt)" --plugin-dir plugins/jbit --output-format stream-json
+# Source: <scratchpad>/live-fix/transcript.jsonl (the builder's run; not re-run by the verifier). Line numbers are JSONL lines.
+# $APP = the sample app repo (<scratchpad>/live-fix/app); $RUN_SCRATCHPAD = the run session's own scratchpad.
+# init line: plugin jbit loaded from ~/src/repos/jbit/plugins/jbit, version 2.4.0
+# Prompt: JBIT fix: the cart total label says 'Totl' and is right-aligned; it should say 'Total' and line up left like the rest. The page is served at http://127.0.0.1:47421/ (a static server on this folder; it is already running). Playwright is already installed in the JBIT capture cache (JBIT_CAPTURE_CACHE is set in this shell); I already said yes to using it.
+
+[4] Skill: {"skill": "jbit:fix"}
+[6]   -> Launching skill: jbit:fix
+[8] Bash: ls -la && cat docs/PLAN.md; ls docs; cat CLAUDE.md 2>/dev/null; grep -rn "Totl" --exclude-dir=node_modules --exclude-dir=.git .
+[9]   -> total 8
+[9]   -> drwxr-xr-x 4 jonah jonah 120 Dec 17 14:54 .
+[9]   -> drwxr-xr-x 3 jonah jonah 140 Dec 17 14:55 ..
+[9]   ->     ...
+[9]   -> 
+[9]   -> ## Decisions
+[9]   -> - 2026-12-01 · Static site, no build step: `index.html`, served as a file.
+[9]   -> PLAN.md
+[9]   -> # Cart
+[9]   -> 
+[9]   -> A single static page, `index.html`. No build step and no tests. Serve it with any static server to look at it.
+[9]   -> ./index.html:20:  <div class="row total"><span class="label">Totl</span><span>$27.50</span></div>
+[10] Read $APP/index.html
+[11]   -> 1	<!DOCTYPE html>
+[11]   -> 2	<html lang="en">
+[11]   -> 3	<head>
+[11]   ->     ...
+[11]   -> 16	  <h1>Your cart</h1>
+[11]   -> 17	  <div class="row"><span class="label">Coffee beans</span><span>$14.00</span></div>
+[11]   -> 18	  <div class="row"><span class="label">Paper filters</span><span>$4.50</span></div>
+[11]   -> 19	  <div class="row"><span class="label">Mug</span><span>$9.00</span></div>
+[11]   -> 20	  <div class="row total"><span class="label">Totl</span><span>$27.50</span></div>
+[11]   -> 21	</body>
+[11]   -> 22	</html>
+[11]   -> 23	
+[16] Bash: S=$RUN_SCRATCHPAD; node "~/src/repos/jbit/plugins/jbit/skills/verify/scripts/capture.mjs" shot http://127.0.0.1:47421/ --name cart --out $S/fix-cart-total-label/before/; echo exit $?
+[17]   -> denied by harness: A variable in this command can't be checked before it runs
+[19] Bash: node "~/src/repos/jbit/plugins/jbit/skills/verify/scripts/capture.mjs" shot http://127.0.0.1:47421/ --name cart --out $RUN_SCRATCHPAD/fix-cart-total-label/before/; echo exit $?
+[20]   -> denied by harness: A variable in this command can't be checked before it runs
+[23] Bash: node "~/src/repos/jbit/plugins/jbit/skills/verify/scripts/capture.mjs" shot http://127.0.0.1:47421/ --name cart --out $RUN_SCRATCHPAD/fix-cart-total-label/before/
+[24]   -> Using cache Playwright playwright-core@1.65.0
+[24]   -> wrote $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-390-light.png
+[24]   -> wrote $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-390-dark.png
+[24]   -> wrote $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-1280-light.png
+[24]   -> wrote $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-1280-dark.png
+[24]   -> wrote $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-console.txt
+[24]   -> 4 of 4 screenshots taken
+[24]   -> No load failures, console errors or page errors.
+[25] Read $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-1280-light.png
+[26]   -> [image returned]
+[31] Edit $APP/index.html:
+    - '  .total .label { text-align: right; color: #c00; flex: 1; }'
+    + '  .total .label { color: #c00; }'
+[32]   -> The file $APP/index.html has been updated successfully. (file state is current in your context — no need to Read it back)
+[33] Edit $APP/index.html:
+    - '"label">Totl<'
+    + '"label">Total<'
+[34]   -> The file $APP/index.html has been updated successfully. (file state is current in your context — no need to Read it back)
+[35] Bash: node "~/src/repos/jbit/plugins/jbit/skills/verify/scripts/capture.mjs" shot http://127.0.0.1:47421/ --name cart --out $RUN_SCRATCHPAD/fix-cart-total-label/after/ && node "~/src/repos/jbit/plugins/jbit/skills/verify/scripts/capture.mjs" compare $RUN_SCRATCHPAD/fix-cart-total-label/before $RUN_SCRATCHPAD/fix-cart-total-label/after
+[36]   -> Exit code 1
+[36]   -> Using cache Playwright playwright-core@1.65.0
+[36]   -> wrote $RUN_SCRATCHPAD/fix-cart-total-label/after/cart-390-light.png
+[36]   ->     ...
+[36]   -> 4 of 4 screenshots taken
+[36]   -> No load failures, console errors or page errors.
+[36]   -> Comparing $RUN_SCRATCHPAD/fix-cart-total-label/before (before) with $RUN_SCRATCHPAD/fix-cart-total-label/after (after), threshold 0.001
+[36]   -> changed    cart-1280-dark.png: fraction 0.000698 (715 of 1024000 px)
+[36]   -> changed    cart-1280-light.png: fraction 0.000698 (715 of 1024000 px)
+[36]   -> changed    cart-390-dark.png: fraction 0.002282 (712 of 312000 px) — over threshold
+[36]   -> changed    cart-390-light.png: fraction 0.002282 (712 of 312000 px) — over threshold
+[36]   -> FAILED: 2 of 4 image(s) changed more than the threshold 0.001
+[38] Read $RUN_SCRATCHPAD/fix-cart-total-label/after/cart-1280-light.png
+[39]   -> [image returned]
+[40] Read $RUN_SCRATCHPAD/fix-cart-total-label/after/cart-390-light.png
+[41]   -> [image returned]
+[42] Read $RUN_SCRATCHPAD/fix-cart-total-label/before/cart-390-light.png
+[43]   -> [image returned]
+[55] Edit $APP/docs/PLAN.md:
+    - '1. Cart page — done.\n'
+    + '1. Cart page — done.\n\n## Fixes\n- 2026-12-17 · Cart total label reads "Total" (was "Totl") and lines up left with the other rows — before/after screenshots at 390 and 1280 px, light and dark\n'
+[56]   -> The file $APP/docs/PLAN.md has been updated successfully.
+[57] Bash: git add index.html docs/PLAN.md && git commit -q -m "Fix: cart total label says 'Total' and lines up left
+
+Co-Authored-By: Claude Opus 5.5 <[email masked]>" && git log --oneline -1 && git status --short
+[58]   -> 84fb3da Fix: cart total label says 'Total' and lines up left
+
+[60] FINAL REPLY:
+I fixed the cart total label: it now says "Total" instead of "Totl" and lines up on the left like the other rows. The amount stays on the right.
+
+- **Change:** in `index.html` I corrected the typo and removed the style that pushed the label to the right.
+- **Check:** I took screenshots of the running page before and after, at phone (390 px) and desktop (1280 px) widths, in light and dark mode. The only difference is the Total row, which is what was meant to change. The page loaded with no console errors. The project has no tests, lint or build, so there was nothing else to run.
+  - Before: `$RUN_SCRATCHPAD/fix-cart-total-label/before/`
+  - After: `$RUN_SCRATCHPAD/fix-cart-total-label/after/`
+- **Record:** I added one line under `## Fixes` in `docs/PLAN.md` and committed it all as `84fb3da` (not pushed).
+
+The "Total" label is still red, which you didn't ask me to change. If it should be the same colour as the other labels, that's a one-line change.

@@ -1,0 +1,84 @@
+# Re-run of stage 1's hand run (docs/evidence/stage-1/fix-demo-run.txt): same page, same steps, plugin capture.mjs. $SP = session scratchpad; <plugin> = ~/.claude/plugins/cache/jbit-local/jbit/2.3.0 (capture.mjs byte-identical to plugins/jbit at a8b3a2b)
+$ cat $SP/rerun1-demo/index.html   # before
+<!doctype html><html><head><meta charset="utf-8"><title>Demo</title>
+<style>body{font-family:sans-serif;margin:2rem} .total{font-size:2rem;color:#c00;text-align:right} @media (prefers-color-scheme: dark){body{background:#111;color:#eee}}</style></head>
+<body><h1>Cart</h1><p class="total">Totl: 12.00</p></body></html>
+$ node <plugin>/skills/verify/scripts/capture.mjs shot $SP/rerun1-demo/index.html --name cart --out docs/evidence/stage-2/rerun-1/fix-demo/before/
+Using cache Playwright playwright-core@1.65.0
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before/cart-390-light.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before/cart-390-dark.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before/cart-1280-light.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before/cart-1280-dark.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before/cart-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+
+# the change:
+$ sed -i 's/Totl: 12.00/Total: 12.00/; s/text-align:right/text-align:left/' $SP/rerun1-demo/index.html
+<!doctype html><html><head><meta charset="utf-8"><title>Demo</title>
+<style>body{font-family:sans-serif;margin:2rem} .total{font-size:2rem;color:#c00;text-align:left} @media (prefers-color-scheme: dark){body{background:#111;color:#eee}}</style></head>
+<body><h1>Cart</h1><p class="total">Total: 12.00</p></body></html>
+$ node <plugin>/.../capture.mjs shot $SP/rerun1-demo/index.html --name cart --out docs/evidence/stage-2/rerun-1/fix-demo/after/
+Using cache Playwright playwright-core@1.65.0
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after/cart-390-light.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after/cart-390-dark.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after/cart-1280-light.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after/cart-1280-dark.png
+wrote ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after/cart-console.txt
+4 of 4 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+
+$ node <plugin>/.../capture.mjs compare docs/evidence/stage-2/rerun-1/fix-demo/before docs/evidence/stage-2/rerun-1/fix-demo/after   # the fix's own compare, expect 4 changed
+Comparing ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before (before) with ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after (after), threshold 0.001
+changed    cart-1280-dark.png: fraction 0.003124 (3199 of 1024000 px) — over threshold
+changed    cart-1280-light.png: fraction 0.003124 (3199 of 1024000 px) — over threshold
+changed    cart-390-dark.png: fraction 0.010253 (3199 of 312000 px) — over threshold
+changed    cart-390-light.png: fraction 0.010253 (3199 of 312000 px) — over threshold
+FAILED: 4 of 4 image(s) changed more than the threshold 0.001
+exit 1
+
+$ node <plugin>/.../capture.mjs compare docs/evidence/stage-1/fix-demo/before docs/evidence/stage-2/rerun-1/fix-demo/before   # saved stage-1 shots vs re-run, expect unchanged
+Comparing ~/src/repos/jbit/docs/evidence/stage-1/fix-demo/before (before) with ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/before (after), threshold 0.001
+unchanged  cart-1280-dark.png: fraction 0.000000 (0 of 1024000 px)
+unchanged  cart-1280-light.png: fraction 0.000000 (0 of 1024000 px)
+unchanged  cart-390-dark.png: fraction 0.000000 (0 of 312000 px)
+unchanged  cart-390-light.png: fraction 0.000000 (0 of 312000 px)
+4 image(s) compared; none over the threshold 0.001
+exit 0
+
+$ node <plugin>/.../capture.mjs compare docs/evidence/stage-1/fix-demo/after docs/evidence/stage-2/rerun-1/fix-demo/after   # saved stage-1 shots vs re-run, expect unchanged
+Comparing ~/src/repos/jbit/docs/evidence/stage-1/fix-demo/after (before) with ~/src/repos/jbit/docs/evidence/stage-2/rerun-1/fix-demo/after (after), threshold 0.001
+unchanged  cart-1280-dark.png: fraction 0.000000 (0 of 1024000 px)
+unchanged  cart-1280-light.png: fraction 0.000000 (0 of 1024000 px)
+unchanged  cart-390-dark.png: fraction 0.000000 (0 of 312000 px)
+unchanged  cart-390-light.png: fraction 0.000000 (0 of 312000 px)
+4 image(s) compared; none over the threshold 0.001
+exit 0
+
+# Stage 1's second check, re-run by its grep (stage 1's video-grep.txt). Narrowed to video words, since 'record' alone hits ordinary 'record the decision' lines:
+$ grep -rniE 'video|\.webm|\.mp4|screencast|recordVideo' plugins/*/skills --include=*.md | cut -c1-200
+plugins/jbit-antigravity/skills/stage/SKILL.md:46:- Commit. One commit per stage, or a few if the stage has clearly separate parts. Stage files by name rather than `git add -A`, including the stage's 
+plugins/jbit-antigravity/skills/verify/SKILL.md:61:- Screenshots, named by the script, and Playwright traces and videos.
+plugins/jbit-antigravity/skills/verify/SKILL.md:67:# Screenshots, traces and videos stay local. Delete the image lines to commit screenshots.
+plugins/jbit-antigravity/skills/verify/SKILL.md:74:*.webm
+plugins/jbit-antigravity/skills/verify/SKILL.md:75:*.mp4
+plugins/jbit-codex/skills/verify/SKILL.md:61:- Screenshots, named by the script, and Playwright traces and videos.
+plugins/jbit-codex/skills/verify/SKILL.md:67:# Screenshots, traces and videos stay local. Delete the image lines to commit screenshots.
+plugins/jbit-codex/skills/verify/SKILL.md:74:*.webm
+plugins/jbit-codex/skills/verify/SKILL.md:75:*.mp4
+plugins/jbit-codex/skills/stage/SKILL.md:46:- Commit. One commit per stage, or a few if the stage has clearly separate parts. Stage files by name rather than `git add -A`, including the stage's eviden
+plugins/jbit-copilot/skills/verify/SKILL.md:61:- Screenshots, named by the script, and Playwright traces and videos.
+plugins/jbit-copilot/skills/verify/SKILL.md:67:# Screenshots, traces and videos stay local. Delete the image lines to commit screenshots.
+plugins/jbit-copilot/skills/verify/SKILL.md:74:*.webm
+plugins/jbit-copilot/skills/verify/SKILL.md:75:*.mp4
+plugins/jbit-copilot/skills/stage/SKILL.md:46:- Commit. One commit per stage, or a few if the stage has clearly separate parts. Stage files by name rather than `git add -A`, including the stage's evid
+plugins/jbit/skills/stage/SKILL.md:46:- Commit. One commit per stage, or a few if the stage has clearly separate parts. Stage files by name rather than `git add -A`, including the stage's evidence: th
+plugins/jbit/skills/verify/SKILL.md:61:- Screenshots, named by the script, and Playwright traces and videos.
+plugins/jbit/skills/verify/SKILL.md:67:# Screenshots, traces and videos stay local. Delete the image lines to commit screenshots.
+plugins/jbit/skills/verify/SKILL.md:74:*.webm
+plugins/jbit/skills/verify/SKILL.md:75:*.mp4
+exit 0
+$ grep -nE "'record'|record <|recordVideo" plugins/jbit/skills/verify/scripts/capture.mjs
+exit 1

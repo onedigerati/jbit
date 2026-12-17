@@ -1,0 +1,18 @@
+# scratch copy (git archive HEAD at $SP/mut): drop the new fix substitution from hosts/codex/capability.json, then check the build and the host tests
+replaced 1 occurrence(s)
+$ node hosts/build.mjs codex --check
+build codex failed:
+substitution matches nothing: `node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/NOPE/`
+exit 1
+$ node --test hosts/build.test.mjs
+not ok 30 - codex: building twice gives identical bytes, and the second run writes nothing
+not ok 31 - codex: .codex-plugin/plugin.json names the plugin jbit at the source version, with LICENSE and GENERATED.json
+not ok 32 - codex: 9 skills with bare names, no Claude-only frontmatter, and one "On Codex CLI" section
+not ok 33 - codex: approve alone gets agents/openai.yaml with allow_implicit_invocation false (proven live, so no gap)
+not ok 34 - codex: hooks.json runs the hook on the four events, PreToolUse on every tool, with a raised prompt context limit
+not ok 35 - codex: .agents/plugins/marketplace.json points at the package under its own name
+not ok 36 - codex: scripts are globbed from hosts/core and hosts/codex, with imports repointed inside the package
+not ok 37 - codex: a missing hook.mjs fails the build with a clear message and writes nothing
+not ok 38 - codex drift: --check fails when a skill changed, and passes after a rebuild
+not ok 39 - codex drift: --check fails when a core module changed, and passes after a rebuild
+restored (cmp match)

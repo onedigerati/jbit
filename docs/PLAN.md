@@ -1,40 +1,73 @@
 # JBIT plan
 
 ## Goal
-Publish the field guide (`docs/field-guide.html`, the interactive walkthrough with the autopilot simulation) on GitHub Pages, so someone reading the README on GitHub opens it in one click instead of downloading the HTML. Only the guide is published, not the rest of `docs/`. Done means `https://onedigerati.github.io/jbit/` serves the current guide, it redeploys when the guide changes on `main`, the README links to it, and the suites stay green against the Baseline.
+Make UI evidence show the change, not just the result. `jbit:fix` captures a UI change before and after, compares the two and shows both, as stages already do. Any UI check that depends on motion (a transition, an animation, a drag, something that appears and goes) is proven with a video: `capture.mjs` records the page while a steps file drives it, saves still frames from the recording so the verifier can see what happened, and the HTML report plays the recordings, before and after side by side. Done means a live `jbit:fix` run on a sample app shows the before and after of a display bug, a live stage with a motion check saves before and after recordings that its `report.html` plays, all four hosts carry it (2.4.0), and the suites stay green against the Baseline.
 
 ## Baseline
-2026-12-13 · at `e9a60d8`:
+2026-12-17 · at `f9e0eb7`:
 - tests: 656 pass, 0 fail (`claude plugin test plugins/jbit`)
-- docs checks: 72 pass (`node --test plugins/jbit/tests/docs.check.mjs`), counted with the archive's decisions moved into `docs/decisions.md`
-- capture checks: 71 pass, 0 skipped (`node --test plugins/jbit/tests/capture.check.mjs`)
+- docs checks: 76 pass (`node --test plugins/jbit/tests/docs.check.mjs`)
+- capture checks: 71 pass, 0 skipped (`node --test plugins/jbit/tests/capture.check.mjs`, cache at `~/.cache/jbit/capture`)
+- report checks: 43 pass (`node --test plugins/jbit/tests/report.check.mjs`)
 - host tests: 182 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`)
 - parity: 51 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`)
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-All stages done. Stage 1 · Field guide on Pages closed 2026-12-13: `https://onedigerati.github.io/jbit/` serves only the guide, deployed by `.github/workflows/pages.yml`, and the README links it ([evidence](evidence/stage-1/report.md)).
-Agents: wide — confirmed 2026-12-13 09:55
+Stage 1 of 4 · Recording in capture
+Risk: user input (CLI arguments and the steps file decide what is written where)
+Checks:
+- [ ] `record <url> --steps <file> --name drawer --widths 390 --themes light` on a fixture page whose drawer slides in writes `drawer-390-light.webm` (non-empty, plays with a duration over 0) and `drawer-console.txt` (proof: test)
+- [ ] It writes a still per `--frames` time to `frames/drawer-390-light-<ms>ms.png` with animations running: a frame taken mid-transition differs from both the first and the last (proof: test)
+- [ ] A console or page error exits 1 and is named in the console file, as for `shot` (proof: test)
+- [ ] With a Playwright that has no ffmpeg, `record` exits with a message naming ffmpeg and the command that installs it, and leaves no partial files (proof: test)
+- [ ] A `--name` holding `/`, `\` or `..`, or an `--out` outside the project or scratchpad, is refused before the browser starts, as for `shot` (proof: test, fail-first)
+- [ ] `shot`, `compare`, `install` and `where` behave as before: the 71 existing capture checks still pass (proof: test)
+Open: none
+Agents: wide — confirmed 2026-12-17 11:30
 
 ## Stages
-- [x] 1. Field guide on Pages — a GitHub Actions workflow publishes only `docs/field-guide.html` as the site's `index.html` on pushes to `main` that touch it (and on demand); Pages set to deploy from Actions; README links the live page
+- [ ] 1. Recording in capture — `capture.mjs record`: a video per width and theme while a steps file drives the page, stills from the recording, console log, clear miss when ffmpeg is absent
+- [ ] 2. Video in reports — `report.mjs` plays linked recordings, before and after side by side; the commit hook refuses a close whose report links a missing video, on all four hosts
+- [ ] 3. Skills — `jbit:fix` takes before and after shots or recordings and compares them; `jbit:plan` writes recording proofs; `jbit:stage` takes before recordings; `jbit:verify` records motion checks and reads their stills
+- [ ] 4. Live and 2.4.0 — a live fix and a live motion stage on a sample app, hosts rebuilt, parity green, version 2.4.0
 
-## Fixes
-- 2026-12-17 · Root README cut from about 1,700 words to about 770: same banner, install steps and key points, with the detail left to the plugin README and field guide; its docs checks now pin key terms and a 900-word cap instead of exact sentences — docs check 76/76, plugin tests 656/656, validate passed
+## Next checks (drafted, move into `## Now` when the stage starts)
+Stage 2 · Video in reports (risk: user input, since file names from the stage folder go into the page; the commit hook):
+- A report linking `drawer-390-light.webm` renders a `<video controls>` player in `report.html`, linked relatively, never embedded; with `before/drawer-390-light.webm` present, before and after players sit side by side, labelled (proof: test)
+- A video file name holding `<`, `"`, `&` or spaces is escaped in the player markup, and a link leaving the stage folder gets no player (proof: test, fail-first)
+- The commit hook refuses a stage close whose report links a missing `.webm` or `.mp4`, as for a missing PNG, on Claude Code, Copilot, Codex and Antigravity (proof: test, fail-first; parity)
+- The player shows on the rendered page (proof: screenshot of a sample `report.html` at 1280, light and dark; a test can't judge the layout)
+
+Stage 3 · Skills (risk: UI only, skill text):
+- `jbit:fix`: for a change that shows in the product, before editing it captures the screen as it is into `<scratchpad>/fix-<slug>/before/`, after the change into `…/after/` under the same names, runs `compare`, Reads both and puts both paths in the reply; a change that moves is recorded before and after instead (proof: test, docs check)
+- `jbit:plan` writes a motion check's proof as `proof: recording of <state> at <widths>, <themes>; a screenshot can't show the motion` (proof: test, docs check)
+- `jbit:stage` takes before recordings for a stage's recording checks into `before/` under the names verify will use (proof: test, docs check)
+- `jbit:verify` proves a recording check with `record`, Reads its stills and writes one line per recording; the last stage re-records earlier recording checks and looks at their stills instead of comparing them pixel for pixel (proof: test, docs check)
+- Every skill stays within its word cap (proof: test)
+
+Stage 4 · Live and 2.4.0 (risk: UI only):
+- A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
+- A headless stage run on the sample app with a motion check saves before and after recordings with stills under `docs/evidence/stage-<n>/`, and its `report.html` plays both side by side (proof: run the product, with a screenshot of the page; a test can't run a session)
+- `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
 
 ## Decisions
-- 2026-12-13 · Publish only the field guide, through a GitHub Actions workflow, not Pages serving `main:/docs`; turn Pages on and push. Why: the user's pick ("Let's go with your recommendations."); serving `/docs` would also put the plan, research and every evidence page on the site.
-- 2026-12-13 · Autopilot, unattended and outward. Why: the user's own command ("jbit Autopilot outward").
-- 2026-12-13 · Pages turned on (deploy from Actions) and `main` pushed at `b135f4f`. Why: the user's command ("JBIT autopilot outward").
-- 2026-12-13 · Agents: wide; autopilot unattended and outward. Why: the user's own commands ("jbit autopilot wide", then "jbit autopilot wide outward").
-- 2026-12-13 · (pm) Scale: one stage, one plan; no charter. Research: none; nothing outside the repo changes this plan beyond GitHub's documented Pages-from-Actions flow, which the stage proves live.
-- 2026-12-13 · (pm) Archived the long-run hardening plan, whose goal was met; its binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal, so it starts a fresh plan, as `jbit:plan` says.
-- 2026-12-13 · (pm) Review fixes tightened the docs tests: the build step's `run:` must be exactly the three commands, no README line naming the guide may say download, save or locally, the guide's every `src`/`href` must be https, a fragment, mailto: or data:, and every workflow's actions must be SHA-pinned. Why: the reviewers showed the first tests let a second file onto the site and a relative link 404 unseen ([review](evidence/stage-1/review.md)).
-- 2026-12-13 · Commits now use the GitHub noreply email (global `user.email`); earlier commits keep the machine-name email, since rewriting pushed history isn't worth it. Why: the user's pick ("let's set no-reply email"), after stage 1's review found the machine name exposed.
-- 2026-12-13 · Stage 1 closed: the guide on Pages, verified on the live site by a fresh agent, after one review fix round ([report](evidence/stage-1/report.md), [review](evidence/stage-1/review.md)).
+- 2026-12-17 · Plan both asks together: before and after for `jbit:fix`, and video evidence for any UI check that needs motion. Why: the user's words ("Yes please proceed with that and also plan it").
+- 2026-12-17 · Agents: wide. Why: the user asked to optimise for parallel work to finish quickly ("optimizing for parallel work so that we can complete this quickly").
+- 2026-12-17 · (pm) Stages 1, 2 and 3 are built at the same time, each by its own builder in its own worktree, against the interface fixed below; each is then verified by a fresh agent and committed in order 1, 2, 3. Stage 4 runs after them. Why: the user asked for parallel work, and the three touch separate files (`capture.mjs` and its tests; `report.mjs`, the hook and their tests; the skills and docs checks).
+- 2026-12-17 · (pm) The recording interface, fixed now so the three stages can build at once: `capture.mjs record <url> --name <n> --out <dir> --steps <file> [--widths …] [--themes …] [--frames <ms,…>] [--hold <ms>] [--mask …]`. It writes `<out>/<n>-<width>-<theme>.webm`, stills at `<out>/frames/<n>-<width>-<theme>-<ms>ms.png` (times from the first step, approximate), and `<out>/<n>-console.txt`; animations stay on; recording stops `--hold` ms after the last step and never runs past 30 s. Exit codes match `shot`. Why: the skills and the report need the names before the script exists.
+- 2026-12-17 · (pm) Stills live in `frames/`, not the stage folder's top level. Why: `compare` and the last stage's re-run read the top-level PNGs, and stills of motion differ run to run by timing, which would read as regressions.
+- 2026-12-17 · (pm) The verifier proves a motion check from the stills it reads, not by watching the video. Why: an agent can read images, not play video; the video is for the person reviewing.
+- 2026-12-17 · (pm) `jbit:fix` keeps its before and after captures in the scratchpad and shows both in its reply; it still gets no evidence folder. Why: the standing quick-fix decisions keep a fix's record to its commit and plan line; a committed fix folder is a change you'd pick (see open questions).
+- 2026-12-17 · (pm) Videos stay local like screenshots: `*.webm` and `*.mp4` are already in the evidence `.gitignore`, and the pages link them, never embed them. Why: standing decisions 2026-11-06 and 2026-12-06.
+- 2026-12-17 · (pm) No research: the JBIT cache's `install --only-shell chromium` already put `ffmpeg-1013` beside the headless shell (seen in `~/.cache/jbit/capture/browsers`), and Playwright's `recordVideo` is its documented API; stage 1 tests the one unknown, a project Playwright without ffmpeg.
+- 2026-12-17 · (pm) Builders don't run `hosts/build.mjs`; the main session regenerates the host copies after each merge, before that stage's verify. Why: three worktrees regenerating the same files would conflict on every merge.
+- 2026-12-17 · (pm) Scale: four stages, one plan; no charter. Version 2.4.0, a minor bump for a new feature (standing decision 2026-11-10).
+- 2026-12-17 · (pm) Archived the Field guide on Pages plan, whose goal was met; its two binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal.
 
 ## Open questions
-- From stage 1's review ([review](evidence/stage-1/review.md)), deferred, for the user:
+- Should a fix's before and after captures be kept in the repo (say `docs/evidence/fixes/<date>-<slug>/`, images still local unless the repo commits them), rather than only in the scratchpad and the reply? The default above keeps them out; your call, before stage 3 is built.
+- From stage 1's review ([review](plans/2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
   - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.
 - From stage 1's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-1/review.md)), deferred:
@@ -107,10 +140,12 @@ Agents: wide — confirmed 2026-12-13 09:55
   - A builder once ran `agy --version` and `--help` under the real home; `~/.gemini` was unchanged ([verify-2/10](plans/2026-11-25-antigravity-host/evidence/stage-3/verify-2/10-real-gemini-and-cleanup.txt)).
 - The comparison's other borrowings, for a later plan: hash-based staleness for proven checks, an optional judge from another vendor on the Models line, and a screen-size matrix for UI stages — the user decides when.
 
+
 ## Standing decisions
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).
 
 ## Shipped
+- 2026-12-13 · Field guide on Pages: a GitHub Actions workflow publishes only `docs/field-guide.html` to `https://onedigerati.github.io/jbit/` when it changes on `main`, and the README links it — [plan](plans/2026-12-13-field-guide-pages.md) · [evidence](plans/2026-12-13-field-guide-pages/evidence/)
 - 2026-12-11 · Long-run hardening: the hook refuses a stage close whose checks were reworded or removed without a dated decision quoting them; stage and resume run a quick check when commits landed since the last evidence; resume lists builder worktrees; an optional `Progress:` line; `capture.mjs` logs and drives browser dialogs; on all four hosts (2.3.0, pushed) — [plan](plans/2026-12-11-long-run-hardening.md) · [evidence](plans/2026-12-11-long-run-hardening/evidence/)
 - 2026-12-06 · HTML evidence report: `report.mjs` in the verify skill renders each stage's `report.md` to `report.html` and the finished plan to `docs/evidence/index.html`, screenshots linked locally, on all four hosts (2.2.0, pushed) — [plan](plans/2026-12-06-html-evidence-report.md) · [evidence](plans/2026-12-06-html-evidence-report/evidence/)
 - 2026-12-06 · Fail-first trim: verify's fail-first step cut to the red run, revert and one guard step (mutation pass and tool section removed); an experiment against JBIT at `8d673e5` found the old verify passing checks with an untested, unnamed guard 10 of 10, which the guard step fails; a new eval case for it (2.2.0, pushed) — [plan](plans/2026-12-06-fail-first-trim.md) · [evidence](plans/2026-12-06-fail-first-trim/evidence/)

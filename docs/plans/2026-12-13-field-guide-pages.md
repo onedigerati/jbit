@@ -1,0 +1,126 @@
+# JBIT plan
+
+## Goal
+Publish the field guide (`docs/field-guide.html`, the interactive walkthrough with the autopilot simulation) on GitHub Pages, so someone reading the README on GitHub opens it in one click instead of downloading the HTML. Only the guide is published, not the rest of `docs/`. Done means `https://onedigerati.github.io/jbit/` serves the current guide, it redeploys when the guide changes on `main`, the README links to it, and the suites stay green against the Baseline.
+Evidence: [2026-12-13-field-guide-pages/evidence/](2026-12-13-field-guide-pages/evidence/)
+
+## Baseline
+2026-12-13 · at `e9a60d8`:
+- tests: 656 pass, 0 fail (`claude plugin test plugins/jbit`)
+- docs checks: 72 pass (`node --test plugins/jbit/tests/docs.check.mjs`), counted with the archive's decisions moved into `docs/decisions.md`
+- capture checks: 71 pass, 0 skipped (`node --test plugins/jbit/tests/capture.check.mjs`)
+- host tests: 182 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`)
+- parity: 51 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`)
+- validate: passes (`claude plugin validate .`)
+
+## Now
+All stages done. Stage 1 · Field guide on Pages closed 2026-12-13: `https://onedigerati.github.io/jbit/` serves only the guide, deployed by `.github/workflows/pages.yml`, and the README links it ([evidence](2026-12-13-field-guide-pages/evidence/stage-1/report.md)).
+Agents: wide — confirmed 2026-12-13 09:55
+
+## Stages
+- [x] 1. Field guide on Pages — a GitHub Actions workflow publishes only `docs/field-guide.html` as the site's `index.html` on pushes to `main` that touch it (and on demand); Pages set to deploy from Actions; README links the live page
+
+## Fixes
+- 2026-12-17 · Root README cut from about 1,700 words to about 770: same banner, install steps and key points, with the detail left to the plugin README and field guide; its docs checks now pin key terms and a 900-word cap instead of exact sentences — docs check 76/76, plugin tests 656/656, validate passed
+
+## Decisions
+- 2026-12-13 · Publish only the field guide, through a GitHub Actions workflow, not Pages serving `main:/docs`; turn Pages on and push. Why: the user's pick ("Let's go with your recommendations."); serving `/docs` would also put the plan, research and every evidence page on the site.
+- 2026-12-13 · Autopilot, unattended and outward. Why: the user's own command ("jbit Autopilot outward").
+- 2026-12-13 · Pages turned on (deploy from Actions) and `main` pushed at `b135f4f`. Why: the user's command ("JBIT autopilot outward").
+- 2026-12-13 · Agents: wide; autopilot unattended and outward. Why: the user's own commands ("jbit autopilot wide", then "jbit autopilot wide outward").
+- 2026-12-13 · (pm) Scale: one stage, one plan; no charter. Research: none; nothing outside the repo changes this plan beyond GitHub's documented Pages-from-Actions flow, which the stage proves live.
+- 2026-12-13 · (pm) Archived the long-run hardening plan, whose goal was met; its binding decisions went to [decisions.md](../decisions.md). Why: this work goes beyond that plan's Goal, so it starts a fresh plan, as `jbit:plan` says.
+- 2026-12-13 · (pm) Review fixes tightened the docs tests: the build step's `run:` must be exactly the three commands, no README line naming the guide may say download, save or locally, the guide's every `src`/`href` must be https, a fragment, mailto: or data:, and every workflow's actions must be SHA-pinned. Why: the reviewers showed the first tests let a second file onto the site and a relative link 404 unseen ([review](2026-12-13-field-guide-pages/evidence/stage-1/review.md)).
+- 2026-12-13 · Commits now use the GitHub noreply email (global `user.email`); earlier commits keep the machine-name email, since rewriting pushed history isn't worth it. Why: the user's pick ("let's set no-reply email"), after stage 1's review found the machine name exposed.
+- 2026-12-13 · Stage 1 closed: the guide on Pages, verified on the live site by a fresh agent, after one review fix round ([report](2026-12-13-field-guide-pages/evidence/stage-1/report.md), [review](2026-12-13-field-guide-pages/evidence/stage-1/review.md)).
+
+## Open questions
+- From stage 1's review ([review](2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
+  - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
+  - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.
+- From stage 1's review ([review](2026-12-11-long-run-hardening/evidence/stage-1/review.md)), deferred:
+  - A new session that starts after a commit that reworded checks without closing the stage seeds from HEAD, so it misses that reword. This is the HEAD fallback the plan decided on; closing the gap would mean seeding from the commit that first put the stage in `## Now`.
+  - Outside autopilot the post-run gate doesn't run, so `sed -i … PLAN.md && git commit -am` gets past the gate, which reads the plan before `sed` changes it. The open-checks gate already has the same gap.
+- From stage 2's review ([review](2026-12-11-long-run-hardening/evidence/stage-2/review.md)), deferred:
+  - A plan saved with CRLF line endings loses its Mode line and every check, so the close gate sees no checks. This comes from older regexes, not this plan.
+  - `jbit:resume` now runs the quick test command `CLAUDE.md` names before the user says go. A hostile repo with a planted evidence report could use that to run a command. Stage and verify already run the project's tests, but the `JBIT models:` line in `CLAUDE.md` waits for the user's word. Your call.
+  - Every worktree merge commit lands after the last report, so the quick check runs again after each merge. It only costs time.
+- From stage 3's review ([review](2026-12-11-long-run-hardening/evidence/stage-3/review.md)), deferred: the browser tests never open a dialog during load or after the steps, so `at load` and `after steps` are proven only by a fake-page unit test.
+- From stage 4's review ([review](2026-12-11-long-run-hardening/evidence/stage-4/review.md)), deferred: no parity scenario checks that a future-dated decision is ignored (only a unit test does), and none reads the first-seen record kept in session state (the scenarios seed it from the last commit), so a host that lost that state between hook calls would go unnoticed.
+- Next to stage 2, not in scope: `jbit:resume` doesn't look for a defect a dead session left planted (from the fail-first plan below). It could join stage 2 if you want it.
+- From stage 3 of [HTML evidence report](2026-12-06-html-evidence-report.md) ([review](2026-12-06-html-evidence-report/evidence/stage-3/review.md)), deferred: an Antigravity compound command can plant a symlink in an earlier step (`tar xf`, `unzip`) that the report then writes through, as for capture; the Codex and Antigravity hooks refuse `2>&1`, `| tail` and `cd <proj> &&` around the installed scripts, and Codex calls a read-only chain a write; no hook stops a project's own `scripts/report.mjs`, only the skill text.
+- From stage 2 of [HTML evidence report](2026-12-06-html-evidence-report.md) ([review](2026-12-06-html-evidence-report/evidence/stage-2/review.md), [report](2026-12-06-html-evidence-report/evidence/stage-2/report.md)), deferred: nested lists in the pages render flat; a line of 2 million `[` takes about 4 s to render; a plan with two `## Decisions` headings shows the first only, untested; the verifier counted `if (r) set.add(r)` null filters (`report.mjs` stage and plan) as not guards (they neither throw nor return), where stage 2's first round failed a redundant `r &&` as a gap — the guard step has no rule for that shape.
+- From stage 1 of [HTML evidence report](2026-12-06-html-evidence-report.md) ([review](2026-12-06-html-evidence-report/evidence/stage-1/review.md)), deferred: a hard link inside a stage folder can show a same-filesystem file inline (`realpath` can't see it); `realpath`, `stat` and `open` run separately, so a raced symlink swap could slip in.
+- From stage 1 ([report](2026-12-06-fail-first-trim/evidence/stage-1/report.md), [review](2026-12-06-fail-first-trim/evidence/stage-1/review.md)), deferred:
+  - The eval cases' trace-regex graders see only Write and Edit, but the headless runs wrote evidence with Bash; give the fixtures a fixed check slug and grade the files on disk.
+  - `guards-recorded` passes on one guard line; the Row passes with no guard lines at all; with no `equivalent` verdict, a redundant guard is a gap no test can kill.
+  - `claude plugin eval`'s sandbox mounts the workspace read-only for Bash on this machine, against its docs ([probe](2026-12-06-fail-first-trim/evidence/stage-1/sandbox-probe.txt)); worth reporting through `/feedback`.
+  - Verify sits exactly at its 300-word cap.
+- From stage 3 ([report](2026-12-06-fail-first/evidence/stage-3/report.md), [review](2026-12-06-fail-first/evidence/stage-3/review.md)), deferred:
+  - No grader catches a test edited mid-run and then restored, or a defect never planted (the code-restored graders pass a run that plants nothing); the gap case accepts a red file without checking its exit; trace graders see only Write, not Bash-written evidence.
+  - The eval scaffolds write to the current directory without a guard and commit with the runner's git config.
+  - `~/.docker/contexts` is now a plain copy; Docker Desktop may restore the link, which blocks Bash-granting evals again (undo: `rm -r ~/.docker/contexts && ln -s /win/c/Users/ungac/.docker/contexts ~/.docker/contexts`).
+- From stage 2 ([report](2026-12-06-fail-first/evidence/stage-2/report.md), [review](2026-12-06-fail-first/evidence/stage-2/review.md)), deferred:
+  - Red files are read whole, so a huge `red-*.txt` or one linked to `/dev/zero` or a pipe can hang the hook (as `report.md` already can); `$.fs` has no bounded read.
+  - Symlinked red files are followed; the gate only answers yes or no, so nothing leaks.
+  - A red file tracked at HEAD but deleted from the working tree fails before the commit and passes after it.
+  - A red file can pass from the working tree alone, untracked; requiring the commit or HEAD to hold it is your call.
+- From stage 1 ([report](2026-12-06-fail-first/evidence/stage-1/report.md), [review](2026-12-06-fail-first/evidence/stage-1/review.md)), deferred:
+  - A session that dies with a defect still planted leaves it there; the saved copy makes recovery possible, but `jbit:resume` doesn't look for one.
+- From stage 3's second security review, deferred:
+  - Without `module.registerHooks` (Node before 22.15), the fallback guards `require` only; `import()` is unguarded there. Playwright 1.65.0's only such import is `import("vite")` on its dev-server path, which screenshots don't take. JBIT's hosts already need Node 22.18.
+  - Node processes Playwright itself starts (`run-driver`, its client and CLI paths) don't inherit the guard; `chromium.launch` doesn't start any. They do inherit `WS_NO_*`.
+  - A `--require`/`--import` preload in `NODE_OPTIONS` runs before the script and in every child; the script could warn about it or refuse to run.
+- From stage 3's review, deferred: in one folder, `playwright-core` is tried before the wrappers, so in an npm-hoisted folder an unrelated top-level `playwright-core@A` wins over the `@B` nested under the project's `@playwright/test` (a different browser revision than the tests use). Existing behaviour; prefer the wrappers' chain when both are present?
+- From stage 1's review, deferred:
+  - ~~Only Playwright's entry file is bounded~~: taken on as stage 3.
+  - ~~The cache branch checks `entry.startsWith(lib)` without a real path or trailing separator~~: fixed in stage 3.
+  - A `package.json` with a byte order mark fails `JSON.parse`, so a Windows-edited workspace root quietly isn't one; stage 2's miss message could say so.
+- Screenshot evidence, from the last plan's reviews, for the user:
+  - A python heredoc that edits only `docs/PLAN.md`, on the same line as a commit, is now refused by the cautious evidence rule (it names `docs`); harmless, but one extra command ([stage 3 report](2026-11-23-screenshot-evidence/evidence/stage-3/report.md)).
+  - The plan-file same-line rule applies only under autopilot; outside it, a check after the commit catches a stage closed that way. Extending it is a scope call.
+  - On Codex, screenshots need the sandbox off for the capture command, and the allowed command still loads Playwright from the project's `node_modules`.
+  - A symlink or a folder named like an image in the stage folder counts as a present screenshot.
+- Carried from [Copilot and Codex hosts](2026-11-20-copilot-codex-hosts.md), all for the user:
+  - What 2.0.0 users lose from 1.x (role agents and their overrides, the `CLAUDE.md` fan-out limit, the handoff overflow rule and `review.md`, the verifier `report.md` workaround); carrying any of it into 2.0.x is for a later plan.
+  - Single-run eval drops between 0.18.1 and 1.0.0 (charter-prd, regression-caught, research-spike) were never re-run with more runs.
+  - The secret guard can't see commits made through config-file git aliases (`git ci`), `git $x`, or scripts.
+  - `hosts/parity/claude.test.ts` sends a prompt before composing it; settle Claude Code's real order when a scenario judges an arming prompt's context.
+  - On Claude Code, the commit guard steps aside when git fails (huge diff, timeout); Copilot's shim fails closed ([review](2026-11-20-copilot-codex-hosts/evidence/stage-2/review.md)).
+  - The commit gate trusts any tick it has seen, so a check can be ticked in one commit and the stage closed in the next ([review](2026-11-20-copilot-codex-hosts/evidence/stage-4/review.md)).
+  - Codex: `~/.CODEX/…` on a case-insensitive file system gets past the `$CODEX_HOME` guard; a missing `node` or failed import likely fails open; the guard is best-effort against shell obfuscation ([review](2026-11-20-copilot-codex-hosts/evidence/stage-6/review.md)).
+  - In a held stage, a shell write gets through on every host; the hold covers edit tools and Agent, not Bash ([report](2026-11-20-copilot-codex-hosts/evidence/stage-6/report.md)).
+  - A model can write "User approved stage <n>" into the plan's text; the hold doesn't read it ([review](2026-11-20-copilot-codex-hosts/evidence/stage-7/review.md)).
+  - `plugins/jbit/evals-ablation/` and the root `CLAUDE.md` are untracked; commit or drop.
+- Antigravity, from the spike: in `-p` auto mode the model ran `run_command` (`find`, `ls`, `ps`) without a prompt while the probe hook allowed it; whether the host's own permission check ran is unsettled. Stage 2's hook must not assume the host stops anything it allows.
+- Antigravity, deferred from the stage 2 review ([review](2026-11-25-antigravity-host/evidence/stage-2/review.md)), for stage 3 or later:
+  - Shell obfuscation (`~/.gem''ini/…`, globs, `${D}ini`) and an upper-case `.GEMINI` on a case-insensitive file system get past the home guard; the guard is best-effort, as on Codex.
+  - `notebook_execution` stays denied (no command line to judge), and `call_mcp_tool`/browser JavaScript are allowed unless their arguments look like paths or commands.
+  - Whether `invocationNum` 0 after a `Stop` continue resets the hook's cap of 8 is unproven live; concurrent hook calls can lose a state update; `/jbit:approve` typed by the user arrives wrapped in the skill body (fails closed). Stage 3 checks these live.
+  - Unknown tools are denied by default, so a host tool seen live but not yet listed is over-blocked: `update_steps` was denied in a verifier's run ([live-held-subagent.txt](2026-11-25-antigravity-host/evidence/stage-2/verify-fixes2/live-held-subagent.txt)). Stage 3's end-to-end run adds any it meets.
+- Antigravity, from stage 3 ([report](2026-11-25-antigravity-host/evidence/stage-3/report.md), [review](2026-11-25-antigravity-host/evidence/stage-3/review.md)):
+  - A file planted under a trusted `node` folder (`~/.nvm/versions/node/<v>/bin/node`) runs as Node with the plugin's path; like any script that reaches `~/.gemini/config` without naming it, it is inside the home guard's best-effort gap. The gap text doesn't name globs either.
+  - The transcript folder (`~/.gemini/antigravity-cli/brain/`) isn't guarded, so a model that writes a fake `USER_INPUT` line could reset its own `Stop` count.
+  - A finished subagent's wake-up gives the parent model turns past the cap, so a run can finish more stages than 8 continues would; JBIT sends no continue past 8.
+  - The commit gate checks a report's form, not that the work was done: a model closed stages without making the change. True on every host.
+  - In default (auto) mode, one allowed commit didn't land (likely `agy`'s sandbox); the README's accept-edits setting avoided it.
+  - Copilot and Codex likely inject the same stale "held" text on an approving prompt, as Antigravity did before its fix; not changed, outside this plan.
+  - A builder once ran `agy --version` and `--help` under the real home; `~/.gemini` was unchanged ([verify-2/10](2026-11-25-antigravity-host/evidence/stage-3/verify-2/10-real-gemini-and-cleanup.txt)).
+- The comparison's other borrowings, for a later plan: hash-based staleness for proven checks, an optional judge from another vendor on the Models line, and a screen-size matrix for UI stages — the user decides when.
+
+## Standing decisions
+- Standing decisions from earlier plans are in [decisions.md](../decisions.md).
+
+## Shipped
+- 2026-12-11 · Long-run hardening: the hook refuses a stage close whose checks were reworded or removed without a dated decision quoting them; stage and resume run a quick check when commits landed since the last evidence; resume lists builder worktrees; an optional `Progress:` line; `capture.mjs` logs and drives browser dialogs; on all four hosts (2.3.0, pushed) — [plan](2026-12-11-long-run-hardening.md) · [evidence](2026-12-11-long-run-hardening/evidence/)
+- 2026-12-06 · HTML evidence report: `report.mjs` in the verify skill renders each stage's `report.md` to `report.html` and the finished plan to `docs/evidence/index.html`, screenshots linked locally, on all four hosts (2.2.0, pushed) — [plan](2026-12-06-html-evidence-report.md) · [evidence](2026-12-06-html-evidence-report/evidence/)
+- 2026-12-06 · Fail-first trim: verify's fail-first step cut to the red run, revert and one guard step (mutation pass and tool section removed); an experiment against JBIT at `8d673e5` found the old verify passing checks with an untested, unnamed guard 10 of 10, which the guard step fails; a new eval case for it (2.2.0, pushed) — [plan](2026-12-06-fail-first-trim.md) · [evidence](2026-12-06-fail-first-trim/evidence/)
+- 2026-12-06 · Fail-first: verify plants a defect in risky logic and shows its test failing, then restores the code; a hand-planted mutation pass; the commit hook refuses a stage close without a red file per `fail-first` check, on all four hosts; two eval cases (2.2.0, pushed) — [plan](2026-12-06-fail-first.md) · [evidence](2026-12-06-fail-first/evidence/)
+- 2026-11-07 · Verification evidence: verify saves a per-check report and its output to `docs/evidence/stage-<n>/`, stage and autopilot link it, archiving carries it along, and the commit guard refuses to close a stage without it (keel 0.5.0–0.5.2) — [plan](2026-11-07-verification-evidence.md) · [evidence](2026-11-07-verification-evidence/evidence/)
+- 2026-11-17 · Fan-out limit: `stage`, `autopilot` and `plan` follow a `CLAUDE.md` limit on agents at once and worktrees; README "Slower machines" (1.1.0, pushed) — [plan](2026-11-17-fan-out-limit.md) · [evidence](2026-11-17-fan-out-limit/evidence/)
+- 2026-11-17 · Handoff overflow: role agents hand back 20 lines at most and say what they cut; the reviewer saves `review.md`; the verifier hands back its table for the main session to write `report.md` (1.2.0, pushed) — [plan](2026-11-17-handoff-overflow.md) · [evidence](2026-11-17-handoff-overflow/evidence/)
+- 2026-11-17 · Restore 0.18.1 as 2.0.0: 0.18.1's plugin back, unchanged in behaviour, with a "Moving from 1.x" note and 1.2.0's verifier handback (2.0.0, pushed) — [plan](2026-11-17-restore-2-0-0.md) · [evidence](2026-11-17-restore-2-0-0/evidence/)
+- 2026-11-20 · Copilot and Codex hosts: `hosts/build.mjs` generates `plugins/jbit-copilot/` and `plugins/jbit-codex/` from the Claude plugin, with the hook ported to a Node command hook, parity scenarios, and each host proven end to end from an isolated install (not yet pushed) — [plan](2026-11-20-copilot-codex-hosts.md) · [evidence](2026-11-20-copilot-codex-hosts/evidence/)
+- 2026-11-23 · Screenshot evidence: a capture script in the verify skill (project Playwright, then a pinned cache install after the user's yes), before and after shots described by the verifier, the commit gate refusing a missing linked image, and the same-line evidence rule, on Claude Code, Copilot CLI and Codex CLI — [plan](2026-11-23-screenshot-evidence.md) · [evidence](2026-11-23-screenshot-evidence/evidence/)
+- 2026-11-25 · Antigravity host: `hosts/build.mjs` generates `plugins/jbit-antigravity/`, a native `agy` plugin with the hook on the shared core, home guard, parity scenarios, and a headless UI stage closed live from an install by path (not yet pushed) — [plan](2026-11-25-antigravity-host.md) · [evidence](2026-11-25-antigravity-host/evidence/)
+- 2026-12-03 · Monorepo Playwright lookup: the capture script finds a workspace's own Playwright, bounded by the git top level; it names rejected links in miss messages; and it imports only `playwright-core` under a resolve guard (2.1.0, pushed) — [plan](2026-12-03-monorepo-playwright.md) · [evidence](2026-12-03-monorepo-playwright/evidence/)

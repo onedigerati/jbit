@@ -210,6 +210,8 @@
 - 2026-12-11 · `jbit:stage` and `jbit:resume` run the quick test command named in `CLAUDE.md` (else the suite) when commits have landed since the last commit touching a stage's evidence report, skipped when no report exists yet; a break is fixed and logged, or reported, before any build. (from [Long-run hardening](plans/2026-12-11-long-run-hardening.md))
 - 2026-12-11 · An optional `Progress:` line in `## Now` is set aside from parsing and doesn't count as the plan moving; `jbit:resume` lists only builder worktrees and their branches and removes or merges nothing without the user's go. (from [Long-run hardening](plans/2026-12-11-long-run-hardening.md))
 - 2026-12-11 · `capture.mjs` keeps Playwright's dialog defaults (dismiss, `beforeunload` accepted); a step takes `"dialog": "accept" | "dismiss"` and an optional `"promptText"` (never logged, capped at 1000 characters); each dialog is one `[dialog]` line in `<name>-console.txt` and stdout. (from [Long-run hardening](plans/2026-12-11-long-run-hardening.md))
+- 2026-12-13 · Only the field guide is published, through a GitHub Actions workflow (`.github/workflows/pages.yml`) that deploys `docs/field-guide.html` as the site's `index.html`, not Pages serving `main:/docs`. Why: the user's pick; serving `/docs` would also put the plan, research and every evidence page on the site. (from [Field guide on Pages](plans/2026-12-13-field-guide-pages.md))
+- 2026-12-13 · Commits use the GitHub noreply email (global `user.email`); earlier commits keep the machine-name email. Why: the user's pick ("let's set no-reply email"); rewriting pushed history isn't worth it. (from [Field guide on Pages](plans/2026-12-13-field-guide-pages.md))
 
 ## Retired in 1.0.0
 

@@ -861,12 +861,24 @@ test('plan writes screenshot proofs with state, widths and themes, and asks once
   assert.ok(skill('verify').includes('leave out the image lines when the plan logs that this repo commits screenshots'), 'verify doesn\'t honour a logged answer to commit screenshots')
 })
 
-test('fix takes its one look with the same capture script, its captures in the scratchpad', () => {
+test('fix takes before and after shots with the same capture script, compares them, Reads both and names both folders', () => {
   const text = skill('fix')
+  const check = text.slice(text.indexOf('## 3. Check it'), text.indexOf('## 4.'))
   for (const phrase of [
-    'taken with the same script as `jbit:verify` (`node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>`)',
+    'Before editing anything, capture the screens it will change as they are now',
+    'with the same script as `jbit:verify` (`node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/before/`)',
+    'After the change, capture them again under the same names with `--out <scratchpad>/fix-<slug>/after/`',
+    'run `compare <scratchpad>/fix-<slug>/before <scratchpad>/fix-<slug>/after`',
+    'and so is its exit 1; read its per-file lines',
+    'Read both sets of images.',
     'Captures go in the scratchpad: a fix has no evidence folder.',
-  ]) assert.ok(text.includes(phrase), `fix doesn't say: ${phrase}`)
+  ]) assert.ok(check.includes(phrase), `fix's check section doesn't say: ${phrase}`)
+  // the before capture comes before the after capture and the compare
+  assert.ok(check.indexOf('/before/`') < check.indexOf('/after/`') && check.indexOf('/after/`') < check.indexOf('`compare '), 'fix\'s before, after and compare are out of order')
+  const report = text.slice(text.indexOf('## 5. Report'))
+  for (const phrase of ['before and after shots, naming both folders', '`<scratchpad>/fix-<slug>/before/`', '`<scratchpad>/fix-<slug>/after/`'])
+    assert.ok(report.includes(phrase), `fix's report doesn't say: ${phrase}`)
+  assert.doesNotMatch(text, /the screenshot\)/, 'fix still reports a single screenshot')
 })
 
 test('the plugin README\'s Evidence section describes the capture script, before and after shots, the one-time install yes and the image check', () => {

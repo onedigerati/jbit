@@ -619,18 +619,47 @@ async function runStep(page, step, baseUrl, timeout) {
 
 const LOG_LINE_MAX = 2000
 const LOG_LINES_MAX = 1000
+const PROBLEMS_SHOWN = 20
+const DIALOGS_ECHOED = 50
+
+/** Text from the page, cut when it is captured, so a hostile page can't make us hold or redact megabytes. */
+export function clip(text, max = LOG_LINE_MAX) {
+  text = String(text)
+  return text.length > max ? `${text.slice(0, max)}… [cut at ${max} characters]` : text
+}
+
+/** The run's problems: every one counts (any fails the run), the first PROBLEMS_SHOWN are kept to print, each clipped. */
+export function problemList(shown = PROBLEMS_SHOWN) {
+  const kept = []
+  let count = 0
+  return {
+    push(text) { if (count++ < shown) kept.push(clip(text)) },
+    get length() { return count },
+    lines() { return [...kept, ...(count > kept.length ? [`and ${count - kept.length} more`] : [])] },
+  }
+}
+
+/** Print the FAILED summary: at most PROBLEMS_SHOWN problems, then "and N more". */
+function reportProblems(problems, logFile) {
+  console.error(`FAILED: ${problems.length} problem(s) — see ${logFile}`)
+  for (const p of problems.lines()) console.error(`  ${p}`)
+}
 
 /**
  * The run's console log, bounded: each line cut at LOG_LINE_MAX characters, and at most LOG_LINES_MAX lines kept, then
  * one "[truncated: N more lines]" line. Dialog lines and the "==" headers have their own allowance of as many again,
  * so a console flood can't push them out. Problems are kept apart from the log, so an error past the cap still fails the run.
  */
-export function boundedLog({ lineMax = LOG_LINE_MAX, linesMax = LOG_LINES_MAX } = {}) {
+export function boundedLog({ lineMax = LOG_LINE_MAX, linesMax = LOG_LINES_MAX, echoMax = DIALOGS_ECHOED, print = console.log } = {}) {
   const lines = []
   let kept = 0
   let keptKey = 0
   let dropped = 0
+  let echoed = 0
   return {
+    /** Print a dialog line to stdout: the first echoMax only, the rest counted for echoSummary. */
+    echo(line) { if (echoed++ < echoMax) print(clip(line, lineMax)) },
+    echoSummary() { if (echoed > echoMax) print(`[dialog] ${echoed - echoMax} more (all in the console log, up to its cap)`) },
     push(line) {
       line = String(line)
       if (line.length > lineMax) line = `${line.slice(0, lineMax)}… [cut at ${lineMax} characters]`
@@ -645,17 +674,19 @@ export function boundedLog({ lineMax = LOG_LINE_MAX, linesMax = LOG_LINES_MAX } 
 }
 
 /** Log the page's console, page errors, dialogs, failed requests and HTTP errors; console and page errors are problems. */
-function watchPage(context, page, label, current, { log, note, problem }) {
+export function watchPage(context, page, label, current, { log, note, problem }) {
   page.on('console', m => {
     const loc = m.location?.()
-    note(`[console.${m.type()}] ${m.text()}${loc?.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
-    if (m.type() === 'error') problem(`${label}: console error: ${m.text()}`)
+    const text = clip(m.text())
+    note(`[console.${m.type()}] ${text}${loc?.url ? ` (${clip(loc.url)}:${loc.lineNumber})` : ''}`)
+    if (m.type() === 'error') problem(`${label}: console error: ${text}`)
   })
   page.on('pageerror', e => {
-    note(`[pageerror] ${e?.message ?? e}`)
-    problem(`${label}: page error: ${e?.message ?? e}`)
+    const text = clip(e?.message ?? e)
+    note(`[pageerror] ${text}`)
+    problem(`${label}: page error: ${text}`)
   })
-  watchDialogs(context, page, current, line => { log.push(line); console.log(`${label} ${line}`) })
+  watchDialogs(context, page, current, line => { log.push(line); log.echo(`${label} ${line}`) })
   page.on('requestfailed', r => note(`[requestfailed] ${r.method()} ${r.url()} — ${r.failure()?.errorText ?? 'failed'}`))
   page.on('response', r => { if (r.status() >= 400) note(`[http ${r.status()}] ${r.request().method()} ${r.url()}`) })
 }
@@ -784,10 +815,10 @@ async function shot(opts) {
   const { browser, found } = await launch(opts.project ?? process.cwd())
   console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
   const log = boundedLog()
-  const problems = []
+  const problems = problemList()
   const written = []
-  const note = text => log.push(redact(text))
-  const problem = text => problems.push(redact(text))
+  const note = text => log.push(redact(clip(text)))
+  const problem = text => problems.push(redact(clip(text)))
   const logFile = join(out, `${opts.name}-console.txt`)
   try {
     for (const width of widths) {
@@ -829,12 +860,12 @@ async function shot(opts) {
     await browser.close().catch(() => {})
     writeFileSync(logFile, log.join('\n') + '\n')
     console.log(`wrote ${logFile}`)
+    log.echoSummary()
   }
   console.log(`${written.length} of ${widths.length * themes.length} screenshots taken`)
   let code = EXIT.ok
   if (problems.length) {
-    console.error(`FAILED: ${problems.length} problem(s) — see ${logFile}`)
-    for (const p of problems) console.error(`  ${p}`)
+    reportProblems(problems, logFile)
     code = EXIT.failed
   } else console.log('No load failures, console errors or page errors.')
   if (opts.compare) {
@@ -904,12 +935,25 @@ async function record(opts) {
   const { browser, found } = await launch(projectDir)
   console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : ''}`)
   const log = boundedLog()
-  const problems = []
+  const problems = problemList()
   const written = []
-  const note = text => log.push(redact(text))
-  const problem = text => problems.push(redact(text))
+  const note = text => log.push(redact(clip(text)))
+  const problem = text => problems.push(redact(clip(text)))
   // Playwright names its videos itself: they land here and are copied under our names once the context closes
   const videoTmp = mkdtempSync(join(tmpdir(), 'jbit-record-'))
+  // a crash (an uncaught error inside Playwright, say) or a signal still removes the temp folder
+  const cleanup = () => { try { rmSync(videoTmp, { recursive: true, force: true }) } catch {} }
+  process.on('exit', cleanup)
+  const onSignal = signal => {
+    const code = signal === 'SIGINT' ? 130 : 143
+    setTimeout(() => process.exit(code), 2000).unref()
+    browser.close().catch(() => {}).finally(() => process.exit(code))
+  }
+  process.once('SIGINT', onSignal)
+  process.once('SIGTERM', onSignal)
+  // a test seam: an uncaught error this many ms in, to prove the exit cleanup
+  const crashAfter = Number(process.env.JBIT_CAPTURE_TEST_CRASH_MS)
+  if (crashAfter > 0) setTimeout(() => { throw new Error('test crash (JBIT_CAPTURE_TEST_CRASH_MS)') }, crashAfter)
   let noFfmpeg = false
   try {
     for (const width of widths) {
@@ -1023,19 +1067,22 @@ async function record(opts) {
     }
   } finally {
     await browser.close().catch(() => {})
-    rmSync(videoTmp, { recursive: true, force: true })
+    cleanup()
+    process.off('exit', cleanup)
+    process.off('SIGINT', onSignal)
+    process.off('SIGTERM', onSignal)
     try { if (lstatSync(framesDir).isDirectory() && !readdirSync(framesDir).length) rmdirSync(framesDir) } catch {}
     if (!noFfmpeg) {
       mkdirSync(out, { recursive: true })
       writeFileSync(freshFile(logFile), log.join('\n') + '\n', { flag: 'wx' })
       console.log(`wrote ${logFile}`)
     }
+    log.echoSummary()
   }
   const videos = written.filter(f => f.endsWith('.webm')).length
   console.log(`${videos} of ${stems.length} recordings and ${written.length - videos} stills written (stills in ${framesDir})`)
   if (problems.length) {
-    console.error(`FAILED: ${problems.length} problem(s) — see ${logFile}`)
-    for (const p of problems) console.error(`  ${p}`)
+    reportProblems(problems, logFile)
     return EXIT.failed
   }
   console.log('No load failures, console errors or page errors.')

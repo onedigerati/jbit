@@ -24,7 +24,9 @@ Checks:
 - [ ] A `--name` holding `/`, `\` or `..`, or an `--out` outside the project or scratchpad, is refused before the browser starts, as for `shot` (proof: test, fail-first)
 - [ ] `shot`, `compare`, `install` and `where` behave as before: the 71 existing capture checks still pass (proof: test)
 Open: none
-Agents: wide — confirmed 2026-12-17 11:30
+Mode: autopilot — unattended
+Agents: wide — confirmed 2026-12-17 11:44
+Progress: stages 1, 2 and 3 building in parallel worktrees
 
 ## Stages
 - [ ] 1. Recording in capture — `capture.mjs record`: a video per width and theme while a steps file drives the page, stills from the recording, console log, clear miss when ffmpeg is absent
@@ -63,10 +65,11 @@ Stage 4 · Live and 2.4.0 (risk: UI only):
 - 2026-12-17 · (pm) No research: the JBIT cache's `install --only-shell chromium` already put `ffmpeg-1013` beside the headless shell (seen in `~/.cache/jbit/capture/browsers`), and Playwright's `recordVideo` is its documented API; stage 1 tests the one unknown, a project Playwright without ffmpeg.
 - 2026-12-17 · (pm) Builders don't run `hosts/build.mjs`; the main session regenerates the host copies after each merge, before that stage's verify. Why: three worktrees regenerating the same files would conflict on every merge.
 - 2026-12-17 · (pm) Scale: four stages, one plan; no charter. Version 2.4.0, a minor bump for a new feature (standing decision 2026-11-10).
+- 2026-12-17 · Autopilot, unattended, Agents wide. Why: the user's own command ("jbit autopilot wide").
+- 2026-12-17 · (unattended) A fix's before and after captures stay in the scratchpad and the reply, with no repo folder, settling the open question. Why: it keeps the standing quick-fix rule (a fix's record is its commit and plan line) and adds no new gate; a kept folder can come later if wanted.
 - 2026-12-17 · (pm) Archived the Field guide on Pages plan, whose goal was met; its two binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal.
 
 ## Open questions
-- Should a fix's before and after captures be kept in the repo (say `docs/evidence/fixes/<date>-<slug>/`, images still local unless the repo commits them), rather than only in the scratchpad and the reply? The default above keeps them out; your call, before stage 3 is built.
 - From stage 1's review ([review](plans/2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
   - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.

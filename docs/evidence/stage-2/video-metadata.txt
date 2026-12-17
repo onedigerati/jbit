@@ -1,0 +1,59 @@
+$ node <scratchpad>/meta.cjs docs/evidence/stage-2/sample/report.html   (Playwright from the JBIT cache: load the page, wait for loadedmetadata, read each <video>, play the after one 0.7 s)
+{
+  "csp": "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'",
+  "videos": [
+    {
+      "src": "before/drawer-390-light.webm",
+      "currentSrc": "file://docs/evidence/stage-2/sample/before/drawer-390-light.webm",
+      "readyState": 4,
+      "duration": 2.44,
+      "videoWidth": 390,
+      "videoHeight": 800,
+      "error": null
+    },
+    {
+      "src": "drawer-390-light.webm",
+      "currentSrc": "file://docs/evidence/stage-2/sample/drawer-390-light.webm",
+      "readyState": 4,
+      "duration": 2.04,
+      "videoWidth": 390,
+      "videoHeight": 800,
+      "error": null
+    }
+  ],
+  "afterPlayedTo": 0.6997,
+  "logs": []
+}
+exit 0
+
+Control: the same page with "media-src 'self'" removed from its CSP (a scratchpad copy)
+$ node <scratchpad>/meta.cjs <scratchpad>/nomedia/report.html
+{
+  "csp": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+  "videos": [
+    {
+      "src": "before/drawer-390-light.webm",
+      "currentSrc": "",
+      "readyState": 0,
+      "duration": null,
+      "videoWidth": 0,
+      "videoHeight": 0,
+      "error": 4
+    },
+    {
+      "src": "drawer-390-light.webm",
+      "currentSrc": "",
+      "readyState": 0,
+      "duration": null,
+      "videoWidth": 0,
+      "videoHeight": 0,
+      "error": 4
+    }
+  ],
+  "afterPlayedTo": "play failed: NotSupportedError: The element has no supported sources.",
+  "logs": [
+    "[console.error] Loading media from  'file://<scratchpad>/nomedia/before/drawer-390-light.webm' violates the following Content Security Policy directive: \"default-src 'none'\". Note that 'media-src' was not explicitly set, so 'default-src' is used as a fallback. The action has been blocked.",
+    "[console.error] Loading media from  'file://<scratchpad>/nomedia/drawer-390-light.webm' violates the following Content Security Policy directive: \"default-src 'none'\". Note that 'media-src' was not explicitly set, so 'default-src' is used as a fallback. The action has been blocked."
+  ]
+}
+exit 0

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { chmodSync, cpSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact } from '../skills/verify/scripts/capture.mjs'
@@ -889,6 +889,8 @@ const PAGE = (body, script = '') => `<!doctype html><html><head><meta charset="u
 const routes = {
   '/': PAGE('<h1>Fixture</h1><p id="secret">4111 1111 1111 1111</p>', "console.log('fixture ready')"),
   '/steps': PAGE('<button id="go">Go</button><p id="done">Done</p>', "document.getElementById('go').onclick = () => { document.getElementById('done').style.display = 'block' }"),
+  '/drawer': PAGE('<button id="open">Open</button><div id="drawer"></div>', "document.getElementById('open').onclick = () => document.getElementById('drawer').classList.add('open')")
+    .replace('</style>', '#drawer { position: fixed; top: 0; left: 0; width: 300px; height: 100%; background: #c00; transform: translateX(-100%); transition: transform 1.5s linear; } #drawer.open { transform: none; }</style>'),
   '/console-error': PAGE('<p>errs</p>', "console.error('boom from fixture')"),
   '/leak?token=sekret&x=1': PAGE('<img src="/missing.png?key=apikey123">'),
   '/page-error': PAGE('<p>throws</p>', "throw new Error('uncaught in fixture')"),
@@ -1129,4 +1131,136 @@ test('dialogs: a confirm in a popup the capture opened is logged and settled the
   const lines = dialogLines(readFileSync(join(out, 'pop-console.txt'), 'utf8'))
   assert.ok(lines.some(l => /^\[dialog\] confirm "From popup\?" -> dismissed \(default\) at step [12]$/.test(l)), lines.join('\n'))
   assert.ok(lines.includes('[dialog] alert "Hello there line two" -> dismissed (default) at step 2'), lines.join('\n'))
+})
+
+// ---------- record
+
+const stepsFile = steps => { const f = join(dir('steps'), 's.json'); writeFileSync(f, JSON.stringify(steps)); return f }
+const OPEN = [{ click: '#open' }]
+
+/** The Duration element of a WebM's Segment Info, in timecode units (ms at the default scale), or null. */
+function webmDuration(file) {
+  const b = readFileSync(file)
+  const i = b.indexOf(Buffer.from([0x44, 0x89]))
+  if (i < 0) return null
+  const size = b[i + 2] & 0x7f
+  return size === 8 ? b.readDoubleBE(i + 3) : size === 4 ? b.readFloatBE(i + 3) : null
+}
+
+test('record: --name with /, \\ or .. is refused before any browser starts', async () => {
+  const project = stubProject()
+  for (const name of ['a/b', 'a\\b', '..', 'a..b', '../x']) {
+    const out = join(tmp, `named-${++n}`)
+    const r = await run(['record', 'http://127.0.0.1:9/', '--name', name, '--out', out, '--steps', stepsFile(OPEN), '--project', project])
+    assert.equal(r.code, 2, `${name}: ${r.out}`)
+    assert.match(r.out, /--name/, name)
+    assert.ok(!existsSync(out), `${name}: ${out} was created`)
+  }
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})
+
+test('record: --out outside the project and the temp folder is refused before any browser starts, a link out of it too', async () => {
+  const project = stubProject()
+  const outside = join(homedir(), `.jbit-record-refused-${process.pid}`)
+  const link = join(dir('link'), 'home')
+  symlinkSync(homedir(), link)
+  for (const out of [outside, join(link, `jbit-record-refused-${process.pid}`), '/']) {
+    const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', out, '--steps', stepsFile(OPEN), '--project', project])
+    assert.equal(r.code, 2, `${out}: ${r.out}`)
+    assert.match(r.out, /--out .* is outside the project and the temp folder/, out)
+  }
+  assert.ok(!existsSync(outside), `${outside} was created`)
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+  // the check doesn't refuse everything: an --out inside the project or the temp folder gets past it to the browser
+  for (const out of [join(project, 'evidence'), join(tmp, `allowed-${++n}`)]) {
+    const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', out, '--steps', stepsFile(OPEN), '--project', project], { cwd: project })
+    assert.notEqual(r.code, 2, `${out}: ${r.out}`)
+  }
+  assert.ok(existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'an allowed --out never reached the browser')
+})
+
+test('record: needs --steps, and checks --frames and --hold, before any browser', async () => {
+  const project = stubProject()
+  for (const extra of [[], ['--steps', stepsFile(OPEN), '--frames', 'soon'], ['--steps', stepsFile(OPEN), '--hold', '-1'], ['--steps', stepsFile(OPEN), '--frames', '40000']]) {
+    const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', join(tmp, `o-${++n}`), ...extra, '--project', project])
+    assert.equal(r.code, 2, `${extra.join(' ')}: ${r.out}`)
+  }
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})
+
+test('record: a project Playwright without ffmpeg names ffmpeg and npx playwright install ffmpeg, and writes nothing', async () => {
+  const project = dir('project')
+  const root = join(project, 'node_modules', 'playwright-core')
+  mkdirSync(root, { recursive: true })
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'playwright-core', version: '0.0.0-stub', main: 'index.js' }))
+  writeFileSync(join(root, 'index.js'), `module.exports = { chromium: { async launch() { return {
+  async newContext() { return { on() {}, async close() {}, async newPage() { throw new Error("browserContext.newPage: Executable doesn't exist at /x/ffmpeg-1013/ffmpeg-linux") } } },
+  async close() {} } } } }\n`)
+  const out = join(project, 'evidence')
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'drawer', '--out', out, '--steps', stepsFile(OPEN), '--widths', '390', '--themes', 'light', '--project', project], { cwd: project })
+  assert.equal(r.code, 4, r.out)
+  assert.match(r.out, /ffmpeg/)
+  assert.match(r.out, /npx playwright install ffmpeg/)
+  assert.ok(!existsSync(out) || readdirSync(out).length === 0, `files were left in ${out}: ${existsSync(out) && readdirSync(out)}`)
+})
+
+test('record: a drawer sliding in gives a playable webm and a console log', { skip: noBrowser }, async () => {
+  const out = dir('rec')
+  const r = await browserRun(['record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light'], { env: pwEnv })
+  assert.equal(r.code, 0, r.out)
+  const video = join(out, 'drawer-390-light.webm')
+  assert.ok(existsSync(video), r.out)
+  const bytes = readFileSync(video)
+  assert.ok(bytes.length > 1000, `${video} is ${bytes.length} bytes`)
+  assert.ok(bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])), 'not an EBML (WebM) file')
+  assert.ok(webmDuration(video) > 0, `duration ${webmDuration(video)}`)
+  assert.match(readFileSync(join(out, 'drawer-console.txt'), 'utf8'), /== drawer 390px light/)
+  // the default stills that fall inside the recording (steps + 1000 ms hold): 0, 250, 500 and 1000 ms
+  for (const ms of [0, 250, 500, 1000]) assert.ok(isPng(join(out, 'frames', `drawer-390-light-${ms}ms.png`)), `${ms}ms still missing`)
+  assert.deepEqual(readdirSync(out).filter(f => f.endsWith('.webm')), ['drawer-390-light.webm'], 'stray videos left')
+})
+
+test('record: a still per --frames time, with animations running (mid-transition differs from first and last)', { skip: noBrowser }, async () => {
+  const out = dir('rec')
+  const r = await browserRun(['record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light', '--frames', '0,750,2500'], { env: pwEnv })
+  assert.equal(r.code, 0, r.out)
+  const frame = ms => join(out, 'frames', `drawer-390-light-${ms}ms.png`)
+  for (const ms of [0, 750, 2500]) assert.ok(isPng(frame(ms)) && pngWidth(frame(ms)) === 390, `${ms}ms still missing`)
+  const differ = async (a, b) => {
+    const [x, y] = [dir('a'), dir('b')]
+    cpSync(frame(a), join(x, 'f.png'))
+    cpSync(frame(b), join(y, 'f.png'))
+    const c = await browserRun(['compare', x, y, '--threshold', '0.01'], { env: pwEnv })
+    return c.code === 1 && /changed/.test(c.out)
+  }
+  assert.ok(await differ(0, 750), 'the 750ms still matches the first: the drawer did not move')
+  assert.ok(await differ(750, 2500), 'the 750ms still matches the last: animations were not running')
+  assert.ok(await differ(0, 2500), 'the first and last stills match')
+})
+
+test('record: a console or page error exits 1 and is named in the console file', { skip: noBrowser }, async () => {
+  const out = dir('rec-errs')
+  const steps = stepsFile([{ waitFor: 'p' }])
+  const r = await browserRun(['record', `${base}/console-error`, '--steps', steps, '--name', 'ce', '--out', out, '--widths', '390', '--themes', 'light', '--hold', '200'], { env: pwEnv })
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /console error: boom from fixture/)
+  assert.match(readFileSync(join(out, 'ce-console.txt'), 'utf8'), /\[console\.error\] boom from fixture/)
+  const p = await browserRun(['record', `${base}/page-error`, '--steps', steps, '--name', 'pe', '--out', out, '--widths', '390', '--themes', 'light', '--hold', '200'], { env: pwEnv })
+  assert.equal(p.code, 1, p.out)
+  assert.match(p.out, /page error: uncaught in fixture/)
+  assert.match(readFileSync(join(out, 'pe-console.txt'), 'utf8'), /\[pageerror\] uncaught in fixture/)
+})
+
+const noCacheBrowser = noBrowser || (realPw.source !== 'cache' ? 'the ffmpeg-less copy is made from the JBIT cache, and this Playwright is the project\'s' : false)
+test('record: the JBIT cache without ffmpeg names ffmpeg and the script\'s install, and leaves no partial files', { skip: noCacheBrowser }, async () => {
+  const cache = dir('cache-no-ffmpeg')
+  cpSync(join(dirname(realPw.browsers), 'lib'), join(cache, 'lib'), { recursive: true })
+  mkdirSync(join(cache, 'browsers'))
+  for (const b of readdirSync(realPw.browsers)) if (!b.startsWith('ffmpeg')) symlinkSync(join(realPw.browsers, b), join(cache, 'browsers', b))
+  const out = dir('rec-noff')
+  const r = await browserRun(['record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light'], { env: { ...pwEnv, JBIT_CAPTURE_CACHE: cache } })
+  assert.equal(r.code, 4, r.out)
+  assert.match(r.out, /ffmpeg/)
+  assert.ok(r.out.includes(`${SCRIPT}' install`), r.out)
+  assert.deepEqual(readdirSync(out), [], 'partial files were left')
 })

@@ -46,6 +46,9 @@ Stage 3 · Skills (risk: UI only, skill text):
 - `jbit:plan` writes a motion check's proof as `proof: recording of <state> at <widths>, <themes>; a screenshot can't show the motion` (proof: test, docs check)
 - `jbit:stage` takes before recordings for a stage's recording checks into `before/` under the names verify will use (proof: test, docs check)
 - `jbit:verify` proves a recording check with `record`, Reads its stills and writes one line per recording; the last stage re-records earlier recording checks and looks at their stills instead of comparing them pixel for pixel (proof: test, docs check)
+- A check is proven by a recording only when pass or fail can't be judged from a still of the start or end state (the motion, timing or order is what's checked); an open or closed state gets a screenshot (proof: test, docs check)
+- A recording proof, its `before/` and `rerun-<k>/` re-records, and a fix's recordings use one width and one theme unless the check says the motion differs across them (proof: test, docs check)
+- `jbit:fix` records before and after only when the bug is in the motion itself; otherwise it takes before and after screenshots (proof: test, docs check)
 - Every skill stays within its word cap (proof: test)
 
 Stage 4 · Live and 2.4.0 (risk: UI only):
@@ -65,6 +68,8 @@ Stage 4 · Live and 2.4.0 (risk: UI only):
 - 2026-12-17 · (pm) No research: the JBIT cache's `install --only-shell chromium` already put `ffmpeg-1013` beside the headless shell (seen in `~/.cache/jbit/capture/browsers`), and Playwright's `recordVideo` is its documented API; stage 1 tests the one unknown, a project Playwright without ffmpeg.
 - 2026-12-17 · (pm) Builders don't run `hosts/build.mjs`; the main session regenerates the host copies after each merge, before that stage's verify. Why: three worktrees regenerating the same files would conflict on every merge.
 - 2026-12-17 · (pm) Scale: four stages, one plan; no charter. Version 2.4.0, a minor bump for a new feature (standing decision 2026-11-10).
+- 2026-12-17 · Record video only when the motion is what's checked: a check gets a recording only when pass or fail can't be judged from a still of the start or end state (an open or closed state gets a screenshot); recordings default to one width and one theme unless the check says the motion differs across them, `before/` and `rerun-<k>/` included; `jbit:fix` records only when the bug is in the motion itself. Added to stage 3, which is verified but not yet committed. Why: the user passed on a separate review's recommendations ("Please weigh these as plan decisions"); the old wording pulled in modals, dropdowns and toasts, and a 2×2 check could mean up to 12 videos.
+- 2026-12-17 · (unattended) Stages 1–3 are verified and reviewed in parallel, then committed in order once all pass; review fixes go back to each stage's own builder. Why: same as the parallel build decision; the three touch separate files.
 - 2026-12-17 · Autopilot, unattended, Agents wide. Why: the user's own command ("jbit autopilot wide").
 - 2026-12-17 · (unattended) A fix's before and after captures stay in the scratchpad and the reply, with no repo folder, settling the open question. Why: it keeps the standing quick-fix rule (a fix's record is its commit and plan line) and adds no new gate; a kept folder can come later if wanted.
 - 2026-12-17 · (pm) Archived the Field guide on Pages plan, whose goal was met; its two binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal.

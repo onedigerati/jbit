@@ -7,11 +7,11 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { chmodSync, cpSync, lstatSync, renameSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, lstatSync, renameSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput, trustedTemp, boundedLog } from '../skills/verify/scripts/capture.mjs'
+import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput, trustedTemp, boundedLog, problemList, clip, watchPage } from '../skills/verify/scripts/capture.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(plugin, '..', '..')
@@ -892,6 +892,8 @@ const routes = {
   '/drawer': PAGE('<button id="open">Open</button><div id="drawer"></div>', "document.getElementById('open').onclick = () => document.getElementById('drawer').classList.add('open')")
     .replace('</style>', '#drawer { position: fixed; top: 0; left: 0; width: 300px; height: 100%; background: #c00; transform: translateX(-100%); transition: transform 1.5s linear; } #drawer.open { transform: none; }</style>'),
   '/flood': PAGE('<p>flood</p>', "for (let i = 0; i < 1500; i++) console.log(i + ' ' + 'x'.repeat(3000)); alert('after the flood'); console.error('late boom')"),
+  '/errors': PAGE('<p>errors</p>', "for (let i = 0; i < 60; i++) console.error(i + ' ' + 'e'.repeat(200000)); throw new Error('p'.repeat(200000))"),
+  '/alerts': PAGE('<p>alerts</p>', "for (let i = 0; i < 300; i++) alert('again ' + i)"),
   '/console-error': PAGE('<p>errs</p>', "console.error('boom from fixture')"),
   '/leak?token=sekret&x=1': PAGE('<img src="/missing.png?key=apikey123">'),
   '/page-error': PAGE('<p>throws</p>', "throw new Error('uncaught in fixture')"),
@@ -1561,4 +1563,95 @@ test('record: a frames folder swapped for a link mid-run is refused: exit 2, bro
   assert.deepEqual(readdirSync(victimDir), [])
   assert.deepEqual(readdirSync(temp).filter(f => f.startsWith('jbit-record-')), [], 'the record temp folder was left behind')
   rmSync(temp, { recursive: true, force: true })
+})
+
+// ---------- record: third security review (hostile page)
+
+test('problems: each clipped at capture, all counted, the first 20 kept then "and N more"', () => {
+  assert.equal(clip('a'.repeat(5000)).length < 2100, true)
+  assert.equal(clip('short'), 'short')
+  const problems = problemList()
+  for (let i = 0; i < 60; i++) problems.push(`${i} ${'e'.repeat(1e6)}`)
+  assert.equal(problems.length, 60, 'every problem counts, so any fails the run')
+  const lines = problems.lines()
+  assert.equal(lines.length, 21)
+  assert.ok(lines.every(l => l.length <= 2100), `a problem of ${Math.max(...lines.map(l => l.length))} characters`)
+  assert.equal(lines.at(-1), 'and 40 more')
+})
+
+test('dialog echo: the first 50 to stdout, then one "[dialog] N more" line; the file keeps its own cap', () => {
+  const printed = []
+  const log = boundedLog({ print: line => printed.push(line) })
+  for (let i = 0; i < 300; i++) { const line = `[dialog] alert "again ${i}" -> dismissed (default) at load`; log.push(line); log.echo(`390 light ${line}`) }
+  log.echoSummary()
+  assert.equal(printed.length, 51)
+  assert.equal(printed.at(-1), '[dialog] 250 more (all in the console log, up to its cap)')
+  assert.equal(log.join('\n').split('\n').length, 300)
+})
+
+for (const cmd of ['shot', 'record']) {
+  const extra = cmd === 'record' ? ['--steps', stepsFile([{ waitFor: 'p' }]), '--hold', '0', '--frames', '0'] : []
+  test(`hostile page, ${cmd}: 60 big console errors and a big page error give bounded stderr, still exit 1`, { skip: noBrowser }, async () => {
+    const out = dir(`errors-${cmd}`)
+    const r = await browserRun([cmd, `${base}/errors`, '--name', 'er', '--out', out, '--widths', '390', '--themes', 'light', ...extra], { env: pwEnv })
+    assert.equal(r.code, 1, r.out.slice(-2000))
+    assert.ok(r.out.length < 100000, `${r.out.length} characters of output`)
+    assert.match(r.out, /FAILED: 61 problem\(s\)/)
+    assert.match(r.out, /and 41 more/)
+    assert.ok(statSync(join(out, 'er-console.txt')).size < 2.5e6)
+  })
+  test(`hostile page, ${cmd}: an alert loop echoes 50 dialog lines and one "[dialog] N more"`, { skip: noBrowser }, async () => {
+    const out = dir(`alerts-${cmd}`)
+    const r = await browserRun([cmd, `${base}/alerts`, '--name', 'al', '--out', out, '--widths', '390', '--themes', 'light', ...extra], { env: pwEnv })
+    assert.equal(r.code, 0, r.out.slice(-2000))
+    assert.equal(r.out.split('\n').filter(l => /^390 light \[dialog\]/.test(l)).length, 50)
+    assert.match(r.out, /^\[dialog\] 250 more/m)
+    assert.equal(readFileSync(join(out, 'al-console.txt'), 'utf8').match(/\[dialog\] alert/g).length, 300)
+  })
+}
+
+/** Start record in a private TMPDIR, wait for its jbit-record-* folder, then `act(child)`; resolves with the exit code or signal. */
+async function recordUntilTemp(act, env = {}) {
+  const temp = mkdtempSync(join(tmpdir(), 'jbit-exit-tmp-'))
+  const out = dir('exit')
+  const child = spawn(process.execPath, [SCRIPT, 'record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light', '--hold', '20000', '--project', join(tmp, 'no-project')], { cwd: tmp, env: { ...process.env, ...pwEnv, TMPDIR: temp, ...env } })
+  let output = ''
+  child.stdout.on('data', d => { output += d })
+  child.stderr.on('data', d => { output += d })
+  const done = new Promise(ok => child.on('close', (code, signal) => ok({ code, signal })))
+  const left = () => readdirSync(temp).filter(f => f.startsWith('jbit-record-'))
+  for (let i = 0; i < 500 && !left().length; i++) await new Promise(ok => setTimeout(ok, 20))
+  assert.equal(left().length, 1, `no record temp folder appeared: ${output}`)
+  await act(child)
+  const end = await done
+  const after = left()
+  rmSync(temp, { recursive: true, force: true })
+  return { ...end, left: after, output }
+}
+
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  test(`record: ${signal} closes up, exits and leaves no record temp folder`, { skip: noBrowser }, async () => {
+    const r = await recordUntilTemp(async child => { await new Promise(ok => setTimeout(ok, 1500)); child.kill(signal) })
+    assert.equal(r.code, signal === 'SIGINT' ? 130 : 143, `${JSON.stringify(r)}`)
+    assert.deepEqual(r.left, [], 'the record temp folder was left behind')
+  })
+}
+
+test('record: a crash (an uncaught error) still removes the record temp folder', { skip: noBrowser }, async () => {
+  const r = await recordUntilTemp(async () => {}, { JBIT_CAPTURE_TEST_CRASH_MS: '1500' })
+  assert.match(r.output, /test crash/)
+  assert.notEqual(r.code, 0)
+  assert.deepEqual(r.left, [], 'the record temp folder was left behind')
+})
+
+test('page text is clipped where it is captured: a 1 MB console error or page error reaches note and problem cut', () => {
+  const handlers = {}
+  const page = { on: (ev, fn) => { handlers[ev] = fn } }
+  const notes = []
+  const problems = []
+  watchPage({ on() {} }, page, '390 light', () => ({ label: 'load' }), { log: boundedLog(), note: t => notes.push(t), problem: t => problems.push(t) })
+  handlers.console({ type: () => 'error', text: () => 'c'.repeat(1e6), location: () => ({ url: `http://x/${'u'.repeat(1e6)}`, lineNumber: 1 }) })
+  handlers.pageerror(new Error('p'.repeat(1e6)))
+  assert.equal(problems.length, 2)
+  for (const t of [...notes, ...problems]) assert.ok(t.length < 4500, `${t.slice(0, 40)}… is ${t.length} characters`)
 })

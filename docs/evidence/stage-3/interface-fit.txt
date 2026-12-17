@@ -1,147 +1,40 @@
-$ git rev-parse --short HEAD; stat -c '%U %a %F %n' /tmp/claude-1000 <scratchpad> /tmp/jbit-v5-750 /var/tmp/jbit-v5-shared
-d05fdd2
-jonah 700 directory /tmp/claude-1000
-jonah 700 directory <scratchpad>
-jonah 750 directory /tmp/jbit-v5-750
-jonah 777 directory /var/tmp/jbit-v5-shared
-
-## fix: <scratchpad>/fix-<slug>/{before,after}/, shot and record, then compare
-$ node capture.mjs shot file://<scratchpad>/page.html --name demo --out <scratchpad>/fix-demo/before/ --widths 390 --themes light
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record <scratchpad>/page/index.html --name drawer --out <scratchpad>/fix-demo/before --steps <scratchpad>/page/steps.json --widths 390 --themes light --frames 0,1200
 Using cache Playwright playwright-core@1.65.0
-wrote <scratchpad>/fix-demo/before/demo-390-light.png
-wrote <scratchpad>/fix-demo/before/demo-console.txt
-1 of 1 screenshots taken
+wrote <scratchpad>/fix-demo/before/drawer-390-light.webm
+wrote <scratchpad>/fix-demo/before/drawer-console.txt
+1 of 1 recordings and 2 stills written (stills in <scratchpad>/fix-demo/before/frames)
 No load failures, console errors or page errors.
 exit 0
-
-$ node capture.mjs record file://<scratchpad>/page.html --name demo-move --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/before/ --widths 390 --themes light
+$ find <scratchpad>/fix-demo -type f
+<scratchpad>/fix-demo/after/demo-390-light.png
+<scratchpad>/fix-demo/after/demo-console.txt
+<scratchpad>/fix-demo/after/demo-move-390-light.webm
+<scratchpad>/fix-demo/after/demo-move-console.txt
+<scratchpad>/fix-demo/after/frames/demo-move-390-light-0ms.png
+<scratchpad>/fix-demo/after/frames/demo-move-390-light-1000ms.png
+<scratchpad>/fix-demo/after/frames/demo-move-390-light-250ms.png
+<scratchpad>/fix-demo/after/frames/demo-move-390-light-500ms.png
+<scratchpad>/fix-demo/before/demo-390-light.png
+<scratchpad>/fix-demo/before/demo-console.txt
+<scratchpad>/fix-demo/before/demo-move-390-light.webm
+<scratchpad>/fix-demo/before/demo-move-console.txt
+<scratchpad>/fix-demo/before/drawer-390-light.webm
+<scratchpad>/fix-demo/before/drawer-console.txt
+<scratchpad>/fix-demo/before/frames/demo-move-390-light-0ms.png
+<scratchpad>/fix-demo/before/frames/demo-move-390-light-1000ms.png
+<scratchpad>/fix-demo/before/frames/demo-move-390-light-250ms.png
+<scratchpad>/fix-demo/before/frames/demo-move-390-light-500ms.png
+<scratchpad>/fix-demo/before/frames/drawer-390-light-0ms.png
+<scratchpad>/fix-demo/before/frames/drawer-390-light-1200ms.png
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record ... --out docs/evidence/stage-3/tmp-fit/before (stage's before/, one width and theme)
 Using cache Playwright playwright-core@1.65.0
-wrote <scratchpad>/fix-demo/before/demo-move-390-light.webm
-wrote <scratchpad>/fix-demo/before/demo-move-console.txt
-1 of 1 recordings and 4 stills written (stills in <scratchpad>/fix-demo/before/frames)
+wrote /home/jonah/src/repos/jbit/.claude/worktrees/agent-ab221530a5865eeec/docs/evidence/stage-3/tmp-fit/before/drawer-1280-dark.webm
+wrote /home/jonah/src/repos/jbit/.claude/worktrees/agent-ab221530a5865eeec/docs/evidence/stage-3/tmp-fit/before/drawer-console.txt
+1 of 1 recordings and 2 stills written (stills in /home/jonah/src/repos/jbit/.claude/worktrees/agent-ab221530a5865eeec/docs/evidence/stage-3/tmp-fit/before/frames)
 No load failures, console errors or page errors.
 exit 0
-
-$ node capture.mjs shot file://<scratchpad>/page.html --name demo --out <scratchpad>/fix-demo/after/ --widths 390 --themes light
-Using cache Playwright playwright-core@1.65.0
-wrote <scratchpad>/fix-demo/after/demo-390-light.png
-wrote <scratchpad>/fix-demo/after/demo-console.txt
-1 of 1 screenshots taken
-No load failures, console errors or page errors.
-exit 0
-
-$ node capture.mjs record file://<scratchpad>/page.html --name demo-move --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/after/ --widths 390 --themes light
-Using cache Playwright playwright-core@1.65.0
-wrote <scratchpad>/fix-demo/after/demo-move-390-light.webm
-wrote <scratchpad>/fix-demo/after/demo-move-console.txt
-1 of 1 recordings and 4 stills written (stills in <scratchpad>/fix-demo/after/frames)
-No load failures, console errors or page errors.
-exit 0
-
-$ node capture.mjs compare <scratchpad>/fix-demo/before <scratchpad>/fix-demo/after
-Comparing <scratchpad>/fix-demo/before (before) with <scratchpad>/fix-demo/after (after), threshold 0.001
-unchanged  demo-390-light.png: fraction 0.000000 (0 of 312000 px)
-1 image(s) compared; none over the threshold 0.001
-exit 0
-
-## fix run from outside the repo (cwd <scratchpad>)
-$ cd <scratchpad> && node capture.mjs record file://<scratchpad>/page.html --name demo-move --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/after/ --widths 390 --themes light
-Using cache Playwright playwright-core@1.65.0
-wrote <scratchpad>/fix-demo/after/demo-move-390-light.webm
-wrote <scratchpad>/fix-demo/after/demo-move-console.txt
-1 of 1 recordings and 4 stills written (stills in <scratchpad>/fix-demo/after/frames)
-No load failures, console errors or page errors.
-exit 0
-
-## stage and verify: docs/evidence/stage-3/... inside the git top level
-$ node capture.mjs shot file://<scratchpad>/page.html --name demo --out docs/evidence/stage-3/tmp-fit/before/ --widths 390 --themes light
-Using cache Playwright playwright-core@1.65.0
-wrote <repo>/docs/evidence/stage-3/tmp-fit/before/demo-390-light.png
-wrote <repo>/docs/evidence/stage-3/tmp-fit/before/demo-console.txt
-1 of 1 screenshots taken
-No load failures, console errors or page errors.
-exit 0
-
-$ node capture.mjs record file://<scratchpad>/page.html --name demo-move --steps <scratchpad>/steps.json --out docs/evidence/stage-3/tmp-fit/before/ --widths 390 --themes light
-Using cache Playwright playwright-core@1.65.0
-wrote <repo>/docs/evidence/stage-3/tmp-fit/before/demo-move-390-light.webm
-wrote <repo>/docs/evidence/stage-3/tmp-fit/before/demo-move-console.txt
-1 of 1 recordings and 4 stills written (stills in <repo>/docs/evidence/stage-3/tmp-fit/before/frames)
-No load failures, console errors or page errors.
-exit 0
-
-$ node capture.mjs record file://<scratchpad>/page.html --name demo-move --steps <scratchpad>/steps.json --out docs/evidence/stage-3/tmp-fit/ --widths 390 --themes light
-Using cache Playwright playwright-core@1.65.0
-wrote <repo>/docs/evidence/stage-3/tmp-fit/demo-move-390-light.webm
-wrote <repo>/docs/evidence/stage-3/tmp-fit/demo-move-console.txt
-1 of 1 recordings and 4 stills written (stills in <repo>/docs/evidence/stage-3/tmp-fit/frames)
-No load failures, console errors or page errors.
-exit 0
-
-## refused: a temp first folder of mode 750; a shared non-git cwd (mode 777); /var/tmp
-$ node capture.mjs record ... --out /tmp/jbit-v5-750/x
---out /tmp/jbit-v5-750/x is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (<repo>), or a folder below the temp folder's own private folder (yours, a real folder, open to no one else, like the scratchpad)
-exit 2
-
-$ cd /var/tmp/jbit-v5-shared && node capture.mjs record ... --out ./x
---out ./x is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (none: a git top level or current folder that is / or the home folder, or a current folder others may write to, does not count), or a folder below the temp folder's own private folder (yours, a real folder, open to no one else, like the scratchpad)
-exit 2
-
-$ node capture.mjs record ... --out /var/tmp/jbit-v5
---out /var/tmp/jbit-v5 is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (<repo>), or a folder below the temp folder's own private folder (yours, a real folder, open to no one else, like the scratchpad)
-exit 2
-
-<scratchpad>/fix-demo:
-after
-before
-
-<scratchpad>/fix-demo/after:
-demo-390-light.png
-demo-console.txt
-demo-move-390-light.webm
-demo-move-console.txt
-frames
-
-<scratchpad>/fix-demo/after/frames:
-demo-move-390-light-0ms.png
-demo-move-390-light-1000ms.png
-demo-move-390-light-250ms.png
-demo-move-390-light-500ms.png
-
-<scratchpad>/fix-demo/before:
-demo-390-light.png
-demo-console.txt
-demo-move-390-light.webm
-demo-move-console.txt
-frames
-
-<scratchpad>/fix-demo/before/frames:
-demo-move-390-light-0ms.png
-demo-move-390-light-1000ms.png
-demo-move-390-light-250ms.png
-demo-move-390-light-500ms.png
-
-docs/evidence/stage-3/tmp-fit:
-before
-demo-move-390-light.webm
-demo-move-console.txt
-frames
-
-docs/evidence/stage-3/tmp-fit/before:
-demo-390-light.png
-demo-console.txt
-demo-move-390-light.webm
-demo-move-console.txt
-frames
-
-docs/evidence/stage-3/tmp-fit/before/frames:
-demo-move-390-light-0ms.png
-demo-move-390-light-1000ms.png
-demo-move-390-light-250ms.png
-demo-move-390-light-500ms.png
-
-docs/evidence/stage-3/tmp-fit/frames:
-demo-move-390-light-0ms.png
-demo-move-390-light-1000ms.png
-demo-move-390-light-250ms.png
-demo-move-390-light-500ms.png
+docs/evidence/stage-3/tmp-fit/before/drawer-1280-dark.webm
+docs/evidence/stage-3/tmp-fit/before/drawer-console.txt
+docs/evidence/stage-3/tmp-fit/before/frames/drawer-1280-dark-0ms.png
+docs/evidence/stage-3/tmp-fit/before/frames/drawer-1280-dark-1200ms.png
+(docs/evidence/stage-3/tmp-fit removed after the run; stills Read: 0 ms box at left, 1200 ms box moved ~300px right)

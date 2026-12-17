@@ -14,13 +14,7 @@ Make a fix's UI evidence show the change, not just the result. `jbit:fix` captur
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 2 of 2 · Live and 2.4.0
-Risk: UI only
-Checks:
-- [x] A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
-- [x] `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
-Open: none
-Mode: autopilot — unattended
+All stages done. Stage 2 · Live and 2.4.0 closed 2026-12-17: a headless `jbit:fix` run on a sample app took before and after shots, compared them and named both folders; all four hosts at 2.4.0 ([evidence](evidence/stage-2/report.md)). Not pushed.
 Agents: wide — confirmed 2026-12-17 11:44
 
 ## Stages

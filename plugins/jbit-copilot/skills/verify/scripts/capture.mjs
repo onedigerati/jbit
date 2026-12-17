@@ -685,7 +685,8 @@ export function checkRecordOutput(name, out, projectDir, roots = outRoots(projec
   if (name.includes('..')) throw new Exit(EXIT.usage, `--name may not hold "..": ${name}`)
   if (!out) throw new Exit(EXIT.usage, '--out <dir> is required')
   const real = realTarget(out)
-  const inside = real && roots.some(r => real === r || real.startsWith(r.endsWith(sep) ? r : r + sep))
+  if (!real) throw new Exit(EXIT.usage, `--out ${out} goes through a link that doesn't resolve; refused`)
+  const inside = roots.some(r => real === r || real.startsWith(r.endsWith(sep) ? r : r + sep))
   if (!inside) throw new Exit(EXIT.usage, `--out ${out} is outside the project and the temp folder (allowed: ${roots.join(', ')}); refused`)
   return resolve(out)
 }

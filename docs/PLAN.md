@@ -14,27 +14,28 @@ Make a fix's UI evidence show the change, not just the result. `jbit:fix` captur
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-Stage 1 of 2 · Fix before and after
-Risk: UI only (skill text)
+Stage 2 of 2 · Live and 2.4.0
+Risk: UI only
 Checks:
-- [ ] `jbit:fix`: for a change that shows in the product, before editing it captures the screen as it is into `<scratchpad>/fix-<slug>/before/`, after the change into `…/after/` under the same names, runs `compare`, Reads both sets and puts both paths in the reply (proof: test, docs check)
-- [ ] Every skill stays within its word cap, and no skill mentions recording video (proof: test)
-- [ ] The host copies carry the new fix text with the script path rewritten (proof: test, host build check)
+- [ ] A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
+- [ ] `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
 Open: none
 Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-17 11:44
 
 ## Stages
-- [ ] 1. Fix before and after — `jbit:fix` takes before and after screenshots of a UI change, compares them and shows both
+- [x] 1. Fix before and after — `jbit:fix` takes before and after screenshots of a UI change, compares them and shows both
 - [ ] 2. Live and 2.4.0 — a live fix on a sample app, hosts rebuilt, parity green, version 2.4.0
-
-## Next checks (drafted, move into `## Now` when the stage starts)
-Stage 2 · Live and 2.4.0 (risk: UI only):
-- A headless `jbit:fix` run on a sample web app fixing a display bug leaves before and after shots and a compare in its scratchpad folder, and its reply names both (proof: run the product; the transcript and shots are saved)
-- `hosts/build.mjs` regenerates all hosts; host tests, parity, the plugin suite and validate pass; `plugin.json` says 2.4.0 (proof: command)
 
 ## Decisions
 - 2026-12-17 · Drop video support; keep before and after for `jbit:fix`. All video work (stages 1 and 2, the recording parts of stage 3) is put back to the plan's start (`a197394`) in one commit, the old evidence and worktrees removed, and the plan cut to two stages. Why: the user's pick ("how about is we change plans to not support video? and keep the rest?", then "yes"), after stage 2's hook check failed a third fix round on pre-existing link-parsing guards and stage 1 needed three security rounds.
+- 2026-12-17 · Stage 1 check changed: "`record <url> --steps <file> --name drawer --widths 390 --themes light` on a fixture page whose drawer slides in writes `drawer-390-light.webm` (non-empty, plays with a duration over 0) and `drawer-console.txt` (proof: test)" → "`jbit:fix`: for a change that shows in the product, before editing it captures the screen as it is into `<scratchpad>/fix-<slug>/before/`, after the change into `…/after/` under the same names, runs `compare`, Reads both sets and puts both paths in the reply (proof: test, docs check)" — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
+- 2026-12-17 · Stage 1 check changed: "It writes a still per `--frames` time to `frames/drawer-390-light-<ms>ms.png` with animations running: a frame taken mid-transition differs from both the first and the last (proof: test)" → "Every skill stays within its word cap, and no skill mentions recording video (proof: test)" — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
+- 2026-12-17 · Stage 1 check changed: "A console or page error exits 1 and is named in the console file, as for `shot` (proof: test)" → "The host copies carry the new fix text with the script path rewritten (proof: test, host build check)" — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
+- 2026-12-17 · Stage 1 check changed: "With a Playwright that has no ffmpeg, `record` exits with a message naming ffmpeg and the command that installs it, and leaves no partial files (proof: test)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
+- 2026-12-17 · Stage 1 check changed: "A `--name` holding `/`, `\` or `..`, or an `--out` outside the project or scratchpad, is refused before the browser starts, as for `shot` (proof: test, fail-first)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
+- 2026-12-17 · Stage 1 check changed: "`shot`, `compare`, `install` and `where` behave as before: the 71 existing capture checks still pass (proof: test)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
+- 2026-12-17 · Stage 1 closed: `jbit:fix` takes before and after screenshots, compares them and names both folders, verified by a fresh agent with a hand run of the steps ([report](evidence/stage-1/report.md)). Risk line held: UI only (skill text, docs test, host copies), so no review.
 - 2026-12-17 · (pm) Scale: two stages, one plan. Version 2.4.0, a minor bump: `jbit:fix` gains a feature (standing decision 2026-11-10).
 - ~~2026-12-17 · Plan both asks together: before and after for `jbit:fix`, and video evidence for any UI check that needs motion. Why: the user's words ("Yes please proceed with that and also plan it").~~ — video dropped 2026-12-17
 - 2026-12-17 · Agents: wide. Why: the user asked to optimise for parallel work to finish quickly ("optimizing for parallel work so that we can complete this quickly").

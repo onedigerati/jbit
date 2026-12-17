@@ -7,11 +7,11 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { chmodSync, cpSync, lstatSync,  realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, lstatSync, renameSync, realpathSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput, trustedTemp } from '../skills/verify/scripts/capture.mjs'
+import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput, trustedTemp, boundedLog } from '../skills/verify/scripts/capture.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(plugin, '..', '..')
@@ -891,6 +891,7 @@ const routes = {
   '/steps': PAGE('<button id="go">Go</button><p id="done">Done</p>', "document.getElementById('go').onclick = () => { document.getElementById('done').style.display = 'block' }"),
   '/drawer': PAGE('<button id="open">Open</button><div id="drawer"></div>', "document.getElementById('open').onclick = () => document.getElementById('drawer').classList.add('open')")
     .replace('</style>', '#drawer { position: fixed; top: 0; left: 0; width: 300px; height: 100%; background: #c00; transform: translateX(-100%); transition: transform 1.5s linear; } #drawer.open { transform: none; }</style>'),
+  '/flood': PAGE('<p>flood</p>', "for (let i = 0; i < 1500; i++) console.log(i + ' ' + 'x'.repeat(3000)); alert('after the flood'); console.error('late boom')"),
   '/console-error': PAGE('<p>errs</p>', "console.error('boom from fixture')"),
   '/leak?token=sekret&x=1': PAGE('<img src="/missing.png?key=apikey123">'),
   '/page-error': PAGE('<p>throws</p>', "throw new Error('uncaught in fixture')"),
@@ -1460,4 +1461,104 @@ test('record: a --frames time past the cap is not taken, fails the run and is na
   assert.deepEqual(readdirSync(join(out, 'frames')), ['drawer-390-light-0ms.png'])
   const ms = webmDuration(join(out, 'drawer-390-light.webm'))
   assert.ok(ms > 0 && ms < 2500, `the recording ran ${ms} ms, past the 1.5 s cap`)
+})
+
+// ---------- record: second security review
+
+test('record --out in the temp folder: the first folder must be closed to group and others (750 and 755 are refused)', () => {
+  const temp = realpathSync(dir('temp'))
+  const opts = { cwd: '/', temps: [temp], platform: 'linux' }
+  for (const mode of [0o750, 0o755, 0o705, 0o740]) {
+    const d = join(temp, `m${mode.toString(8)}`)
+    mkdirSync(d)
+    chmodSync(d, mode)
+    refusedOut(join(d, '.ssh'), opts)
+  }
+  const mine = join(temp, 'mine')
+  mkdirSync(mine)
+  chmodSync(mine, 0o700)
+  assert.equal(checkRecordOutput('x', join(mine, 'ev'), opts), join(mine, 'ev'))
+})
+
+test('record --out roots: a non-git current folder others may write to (/tmp, /var/tmp, /dev/shm) is no root', () => {
+  for (const mode of [0o777, 0o1777, 0o775, 0o757]) {
+    const shared = realpathSync(dir('shared'))
+    chmodSync(shared, mode)
+    refusedOut(join(shared, 'evil'), { cwd: shared, temps: [], platform: 'linux' })
+  }
+  // the private-temp rule still lets the scratchpad through from such a folder
+  const temp = realpathSync(dir('temp'))
+  const mine = join(temp, 'mine')
+  mkdirSync(mine)
+  chmodSync(mine, 0o700)
+  const shared = realpathSync(dir('shared'))
+  chmodSync(shared, 0o1777)
+  assert.equal(checkRecordOutput('x', join(mine, 'ev'), { cwd: shared, temps: [temp], platform: 'linux' }), join(mine, 'ev'))
+  // a folder only I may write to still counts
+  const own = realpathSync(dir('own'))
+  chmodSync(own, 0o755)
+  assert.equal(checkRecordOutput('x', join(own, 'ev'), { cwd: own, temps: [], platform: 'linux' }), join(own, 'ev'))
+})
+
+test('record --out roots: a git top level that is the home folder (dotfiles) or / is no root', () => {
+  const home = realpathSync(dir('home'))
+  mkdirSync(join(home, '.git'))
+  mkdirSync(join(home, 'code'))
+  refusedOut(join(home, '.ssh'), { cwd: join(home, 'code'), home, temps: [] })
+  refusedOut(join(home, '.ssh'), { cwd: home, home, temps: [] })
+  const plain = realpathSync(dir('plain'))
+  refusedOut('/etc/jbit-x', { cwd: plain, temps: [], findTop: () => '/' })
+  // a real repo below home still counts
+  const repoDir = join(home, 'code', 'app')
+  mkdirSync(join(repoDir, '.git'), { recursive: true })
+  assert.equal(checkRecordOutput('x', join(repoDir, 'ev'), { cwd: repoDir, home, temps: [] }), join(repoDir, 'ev'))
+})
+
+test('console log: lines cut at 2000 characters, 1000 lines kept then one truncated line; dialog lines keep their own room', () => {
+  const log = boundedLog()
+  log.push('== run 390px light')
+  for (let i = 0; i < 1500; i++) log.push(`[console.log] ${i} ${'x'.repeat(3000)}`)
+  log.push('[dialog] alert "after the flood" -> dismissed (default) at load')
+  const lines = log.join('\n').split('\n')
+  assert.ok(lines.every(l => l.length <= 2100), `a line of ${Math.max(...lines.map(l => l.length))} characters`)
+  assert.equal(lines.filter(l => l.startsWith('[console.log]')).length, 1000)
+  assert.equal(lines.at(-1), '[truncated: 500 more lines]')
+  assert.ok(lines.includes('[dialog] alert "after the flood" -> dismissed (default) at load'), 'the dialog line was pushed out')
+  assert.ok(lines.includes('== run 390px light'))
+})
+
+for (const cmd of ['shot', 'record']) {
+  test(`console log: a flood is capped in ${cmd}, and an error past the cap still exits 1 with the dialog logged`, { skip: noBrowser }, async () => {
+    const out = dir(`flood-${cmd}`)
+    const r = await browserRun([cmd, `${base}/flood`, '--name', 'fl', '--out', out, '--widths', '390', '--themes', 'light', ...(cmd === 'record' ? ['--steps', stepsFile([{ waitFor: 'p' }]), '--hold', '0', '--frames', '0'] : [])], { env: pwEnv })
+    assert.equal(r.code, 1, r.out.slice(-2000))
+    assert.match(r.out, /console error: late boom/)
+    const text = readFileSync(join(out, 'fl-console.txt'), 'utf8')
+    const lines = text.trimEnd().split('\n')
+    assert.ok(text.length < 2.5e6, `${text.length} characters`)
+    assert.ok(lines.length <= 1010, `${lines.length} lines`)
+    assert.ok(lines.every(l => l.length <= 2100))
+    assert.match(lines.at(-1), /^\[truncated: \d+ more lines\]$/)
+    assert.match(text, /\[dialog\] alert "after the flood" -> dismissed/)
+  })
+}
+
+test('record: a frames folder swapped for a link mid-run is refused: exit 2, browser closed, temp folder removed, link target untouched', { skip: noBrowser }, async () => {
+  const out = dir('swap')
+  const temp = mkdtempSync(join(tmpdir(), 'jbit-swap-tmp-'))
+  const victimDir = dir('victim-dir')
+  const frames = join(out, 'frames')
+  const running = browserRun(['record', `${base}/drawer`, '--steps', stepsFile(OPEN), '--name', 'drawer', '--out', out, '--widths', '390', '--themes', 'light', '--frames', '0,1000,3000', '--hold', '0'], { env: { ...pwEnv, TMPDIR: temp } })
+  const first = join(frames, 'drawer-390-light-0ms.png')
+  for (let i = 0; i < 300 && !existsSync(first); i++) await new Promise(ok => setTimeout(ok, 20))
+  assert.ok(existsSync(first), 'the first still never came')
+  renameSync(frames, join(out, 'frames-old'))
+  symlinkSync(victimDir, frames)
+  const r = await running
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /frames exists and is not a real folder \(a link\?\); refused/)
+  assert.doesNotMatch(r.out, /Unhandled|UnhandledPromiseRejection/)
+  assert.deepEqual(readdirSync(victimDir), [])
+  assert.deepEqual(readdirSync(temp).filter(f => f.startsWith('jbit-record-')), [], 'the record temp folder was left behind')
+  rmSync(temp, { recursive: true, force: true })
 })

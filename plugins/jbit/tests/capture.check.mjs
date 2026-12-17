@@ -11,7 +11,7 @@ import { chmodSync, cpSync, realpathSync, symlinkSync, existsSync, mkdirSync, mk
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact } from '../skills/verify/scripts/capture.mjs'
+import { findPlaywright, workspaceRoot, ownedByMe, cacheDir, checkUrl, dialogMessage, dialogAction, onDialogs, watchDialogs, redact, checkRecordOutput } from '../skills/verify/scripts/capture.mjs'
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(plugin, '..', '..')
@@ -1263,4 +1263,42 @@ test('record: the JBIT cache without ffmpeg names ffmpeg and the script\'s insta
   assert.match(r.out, /ffmpeg/)
   assert.ok(r.out.includes(`${SCRIPT}' install`), r.out)
   assert.deepEqual(readdirSync(out), [], 'partial files were left')
+})
+
+test('record: no --name or no --out is a usage refusal before any browser starts', async () => {
+  const project = stubProject()
+  const out = join(tmp, `missing-${++n}`)
+  const noName = await run(['record', 'http://127.0.0.1:9/', '--out', out, '--steps', stepsFile(OPEN), '--project', project])
+  assert.equal(noName.code, 2, noName.out)
+  assert.match(noName.out, /--name is required/)
+  assert.doesNotMatch(noName.out, /TypeError/)
+  const noOut = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--steps', stepsFile(OPEN), '--project', project])
+  assert.equal(noOut.code, 2, noOut.out)
+  assert.match(noOut.out, /--out <dir> is required/)
+  assert.doesNotMatch(noOut.out, /TypeError/)
+  assert.ok(!existsSync(out), `${out} was created`)
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})
+
+test('record: an --out under a dangling link is refused cleanly and nothing is created', async () => {
+  const project = stubProject()
+  const target = join(tmp, `dangling-target-${++n}`)
+  const link = join(dir('link'), 'gone')
+  symlinkSync(target, link)
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', join(link, 'sub'), '--steps', stepsFile(OPEN), '--project', project])
+  assert.equal(r.code, 2, r.out)
+  assert.match(r.out, /--out .* goes through a link that doesn't resolve; refused/)
+  assert.doesNotMatch(r.out, /TypeError/)
+  assert.ok(!existsSync(target), `${target} was created`)
+  assert.ok(!existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'a browser was launched')
+})
+
+test('record: --out set to the project root itself is allowed', async () => {
+  const project = realpathSync(stubProject())
+  // with the project as the only allowed root, the root itself passes and a sibling doesn't
+  assert.equal(checkRecordOutput('x', project, project, [project]), project)
+  assert.throws(() => checkRecordOutput('x', `${project}-sibling`, project, [project]), /outside the project/)
+  const r = await run(['record', 'http://127.0.0.1:9/', '--name', 'x', '--out', project, '--steps', stepsFile(OPEN), '--project', project], { cwd: project })
+  assert.notEqual(r.code, 2, r.out)
+  assert.ok(existsSync(join(project, 'node_modules', 'playwright-core', 'launched.txt')), 'the project root as --out never reached the browser')
 })

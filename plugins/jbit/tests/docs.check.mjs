@@ -894,7 +894,7 @@ test('verify proves a recording check with record, Reads its stills, writes a li
     '**Recording checks** need motion: prove each with `record`: `shot`\'s widths and themes, a required `--steps`, a stills-only `--mask`, plus `--frames <ms,…>` and `--hold <ms>`. It writes `<name>-<width>-<theme>.webm` plus stills in `frames/`.',
     'Read its stills and prove the check from them, not the video; write one line per recording under `Screenshots:` on what they show.',
     'Re-record each earlier recording check into `rerun-<k>/` and look at its stills instead of comparing them pixel for pixel',
-    'Before recordings sit there too.',
+    'Before recordings sit there too; Read their stills.',
   ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
   assert.ok(text.indexOf('Re-record each earlier') > text.indexOf('At the plan\'s last stage, re-run'), 'verify re-records outside the last-stage re-run')
 })

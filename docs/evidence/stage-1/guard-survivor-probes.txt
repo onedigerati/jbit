@@ -1,48 +1,147 @@
-bash probes (record with each of G4, G5, G6 removed in turn, reverted by copy after each)
-## none
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b --project 
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node -e console.log('existsSync(null)=', require('fs').existsSync(null))
-existsSync(null)= false
+## guard removed: none
+missing temp root, --out under it, cwd /: refused, code 2: --out ~/.jbit-probe-missing-tmp/out is outside the project and the temp folder; refused.
+null temp entry, --out in $HOME, cwd /: refused, code 2: --out ~/jbit-probe-out is outside the project and the temp folder; refused.
+--out under a missing top folder, cwd /: refused, code 2: --out /jbit-missing-root-r4/a/b is outside the project and the temp folder; refused.
 exit 0
-revert: cmp identical
-G4 664 realTarget's `if (d === dirname(d)) return` (root climb)
-## G4
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b --project 
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node -e console.log('existsSync(null)=', require('fs').existsSync(null))
-existsSync(null)= false
+reverted: cmp identical
+## guard removed: existsSync
+  709c709
+  <   const tempRoots = [...new Set(temps.filter(t => t && existsSync(t)).map(realOrResolved))]
+  ---
+  >   const tempRoots = [...new Set(temps.filter(t => t && true).map(realOrResolved))]
+missing temp root, --out under it, cwd /: refused, code 2: --out ~/.jbit-probe-missing-tmp/out is outside the project and the temp folder; refused.
+null temp entry, --out in $HOME, cwd /: refused, code 2: --out ~/jbit-probe-out is outside the project and the temp folder; refused.
+--out under a missing top folder, cwd /: refused, code 2: --out /jbit-missing-root-r4/a/b is outside the project and the temp folder; refused.
 exit 0
-revert: cmp identical
-G5 674 outRoots' `if (!d) continue`
-## G5
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b --project 
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node -e console.log('existsSync(null)=', require('fs').existsSync(null))
-existsSync(null)= false
+reverted: cmp identical
+## guard removed: t-and
+  709c709
+  <   const tempRoots = [...new Set(temps.filter(t => t && existsSync(t)).map(realOrResolved))]
+  ---
+  >   const tempRoots = [...new Set(temps.filter(t => existsSync(t)).map(realOrResolved))]
+missing temp root, --out under it, cwd /: refused, code 2: --out ~/.jbit-probe-missing-tmp/out is outside the project and the temp folder; refused.
+null temp entry, --out in $HOME, cwd /: refused, code 2: --out ~/jbit-probe-out is outside the project and the temp folder; refused.
+--out under a missing top folder, cwd /: refused, code 2: --out /jbit-missing-root-r4/a/b is outside the project and the temp folder; refused.
 exit 0
-revert: cmp identical
-G6 678 outRoots' `t &&` (left of &&)
-## G6
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node plugins/jbit/skills/verify/scripts/capture.mjs record http://127.0.0.1:9/ --steps <scratchpad>/r3/steps.json --name x --out /jbit-missing-root-r3/a/b --project 
---out /jbit-missing-root-r3/a/b is outside the project and the temp folder (allowed: /home/jonah/src/repos/jbit/.claude/worktrees/agent-a3184ee1181b2d482, /tmp); refused
-exit 2
-$ node -e console.log('existsSync(null)=', require('fs').existsSync(null))
-existsSync(null)= false
+reverted: cmp identical
+## guard removed: root-climb
+  669c669
+  <     if (d === dirname(d)) return join(d, ...rest)
+  ---
+  >     if (false) return join(d, ...rest)
+missing temp root, --out under it, cwd /: refused, code 2: --out ~/.jbit-probe-missing-tmp/out is outside the project and the temp folder; refused.
+null temp entry, --out in $HOME, cwd /: refused, code 2: --out ~/jbit-probe-out is outside the project and the temp folder; refused.
+--out under a missing top folder, cwd /: refused, code 2: --out /jbit-missing-root-r4/a/b is outside the project and the temp folder; refused.
 exit 0
-revert: cmp identical
+reverted: cmp identical
+## status: 0 changed files outside docs/evidence
+ls: cannot access '~/.jbit-probe-missing-tmp': No such file or directory
+ls: cannot access '~/jbit-probe-out': No such file or directory
+
+# survivors outside the --name/--out checks: each probed with the code as is, then with the guard removed
+
+### !frames.length (as-is)
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name x --out <scratchpad>/p2/f-as-is --widths 390 --themes light --frames ,
+--frames needs at least one time in ms
+exit 2
+
+### !frames.length (removed)
+## planted:
+  854c854
+  <   if (!frames.length) throw new Exit(EXIT.usage, '--frames needs at least one time in ms')
+  ---
+  >   if (false) throw new Exit(EXIT.usage, '--frames needs at least one time in ms')
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name x --out <scratchpad>/p2/f-removed --widths 390 --themes light --frames ,
+Using cache Playwright playwright-core@1.65.0
+0 of 1 recordings and 0 stills written (stills in <scratchpad>/p2/f-removed/frames)
+FAILED: 1 problem(s) — see <scratchpad>/p2/f-removed/x-console.txt
+  390 light: saving the video failed: ENOENT: no such file or directory, copyfile '/tmp/jbit-record-RtRVeb/page@9082a0fbc4a9dbe69134d6f6362e49a3.webm' -> '<scratchpad>/p2/f-removed/x-390-light.webm'
+exit 1
+<scratchpad>/p2/f-removed:
+x-console.txt
+reverted: cmp identical
+
+### stale-stills regex (another name that extends this one's stem) (as-is)
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name a-390-light-b --out <scratchpad>/p2/s-as-is --widths 390 --themes light --frames 0 --hold 0
+Using cache Playwright playwright-core@1.65.0
+1 of 1 recordings and 1 stills written (stills in <scratchpad>/p2/s-as-is/frames)
+No load failures, console errors or page errors.
+exit 0
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name a --out <scratchpad>/p2/s-as-is --widths 390 --themes light --frames 0 --hold 0
+Using cache Playwright playwright-core@1.65.0
+1 of 1 recordings and 1 stills written (stills in <scratchpad>/p2/s-as-is/frames)
+No load failures, console errors or page errors.
+exit 0
+frames: a-390-light-0ms.png a-390-light-b-390-light-0ms.png 
+
+### stale-stills regex (another name that extends this one's stem) (removed)
+## planted:
+  899c899
+  <             for (const f of readdirSync(framesDir)) if (f.startsWith(`${stem}-`) && /^\d+ms\.png$/.test(f.slice(stem.length + 1))) unlinkSync(join(framesDir, f))
+  ---
+  >             for (const f of readdirSync(framesDir)) if (f.startsWith(`${stem}-`) && true) unlinkSync(join(framesDir, f))
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name a-390-light-b --out <scratchpad>/p2/s-removed --widths 390 --themes light --frames 0 --hold 0
+Using cache Playwright playwright-core@1.65.0
+1 of 1 recordings and 1 stills written (stills in <scratchpad>/p2/s-removed/frames)
+No load failures, console errors or page errors.
+exit 0
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name a --out <scratchpad>/p2/s-removed --widths 390 --themes light --frames 0 --hold 0
+Using cache Playwright playwright-core@1.65.0
+1 of 1 recordings and 1 stills written (stills in <scratchpad>/p2/s-removed/frames)
+No load failures, console errors or page errors.
+exit 0
+frames: a-390-light-0ms.png 
+reverted: cmp identical
+
+### !opts.steps (as-is)
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --name x --out <scratchpad>/p2/st-as-is
+record needs --steps <file.json>: the actions to film
+exit 2
+
+### !opts.steps (removed)
+## planted:
+  841c841
+  <   if (!opts.steps) throw new Exit(EXIT.usage, 'record needs --steps <file.json>: the actions to film')
+  ---
+  >   if (false) throw new Exit(EXIT.usage, 'record needs --steps <file.json>: the actions to film')
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --name x --out <scratchpad>/p2/st-removed
+can't read steps file undefined: The "path" argument must be of type string or an instance of Buffer or URL. Received undefined
+exit 2
+reverted: cmp identical
+
+### theme check (as-is)
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name x --out <scratchpad>/p2/th-as-is --widths 390 --themes blue --frames 0 --hold 0
+theme must be light or dark, got blue
+exit 2
+
+### theme check (removed)
+## planted:
+  844c844
+  <   for (const t of themes) if (!['light', 'dark'].includes(t)) throw new Exit(EXIT.usage, `theme must be light or dark, got ${t}`)
+  ---
+  >   for (const t of themes) if (false) throw new Exit(EXIT.usage, `theme must be light or dark, got ${t}`)
+$ node capture.mjs record file://<scratchpad>/page/drawer.html --steps <scratchpad>/page/steps.json --name x --out <scratchpad>/p2/th-removed --widths 390 --themes blue --frames 0 --hold 0
+Using cache Playwright playwright-core@1.65.0
+0 of 1 recordings and 0 stills written (stills in <scratchpad>/p2/th-removed/frames)
+FAILED: 1 problem(s) — see <scratchpad>/p2/th-removed/x-console.txt
+  390 blue: record failed: browser.newContext: colorScheme: expected one of (dark|light|no-preference|no-override)
+exit 1
+reverted: cmp identical
+
+### no URL (!target) (as-is)
+$ node capture.mjs record --steps <scratchpad>/page/steps.json --name x --out <scratchpad>/p2/t-as-is
+record takes one URL or file (see --help)
+exit 2
+
+### no URL (!target) (removed)
+## planted:
+  837c837
+  <   if (!target || rest.length) throw new Exit(EXIT.usage, 'record takes one URL or file (see --help)')
+  ---
+  >   if (false || rest.length) throw new Exit(EXIT.usage, 'record takes one URL or file (see --help)')
+$ node capture.mjs record --steps <scratchpad>/page/steps.json --name x --out <scratchpad>/p2/t-removed
+not a URL or an existing file: undefined
+exit 2
+reverted: cmp identical
+
+status outside docs/evidence: 0 changed

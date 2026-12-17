@@ -2154,8 +2154,9 @@ async function evidenceDenial(
   return imageDenial($, path, stage, text)
 }
 
-const IMAGE_EXT = /\.(?:png|jpe?g|webp|gif)$/i
-/** Image links the check reads per report: enough for any real report, and a bound on the exists checks. */
+/** Screenshots, and videos (`.webm`, `.mp4`) for checks that need motion: both are linked evidence the gate checks. */
+const IMAGE_EXT = /\.(?:png|jpe?g|webp|gif|webm|mp4)$/i
+/** Image and video links the check reads per report: enough for any real report, and a bound on the exists checks. */
 const IMAGE_LINKS_MAX = 500
 
 /** The report's text with fenced code blocks and inline code spans blanked: links quoted there aren't links. */
@@ -2216,8 +2217,8 @@ function linkTargets(text: string): string[] {
 }
 
 /**
- * The repo path an image link in the report at `reportPath` names, or `outside` when it leaves the report's
- * folder, or undefined when it isn't a local image (another file type, a URL or any other scheme, a bare `#anchor`).
+ * The repo path an image or video link in the report at `reportPath` names, or `outside` when it leaves the report's
+ * folder, or undefined when it isn't a local image or video (another file type, a URL or any other scheme, a bare `#anchor`).
  */
 function linkedImage(reportPath: string, target: string): string | 'outside' | undefined {
   const name = localName(target)
@@ -2257,8 +2258,8 @@ function inReportFolder(reportPath: string, name: string): string | 'outside' {
 }
 
 /**
- * Why stage n can't close for a screenshot its report links that isn't in the working tree, or one that leaves the
- * stage folder. Screenshots are gitignored by default, so only the working tree counts, never the commit's diff.
+ * Why stage n can't close for a screenshot or video its report links that isn't in the working tree, or one that leaves
+ * the stage folder. Screenshots and videos are gitignored by default, so only the working tree counts, never the commit's diff.
  */
 export async function imageDenial($: EngineInterface, path: string, stage: string, text: string): Promise<string | undefined> {
   const missing = new Set<string>()
@@ -2267,7 +2268,7 @@ export async function imageDenial($: EngineInterface, path: string, stage: strin
   for (const target of linkTargets(text)) {
     const image = linkedImage(path, target)
     if (image === undefined) continue
-    // only image links count toward the cap, so text and URL links can't push a screenshot past it
+    // only image and video links count toward the cap, so text and URL links can't push a screenshot past it
     if (++images > IMAGE_LINKS_MAX) break
     if (image === 'outside') {
       outside.add(target)
@@ -2287,9 +2288,9 @@ export async function imageDenial($: EngineInterface, path: string, stage: strin
   const folder = path.slice(0, path.lastIndexOf('/') + 1)
   const list = (paths: Set<string>) => [...paths].map(p => `\`${p}\``).join(', ')
   return [
-    `JBIT blocked this commit: it closes stage ${stage}, but \`${path}\` links screenshots that can't back it.`,
+    `JBIT blocked this commit: it closes stage ${stage}, but \`${path}\` links screenshots or videos that can't back it.`,
     ...(missing.size ? [`Not in the working tree: ${list(missing)}. Run jbit:verify to re-capture each one, or drop its link from the report.`] : []),
-    ...(outside.size ? [`Links outside the stage folder \`${folder}\`: ${list(outside)}. Save the screenshot under \`${folder}\` and link it there, or drop the link.`] : []),
+    ...(outside.size ? [`Links outside the stage folder \`${folder}\`: ${list(outside)}. Save the file under \`${folder}\` and link it there, or drop the link.`] : []),
     `Then close the stage again.`,
   ].join('\n')
 }

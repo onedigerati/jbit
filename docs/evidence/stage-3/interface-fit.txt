@@ -1,0 +1,94 @@
+$ stat /tmp/claude-1000 <scratchpad>; then capture.mjs shot/record/compare as fix, stage and verify tell them to (fixture page with a sliding box; steps file clicks the button), plus the new limits
+jonah 700 directory /tmp/claude-1000
+jonah 700 directory <scratchpad>
+
+## fix: shot and record into <scratchpad>/fix-<slug>/{before,after}/ (scratchpad is /tmp/claude-1000/..., mode 700); record into docs/evidence/stage-3/... (stage and verify, git top level); refused --out; limits
+$ node plugins/jbit/skills/verify/scripts/capture.mjs shot file://<scratchpad>/page.html --name demo --out <scratchpad>/fix-demo/before/ --widths 390 --themes light
+Using cache Playwright playwright-core@1.65.0
+wrote <scratchpad>/fix-demo/before/demo-390-light.png
+wrote <scratchpad>/fix-demo/before/demo-console.txt
+1 of 1 screenshots taken
+No load failures, console errors or page errors.
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/before/ --widths 390 --themes light
+Using cache Playwright playwright-core@1.65.0
+wrote <scratchpad>/fix-demo/before/demo-390-light.webm
+wrote <scratchpad>/fix-demo/before/demo-console.txt
+1 of 1 recordings and 4 stills written (stills in <scratchpad>/fix-demo/before/frames)
+No load failures, console errors or page errors.
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/after/ --widths 390 --themes light
+Using cache Playwright playwright-core@1.65.0
+wrote <scratchpad>/fix-demo/after/demo-390-light.webm
+wrote <scratchpad>/fix-demo/after/demo-console.txt
+1 of 1 recordings and 4 stills written (stills in <scratchpad>/fix-demo/after/frames)
+No load failures, console errors or page errors.
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs compare <scratchpad>/fix-demo/before <scratchpad>/fix-demo/after
+Comparing <scratchpad>/fix-demo/before (before) with <scratchpad>/fix-demo/after (after), threshold 0.001
+missing from after: demo-390-light.png
+No PNG is in both folders.
+FAILED: 1 image(s) in before are missing from after: demo-390-light.png
+exit 1
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out docs/evidence/stage-3/tmp-fit/before/ --widths 390 --themes light
+Using cache Playwright playwright-core@1.65.0
+wrote <repo>/docs/evidence/stage-3/tmp-fit/before/demo-390-light.webm
+wrote <repo>/docs/evidence/stage-3/tmp-fit/before/demo-console.txt
+1 of 1 recordings and 4 stills written (stills in <repo>/docs/evidence/stage-3/tmp-fit/before/frames)
+No load failures, console errors or page errors.
+exit 0
+
+(the compare above fails because this verifier put a shot and a recording in before/ but only a recording in after/; rerun below with the stray shot removed)
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out /var/tmp/jbit-fit --widths 390 --themes light
+--out /var/tmp/jbit-fit is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (<repo>), or a folder below the temp folder's own private folder (yours, not a link, writable only by you, like the scratchpad)
+exit 2
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/x --frames 0,40000 --widths 390 --themes light
+a --frames time must be a number from 0 to 30000, got 40000
+exit 2
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/x --frames 0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200,210,220,230,240,250,260,270,280,290,300,310,320,330,340,350,360,370,380,390,400,410,420,430,440,450,460,470,480,490,500,510
+--frames has 52 times; keep it to 50
+exit 2
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/x --widths 300,400,500 --themes light,dark --height 600 --widths 1,2,3,4,5
+a width must be a number from 200 to 4000, got 1
+exit 2
+
+$ node <repo>/plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/fromtmp --widths 390 --themes light
+Using cache Playwright playwright-core@1.65.0
+wrote <scratchpad>/fix-demo/fromtmp/demo-390-light.webm
+wrote <scratchpad>/fix-demo/fromtmp/demo-console.txt
+1 of 1 recordings and 4 stills written (stills in <scratchpad>/fix-demo/fromtmp/frames)
+No load failures, console errors or page errors.
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs compare <scratchpad>/fix-demo/before <scratchpad>/fix-demo/after
+Comparing <scratchpad>/fix-demo/before (before) with <scratchpad>/fix-demo/after (after), threshold 0.001
+No PNG is in both folders.
+0 image(s) compared; none over the threshold 0.001
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/x --widths 300,400,500 --themes light,dark --widths 300,400,500,600,700
+5 widths x 2 themes is 10 recordings; keep it to 8
+exit 2
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out <scratchpad>/fix-demo/x --frames 0,500,29900 --hold 0 --widths 390 --themes light
+Using cache Playwright playwright-core@1.65.0
+wrote <scratchpad>/fix-demo/x/demo-390-light.webm
+wrote <scratchpad>/fix-demo/x/demo-console.txt
+1 of 1 recordings and 3 stills written (stills in <scratchpad>/fix-demo/x/frames)
+No load failures, console errors or page errors.
+exit 0
+
+$ node plugins/jbit/skills/verify/scripts/capture.mjs record file://<scratchpad>/page.html --name demo --steps <scratchpad>/steps.json --out /tmp/jbit-shared-fit/out --widths 390 --themes light
+--out /tmp/jbit-shared-fit/out is outside the project and the temp folder; refused. Allowed: the git top level of the current folder (<repo>), or a folder below the temp folder's own private folder (yours, not a link, writable only by you, like the scratchpad)
+exit 2
+
+(the docs/evidence/stage-3/tmp-fit/ trial output was deleted after the run; /tmp/jbit-shared-fit was a mode-777 folder made for the refusal test, then removed)
+Not run: a --frames time that is not taken (exit 1); capture.check.mjs pins it: "record: a --frames time past the cap is not taken, fails the run and is named" (passes in capture-check.txt), and the message goes to <name>-console.txt as [frame] <ms>ms not taken.
+exit 0

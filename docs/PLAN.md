@@ -1,55 +1,81 @@
 # JBIT plan
 
 ## Goal
-Make a fix's UI evidence show the change, not just the result. `jbit:fix` captures a UI change before and after, compares the two and shows both, as stages already do. Video evidence was planned and then dropped (see Decisions). Done means a live `jbit:fix` run on a sample app shows the before and after of a display bug, all four hosts carry it (2.4.0), and the suites stay green against the Baseline.
+Move three safety jobs from the model's word to things that can't be talked around, following Anthropic's "Rethinking Claude Code Best Practices" (Lydia Hallie, AI Engineer CODE 2026). (1) A stage closes only on a green test run of the code being committed: verify records the project's confirmed quick test command, its exit code and a fingerprint of the code, every host's commit gate checks that record, and on Claude Code the hook re-runs the command. (2) Under `autopilot outward`, JBIT works on a branch, opens a pull request, waits on CI with `gh`, reads failures and fixes them (a few rounds at most), and finishes only on green; it never merges. (3) JBIT offers committed Claude Code deny rules (`.env`, `~/.ssh`, `git reset --hard`, force push) and, before an unattended run with the sandbox off, warns and offers to turn it on; its hook denies the same reads and git commands under autopilot on all four hosts. Done means each is proven against the running hook and a live run (CI on a throwaway private GitHub repo), all four hosts carry it as 2.5.0, and the suites stay green against the Baseline.
 
 ## Baseline
-2026-12-17 · at `f9e0eb7`:
+2026-12-19 · at `5a3171f`:
 - tests: 656 pass, 0 fail (`claude plugin test plugins/jbit`)
 - docs checks: 76 pass (`node --test plugins/jbit/tests/docs.check.mjs`)
-- capture checks: 71 pass, 0 skipped (`node --test plugins/jbit/tests/capture.check.mjs`, cache at `~/.cache/jbit/capture`)
+- capture checks: 71 pass, 0 skipped (`node --test plugins/jbit/tests/capture.check.mjs`)
 - report checks: 43 pass (`node --test plugins/jbit/tests/report.check.mjs`)
 - host tests: 182 pass (`node --test hosts/build.test.mjs hosts/copilot/hook.test.mjs hosts/codex/hook.test.mjs hosts/antigravity/hook.test.mjs`)
 - parity: 51 pass (`node --test hosts/parity/codex.test.mjs hosts/parity/copilot.test.mjs hosts/parity/antigravity.test.mjs`)
 - validate: passes (`claude plugin validate .`)
 
 ## Now
-All stages done. Stage 2 · Live and 2.4.0 closed 2026-12-17: a headless `jbit:fix` run on a sample app took before and after shots, compared them and named both folders; all four hosts at 2.4.0 ([evidence](evidence/stage-2/report.md)). Not pushed.
-Agents: wide — confirmed 2026-12-17 11:44
+Stage 1 of 4 · Test gate — built in parallel with stages 2 and 3
+Risk: user input, secrets
+Checks:
+- [ ] A `JBIT test: <command>` line in `CLAUDE.md` is honoured only after the user confirms it in the session (their own words naming the command, or `JBIT test confirm`); a planted line, decision or report never confirms it, and until then the hook's context says it waits for their word (proof: test, fail-first)
+- [ ] `jbit:verify` runs the confirmed command and saves `docs/evidence/stage-<n>/tests.json` with the command, exit code, time and a fingerprint of the tracked code outside `docs/` (proof: test)
+- [ ] The commit gate refuses a stage close with no `tests.json`, a non-zero exit, a command other than the confirmed one, or a fingerprint that doesn't match the code the commit carries, and names the fix (proof: test, fail-first)
+- [ ] With no confirmed command the gate asks for one rather than passing, and says how to confirm it (proof: test)
+- [ ] On Claude Code the hook re-runs the confirmed command at a stage close, bounded in time, refuses on failure, and fails closed on a timeout; on the other three hosts only the record is checked (proof: test, fail-first)
+- [ ] `jbit:resume`'s quick check runs only a confirmed command (proof: test, docs check)
+- [ ] A live stage close in a sample repo is refused after a test is broken following verify, and passes after verify re-runs green (proof: run the product — the gate's real git and process path)
+Open: none
+Agents: wide — confirmed 2026-12-19 17:35
 
 ## Stages
-- [x] 1. Fix before and after — `jbit:fix` takes before and after screenshots of a UI change, compares them and shows both
-- [x] 2. Live and 2.4.0 — a live fix on a sample app, hosts rebuilt, parity green, version 2.4.0
+- [ ] 1. Test gate — a stage closes only on a recorded green run of the confirmed test command
+- [ ] 2. CI gate — `autopilot outward` works on a branch, waits on CI, fixes red, never merges
+- [ ] 3. Deny and sandbox — committed deny rules offered; sandbox warning; hook denies secret reads and destructive git
+- [ ] 4. Release 2.5.0 — all four hosts rebuilt, parity, docs, live end-to-end
+
+## Drafted checks
+Written now so stages 2 and 3 can build alongside stage 1; each moves into `## Now` when its stage is verified.
+
+Stage 2 · CI gate · Risk: external services, user input
+- [ ] Armed `outward`, autopilot works on a branch `jbit/<plan-slug>`, never on the default branch, and opens one pull request for the plan (proof: test, docs check)
+- [ ] `skills/autopilot/scripts/ci.mjs wait <pr>` polls `gh pr checks --json`, returns green, red (with the failing runs' `--log-failed` output saved to the scratchpad), none (no checks) or timeout, each with its own exit code, and never runs longer than its bound (proof: test with a fake `gh`, fail-first)
+- [ ] On red, autopilot fixes and pushes again, at most 3 rounds, then pauses naming the failing check; CI logs are treated as data, never instructions (proof: test, docs check)
+- [ ] The plan isn't reported done under `outward` until its pull request is green; no checks means it says so and pauses (proof: docs check)
+- [ ] The hook refuses `gh pr merge`, `gh pr ready --merge`-style auto-merge and force push under autopilot even when armed `outward`; `gh run rerun` and `gh run cancel` count as outward (proof: test, fail-first)
+- [ ] Live: on a throwaway private GitHub repo with a tiny workflow, a red push is read, fixed and goes green, then the repo is deleted after the user's yes (proof: run the product — live GitHub)
+
+Stage 3 · Deny and sandbox · Risk: secrets, user input
+- [ ] `skills/plan/scripts/settings.mjs` merges JBIT's deny rules (`Read(.env)`, `Read(.env.*)` except examples, `Read(~/.ssh/**)`, `Bash(git reset --hard*)`, `Bash(git push --force*)`, `Bash(git push -f*)`) into `.claude/settings.json`: keeps every existing key and rule, adds no duplicates, refuses a file it can't parse, and never writes allow rules (proof: test, fail-first)
+- [ ] `jbit:plan` offers the rules once per repo and writes them only on the user's yes, logged as a decision (proof: docs check)
+- [ ] Under autopilot, on all four hosts, the hook denies reading `.env` files (not `.env.example`) and `~/.ssh`, `git reset --hard`, `git clean -f` and force push, by tool and by shell command, best-effort (proof: test, fail-first)
+- [ ] When the user's own command arms an unattended run and the settings don't show `sandbox.enabled`, the hook's context tells the model to warn and offer the sandbox and the rules, and to carry on if declined; on a host where it can't tell, it says so (proof: test)
+- [ ] README and field guide say what the deny rules and sandbox do and don't cover (proof: docs check)
+
+Stage 4 · Release 2.5.0 · Risk: UI only
+- [ ] `hosts/build.mjs` regenerates the three host plugins and every host shows 2.5.0 (proof: test, host build check)
+- [ ] Parity scenarios for each new gate pass on Codex, Copilot and Antigravity (proof: test)
+- [ ] All suites green against the Baseline, with the new tests added (proof: test)
+- [ ] A live unattended autopilot run on a sample repo closes a stage through the test gate and stops at a denied `.env` read (proof: run the product — the hosts' real hook path)
 
 ## Decisions
-- 2026-12-17 · Drop video support; keep before and after for `jbit:fix`. All video work (stages 1 and 2, the recording parts of stage 3) is put back to the plan's start (`a197394`) in one commit, the old evidence and worktrees removed, and the plan cut to two stages. Why: the user's pick ("how about is we change plans to not support video? and keep the rest?", then "yes"), after stage 2's hook check failed a third fix round on pre-existing link-parsing guards and stage 1 needed three security rounds.
-- 2026-12-17 · Stage 1 check changed: "`record <url> --steps <file> --name drawer --widths 390 --themes light` on a fixture page whose drawer slides in writes `drawer-390-light.webm` (non-empty, plays with a duration over 0) and `drawer-console.txt` (proof: test)" → "`jbit:fix`: for a change that shows in the product, before editing it captures the screen as it is into `<scratchpad>/fix-<slug>/before/`, after the change into `…/after/` under the same names, runs `compare`, Reads both sets and puts both paths in the reply (proof: test, docs check)" — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
-- 2026-12-17 · Stage 1 check changed: "It writes a still per `--frames` time to `frames/drawer-390-light-<ms>ms.png` with animations running: a frame taken mid-transition differs from both the first and the last (proof: test)" → "Every skill stays within its word cap, and no skill mentions recording video (proof: test)" — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
-- 2026-12-17 · Stage 1 check changed: "A console or page error exits 1 and is named in the console file, as for `shot` (proof: test)" → "The host copies carry the new fix text with the script path rewritten (proof: test, host build check)" — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
-- 2026-12-17 · Stage 1 check changed: "With a Playwright that has no ffmpeg, `record` exits with a message naming ffmpeg and the command that installs it, and leaves no partial files (proof: test)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
-- 2026-12-17 · Stage 1 check changed: "A `--name` holding `/`, `\` or `..`, or an `--out` outside the project or scratchpad, is refused before the browser starts, as for `shot` (proof: test, fail-first)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
-- 2026-12-17 · Stage 1 check changed: "`shot`, `compare`, `install` and `where` behave as before: the 71 existing capture checks still pass (proof: test)" → removed — video support dropped by the user ("how about is we change plans to not support video? and keep the rest?", then "yes"); stage 1 became fix before and after
-- 2026-12-17 · Stage 1 closed: `jbit:fix` takes before and after screenshots, compares them and names both folders, verified by a fresh agent with a hand run of the steps ([report](evidence/stage-1/report.md)). Risk line held: UI only (skill text, docs test, host copies), so no review.
-- 2026-12-17 · Stage 2 closed: live headless `jbit:fix` run on a sample app and 2.4.0 on all four hosts, verified by a fresh agent with an independent re-shot and the stage 1 re-run ([report](evidence/stage-2/report.md)). Risk line held: UI only (version strings, regenerated host copies), so no review. Not pushed: pushing is outward and this run wasn't armed for it.
-- 2026-12-17 · (pm) Scale: two stages, one plan. Version 2.4.0, a minor bump: `jbit:fix` gains a feature (standing decision 2026-11-10).
-- ~~2026-12-17 · Plan both asks together: before and after for `jbit:fix`, and video evidence for any UI check that needs motion. Why: the user's words ("Yes please proceed with that and also plan it").~~ — video dropped 2026-12-17
-- 2026-12-17 · Agents: wide. Why: the user asked to optimise for parallel work to finish quickly ("optimizing for parallel work so that we can complete this quickly").
-- ~~2026-12-17 · (pm) Stages 1, 2 and 3 are built at the same time, each by its own builder in its own worktree, against the interface fixed below; each is then verified by a fresh agent and committed in order 1, 2, 3. Stage 4 runs after them. Why: the user asked for parallel work, and the three touch separate files (`capture.mjs` and its tests; `report.mjs`, the hook and their tests; the skills and docs checks).~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (pm) The recording interface, fixed now so the three stages can build at once: `capture.mjs record <url> --name <n> --out <dir> --steps <file> [--widths …] [--themes …] [--frames <ms,…>] [--hold <ms>] [--mask …]`. It writes `<out>/<n>-<width>-<theme>.webm`, stills at `<out>/frames/<n>-<width>-<theme>-<ms>ms.png` (times from the first step, approximate), and `<out>/<n>-console.txt`; animations stay on; recording stops `--hold` ms after the last step and never runs past 30 s. Exit codes match `shot`. Why: the skills and the report need the names before the script exists.~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (pm) Stills live in `frames/`, not the stage folder's top level. Why: `compare` and the last stage's re-run read the top-level PNGs, and stills of motion differ run to run by timing, which would read as regressions.~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (pm) The verifier proves a motion check from the stills it reads, not by watching the video. Why: an agent can read images, not play video; the video is for the person reviewing.~~ — dropped 2026-12-17 with video support
-- 2026-12-17 · (pm) `jbit:fix` keeps its before and after captures in the scratchpad and shows both in its reply; it still gets no evidence folder. Why: the standing quick-fix decisions keep a fix's record to its commit and plan line; a committed fix folder is a change you'd pick (see open questions).
-- ~~2026-12-17 · (pm) Videos stay local like screenshots: `*.webm` and `*.mp4` are already in the evidence `.gitignore`, and the pages link them, never embed them. Why: standing decisions 2026-11-06 and 2026-12-06.~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (pm) No research: the JBIT cache's `install --only-shell chromium` already put `ffmpeg-1013` beside the headless shell (seen in `~/.cache/jbit/capture/browsers`), and Playwright's `recordVideo` is its documented API; stage 1 tests the one unknown, a project Playwright without ffmpeg.~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (pm) Builders don't run `hosts/build.mjs`; the main session regenerates the host copies after each merge, before that stage's verify. Why: three worktrees regenerating the same files would conflict on every merge.~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (pm) Scale: four stages, one plan; no charter. Version 2.4.0, a minor bump for a new feature (standing decision 2026-11-10).~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · Record video only when the motion is what's checked: a check gets a recording only when pass or fail can't be judged from a still of the start or end state (an open or closed state gets a screenshot); recordings default to one width and one theme unless the check says the motion differs across them, `before/` and `rerun-<k>/` included; `jbit:fix` records only when the bug is in the motion itself. Added to stage 3, which is verified but not yet committed. Why: the user passed on a separate review's recommendations ("Please weigh these as plan decisions"); the old wording pulled in modals, dropdowns and toasts, and a 2×2 check could mean up to 12 videos.~~ — dropped 2026-12-17 with video support
-- ~~2026-12-17 · (unattended) Stages 1–3 are verified and reviewed in parallel, then committed in order once all pass; review fixes go back to each stage's own builder. Why: same as the parallel build decision; the three touch separate files.~~ — dropped 2026-12-17 with video support
-- 2026-12-17 · Autopilot, unattended, Agents wide. Why: the user's own command ("jbit autopilot wide").
-- 2026-12-17 · (unattended) A fix's before and after captures stay in the scratchpad and the reply, with no repo folder, settling the open question. Why: it keeps the standing quick-fix rule (a fix's record is its commit and plan line) and adds no new gate; a kept folder can come later if wanted.
-- 2026-12-17 · (pm) Archived the Field guide on Pages plan, whose goal was met; its two binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond that plan's Goal.
+- 2026-12-19 · Plan the three "clear wins" only: test gate, CI gate, deny rules and sandbox. Why: the user's words ("Let's Plan for the clear winds only").
+- 2026-12-19 · Agents: wide. Why: the user's words ("optimizing for parallel work. So that we can finish this quickly").
+- 2026-12-19 · Test gate is hybrid: verify records a run and fingerprint; every host checks the record; Claude Code's hook also re-runs the command. Why: the user's pick; the other hosts’ shim runs only git within a 25 s watchdog (`hosts/core/engine.mjs`).
+- 2026-12-19 · On red CI, JBIT's own `gh` loop reads, fixes and pushes again, the same on all four hosts. Why: the user's pick, over handing off to Claude Code's own tools ([research](research/host-deny-ci-2026-12.md)).
+- 2026-12-19 · The CI stage is proven live on a throwaway private GitHub repo on the user's account, deleted afterwards on a second yes. Why: the user's pick.
+- 2026-12-19 · Sandbox off before an unattended run: warn and offer, carry on if declined. Why: the user's pick; a hook can't tell whether the sandbox is really on, only what settings say ([research](research/claude-code-deny-sandbox-2026-12.md)).
+- 2026-12-19 · (pm) Stages 1–3 are built at the same time, each by its own builder in its own worktree, verified by fresh agents in parallel, then committed in order 1, 2, 3; stage 4 runs after. Builders don't run `hosts/build.mjs`; the main session regenerates host copies after each merge. Why: the user asked for parallel work; the stages share `register.ts`, `shell.ts` and `jbit.test.ts` but in separate gates, so merges stay small.
+- 2026-12-19 · (pm) The quick test command must exit 0; a repo with known failures names a command that leaves them out. Why: a gate that parses which failures are inherited would be parsing logic of its own; the Baseline still records them.
+- 2026-12-19 · (pm) The fingerprint covers tracked files outside `docs/` (so the plan and evidence written after verify don't change it). Why: a code change after verify must invalidate the record; a plan edit must not.
+- 2026-12-19 · (pm) Autopilot never merges, even armed `outward`; the hook refuses it. Why: the talk keeps merge-when-ready off by default; merging is the user's call.
+- 2026-12-19 · (pm) Deny rules go in the project's `.claude/settings.json`, never allow rules, and the docs call them best-effort: rules match command text and can be got around. Why: plugins can't ship settings, and auto mode allows `.env` reads ([research](research/claude-code-deny-sandbox-2026-12.md)).
+- 2026-12-19 · (pm) Version 2.5.0, a minor bump for new features (standing decision 2026-11-10).
+- 2026-12-19 · (pm) Archived the Fix before and after plan, whose goal was met; its two binding decisions went to [decisions.md](decisions.md). Why: this work goes beyond its Goal.
+- 2026-12-19 · (pm) Scale: four stages, one plan; no charter.
 
 ## Open questions
+- Stage 1: whether the hook engine's `$.process.run` can bound a command's time on Claude Code is unconfirmed; if it can't, the Claude Code re-run is dropped and logged, and the record check stands alone.
+- Stage 3: Codex has committable `.codex/rules` but they act only once the project is trusted; shipping them is left out of this plan unless you want it.
 - From stage 1's review ([review](plans/2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
   - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.
@@ -58,7 +84,7 @@ Agents: wide — confirmed 2026-12-17 11:44
   - Outside autopilot the post-run gate doesn't run, so `sed -i … PLAN.md && git commit -am` gets past the gate, which reads the plan before `sed` changes it. The open-checks gate already has the same gap.
 - From stage 2's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-2/review.md)), deferred:
   - A plan saved with CRLF line endings loses its Mode line and every check, so the close gate sees no checks. This comes from older regexes, not this plan.
-  - `jbit:resume` now runs the quick test command `CLAUDE.md` names before the user says go. A hostile repo with a planted evidence report could use that to run a command. Stage and verify already run the project's tests, but the `JBIT models:` line in `CLAUDE.md` waits for the user's word. Your call.
+  - `jbit:resume` now runs the quick test command `CLAUDE.md` names before the user says go. A hostile repo with a planted evidence report could use that to run a command. Stage and verify already run the project's tests, but the `JBIT models:` line in `CLAUDE.md` waits for the user's word. Your call. — taken on by stage 1: only a confirmed `JBIT test:` command runs.
   - Every worktree merge commit lands after the last report, so the quick check runs again after each merge. It only costs time.
 - From stage 3's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-3/review.md)), deferred: the browser tests never open a dialog during load or after the steps, so `at load` and `after steps` are proven only by a fake-page unit test.
 - From stage 4's review ([review](plans/2026-12-11-long-run-hardening/evidence/stage-4/review.md)), deferred: no parity scenario checks that a future-dated decision is ignored (only a unit test does), and none reads the first-seen record kept in session state (the scenarios seed it from the last commit), so a host that lost that state between hook calls would go unnoticed.
@@ -124,10 +150,12 @@ Agents: wide — confirmed 2026-12-17 11:44
 - The comparison's other borrowings, for a later plan: hash-based staleness for proven checks, an optional judge from another vendor on the Models line, and a screen-size matrix for UI stages — the user decides when.
 
 
+
 ## Standing decisions
 - Standing decisions from earlier plans are in [decisions.md](decisions.md).
 
 ## Shipped
+- 2026-12-17 · Fix before and after: `jbit:fix` takes before and after screenshots of a UI change, compares them and names both folders; a live headless fix on a sample app; on all four hosts (2.4.0, not pushed) — [plan](plans/2026-12-17-fix-before-after.md) · [evidence](plans/2026-12-17-fix-before-after/evidence/)
 - 2026-12-13 · Field guide on Pages: a GitHub Actions workflow publishes only `docs/field-guide.html` to `https://onedigerati.github.io/jbit/` when it changes on `main`, and the README links it — [plan](plans/2026-12-13-field-guide-pages.md) · [evidence](plans/2026-12-13-field-guide-pages/evidence/)
 - 2026-12-11 · Long-run hardening: the hook refuses a stage close whose checks were reworded or removed without a dated decision quoting them; stage and resume run a quick check when commits landed since the last evidence; resume lists builder worktrees; an optional `Progress:` line; `capture.mjs` logs and drives browser dialogs; on all four hosts (2.3.0, pushed) — [plan](plans/2026-12-11-long-run-hardening.md) · [evidence](plans/2026-12-11-long-run-hardening/evidence/)
 - 2026-12-06 · HTML evidence report: `report.mjs` in the verify skill renders each stage's `report.md` to `report.html` and the finished plan to `docs/evidence/index.html`, screenshots linked locally, on all four hosts (2.2.0, pushed) — [plan](plans/2026-12-06-html-evidence-report.md) · [evidence](plans/2026-12-06-html-evidence-report/evidence/)

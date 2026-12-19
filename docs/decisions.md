@@ -212,6 +212,8 @@
 - 2026-12-11 · `capture.mjs` keeps Playwright's dialog defaults (dismiss, `beforeunload` accepted); a step takes `"dialog": "accept" | "dismiss"` and an optional `"promptText"` (never logged, capped at 1000 characters); each dialog is one `[dialog]` line in `<name>-console.txt` and stdout. (from [Long-run hardening](plans/2026-12-11-long-run-hardening.md))
 - 2026-12-13 · Only the field guide is published, through a GitHub Actions workflow (`.github/workflows/pages.yml`) that deploys `docs/field-guide.html` as the site's `index.html`, not Pages serving `main:/docs`. Why: the user's pick; serving `/docs` would also put the plan, research and every evidence page on the site. (from [Field guide on Pages](plans/2026-12-13-field-guide-pages.md))
 - 2026-12-13 · Commits use the GitHub noreply email (global `user.email`); earlier commits keep the machine-name email. Why: the user's pick ("let's set no-reply email"); rewriting pushed history isn't worth it. (from [Field guide on Pages](plans/2026-12-13-field-guide-pages.md))
+- 2026-12-17 · No video evidence: verify and `jbit:fix` take screenshots only; recording was built and dropped. Why: the user's pick ("how about is we change plans to not support video? and keep the rest?", then "yes"). (from [Fix before and after](plans/2026-12-17-fix-before-after.md))
+- 2026-12-17 · A fix's before and after captures stay in the scratchpad and the reply, with no repo folder. Why: a fix's record is its commit and plan line; no new gate. (from [Fix before and after](plans/2026-12-17-fix-before-after.md))
 
 ## Retired in 1.0.0
 

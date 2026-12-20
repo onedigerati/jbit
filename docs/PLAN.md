@@ -1,16 +1,41 @@
 # JBIT plan
 
 ## Goal
-None yet. Next: Grok Build support, cut with jbit:plan when the user says go.
+Bring JBIT to xAI's Grok Build CLI (`grok`) as a fifth host, as close to Claude Code as the host allows, beside the Copilot, Codex and Antigravity packages. `plugins/jbit/` stays the source. `node hosts/build.mjs grok` generates `plugins/jbit-grok/`, a plugin `grok plugin install <path> --trust` accepts, with skills, a rules pointer to the plan, and command hooks on the shared core: the commit gate with its evidence and image checks, the secret guard, holds on edits and subagents, autopilot carry-on through `Stop`, a guard on Grok's own config, and the plan's `## Now` in context wherever the host lets a hook add it. Done when a headless `grok -p` run from a by-path install closes a UI stage with before and after screenshots, the gate and guard refuse what they refuse on Claude Code, the parity scenarios pass on five hosts, the README documents Grok's gaps, and the version is bumped on all five packages.
+
+## Baseline
+2026-12-20 · plugin tests: 656 pass · docs check: 76 pass · host tests (`hosts/`): 237 pass · capture and report checks: 114 pass · validate: passed
 
 ## Now
-No plan in progress.
+Stage 1 of 4 · Spike: Grok Build
+Risk: external services, secrets
+Agents: wide — confirmed 2026-12-20 12:02
+Checks:
+- [ ] `grok` is installed in a throwaway `HOME` holding only a copy of the sign-in token, and a headless `grok -p` run with a cheap model and `--max-turns` exits 0 with JSON output (proof: run the product — a test can't reach the real host)
+- [ ] The note `docs/research/grok-spike-2026-12.md` answers each of the seven spike questions in [the research note](research/grok-build-2026-12.md) from what the probes showed, with the commands run (proof: run the product — a test can't reach the real host)
+- [ ] Real payloads for `SessionStart`, `UserPromptSubmit`, `PreToolUse` (shell, edit, subagent spawn), `PostToolUse`, `Stop` and `SubagentStart` are saved as fixtures under `hosts/grok/spike/` with secrets masked (proof: run the product, then `git grep` for the token shows nothing — a test can't reach the real host)
+- [ ] A throwaway probe plugin installed by path shows whether a `PreToolUse` deny holds in `-p` and inside a subagent, and how many `Stop` continues one turn honours (proof: run the product — a test can't reach the real host)
+- [ ] No file outside the throwaway `HOME`, the scratchpad and `hosts/grok/spike/` changes, and the user's own `~/.claude` and `~/.grok` are untouched (proof: command, a checksum of both before and after — a test can't see the real home)
+Open: which account and spend the spike runs on (see open questions); the spike starts only on the user's go.
+
+## Stages
+- [ ] 1. Spike: Grok Build — throwaway home, sign-in, install by path, hook events in `-p` and subagents, prompt context, Stop cap, tool names, event fixtures
+- [ ] 2. Grok adapter + package — `hosts/grok/` on the core, a `grok` target in the build, generated `plugins/jbit-grok/`, config guard, parity scenarios on five hosts
+- [ ] 3. Grok end to end — install by path; headless UI stage close with screenshots, refusals, carry-on; README "Grok Build" with its gaps
+- [ ] 4. Release on five hosts — version bump across `plugins/jbit` and the four generated packages, docs check, field guide host list
 
 ## Decisions
+- 2026-12-20 · Agents: wide — the user's choice in this session.
+- 2026-12-20 · (pm) Four stages, cut like the [Antigravity plan](plans/2026-11-25-antigravity-host.md): spike, adapter and package, end to end, release. Why: the 2026-12-19 decision names this shape, and the Antigravity port showed a spike settles what the docs leave open.
+- 2026-12-20 · (pm) The package is native and generated (`plugins/jbit-grok/`, command hooks calling a Node script on the shared core), not the Claude plugin loaded as-is, unless the spike shows the as-is install runs JBIT's hooks. Why: Grok reads Claude-style manifests and skills, but JBIT's Claude hooks are TypeScript modules Grok can't load ([research](research/grok-build-2026-12.md)).
+- 2026-12-20 · (pm) The plan's `## Now` reaches the model through a rules pointer to `docs/PLAN.md`, plus `UserPromptSubmit` context if the spike shows the current binary honours it, else throttled `PostToolUse` context; whichever is left out is a documented gap. Why: the shipped guide says `UserPromptSubmit` and `SessionStart` output is dropped ([research](research/grok-build-2026-12.md)).
+- 2026-12-20 · (pm) Commit-gate hooks set `failClosed` and a timeout above the 5s default. Why: the gate reads git and evidence, and a crash or timeout must refuse, not allow ([research](research/grok-build-2026-12.md)).
+- 2026-12-20 · (pm) Spike and live runs follow the Antigravity rules: a throwaway `HOME` holding only a copy of the sign-in token, a cheap model pinned with `-m`, `--max-turns`, Claude compatibility switched off so the installed Claude copy of JBIT doesn't load twice, and a scenario fails on a denied step or tool error, not only on the exit code. Why: it kept the user's real home and spend safe last time, and the research flags double loading.
 - 2026-12-19 · Grok Build support is the next plan: a spike first (does `grok` load `plugins/jbit` as-is, which hook events fire), then a host or compatibility fixes, parity, a live run and a release on five hosts. Why: the user's words ("Plan it for next").
 - 2026-12-19 · The test gate, CI gate and deny rules plan was stopped by the user and archived ([plan](plans/2026-12-19-test-gate-ci-deny.md)); its work is on the branch `test-gate-ci-deny`, not on `main`.
 
 ## Open questions
+- Grok account and spend, for the user, blocks stage 1: which account the spike and live runs sign in with, and on what plan. A headless run can use a `grok login` (device sign-in from WSL) and draws on that account's grok.com plan; an `XAI_API_KEY` works too but needs prepaid credits. xAI's own FAQ names only "sign up with X"; Google, email and Apple sign-in appear only on third-party pages, so a Google (Gmail) account is likely but unconfirmed until the spike tries it ([research](research/grok-build-2026-12.md)). Default I'd pick: your own login via device sign-in, a cheap model, a handful of runs.
 - From stage 1's review ([review](plans/2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
   - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.

@@ -16,7 +16,7 @@ Checks:
 - [ ] Real payloads for `SessionStart`, `UserPromptSubmit`, `PreToolUse` (shell, edit, subagent spawn), `PostToolUse`, `Stop` and `SubagentStart` are saved as fixtures under `hosts/grok/spike/` with secrets masked (proof: run the product, then `git grep` for the token shows nothing — a test can't reach the real host)
 - [ ] A throwaway probe plugin installed by path shows whether a `PreToolUse` deny holds in `-p` and inside a subagent, and how many `Stop` continues one turn honours (proof: run the product — a test can't reach the real host)
 - [ ] No file outside the throwaway `HOME`, the scratchpad and `hosts/grok/spike/` changes, and the user's own `~/.claude` and `~/.grok` are untouched (proof: command, a checksum of both before and after — a test can't see the real home)
-Open: which account and spend the spike runs on (see open questions); the spike starts only on the user's go.
+Open: the user's go to start; the sign-in itself is the user's, on their Google account, through a device code.
 
 ## Stages
 - [ ] 1. Spike: Grok Build — throwaway home, sign-in, install by path, hook events in `-p` and subagents, prompt context, Stop cap, tool names, event fixtures
@@ -26,6 +26,7 @@ Open: which account and spend the spike runs on (see open questions); the spike 
 
 ## Decisions
 - 2026-12-20 · Agents: wide — the user's choice in this session.
+- 2026-12-20 · The spike and live runs sign in with the user's Google (Gmail) account through `grok login` with a device code, drawing on that account's grok.com plan; no API key. Why: the user's choice in this session. If xAI refuses Google sign-in, the spike stops and asks.
 - 2026-12-20 · (pm) Four stages, cut like the [Antigravity plan](plans/2026-11-25-antigravity-host.md): spike, adapter and package, end to end, release. Why: the 2026-12-19 decision names this shape, and the Antigravity port showed a spike settles what the docs leave open.
 - 2026-12-20 · (pm) The package is native and generated (`plugins/jbit-grok/`, command hooks calling a Node script on the shared core), not the Claude plugin loaded as-is, unless the spike shows the as-is install runs JBIT's hooks. Why: Grok reads Claude-style manifests and skills, but JBIT's Claude hooks are TypeScript modules Grok can't load ([research](research/grok-build-2026-12.md)).
 - 2026-12-20 · (pm) The plan's `## Now` reaches the model through a rules pointer to `docs/PLAN.md`, plus `UserPromptSubmit` context if the spike shows the current binary honours it, else throttled `PostToolUse` context; whichever is left out is a documented gap. Why: the shipped guide says `UserPromptSubmit` and `SessionStart` output is dropped ([research](research/grok-build-2026-12.md)).
@@ -35,7 +36,6 @@ Open: which account and spend the spike runs on (see open questions); the spike 
 - 2026-12-19 · The test gate, CI gate and deny rules plan was stopped by the user and archived ([plan](plans/2026-12-19-test-gate-ci-deny.md)); its work is on the branch `test-gate-ci-deny`, not on `main`.
 
 ## Open questions
-- Grok account and spend, for the user, blocks stage 1: which account the spike and live runs sign in with, and on what plan. A headless run can use a `grok login` (device sign-in from WSL) and draws on that account's grok.com plan; an `XAI_API_KEY` works too but needs prepaid credits. xAI's own FAQ names only "sign up with X"; Google, email and Apple sign-in appear only on third-party pages, so a Google (Gmail) account is likely but unconfirmed until the spike tries it ([research](research/grok-build-2026-12.md)). Default I'd pick: your own login via device sign-in, a cheap model, a handful of runs.
 - From stage 1's review ([review](plans/2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
   - `main` has no branch protection and the `github-pages` environment no required reviewers, so anyone who can push to `main` changes the public site.

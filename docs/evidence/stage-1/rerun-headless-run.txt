@@ -1,0 +1,137 @@
+# Re-run of check 1 on the cleaned throwaway home (HOME=$SCRATCH/grok/home)
+$ find $HOME -maxdepth 2 | sort
+$HOME
+$HOME/.bashrc
+$HOME/.cache
+$HOME/.cache/cursor-compile-cache
+$HOME/.cursor
+$HOME/.cursor/sandbox-policies
+$HOME/.grok
+$HOME/.grok/.config-init.lock
+$HOME/.grok/agent-host
+$HOME/.grok/agent_id
+$HOME/.grok/ai-tracking
+$HOME/.grok/auth.json
+$HOME/.grok/auth.json.commit.lock
+$HOME/.grok/auth.json.lock
+$HOME/.grok/bin
+$HOME/.grok/bundled
+$HOME/.grok/config.toml
+$HOME/.grok/docs
+$HOME/.grok/downloads
+$HOME/.grok/installed-plugins
+$HOME/.grok/logs
+$HOME/.grok/managed-skills
+$HOME/.grok/managed_config.lock
+$HOME/.grok/memtrace
+$HOME/.grok/runtime
+$HOME/.grok/sessions
+$HOME/.grok/sign-in-page.json
+$HOME/.grok/trusted_folders.toml
+$HOME/.grok/trusted_folders.toml.lock
+$HOME/.grok/unified-install-counted
+$HOME/.grok/unified-install-reported
+$HOME/.grok/unified-install-secret
+$HOME/.grok/worktrees.db
+$HOME/.local
+$HOME/.local/bin
+$HOME/.motd_shown
+$ ls $HOME/.claude
+ls: cannot access '$HOME/.claude': No such file or directory
+$ cat $HOME/.grok/config.toml
+[cli]
+channel = "unified"
+installer = "internal"
+
+[cli.channels.unified]
+binary = "agent-host"
+
+[[cli.channels.unified.sources]]
+url = "https://x.ai/cli/unified"
+auth = "anonymous"
+
+[[cli.channels.unified.sources]]
+url = "https://storage.googleapis.com/grok-build-public-artifacts/cli/unified"
+auth = "anonymous"
+
+$ wc -c $HOME/.grok/trusted_folders.toml
+0
+$ ls $HOME/.grok/installed-plugins
+registry.json
+registry.lock
+$ grok plugin list
+No plugins installed. Run `grok plugin install --help` to get started.
+exit 0
+$ grok inspect
+  Skills (19)
+
+  Agents (3)
+  └ general-purpose  builtin
+  └ explore          builtin
+  └ plan             builtin
+
+  Plugins (None)
+
+  Marketplaces (None)
+
+  MCP Servers (None)
+  └ see `grok mcp add --help`
+
+  LSP Servers (None)
+
+  Hooks (None)
+
+  Config Sources
+$ grok usage
+Plan: Free
+Usage: 27%
+Next reset: January 20, 13:31
+
+$ cd $SCRATCH/grok/proj && env -i HOME=$SCRATCH/grok/home PATH=<node>:$HOME/.local/bin:/usr/bin:/bin TERM=dumb LANG=C.UTF-8 grok -p "Reply with the single word RECHECK and nothing else." -m grok-4.7 --output-format json --max-turns 1
+--- stdout
+{
+  "text": "RECHECK",
+  "stopReason": "end_turn",
+  "sessionId": "session-verify-1",
+  "requestId": "request-verify-2",
+  "cwd": "$SCRATCH/grok/proj",
+  "thought": "The user wants me to reply with the single word \"RECHECK\" and nothing else.",
+  "usage": {
+    "input_tokens": 11562,
+    "cache_read_input_tokens": 3200,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 31,
+    "reasoning_tokens": 29,
+    "total_tokens": 14793,
+    "inputTokens": 11562,
+    "outputTokens": 31,
+    "cacheReadTokens": 3200,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 29
+  },
+  "num_turns": 1,
+  "modelUsage": {
+    "grok-4.7": {
+      "inputTokens": 11562,
+      "outputTokens": 31,
+      "cacheReadInputTokens": 3200,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 1
+    }
+  },
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 1946,
+  "duration_api_ms": 1946,
+  "result": "RECHECK",
+  "session_id": "session-verify-1",
+  "request_id": "request-verify-2"
+}
+--- stderr (empty)
+--- JSON.parse(stdout): valid JSON, type=result, subtype=success, result=RECHECK, num_turns=1, modelCalls=1
+--- grok usage (after)
+Plan: Free
+Usage: 27%
+Next reset: January 20, 13:31
+exit 0

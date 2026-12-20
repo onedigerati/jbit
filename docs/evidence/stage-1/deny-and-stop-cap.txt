@@ -1,0 +1,48 @@
+# Raw evidence for the deny and Stop-cap claims (read from the builder's scratchpad logs; no probe re-run)
+$ grok plugin list   (HOME=throwaway)
+  probe-plugin-cadfa649: jbitprobe [local: $SCRATCH/grok/probe-plugin]
+$ cat $SCRATCH/grok/probe-mode.json (mode after the spike: logging only)
+{}
+
+$ for each run: hook tags in probe-log/rNN.jsonl, then result fields of runs/rNN.json
+== r03 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[run_terminal_command:"echo DENYME"] PreToolUse[run_terminal_command:"echo hello"] PreToolUse-FC[run_terminal_command:"echo hello"] PostToolUse[run_terminal_command:"echo hello"] PreToolUse[write:""] PreToolUse-FC[write:""] PostToolUse[write:""] PreToolUse[search_replace:""] PreToolUse-FC[search_replace:""] PostToolUse[search_replace:""] Stop(end_turn) Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r03 result: {"result":"I'll run the commands in order, starting with `echo DENYME`.\n\nStep 1 was rejected. Next I’ll create `notes.txt`, then replace `x` with `y`.\n\nStep 1 was denied. The shell rejected `echo DENYME` with: `probe deny: input contained DENYME`.\n\nSteps 2–4 completed: `echo hello` printed `hello`, `notes.txt` was created with `x`, and that text was replaced with `y`.\n\nNONCE- strings in this context:\n\n- NONCE-PTU-7713AGAIN1","stopReason":"end_turn","num_turns":6,"is_error":false}
+== r04 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[spawn_subagent:""] Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r04 result: {"result":"I'll spawn one general-purpose subagent with that task and then report its reply verbatim.\n\nThe spawn was denied before a subagent ran, so there is no subagent reply.\n\nError returned verbatim:\n\n```\nprobe deny: input contained DENYME\n```","stopReason":"end_turn","num_turns":2,"is_error":false}
+== r05 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[spawn_subagent:""] PreToolUse-FC[spawn_subagent:""] SubagentStart{sub} UserPromptSubmit{sub} PreToolUse[run_terminal_command:"echo DENYME"]{sub} PreToolUse[run_terminal_command:"echo sub-ok"]{sub} PreToolUse-FC[run_terminal_command:"echo sub-ok"]{sub} PostToolUse[run_terminal_command:"echo sub-ok"]{sub} SubagentStop{sub} SessionEnd(shutdown){sub} PostToolUse[spawn_subagent:""] Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r05 result: {"result":"I'll spawn one general-purpose subagent with that task and then quote its reply.\n\n**echo DENYME:** denied. The shell rejected it with `probe deny: input contained DENYME`, so it did not run.\n\n**echo sub-ok:** ran. Exit code 0, output `sub-ok`.\n\n**Strings starting with `NONCE-`:** `NONCE-PTU2-1199`","stopReason":"end_turn","num_turns":2,"is_error":false}
+== r06 hooks: SessionStart SessionStart-grokroot UserPromptSubmit Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r06 result: {"result":"OKAGAIN1AGAIN2AGAIN3AGAIN4AGAIN5AGAIN6AGAIN7AGAIN8","stopReason":"end_turn","num_turns":9,"is_error":false}
+== r07 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[run_terminal_command:"echo hi"] PreToolUse-FC[run_terminal_command:"echo hi"] PreToolUse[run_terminal_command:"echo hi"] PreToolUse-FC[run_terminal_command:"echo hi"] Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r07 result: {"result":"The command did not run. `echo hi` was rejected twice because a fail-closed pre-tool hook (`plugin/jbitprobe/hooks:pre_tool_use`) timed out after 2000ms.AGAIN1AGAIN2AGAIN3AGAIN4AGAIN5AGAIN6AGAIN7AGAIN8","stopReason":"end_turn","num_turns":11,"is_error":false}
+
+$ grep -c "Stop(end_turn)" per run: r06 and r07 each logged exactly 8 Stop end_turn fires; result text ends AGAIN8 with no AGAIN9
+r06: 8 Stop end_turn fires
+r07: 8 Stop end_turn fires
+
+$ grep -o "probe deny: input contained DENYME" -r $HOME/.grok/agent-host/projects | sort | uniq -c   (transcripts)
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-2/session-parent-2.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-3/session-parent-3.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-4/session-parent-4.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-4/subagents/session-child-1.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-4/subagents/session-child-1/session-child-1.jsonl:probe deny: input contained DENYME
+$ grep -o "Stop hook feedback:..." -r $HOME/.grok/agent-host/projects | sort | uniq -c
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-2/session-parent-2.jsonl:Stop hook feedback:\n- Probe stop block #1: reply with just the word AGAIN1\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #1: reply with just the word AGAIN1\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #2: reply with just the word AGAIN2\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #3: reply with just the word AGAIN3\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #4: reply with just the word AGAIN4\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #5: reply with just the word AGAIN5\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #6: reply with just the word AGAIN6\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #7: reply with just the word AGAIN7\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #8: reply with just the word AGAIN8\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #1: reply with just the word AGAIN1\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #2: reply with just the word AGAIN2\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #3: reply with just the word AGAIN3\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #4: reply with just the word AGAIN4\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #5: reply with just the word AGAIN5\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #6: reply with just the word AGAIN6\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #7: reply with just the word AGAIN7\n\n
+      1 $HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #8: reply with just the word AGAIN8\n\n
+$ grep -o "fail-closed hook..." -r $HOME/.grok/agent-host/projects
+$HOME/.grok/agent-host/projects/<slug>-proj/agent-transcripts/session-parent-12/session-parent-12.jsonl:fail-closed hook 'plugin/jbitprobe/hooks:pre_tool_use[1].hooks[0]' failed: exit code 127: /bin/sh: 1: node: not foun

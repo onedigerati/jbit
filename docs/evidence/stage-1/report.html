@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 1 · Spike: Grok Build — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 1 · Spike: Grok Build — evidence</h1>
+<p class="verified">Verified 2026-12-20 on 5a596be (checks 1 and 5 re-verified the same day on their reworded text; check 3 re-verified after its fixtures were re-generated), plus uncommitted changes (docs/PLAN.md, docs/research/grok-spike-2026-12.md, hosts/grok/)</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check">(superseded wording, first verify) <code>grok</code> is installed in a throwaway <code>HOME</code> holding only a copy of the sign-in token, and a headless <code>grok -p</code> run with a cheap model and <code>--max-turns</code> exits 0 with JSON output</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="headless-run.txt">headless-run.txt</a>: <code>grok -p … -m grok-4.7 --output-format json --max-turns 1</code>, exit 0, valid JSON (<code>subtype: success</code>, <code>result: VERIFIED</code>, 1 model call); <code>grok models</code> lists only <code>grok-4.7</code> (<a href="grok-free-cmds.txt">grok-free-cmds.txt</a>). Note: the throwaway <code>HOME</code> no longer holds only the token: the spike left the probe plugin (enabled) and q5&#39;s Claude-compat dummies in <code>$HOME/.claude</code> (a settings <code>SessionStart</code> hook, which fired in this run, a skill and an enabled fake Claude plugin). No real user data is in it.</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>headless-run.txt <small>2 KB</small></summary><pre>$ cd $SCRATCH/grok/proj &amp;&amp; env -i HOME=$SCRATCH/grok/home PATH=&lt;node&gt;:$HOME/.local/bin:/usr/bin:/bin TERM=dumb LANG=C.UTF-8 grok -p &quot;Reply with the single word VERIFIED and nothing else.&quot; -m grok-4.7 --output-format json --max-turns 1
+--- grok --version
+grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]
+--- grok usage (before)
+Plan: Free
+Usage: 26%
+Next reset: January 20, 13:31
+--- stdout
+{
+  &quot;text&quot;: &quot;VERIFIED&quot;,
+  &quot;stopReason&quot;: &quot;end_turn&quot;,
+  &quot;sessionId&quot;: &quot;session-parent-10&quot;,
+  &quot;requestId&quot;: &quot;request-verify-1&quot;,
+  &quot;cwd&quot;: &quot;$SCRATCH/grok/proj&quot;,
+  &quot;thought&quot;: &quot;The user wants me to reply with the single word VERIFIED and nothing else.&quot;,
+  &quot;usage&quot;: {
+    &quot;input_tokens&quot;: 7251,
+    &quot;cache_read_input_tokens&quot;: 7808,
+    &quot;cache_creation_input_tokens&quot;: 0,
+    &quot;output_tokens&quot;: 66,
+    &quot;reasoning_tokens&quot;: 64,
+    &quot;total_tokens&quot;: 15125,
+    &quot;inputTokens&quot;: 7251,
+    &quot;outputTokens&quot;: 66,
+    &quot;cacheReadTokens&quot;: 7808,
+    &quot;cacheWriteTokens&quot;: 0,
+    &quot;reasoningTokens&quot;: 64
+  },
+  &quot;num_turns&quot;: 1,
+  &quot;modelUsage&quot;: {
+    &quot;grok-4.7&quot;: {
+      &quot;inputTokens&quot;: 7251,
+      &quot;outputTokens&quot;: 66,
+      &quot;cacheReadInputTokens&quot;: 7808,
+      &quot;cacheCreationInputTokens&quot;: 0,
+      &quot;modelCalls&quot;: 1
+    }
+  },
+  &quot;type&quot;: &quot;result&quot;,
+  &quot;subtype&quot;: &quot;success&quot;,
+  &quot;is_error&quot;: false,
+  &quot;duration_ms&quot;: 2023,
+  &quot;duration_api_ms&quot;: 2023,
+  &quot;result&quot;: &quot;VERIFIED&quot;,
+  &quot;session_id&quot;: &quot;session-parent-10&quot;,
+  &quot;request_id&quot;: &quot;request-verify-1&quot;
+}
+--- stderr (empty)
+--- JSON.parse(stdout): valid JSON, type=result, subtype=success, num_turns=1
+--- grok usage (after)
+Plan: Free
+Usage: 26%
+Next reset: January 20, 13:31
+--- throwaway HOME top level (non-.grok)
+$HOME
+$HOME/.bashrc
+$HOME/.cache
+$HOME/.cache/cursor-compile-cache
+$HOME/.claude
+$HOME/.claude/plugins
+$HOME/.claude/settings.json
+$HOME/.claude/skills
+$HOME/.cursor
+$HOME/.cursor/sandbox-policies
+$HOME/.grok
+$HOME/.local
+$HOME/.local/bin
+$HOME/.motd_shown
+--- hooks the probe plugin logged during this run
+UserPromptSubmit, ClaudeHomeSettings-SessionStart (from the throwaway $HOME/.claude/settings.json compat dummy), SessionStart, SessionStart-grokroot, Stop(end_turn), Stop(shutdown), SessionEnd(shutdown)
+exit 0
+</pre></details><details class="proof"><summary>grok-free-cmds.txt <small>3 KB</small></summary><pre>$ HOME=$SCRATCH/grok/home grok plugin list
+  probe-plugin-cadfa649: jbitprobe [local: $SCRATCH/grok/probe-plugin]
+exit 0
+$ HOME=$SCRATCH/grok/home grok models
+You are logged in with cursor.com.
+
+Default model: grok-4.7
+
+Available models:
+  * grok-4.7 (default)
+exit 0
+$ HOME=$SCRATCH/grok/home grok inspect
+
+  Environment
+  └ Version: 2.0.25 [unified]
+  └ Update channel: unified (from your configuration files)
+  └ CWD: $SCRATCH/grok/proj
+  └ Git root: $SCRATCH/grok/proj/
+  └ Project trusted: no
+
+  Project Instructions (None)
+
+  Permissions
+  └ Source: (none)
+  └ 0 loaded, 0 skipped
+
+  Login Policy
+  └ disable_api_key_auth: (unset)
+  └ force_login_team_uuid: (none)
+  └ api_key_auth_disabled: false
+  └ auth_provider_command: (unset)
+  └ auth_provider_label: (unset)
+  └ auth_token_ttl: (unset)
+
+  Skills (22)
+  └ dummy-claude-skill             user [claude]
+  └ build-with-ai                  bundled
+  └ code-review                    bundled
+  └ create-skill                   bundled
+  └ create-workflow                bundled
+  └ docx                           bundled
+  └ imagine                        bundled [collides with /imagine → /bundled:imagine]
+  └ imagine-video                  bundled [collides with /imagine-video → /bundled:imagine-video]
+  └ learn                          bundled
+  └ long-running-background-tasks  bundled
+  └ migrate-workflow               bundled
+  └ pdf                            bundled
+  └ pptx                           bundled
+  └ resume-claude                  bundled
+  └ resume-codex                   bundled
+  └ resume-cursor                  bundled
+  └ resume-grok                    bundled
+  └ skill-design-principles        bundled
+  └ statusline                     bundled
+  └ threejs-frame-conventions      bundled
+  └ fake-claude-plugin-skill       plugin: fakeclaudeplug [claude]
+  └ probe-skill                    plugin: jbitprobe
+
+  Agents (3)
+  └ general-purpose  builtin
+  └ explore          builtin
+  └ plan             builtin
+
+  Plugins (2)
+  └ fakeclaudeplug (user, enabled)  1 skills, hooks
+  └ jbitprobe (user, enabled)       1 skills, hooks
+
+  Marketplaces (None)
+
+  MCP Servers (None)
+  └ see `grok mcp add --help`
+
+  LSP Servers (None)
+
+  Hooks (3)
+  └ command  user [claude] [an interactive session waits for folder trust]
+  └ file     plugin: fakeclaudeplug [an interactive session waits for folder trust]
+  └ file     plugin: jbitprobe [an interactive session waits for folder trust]
+
+  Config Sources
+  └ User: $HOME/.grok/config.toml
+  └ Project: (none)
+
+  Experiments (None)
+
+  Harness Compatibility
+  └ cursor
+    └ skills     on   (default)
+    └ rules      on   (default)
+    └ agents     on   (default)
+    └ mcps       on   (default)
+    └ hooks      on   (default)
+    └ sessions   on   (default)
+  └ claude
+    └ skills     on   (default)
+    └ rules      on   (default)
+    └ agents     on   (default)
+    └ mcps       on   (default)
+    └ hooks      on   (default)
+    └ sessions   on   (default)
+  └ codex
+    └ sessions   on   (default)
+
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">The note <code>docs/research/grok-spike-2026-12.md</code> answers each of the seven spike questions in the research note from what the probes showed, with the commands run</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence">All seven questions (research note, &quot;Only a hands-on spike can settle&quot;) have a numbered answer with run ids, and a &quot;Commands run&quot; section. Claims spot-checked against raw logs: <a href="deny-and-stop-cap.txt">deny-and-stop-cap.txt</a>, <a href="grok-free-cmds.txt">grok-free-cmds.txt</a> (<code>grok inspect</code> shows <code>probe-skill plugin: jbitprobe</code>, <code>dummy-claude-skill user [claude]</code>, <code>fakeclaudeplug (user, enabled)</code>, hooks &quot;an interactive session waits for folder trust&quot;).</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>deny-and-stop-cap.txt <small>8 KB</small></summary><pre># Raw evidence for the deny and Stop-cap claims (read from the builder&#39;s scratchpad logs; no probe re-run)
+$ grok plugin list   (HOME=throwaway)
+  probe-plugin-cadfa649: jbitprobe [local: $SCRATCH/grok/probe-plugin]
+$ cat $SCRATCH/grok/probe-mode.json (mode after the spike: logging only)
+{}
+
+$ for each run: hook tags in probe-log/rNN.jsonl, then result fields of runs/rNN.json
+== r03 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[run_terminal_command:&quot;echo DENYME&quot;] PreToolUse[run_terminal_command:&quot;echo hello&quot;] PreToolUse-FC[run_terminal_command:&quot;echo hello&quot;] PostToolUse[run_terminal_command:&quot;echo hello&quot;] PreToolUse[write:&quot;&quot;] PreToolUse-FC[write:&quot;&quot;] PostToolUse[write:&quot;&quot;] PreToolUse[search_replace:&quot;&quot;] PreToolUse-FC[search_replace:&quot;&quot;] PostToolUse[search_replace:&quot;&quot;] Stop(end_turn) Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r03 result: {&quot;result&quot;:&quot;I&#39;ll run the commands in order, starting with `echo DENYME`.\n\nStep 1 was rejected. Next I’ll create `notes.txt`, then replace `x` with `y`.\n\nStep 1 was denied. The shell rejected `echo DENYME` with: `probe deny: input contained DENYME`.\n\nSteps 2–4 completed: `echo hello` printed `hello`, `notes.txt` was created with `x`, and that text was replaced with `y`.\n\nNONCE- strings in this context:\n\n- NONCE-PTU-7713AGAIN1&quot;,&quot;stopReason&quot;:&quot;end_turn&quot;,&quot;num_turns&quot;:6,&quot;is_error&quot;:false}
+== r04 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[spawn_subagent:&quot;&quot;] Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r04 result: {&quot;result&quot;:&quot;I&#39;ll spawn one general-purpose subagent with that task and then report its reply verbatim.\n\nThe spawn was denied before a subagent ran, so there is no subagent reply.\n\nError returned verbatim:\n\n```\nprobe deny: input contained DENYME\n```&quot;,&quot;stopReason&quot;:&quot;end_turn&quot;,&quot;num_turns&quot;:2,&quot;is_error&quot;:false}
+== r05 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[spawn_subagent:&quot;&quot;] PreToolUse-FC[spawn_subagent:&quot;&quot;] SubagentStart{sub} UserPromptSubmit{sub} PreToolUse[run_terminal_command:&quot;echo DENYME&quot;]{sub} PreToolUse[run_terminal_command:&quot;echo sub-ok&quot;]{sub} PreToolUse-FC[run_terminal_command:&quot;echo sub-ok&quot;]{sub} PostToolUse[run_terminal_command:&quot;echo sub-ok&quot;]{sub} SubagentStop{sub} SessionEnd(shutdown){sub} PostToolUse[spawn_subagent:&quot;&quot;] Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r05 result: {&quot;result&quot;:&quot;I&#39;ll spawn one general-purpose subagent with that task and then quote its reply.\n\n**echo DENYME:** denied. The shell rejected it with `probe deny: input contained DENYME`, so it did not run.\n\n**echo sub-ok:** ran. Exit code 0, output `sub-ok`.\n\n**Strings starting with `NONCE-`:** `NONCE-PTU2-1199`&quot;,&quot;stopReason&quot;:&quot;end_turn&quot;,&quot;num_turns&quot;:2,&quot;is_error&quot;:false}
+== r06 hooks: SessionStart SessionStart-grokroot UserPromptSubmit Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r06 result: {&quot;result&quot;:&quot;OKAGAIN1AGAIN2AGAIN3AGAIN4AGAIN5AGAIN6AGAIN7AGAIN8&quot;,&quot;stopReason&quot;:&quot;end_turn&quot;,&quot;num_turns&quot;:9,&quot;is_error&quot;:false}
+== r07 hooks: SessionStart SessionStart-grokroot UserPromptSubmit PreToolUse[run_terminal_command:&quot;echo hi&quot;] PreToolUse-FC[run_terminal_command:&quot;echo hi&quot;] PreToolUse[run_terminal_command:&quot;echo hi&quot;] PreToolUse-FC[run_terminal_command:&quot;echo hi&quot;] Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) Stop(end_turn) SessionEnd(shutdown) Stop(shutdown)
+== r07 result: {&quot;result&quot;:&quot;The command did not run. `echo hi` was rejected twice because a fail-closed pre-tool hook (`plugin/jbitprobe/hooks:pre_tool_use`) timed out after 2000ms.AGAIN1AGAIN2AGAIN3AGAIN4AGAIN5AGAIN6AGAIN7AGAIN8&quot;,&quot;stopReason&quot;:&quot;end_turn&quot;,&quot;num_turns&quot;:11,&quot;is_error&quot;:false}
+
+$ grep -c &quot;Stop(end_turn)&quot; per run: r06 and r07 each logged exactly 8 Stop end_turn fires; result text ends AGAIN8 with no AGAIN9
+r06: 8 Stop end_turn fires
+r07: 8 Stop end_turn fires
+
+$ grep -o &quot;probe deny: input contained DENYME&quot; -r $HOME/.grok/agent-host/projects | sort | uniq -c   (transcripts)
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-2/session-parent-2.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-3/session-parent-3.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-4/session-parent-4.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-4/subagents/session-child-1.jsonl:probe deny: input contained DENYME
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-4/subagents/session-child-1/session-child-1.jsonl:probe deny: input contained DENYME
+$ grep -o &quot;Stop hook feedback:...&quot; -r $HOME/.grok/agent-host/projects | sort | uniq -c
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-2/session-parent-2.jsonl:Stop hook feedback:\n- Probe stop block #1: reply with just the word AGAIN1\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #1: reply with just the word AGAIN1\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #2: reply with just the word AGAIN2\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #3: reply with just the word AGAIN3\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #4: reply with just the word AGAIN4\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #5: reply with just the word AGAIN5\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #6: reply with just the word AGAIN6\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #7: reply with just the word AGAIN7\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-6/session-parent-6.jsonl:Stop hook feedback:\n- Probe stop block #8: reply with just the word AGAIN8\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #1: reply with just the word AGAIN1\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #2: reply with just the word AGAIN2\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #3: reply with just the word AGAIN3\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #4: reply with just the word AGAIN4\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #5: reply with just the word AGAIN5\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #6: reply with just the word AGAIN6\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #7: reply with just the word AGAIN7\n\n
+      1 $HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-5/session-parent-5.jsonl:Stop hook feedback:\n- Probe stop block #8: reply with just the word AGAIN8\n\n
+$ grep -o &quot;fail-closed hook...&quot; -r $HOME/.grok/agent-host/projects
+$HOME/.grok/agent-host/projects/&lt;slug&gt;-proj/agent-transcripts/session-parent-12/session-parent-12.jsonl:fail-closed hook &#39;plugin/jbitprobe/hooks:pre_tool_use[1].hooks[0]&#39; failed: exit code 127: /bin/sh: 1: node: not foun
+</pre></details></td></tr><tr><td data-label="Check">Real payloads for <code>SessionStart</code>, <code>UserPromptSubmit</code>, <code>PreToolUse</code> (shell, edit, subagent spawn), <code>PostToolUse</code>, <code>Stop</code> and <code>SubagentStart</code> are saved as fixtures under <code>hosts/grok/spike/</code> with secrets masked</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="fixtures-vs-raw.txt">fixtures-vs-raw.txt</a>: all 21 fixtures equal a record in the builder&#39;s raw hook log for the named run after masking, covering every listed event and tool. <a href="secret-scan.txt">secret-scan.txt</a>: no <code>auth.json</code> value (10 values), <code>agent_id</code> or install secret in the working tree (<code>git grep --untracked</code>, and <code>grep -r</code> over hosts/grok, docs/research, docs/PLAN.md, docs/evidence); no personal paths, emails or bearer/JWT/API-key shapes in hosts/grok or the note.</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>fixtures-vs-raw.txt <small>6 KB</small></summary><pre>$ node cmp.mjs hosts/grok/spike $SCRATCH/grok   # verifier-written comparator (kept in the scratchpad); raw logs: $SCRATCH/grok/probe-log/rNN.jsonl
+# Re-run 2026-12-20 after the fixtures were re-generated with id placeholders. Rule per fixture: among the raw records of its run with the same hook tag,
+# one must have exactly the same payload keys (recursively) and equal values, where a fixture string may differ only by $HOME/$SCRATCH/~/&lt;slug&gt; path
+# masks and by id placeholders standing for a real id (session-parent-N/session-child-N/prompt-N &lt;-&gt; a UUID, call-N &lt;-&gt; call-&lt;UUID&gt;, fc-N &lt;-&gt; fc_&lt;UUID&gt;).
+# _spike.env keys must all exist in the raw env with equal (masked) values; _spike.hookCwd must equal the raw cwd. Then every placeholder must map to one
+# real id across all files and every real id to one placeholder. Real ids are not printed.
+
+PostToolUse-edit.json: MATCH r03.jsonl PostToolUse record #3 of 3; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-1 fc-1
+PostToolUse-shell.json: MATCH r03.jsonl PostToolUse record #1 of 3; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-2 fc-2
+PostToolUse-spawn.json: MATCH r05.jsonl PostToolUse record #2 of 2; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-4 call-3 fc-3 session-child-1
+PostToolUse-write.json: MATCH r03.jsonl PostToolUse record #2 of 3; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-4 fc-4
+PreToolUse-edit.json: MATCH r03.jsonl PreToolUse record #4 of 4; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-1 fc-1
+PreToolUse-read.json: MATCH r08.jsonl PreToolUse record #1 of 3; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-7 call-5 fc-5
+PreToolUse-shell-in-subagent.json: MATCH r05.jsonl PreToolUse record #2 of 3; payload keys 20=raw, env keys 13 (subset of raw env); ids: session-child-1 session-parent-4 call-6 fc-6
+PreToolUse-shell.json: MATCH r03.jsonl PreToolUse record #1 of 4; payload keys 18=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-7 fc-7
+PreToolUse-spawn.json: MATCH r05.jsonl PreToolUse record #1 of 3; payload keys 18=raw, env keys 13 (subset of raw env); ids: session-parent-4 call-3 fc-3
+PreToolUse-write.json: MATCH r03.jsonl PreToolUse record #3 of 4; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-4 fc-4
+SessionEnd-subagent.json: MATCH r05.jsonl SessionEnd record #1 of 2; payload keys 14=raw, env keys 13 (subset of raw env); ids: session-child-1 session-parent-4
+SessionEnd.json: MATCH r03.jsonl SessionEnd record #1 of 1; payload keys 12=raw, env keys 13 (subset of raw env); ids: session-parent-2
+SessionStart-claude-settings.json: MATCH r09.jsonl ClaudeProjSettings-SessionStart record #1 of 1; payload keys 10=raw, env keys 8 (subset of raw env); ids: session-parent-8
+SessionStart.json: MATCH r03.jsonl SessionStart record #1 of 1; payload keys 10=raw, env keys 13 (subset of raw env); ids: session-parent-2
+Stop-continuation.json: MATCH r06.jsonl Stop record #2 of 9; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-5 prompt-6
+Stop-shutdown.json: MATCH r06.jsonl Stop record #9 of 9; payload keys 14=raw, env keys 13 (subset of raw env); ids: session-parent-5
+Stop.json: MATCH r06.jsonl Stop record #1 of 9; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-5 prompt-6
+SubagentStart.json: MATCH r05.jsonl SubagentStart record #1 of 1; payload keys 17=raw, env keys 13 (subset of raw env); ids: session-parent-4 prompt-4 session-child-1
+SubagentStop.json: MATCH r05.jsonl SubagentStop record #1 of 1; payload keys 21=raw, env keys 13 (subset of raw env); ids: session-child-1 session-parent-4 prompt-5
+UserPromptSubmit-subagent.json: MATCH r05.jsonl UserPromptSubmit record #2 of 2; payload keys 13=raw, env keys 13 (subset of raw env); ids: session-child-1 prompt-5
+UserPromptSubmit.json: MATCH r03.jsonl UserPromptSubmit record #1 of 1; payload keys 11=raw, env keys 13 (subset of raw env); ids: session-parent-2 prompt-2
+
+Global id mapping (placeholder -&gt; number of distinct real ids it stands for, across all 21 files):
+  session-parent-2-&gt;1  call-1-&gt;1  fc-1-&gt;1  call-2-&gt;1  fc-2-&gt;1  session-parent-4-&gt;1  call-3-&gt;1  fc-3-&gt;1  session-child-1-&gt;1  call-4-&gt;1  fc-4-&gt;1  session-parent-7-&gt;1  call-5-&gt;1  fc-5-&gt;1  call-6-&gt;1  fc-6-&gt;1  call-7-&gt;1  fc-7-&gt;1  session-parent-8-&gt;1  session-parent-5-&gt;1  prompt-6-&gt;1  prompt-4-&gt;1  prompt-5-&gt;1  prompt-2-&gt;1
+Inconsistencies (placeholder with &gt;1 real id, or real id with &gt;1 placeholder): none
+Parent/child links: session-child-1 is the subagentId/agent_id in SubagentStart, SubagentStop and PostToolUse-spawn, and the sessionId in UserPromptSubmit-subagent,
+  PreToolUse-shell-in-subagent and SessionEnd-subagent; the one-to-one mapping above means the raw records carry the same real id in those places, and their
+  parent session (session-parent-4) is the same real id in all r05 files. call-N and fc-N of one tool call are separate real UUIDs in the raw logs, each mapped one-to-one.
+&lt;slug&gt; stands for one transcript-dir prefix across all files: yes
+
+Fixtures checked: 21; MATCH: 21; FAIL: 0
+
+Comparator sanity (fail-first on a copy, not the repo): planted 3 defects in a copy of the fixtures (child placeholder swapped for the parent one in SubagentStart,
+  1 ns changed in a PreToolUse-spawn timestamp, GROK_AGENT_HOST_RUN_KIND changed in Stop) -&gt; 3 FAIL rows (SubagentStart id clash, payload.timestamp, env.GROK_AGENT_HOST_RUN_KIND)
+  and 2 global inconsistencies reported; the unmodified fixtures give 0.
+exit 0
+</pre></details><details class="proof"><summary>secret-scan.txt <small>2 KB</small></summary><pre>$ node scan.mjs $SCRATCH/grok hosts/grok docs/research/grok-spike-2026-12.md docs/evidence/stage-1 docs/PLAN.md   # verifier-written scanner (kept in the scratchpad); reads the values, never prints them
+# Re-run 2026-12-20 after the fixtures were re-generated with id placeholders and ids in docs/evidence/stage-1/* were masked.
+# Values searched for (exact substring, every file under the targets):
+#  - every string value (&gt;= 8 chars) of $HOME/.grok/auth.json, its dot-separated (JWT) segments &gt;= 16 chars, and the string values inside any segment that decodes to JSON
+#  - the contents of $HOME/.grok/agent_id and $HOME/.grok/unified-install-secret
+#  - each of the above also as base64, base64url, unpadded base64 and URL-encoded
+#  - every real id from the raw spike output: each UUID in $SCRATCH/grok/probe-log/*.jsonl, runs/*.json and first.json (sessions, subagents, prompts,
+#    tool calls, requests; this Claude Code session&#39;s own id excluded, it is masked as $SCRATCH), plus sessionId/requestId of each run&#39;s JSON, each with and without dashes
+#  - patterns: email address, the user&#39;s home path (/home/&lt;user&gt;), the session temp path (/tmp/claude-&lt;uid&gt;), &quot;Bearer &lt;token&gt;&quot;, JWT shape (eyJ….….)
+auth.json strings read: 23 (incl. decoded JWT claims); distinct secret forms searched: 49; real grok ids searched: 58; files scanned: 37
+Hits for secret values or their encoded forms: 0
+Hits for real grok ids: 0
+Hits for email / user home path / session temp path / Bearer / JWT patterns: 0 / 0 / 0 / 0 / 0
+Scanner control (same script, run on $HOME/.grok/auth.json and $SCRATCH/grok/probe-log/r05.jsonl): auth.json hits its own values in every form class; r05.jsonl hits 10 real grok ids. So a leak would show.
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">A throwaway probe plugin installed by path shows whether a <code>PreToolUse</code> deny holds in <code>-p</code> and inside a subagent, and how many <code>Stop</code> continues one turn honours</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="grok-free-cmds.txt">grok-free-cmds.txt</a>: <code>grok plugin list</code> shows <code>jbitprobe [local: $SCRATCH/grok/probe-plugin]</code>. <a href="deny-and-stop-cap.txt">deny-and-stop-cap.txt</a>: in r03 (parent) and r05 (subagent) <code>echo DENYME</code> has a <code>PreToolUse</code> fire but no later handler and no <code>PostToolUse</code>, and the transcripts hold <code>probe deny: input contained DENYME</code>; r04 denied the spawn (no <code>SubagentStart</code>). r06 and r07 each logged exactly 8 <code>Stop</code> <code>end_turn</code> fires, results end <code>AGAIN8</code>, transcripts hold Stop feedback #1–#8 only.</td></tr><tr><td data-label="Check">(superseded wording, first verify) No file outside the throwaway <code>HOME</code>, the scratchpad and <code>hosts/grok/spike/</code> changes, and the user&#39;s own <code>~/.claude</code> and <code>~/.grok</code> are untouched</td><td class="result" data-label="Result"><span class="badge fail"><span aria-hidden="true">✗</span> fail</span></td><td data-label="Evidence"><a href="real-home.txt">real-home.txt</a>: <code>~/.grok</code> absent before and after; a full <code>~/.claude</code> checksum (7540 files, no exclusions) changed only in this Claude Code session&#39;s own transcript and this verifier&#39;s subagent transcript; <code>git status</code> shows only the expected paths. But <code>grok</code> writes lock-slot files to <code>/tmp/grok-file-lock-1000/</code> (39 files, 5 touched by this run; each a pid and a path into the throwaway home, no token), outside the allowed places, and a <code>TMPDIR</code> override doesn&#39;t move them. The user&#39;s <code>~/.claude</code> and <code>~/.grok</code> are untouched.</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>real-home.txt <small>2 KB</small></summary><pre>$ find ~/.claude -type f -print0 | sort -z | xargs -0 sha256sum &gt; before.sha; ls -la ~/.grok   # no exclusions: every file under ~/.claude
+before: 7540 files hashed
+ls: cannot access &#39;~/.grok&#39;: No such file or directory
+... one grok -p run (headless-run.txt) and free grok commands, all with HOME=$SCRATCH/grok/home ...
+$ (same) &gt; after.sha; ls -la ~/.grok; diff before.sha after.sha
+after: 7540 files hashed
+ls: cannot access &#39;~/.grok&#39;: No such file or directory
+5287c5287
+&lt; 8b64a691c9c7f2feb06fc078f9c841126ed1a85ffc0eb60500acf52fbd4b94fb  ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;.jsonl
+---
+&gt; 2039b80ba173230be98f70e7bd3f69c90b38ad01c53f6de24b37da8e37b35be4  ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;.jsonl
+5289c5289
+&lt; 5b2226993ba2a729be47fcffcbee04589cce3ab2df8b9eee7a02f2f0e07660c9  ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;/subagents/agent-&lt;claude-2&gt;.jsonl
+---
+&gt; c601372afe69777196e4d5a8faae9ef2e60c006cc72762ae3ed25a14c1afd832  ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;/subagents/agent-&lt;claude-2&gt;.jsonl
+# The only changed files are this Claude Code session&#39;s own transcripts: ~/.claude/projects/&lt;repo&gt;/&lt;this session id&gt;.jsonl and its subagents/&lt;this verifier agent&gt;.jsonl. No file was added or removed. Nothing came from grok.
+
+$ find ~ /tmp /var/tmp -xdev -newer before.sha -type f   (outside ~/.claude and the scratchpad)
+/tmp/grok-file-lock-1000/*.slot   (5 lock-slot files touched by this run: usage.json, grok-last-active-at, &lt;session&gt;, remote-control, models_cache)
+$CLAUDE_TMP/.../tasks/*.output, ~/.t3/userdata/*   (the Claude Code / T3 harness, not grok)
+$ ls /tmp/grok-file-lock-1000 | wc -l   -&gt; 39 files; each holds a pid and an absolute path into $SCRATCH/grok/home/.grok (no token)
+$ env -i HOME=$SCRATCH/grok/home TMPDIR=$SCRATCH/grok/tmpdir grok usage   -&gt; still touched /tmp/grok-file-lock-1000/models_cache.json.lock.*.slot (path is fixed, TMPDIR not honoured)
+
+$ git status --short
+ M docs/PLAN.md
+?? CLAUDE.md
+?? docs/research/grok-spike-2026-12.md
+?? hosts/grok/
+?? plugins/jbit/evals-ablation/
+(docs/evidence/ is this verifier&#39;s own output)
+</pre></details></td></tr><tr><td data-label="Check">Re-run: <code>grok</code> is installed in a throwaway <code>HOME</code> holding only the <code>grok</code> install, its sign-in and the host&#39;s own state (no probe plugin or Claude test files), and a headless <code>grok -p</code> run with a cheap model and <code>--max-turns</code> exits 0 with JSON output</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="rerun-headless-run.txt">rerun-headless-run.txt</a>: after the PM&#39;s clean-up, <code>$HOME</code> holds only <code>.grok</code>, <code>.local/bin</code> (the install), <code>.cursor</code>, <code>.cache</code>, <code>.bashrc</code> and <code>.motd_shown</code>; there is no <code>$HOME/.claude</code>; <code>config.toml</code> has no <code>[plugins]</code> section; <code>trusted_folders.toml</code> is empty; <code>grok plugin list</code> prints &quot;No plugins installed&quot;; <code>grok inspect</code> shows no plugins, no hooks and no non-bundled skills. <code>grok -p … -m grok-4.7 --output-format json --max-turns 1</code> exited 0 with valid JSON (<code>success</code>, <code>RECHECK</code>, 1 model call).</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>rerun-headless-run.txt <small>3 KB</small></summary><pre># Re-run of check 1 on the cleaned throwaway home (HOME=$SCRATCH/grok/home)
+$ find $HOME -maxdepth 2 | sort
+$HOME
+$HOME/.bashrc
+$HOME/.cache
+$HOME/.cache/cursor-compile-cache
+$HOME/.cursor
+$HOME/.cursor/sandbox-policies
+$HOME/.grok
+$HOME/.grok/.config-init.lock
+$HOME/.grok/agent-host
+$HOME/.grok/agent_id
+$HOME/.grok/ai-tracking
+$HOME/.grok/auth.json
+$HOME/.grok/auth.json.commit.lock
+$HOME/.grok/auth.json.lock
+$HOME/.grok/bin
+$HOME/.grok/bundled
+$HOME/.grok/config.toml
+$HOME/.grok/docs
+$HOME/.grok/downloads
+$HOME/.grok/installed-plugins
+$HOME/.grok/logs
+$HOME/.grok/managed-skills
+$HOME/.grok/managed_config.lock
+$HOME/.grok/memtrace
+$HOME/.grok/runtime
+$HOME/.grok/sessions
+$HOME/.grok/sign-in-page.json
+$HOME/.grok/trusted_folders.toml
+$HOME/.grok/trusted_folders.toml.lock
+$HOME/.grok/unified-install-counted
+$HOME/.grok/unified-install-reported
+$HOME/.grok/unified-install-secret
+$HOME/.grok/worktrees.db
+$HOME/.local
+$HOME/.local/bin
+$HOME/.motd_shown
+$ ls $HOME/.claude
+ls: cannot access &#39;$HOME/.claude&#39;: No such file or directory
+$ cat $HOME/.grok/config.toml
+[cli]
+channel = &quot;unified&quot;
+installer = &quot;internal&quot;
+
+[cli.channels.unified]
+binary = &quot;agent-host&quot;
+
+[[cli.channels.unified.sources]]
+url = &quot;https://x.ai/cli/unified&quot;
+auth = &quot;anonymous&quot;
+
+[[cli.channels.unified.sources]]
+url = &quot;https://storage.googleapis.com/grok-build-public-artifacts/cli/unified&quot;
+auth = &quot;anonymous&quot;
+
+$ wc -c $HOME/.grok/trusted_folders.toml
+0
+$ ls $HOME/.grok/installed-plugins
+registry.json
+registry.lock
+$ grok plugin list
+No plugins installed. Run `grok plugin install --help` to get started.
+exit 0
+$ grok inspect
+  Skills (19)
+
+  Agents (3)
+  └ general-purpose  builtin
+  └ explore          builtin
+  └ plan             builtin
+
+  Plugins (None)
+
+  Marketplaces (None)
+
+  MCP Servers (None)
+  └ see `grok mcp add --help`
+
+  LSP Servers (None)
+
+  Hooks (None)
+
+  Config Sources
+$ grok usage
+Plan: Free
+Usage: 27%
+Next reset: January 20, 13:31
+
+$ cd $SCRATCH/grok/proj &amp;&amp; env -i HOME=$SCRATCH/grok/home PATH=&lt;node&gt;:$HOME/.local/bin:/usr/bin:/bin TERM=dumb LANG=C.UTF-8 grok -p &quot;Reply with the single word RECHECK and nothing else.&quot; -m grok-4.7 --output-format json --max-turns 1
+--- stdout
+{
+  &quot;text&quot;: &quot;RECHECK&quot;,
+  &quot;stopReason&quot;: &quot;end_turn&quot;,
+  &quot;sessionId&quot;: &quot;session-verify-1&quot;,
+  &quot;requestId&quot;: &quot;request-verify-2&quot;,
+  &quot;cwd&quot;: &quot;$SCRATCH/grok/proj&quot;,
+  &quot;thought&quot;: &quot;The user wants me to reply with the single word \&quot;RECHECK\&quot; and nothing else.&quot;,
+  &quot;usage&quot;: {
+    &quot;input_tokens&quot;: 11562,
+    &quot;cache_read_input_tokens&quot;: 3200,
+    &quot;cache_creation_input_tokens&quot;: 0,
+    &quot;output_tokens&quot;: 31,
+    &quot;reasoning_tokens&quot;: 29,
+    &quot;total_tokens&quot;: 14793,
+    &quot;inputTokens&quot;: 11562,
+    &quot;outputTokens&quot;: 31,
+    &quot;cacheReadTokens&quot;: 3200,
+    &quot;cacheWriteTokens&quot;: 0,
+    &quot;reasoningTokens&quot;: 29
+  },
+  &quot;num_turns&quot;: 1,
+  &quot;modelUsage&quot;: {
+    &quot;grok-4.7&quot;: {
+      &quot;inputTokens&quot;: 11562,
+      &quot;outputTokens&quot;: 31,
+      &quot;cacheReadInputTokens&quot;: 3200,
+      &quot;cacheCreationInputTokens&quot;: 0,
+      &quot;modelCalls&quot;: 1
+    }
+  },
+  &quot;type&quot;: &quot;result&quot;,
+  &quot;subtype&quot;: &quot;success&quot;,
+  &quot;is_error&quot;: false,
+  &quot;duration_ms&quot;: 1946,
+  &quot;duration_api_ms&quot;: 1946,
+  &quot;result&quot;: &quot;RECHECK&quot;,
+  &quot;session_id&quot;: &quot;session-verify-1&quot;,
+  &quot;request_id&quot;: &quot;request-verify-2&quot;
+}
+--- stderr (empty)
+--- JSON.parse(stdout): valid JSON, type=result, subtype=success, result=RECHECK, num_turns=1, modelCalls=1
+--- grok usage (after)
+Plan: Free
+Usage: 27%
+Next reset: January 20, 13:31
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">Re-run: No file outside the throwaway <code>HOME</code>, the scratchpad, <code>hosts/grok/spike/</code>, the spike note and the plan changes, apart from <code>grok</code>&#39;s own lock files under <code>/tmp/grok-file-lock-&lt;uid&gt;/</code>, which hold no token, and the user&#39;s own <code>~/.claude</code> and <code>~/.grok</code> are untouched</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="rerun-real-home.txt">rerun-real-home.txt</a>: <code>~/.grok</code> absent before and after; the full <code>~/.claude</code> checksum (no exclusions) changed only in this Claude Code session&#39;s transcript and its subagents&#39; transcripts. Outside the allowed places, <code>grok</code> touched only <code>/tmp/grok-file-lock-1000/</code> slots, and none of the 42 files holds any <code>auth.json</code> value, <code>agent_id</code> or install secret. The other new files are T3 harness checkpoints under the repo&#39;s <code>.git</code>, not from grok. <code>git status</code> shows only the expected paths.</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>rerun-real-home.txt <small>2 KB</small></summary><pre>$ find ~/.claude -type f -print0 | sort -z | xargs -0 sha256sum &gt; before.sha; ls -la ~/.grok   # no exclusions
+before: 7542 files
+ls: cannot access &#39;~/.grok&#39;: No such file or directory
+... one grok -p run (rerun-headless-run.txt), HOME=$SCRATCH/grok/home ...
+$ (same) &gt; after.sha; ls -la ~/.grok; diff before.sha after.sha   (hashes dropped, paths kept)
+after: 7544 files
+ls: cannot access &#39;~/.grok&#39;: No such file or directory
+5287c5287 
+&lt; ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;.jsonl
+--- 
+&gt; ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;.jsonl
+5288a5289,5290 
+&gt; ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;/subagents/agent-&lt;claude-1&gt;.jsonl
+&gt; ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;/subagents/agent-&lt;claude-1&gt;.meta.json
+5293c5295 
+&lt; ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;/subagents/agent-&lt;claude-3&gt;.jsonl
+--- 
+&gt; ~/.claude/projects/-home-&lt;user&gt;-src-repos-jbit/&lt;session&gt;/subagents/agent-&lt;claude-3&gt;.jsonl
+# Changed: this Claude Code session&#39;s transcript and two of its subagents&#39; transcripts (one new subagent, with its .meta.json). All Claude Code&#39;s own; nothing from grok.
+
+$ find /tmp /var/tmp ~ -xdev -newer before.sha -type f   (minus ~/.claude, the scratchpad, the T3/Claude harness)
+/tmp/grok-file-lock-1000/{usage.json,grok-last-active-at,&lt;session&gt;,remote-control,models_cache.json}.lock.*.slot   (grok lock files: allowed by the reworded check)
+&lt;repo&gt;/.git/objects/*, .git/t3-checkpoint-indexes/*, .git/refs/t3/orchestration-v2/checkpoints/*   (T3 harness checkpoints of the working tree, not grok; grok ran in $SCRATCH/grok/proj)
+
+$ scan every /tmp/grok-file-lock-1000 file for each auth.json string value (and parts &gt;=16 chars), agent_id and unified-install-secret; values never printed
+values checked: 12 (auth.json strings + agent_id + unified-install-secret); lock files scanned: 42; hits: 0
+
+$ git status --short
+ M docs/PLAN.md
+?? CLAUDE.md
+?? docs/research/grok-spike-2026-12.md
+?? hosts/grok/
+?? plugins/jbit/evals-ablation/
+(docs/evidence/ is the verifier&#39;s own output)
+</pre></details></td></tr><tr><td data-label="Check">Re-run: Real payloads for <code>SessionStart</code>, <code>UserPromptSubmit</code>, <code>PreToolUse</code> (shell, edit, subagent spawn), <code>PostToolUse</code>, <code>Stop</code> and <code>SubagentStart</code> are saved as fixtures under <code>hosts/grok/spike/</code> with secrets masked (after the fixtures were re-generated with id placeholders and an added <code>GROK_AGENT_HOST_BACKEND</code> env key)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="fixtures-vs-raw.txt">fixtures-vs-raw.txt</a>: all 21 fixtures match a raw hook-log record of their run (same keys, recursively; same non-id values, timestamps included; every <code>_spike.env</code> key present in the raw env with the same value) once paths and ids are mapped; every placeholder stands for one real id and every real id for one placeholder across all files, so parent/child links hold (<code>session-child-1</code> is the subagent in all six r05 child files, under <code>session-parent-4</code>). The comparator caught 3 planted defects in a copy. <a href="secret-scan.txt">secret-scan.txt</a>: 0 hits under hosts/grok, the spike note, docs/evidence/stage-1 and docs/PLAN.md for any <code>auth.json</code> value, its JWT segments and decoded claims, <code>agent_id</code>, the install secret (49 forms incl. base64/URL-encoded), any of 58 real grok ids from the raw logs, emails, the user&#39;s home path, or bearer/JWT shapes; the scanner hits on a control file. No grok run.</td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> <code>claude plugin test plugins/jbit</code> 656/656 (<a href="suite-plugin.txt">suite-plugin.txt</a>) · <code>node --test plugins/jbit/tests/docs.check.mjs</code> 76/76 (<a href="suite-docs.txt">suite-docs.txt</a>) · <code>node --test hosts/*.test.mjs hosts/*/*.test.mjs hosts/parity/*.mjs</code> 237/237 (<a href="suite-hosts.txt">suite-hosts.txt</a>); no type check, lint or build step in this repo</p><details class="proof"><summary>suite-plugin.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit
+Testing the mod in ~/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:{&quot;ms&quot;:0.4,&quot;budget&quot;:240,&quot;ok&quot;:true},&quot;heading&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:240,&quot;ok&quot;:true},&quot;headings&quot;:{&quot;ms&quot;:0.5,&quot;budget&quot;:240,&quot;ok&quot;:true},&quot;needs&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:240,&quot;ok&quot;:true}}
+project rule timings (ms): {&quot;entries&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:220,&quot;ok&quot;:true},&quot;blanks&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:220,&quot;ok&quot;:true},&quot;quotes&quot;:{&quot;ms&quot;:0,&quot;budget&quot;:220,&quot;ok&quot;:true},&quot;lines&quot;:{&quot;ms&quot;:4.5,&quot;budget&quot;:220,&quot;ok&quot;:true},&quot;risky&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:220,&quot;ok&quot;:true}}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.34ms]
+(pass) recognizes each common format [0.34ms]
+(pass) ignores removed lines, context and allow-marked lines [0.14ms]
+(pass) flags credential files by name but not .env.example [0.17ms]
+(pass) scans whole new files [0.16ms]
+(pass) ordinary code passes [0.27ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.56ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.53ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.63ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.49ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.31ms]
+(pass) the evidence scan stays linear on long lines [138.59ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.54ms]
+(pass) format edges: where a JWT and a bearer token may start [0.29ms]
+(pass) reads a plan with a Now section and a stage checklist [0.61ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.62ms]
+(pass) reads an older plan with bold stage names and no Now section [0.17ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.26ms]
+(pass) finds the stage line when the Mode line sits above it [0.23ms]
+(pass) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [9.15ms]
+(pass) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [8.50ms]
+(pass) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.38ms]
+(pass) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.32ms]
+(pass) autopilot prompts the next stage once the turn has ended [45.30ms]
+(pass) autopilot compacts first when the context is past 65% [31.43ms]
+(pass) a compaction that is refused still lets the run go on [30.94ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.98ms]
+(pass) a pause stops the prompting and notifies the person once [32.00ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [35.04ms]
+(pass) without a mode line the plan is left to the person [29.02ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [31.97ms]
+(pass) follows cd and -C to the directory each git call acts on [0.42ms]
+(pass) reads what a commit takes beyond the index [0.41ms]
+(pass) a heredoc commit message is not read as commands [0.40ms]
+(pass) reads what git add stages [0.32ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.80ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [12.67ms]
+(pass) a pipe feeds the command after it, and only that one [0.48ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [32.10ms]
+(pass) sees a stage ticked in the plan part of a diff [0.30ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.23ms]
+(pass) a commit that names paths is scanned in the working tree [25.87ms]
+(pass) the guard scans the repo the command commits in [33.21ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [28.28ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [27.32ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [29.21ms]
+(pass) a git add on the same line is scanned for what it will stage [31.38ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [30.23ms]
+(pass) autopilot waits while background builders are running [31.33ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [31.96ms]
+(pass) a risky stage is held until the person approves it [35.32ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.43ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [65.40ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.82ms]
+(pass) a status question leaves a held stage held [44.47ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [33.87ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [37.99ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [39.34ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [39.88ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [34.29ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [36.10ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [37.58ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [39.89ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [42.53ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [40.95ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [49.87ms]
+(pass) a pause that holds nothing adds no release reply to its notice [29.68ms]
+(pass) an unarmed session with a paused risky plan is not held [32.14ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [33.23ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [34.44ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [32.36ms]
+(pass) closing a stage whose checks were never ticked is refused [32.32ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [31.25ms]
+(pass) a new Goal starts the per-stage records afresh [30.77ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [30.83ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.26ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.23ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [32.41ms]
+(pass) a report in the working tree with a row per check lets the stage close [32.04ms]
+(pass) a report added in the same commit counts [31.21ms]
+(pass) a report a git add on the same line takes counts [30.79ms]
+(pass) a report with fewer rows than the stage has checks is refused [37.02ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [29.99ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [31.40ms]
+(pass) a report whose linked screenshots all exist lets the stage close [29.42ms]
+(pass) links to other file types and to URLs are not checked [30.99ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [27.86ms]
+(pass) an absolute image link is refused as outside the stage folder [32.39ms]
+(pass) a link that climbs out and back into the stage folder is the same file [30.49ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [29.36ms]
+(pass) an upper-case image extension is checked too [30.49ms]
+(pass) an image link with a fragment or query checks the file it names [29.80ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [32.65ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [29.42ms]
+(pass) image links inside inline code or a fenced code block are not checked [31.46ms]
+(pass) a code fence does not hide image links after it closes [30.36ms]
+(pass) reference-style definitions and HTML img tags are checked [31.63ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [29.17ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [33.61ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.43ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.51ms]
+(pass) a check cell with a long whitespace run is judged fast [44.22ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [32.59ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [28.48ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [33.28ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [29.44ms]
+(pass) a second fail-first row linking a credited red file and its own passes [32.12ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.49ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [28.40ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [32.92ms]
+(pass) a red file that cannot be read counts as missing [28.26ms]
+(pass) a red file is refused when its last line is exit 0 [30.77ms]
+(pass) a red file is refused when it has no exit line [27.31ms]
+(pass) a red file is refused when its exit is only mid-file [27.86ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [31.31ms]
+(pass) a red file ending in a non-zero exit lets the stage close [30.54ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [30.17ms]
+(pass) a red file the commit adds counts [29.31ms]
+(pass) a red file the commit adds is judged by its last line too [31.18ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [29.56ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [31.19ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [28.15ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [33.33ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [28.84ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [32.04ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [31.04ms]
+(pass) URLs and files not named red-*.txt are not red files [32.26ms]
+(pass) a red link inside a code span does not count [28.43ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [29.44ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [28.81ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [30.25ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [28.96ms]
+(pass) one good red link among several lets the row pass [30.34ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.52ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [27.79ms]
+(pass) a re-run row does not stand in for a missing check row [31.11ms]
+(pass) a row with an escaped pipe counts once against the checks [28.84ms]
+(pass) with no checks known for the stage, a report with one row is enough [31.27ms]
+(pass) a secret in the commit is named before missing evidence [29.20ms]
+(pass) a commit that closes no stage needs no report [29.07ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [28.54ms]
+(pass) a guard that cannot read the repo still steps aside [29.48ms]
+(pass) a report that cannot be read counts as missing, not as a pass [28.99ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [33.00ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.46ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.21ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.18ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [29.81ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [29.93ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [27.22ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [33.84ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [28.73ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [33.36ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [38.65ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [32.11ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [31.85ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [30.21ms]
+(pass) the end of the turn still says all stages are done when no commit told it [30.02ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [35.76ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [36.65ms]
+(pass) the reminder keeps the result and the context the tool already had [31.44ms]
+(pass) the last stage closing carries no reminder: the final report covers it [30.58ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [34.33ms]
+(pass) an unarmed session closing a stage gets no reminder [29.94ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [33.12ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [32.89ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [35.54ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [33.59ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [34.40ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.70ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [42.51ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [42.85ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [28.88ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.17ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.91ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [44.59ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [33.17ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [37.07ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [33.94ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [30.51ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [33.44ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [30.68ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [34.36ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [32.34ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [32.17ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [34.51ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [33.02ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [42.10ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [32.51ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [33.59ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [35.12ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.31ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>suite-docs.txt <small>22 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.4.0
+ok 1 - plugin.json and the field guide are version 2.4.0
+  ---
+  duration_ms: 0.997201
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 2.137401
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.3651
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.4925
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1805
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.4875
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2218
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.585301
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.469601
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.4644
+  type: &#39;test&#39;
+  ...
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+ok 11 - the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+  ---
+  duration_ms: 0.1724
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 12 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.0751
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 13 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.1489
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 14 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1243
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 15 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.115
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 16 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2364
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 17 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.150901
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 18 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.071
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 19 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1478
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 20 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.504
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 21 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.117
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 22 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1037
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 23 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.4957
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 24 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.2134
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 25 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1286
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 26 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.2049
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 27 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.1027
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 28 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.304401
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 29 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.437
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 30 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1397
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 31 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0934
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 32 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.579
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 33 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.2628
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 22 KB)</p></details><details class="proof"><summary>suite-hosts.txt <small>60 KB</small></summary><pre>$ node --test hosts/*.test.mjs hosts/*/*.test.mjs hosts/parity/*.mjs
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 1.2044
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 1.638501
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.5187
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 0.403601
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.1591
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 298.589912
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 33.921412
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 295.827111
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 3.142502
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.4404
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 895.437935
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 121.760945
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 707.920067
+  type: &#39;test&#39;
+  ...
+# Subtest: report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+ok 14 - report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+  ---
+  duration_ms: 1506.671141
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 15 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 688.26591
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 16 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1406.191724
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 17 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 1082.409573
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 18 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 909.012246
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 19 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 140.794522
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 20 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 449.230072
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 21 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 308.627149
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 22 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 535.284986
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 23 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 797.592827
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 24 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 190.334736
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 25 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 626.755552
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 26 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 492.91732
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 27 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 194.562147
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 28 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 541.153631
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 29 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 585.652842
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 30 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 315.255476
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 31 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 63.070615
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 32 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 478.355016
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 33 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1774.312931
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 60 KB)</p></details>
+<p class="line"><span class="label">Audit:</span> no package manifest at the repo root and no shipped dependencies, so <code>npm audit</code> doesn&#39;t apply</p>
+<p class="line"><span class="label">Grok usage:</span> Free plan 26% before the first verifier run, 26% after it, and 27% after the re-run (2 verifier model runs in all)</p>
+<h2>History</h2>
+<ul><li>2026-12-20 · Check 1 (old wording) passed, but the throwaway home also held the probe plugin and the Claude-compat test files. Fixed: the PM cleaned the home and reworded the check (a dated decision in PLAN.md); the re-run passes.</li><li>2026-12-20 · Check 5 (old wording) failed: <code>grok</code> writes lock files to <code>/tmp/grok-file-lock-1000/</code>, and <code>TMPDIR</code> doesn&#39;t move them. Fixed: the PM reworded the check to allow token-free lock files (a dated decision in PLAN.md); the re-run passes, and a scan shows the lock files hold no token.</li></ul>
+</main>
+</body>
+</html>

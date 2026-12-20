@@ -1,0 +1,30 @@
+$ find ~/.claude -type f -print0 | sort -z | xargs -0 sha256sum > before.sha; ls -la ~/.grok   # no exclusions: every file under ~/.claude
+before: 7540 files hashed
+ls: cannot access '~/.grok': No such file or directory
+... one grok -p run (headless-run.txt) and free grok commands, all with HOME=$SCRATCH/grok/home ...
+$ (same) > after.sha; ls -la ~/.grok; diff before.sha after.sha
+after: 7540 files hashed
+ls: cannot access '~/.grok': No such file or directory
+5287c5287
+< 8b64a691c9c7f2feb06fc078f9c841126ed1a85ffc0eb60500acf52fbd4b94fb  ~/.claude/projects/-home-<user>-src-repos-jbit/<session>.jsonl
+---
+> 2039b80ba173230be98f70e7bd3f69c90b38ad01c53f6de24b37da8e37b35be4  ~/.claude/projects/-home-<user>-src-repos-jbit/<session>.jsonl
+5289c5289
+< 5b2226993ba2a729be47fcffcbee04589cce3ab2df8b9eee7a02f2f0e07660c9  ~/.claude/projects/-home-<user>-src-repos-jbit/<session>/subagents/agent-<claude-2>.jsonl
+---
+> c601372afe69777196e4d5a8faae9ef2e60c006cc72762ae3ed25a14c1afd832  ~/.claude/projects/-home-<user>-src-repos-jbit/<session>/subagents/agent-<claude-2>.jsonl
+# The only changed files are this Claude Code session's own transcripts: ~/.claude/projects/<repo>/<this session id>.jsonl and its subagents/<this verifier agent>.jsonl. No file was added or removed. Nothing came from grok.
+
+$ find ~ /tmp /var/tmp -xdev -newer before.sha -type f   (outside ~/.claude and the scratchpad)
+/tmp/grok-file-lock-1000/*.slot   (5 lock-slot files touched by this run: usage.json, grok-last-active-at, <session>, remote-control, models_cache)
+$CLAUDE_TMP/.../tasks/*.output, ~/.t3/userdata/*   (the Claude Code / T3 harness, not grok)
+$ ls /tmp/grok-file-lock-1000 | wc -l   -> 39 files; each holds a pid and an absolute path into $SCRATCH/grok/home/.grok (no token)
+$ env -i HOME=$SCRATCH/grok/home TMPDIR=$SCRATCH/grok/tmpdir grok usage   -> still touched /tmp/grok-file-lock-1000/models_cache.json.lock.*.slot (path is fixed, TMPDIR not honoured)
+
+$ git status --short
+ M docs/PLAN.md
+?? CLAUDE.md
+?? docs/research/grok-spike-2026-12.md
+?? hosts/grok/
+?? plugins/jbit/evals-ablation/
+(docs/evidence/ is this verifier's own output)

@@ -1,0 +1,34 @@
+$ find ~/.claude -type f -print0 | sort -z | xargs -0 sha256sum > before.sha; ls -la ~/.grok   # no exclusions
+before: 7542 files
+ls: cannot access '~/.grok': No such file or directory
+... one grok -p run (rerun-headless-run.txt), HOME=$SCRATCH/grok/home ...
+$ (same) > after.sha; ls -la ~/.grok; diff before.sha after.sha   (hashes dropped, paths kept)
+after: 7544 files
+ls: cannot access '~/.grok': No such file or directory
+5287c5287 
+< ~/.claude/projects/-home-<user>-src-repos-jbit/<session>.jsonl
+--- 
+> ~/.claude/projects/-home-<user>-src-repos-jbit/<session>.jsonl
+5288a5289,5290 
+> ~/.claude/projects/-home-<user>-src-repos-jbit/<session>/subagents/agent-<claude-1>.jsonl
+> ~/.claude/projects/-home-<user>-src-repos-jbit/<session>/subagents/agent-<claude-1>.meta.json
+5293c5295 
+< ~/.claude/projects/-home-<user>-src-repos-jbit/<session>/subagents/agent-<claude-3>.jsonl
+--- 
+> ~/.claude/projects/-home-<user>-src-repos-jbit/<session>/subagents/agent-<claude-3>.jsonl
+# Changed: this Claude Code session's transcript and two of its subagents' transcripts (one new subagent, with its .meta.json). All Claude Code's own; nothing from grok.
+
+$ find /tmp /var/tmp ~ -xdev -newer before.sha -type f   (minus ~/.claude, the scratchpad, the T3/Claude harness)
+/tmp/grok-file-lock-1000/{usage.json,grok-last-active-at,<session>,remote-control,models_cache.json}.lock.*.slot   (grok lock files: allowed by the reworded check)
+<repo>/.git/objects/*, .git/t3-checkpoint-indexes/*, .git/refs/t3/orchestration-v2/checkpoints/*   (T3 harness checkpoints of the working tree, not grok; grok ran in $SCRATCH/grok/proj)
+
+$ scan every /tmp/grok-file-lock-1000 file for each auth.json string value (and parts >=16 chars), agent_id and unified-install-secret; values never printed
+values checked: 12 (auth.json strings + agent_id + unified-install-secret); lock files scanned: 42; hits: 0
+
+$ git status --short
+ M docs/PLAN.md
+?? CLAUDE.md
+?? docs/research/grok-spike-2026-12.md
+?? hosts/grok/
+?? plugins/jbit/evals-ablation/
+(docs/evidence/ is the verifier's own output)

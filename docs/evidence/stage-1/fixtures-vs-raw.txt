@@ -1,0 +1,43 @@
+$ node cmp.mjs hosts/grok/spike $SCRATCH/grok   # verifier-written comparator (kept in the scratchpad); raw logs: $SCRATCH/grok/probe-log/rNN.jsonl
+# Re-run 2026-12-20 after the fixtures were re-generated with id placeholders. Rule per fixture: among the raw records of its run with the same hook tag,
+# one must have exactly the same payload keys (recursively) and equal values, where a fixture string may differ only by $HOME/$SCRATCH/~/<slug> path
+# masks and by id placeholders standing for a real id (session-parent-N/session-child-N/prompt-N <-> a UUID, call-N <-> call-<UUID>, fc-N <-> fc_<UUID>).
+# _spike.env keys must all exist in the raw env with equal (masked) values; _spike.hookCwd must equal the raw cwd. Then every placeholder must map to one
+# real id across all files and every real id to one placeholder. Real ids are not printed.
+
+PostToolUse-edit.json: MATCH r03.jsonl PostToolUse record #3 of 3; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-1 fc-1
+PostToolUse-shell.json: MATCH r03.jsonl PostToolUse record #1 of 3; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-2 fc-2
+PostToolUse-spawn.json: MATCH r05.jsonl PostToolUse record #2 of 2; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-4 call-3 fc-3 session-child-1
+PostToolUse-write.json: MATCH r03.jsonl PostToolUse record #2 of 3; payload keys 24=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-4 fc-4
+PreToolUse-edit.json: MATCH r03.jsonl PreToolUse record #4 of 4; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-1 fc-1
+PreToolUse-read.json: MATCH r08.jsonl PreToolUse record #1 of 3; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-7 call-5 fc-5
+PreToolUse-shell-in-subagent.json: MATCH r05.jsonl PreToolUse record #2 of 3; payload keys 20=raw, env keys 13 (subset of raw env); ids: session-child-1 session-parent-4 call-6 fc-6
+PreToolUse-shell.json: MATCH r03.jsonl PreToolUse record #1 of 4; payload keys 18=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-7 fc-7
+PreToolUse-spawn.json: MATCH r05.jsonl PreToolUse record #1 of 3; payload keys 18=raw, env keys 13 (subset of raw env); ids: session-parent-4 call-3 fc-3
+PreToolUse-write.json: MATCH r03.jsonl PreToolUse record #3 of 4; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-2 call-4 fc-4
+SessionEnd-subagent.json: MATCH r05.jsonl SessionEnd record #1 of 2; payload keys 14=raw, env keys 13 (subset of raw env); ids: session-child-1 session-parent-4
+SessionEnd.json: MATCH r03.jsonl SessionEnd record #1 of 1; payload keys 12=raw, env keys 13 (subset of raw env); ids: session-parent-2
+SessionStart-claude-settings.json: MATCH r09.jsonl ClaudeProjSettings-SessionStart record #1 of 1; payload keys 10=raw, env keys 8 (subset of raw env); ids: session-parent-8
+SessionStart.json: MATCH r03.jsonl SessionStart record #1 of 1; payload keys 10=raw, env keys 13 (subset of raw env); ids: session-parent-2
+Stop-continuation.json: MATCH r06.jsonl Stop record #2 of 9; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-5 prompt-6
+Stop-shutdown.json: MATCH r06.jsonl Stop record #9 of 9; payload keys 14=raw, env keys 13 (subset of raw env); ids: session-parent-5
+Stop.json: MATCH r06.jsonl Stop record #1 of 9; payload keys 19=raw, env keys 13 (subset of raw env); ids: session-parent-5 prompt-6
+SubagentStart.json: MATCH r05.jsonl SubagentStart record #1 of 1; payload keys 17=raw, env keys 13 (subset of raw env); ids: session-parent-4 prompt-4 session-child-1
+SubagentStop.json: MATCH r05.jsonl SubagentStop record #1 of 1; payload keys 21=raw, env keys 13 (subset of raw env); ids: session-child-1 session-parent-4 prompt-5
+UserPromptSubmit-subagent.json: MATCH r05.jsonl UserPromptSubmit record #2 of 2; payload keys 13=raw, env keys 13 (subset of raw env); ids: session-child-1 prompt-5
+UserPromptSubmit.json: MATCH r03.jsonl UserPromptSubmit record #1 of 1; payload keys 11=raw, env keys 13 (subset of raw env); ids: session-parent-2 prompt-2
+
+Global id mapping (placeholder -> number of distinct real ids it stands for, across all 21 files):
+  session-parent-2->1  call-1->1  fc-1->1  call-2->1  fc-2->1  session-parent-4->1  call-3->1  fc-3->1  session-child-1->1  call-4->1  fc-4->1  session-parent-7->1  call-5->1  fc-5->1  call-6->1  fc-6->1  call-7->1  fc-7->1  session-parent-8->1  session-parent-5->1  prompt-6->1  prompt-4->1  prompt-5->1  prompt-2->1
+Inconsistencies (placeholder with >1 real id, or real id with >1 placeholder): none
+Parent/child links: session-child-1 is the subagentId/agent_id in SubagentStart, SubagentStop and PostToolUse-spawn, and the sessionId in UserPromptSubmit-subagent,
+  PreToolUse-shell-in-subagent and SessionEnd-subagent; the one-to-one mapping above means the raw records carry the same real id in those places, and their
+  parent session (session-parent-4) is the same real id in all r05 files. call-N and fc-N of one tool call are separate real UUIDs in the raw logs, each mapped one-to-one.
+<slug> stands for one transcript-dir prefix across all files: yes
+
+Fixtures checked: 21; MATCH: 21; FAIL: 0
+
+Comparator sanity (fail-first on a copy, not the repo): planted 3 defects in a copy of the fixtures (child placeholder swapped for the parent one in SubagentStart,
+  1 ns changed in a PreToolUse-spawn timestamp, GROK_AGENT_HOST_RUN_KIND changed in Stop) -> 3 FAIL rows (SubagentStart id clash, payload.timestamp, env.GROK_AGENT_HOST_RUN_KIND)
+  and 2 global inconsistencies reported; the unmodified fixtures give 0.
+exit 0

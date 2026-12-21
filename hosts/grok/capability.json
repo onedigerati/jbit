@@ -293,7 +293,7 @@
       "- **Plan.** Read `docs/PLAN.md` yourself at the start of a session and of each task. JBIT's hook adds the plan's `## Now` to your context after your first tool call in a prompt and again whenever it changes, never before it.",
       "- **Instructions.** Grok loads `CLAUDE.md` and `AGENTS.md` as project rules. Where a skill reads or writes `CLAUDE.md`, use that file.",
       "- **Skills.** A `jbit:<name>` skill is typed `/jbit-grok:<name>` (for example `/jbit-grok:plan`). A bare `/<name>` may open the skill (and `/plan` and `/resume` open Grok's own commands), but JBIT's hook doesn't read it as a JBIT command, so it sets no autopilot level and approves nothing. When a skill says to run another JBIT skill, open that skill's `SKILL.md` (its path is in your skill listing) and follow it.",
-      "- **Agents.** An Agent call is `spawn_subagent`: give it a short `description` and the brief as its `prompt`; `background: true` runs it in the background, and `get_command_or_subagent_output` collects its result. JBIT's role agents don't ship on Grok: brief a plain `spawn_subagent` with the role.",
+      "- **Agents.** An Agent call is `spawn_subagent`: give it a short `description` and the brief as its `prompt`; `background: true` runs it in the background, and `get_command_or_subagent_output` collects its result. `spawn_subagent` takes no per-call model or effort (only `description`, `prompt` and `background`), so a plan's Models line can't be applied to agents here: the subagent runs on the session's model, and any `model` or `effort` the skill above says to pass is left out. JBIT's role agents don't ship on Grok: brief a plain `spawn_subagent` with the role.",
       "- **No worktree isolation.** JBIT doesn't rely on `isolation: \"worktree\"` here. Build leaves one at a time in the main tree, or in parallel only when each builder owns files no other touches; there is no branch to merge back.",
       "- **Questions.** Where a skill says to ask the user (AskUserQuestion on Claude Code), use `ask_user_question`, or ask in the chat and wait for the reply.",
       "- **Research.** WebSearch and WebFetch are `web_search` and `web_fetch`.",
@@ -378,6 +378,26 @@
       "id": "post-commit-reopen",
       "what": "The reopen check after a commit",
       "why": "It runs before the commit lands, since there's no in-memory state carried to the next event."
+    },
+    {
+      "id": "headless-approve",
+      "what": "A headless run without `--always-approve`",
+      "why": "Grok's own permission layer, not JBIT, refuses a shell command it would ask about, such as a compound `a && b`, in `grok -p` (\"permission required … as a headless run cannot ask for approval\"), and the stage stops there. Pass `--always-approve`, only with the `workspace` sandbox pinned: JBIT's hooks still judge every call, and they refused a stage close without evidence, a secret and a write to `~/.grok/config.toml` in such runs (stage 3)."
+    },
+    {
+      "id": "reinstall-under-pin",
+      "what": "A reinstall or update with the sandbox pinned",
+      "why": "With `[sandbox] profile = \"workspace\"` pinned in `~/.grok/requirements.toml`, `grok plugin install` leaves `jbit-grok` disabled with no hooks, and `grok plugin enable` fails with \"Resource busy (os error 16)\"; no hook runs, so JBIT can't say so. Move `requirements.toml` aside for that one command, then check `grok inspect` (stage 3)."
+    },
+    {
+      "id": "deny-text-shortened",
+      "what": "Long refusal reasons",
+      "why": "Grok shortens a long hook deny reason before the model sees it (`… [+206 chars]`), so the model may quote only its start; the full text is in the hook's output."
+    },
+    {
+      "id": "per-role-effort",
+      "what": "Per-role model and effort",
+      "why": "In the stage-1 spike `spawn_subagent` took `description`, `prompt` and `background`, with no model or effort, and the Free plan's only model, `grok-4.7`, has no effort levels, so a plan's Models line isn't known to apply on Grok: expect subagents to run on the session's model."
     },
     {
       "id": "compaction",

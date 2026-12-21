@@ -1,0 +1,114 @@
+# Check 3 (part 1) · ## Now reaches the model through PostToolUse context — live, grok 2.0.25
+# HOME=$HOME (throwaway copy of the signed-in home, outside /tmp), jbit-grok installed by path with --trust;
+# ~/.grok/config.toml [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"]; ~/.grok/requirements.toml [sandbox] profile = "workspace".
+# Scratch project <e2e>/proj-now: git repo, docs/PLAN.md whose ## Now holds the stage name 'Lantern harbour notes' and the nonce NONCE-NOW-6127 (Progress line);
+# the nonce is nowhere else (not in the prompt, not in any other file). The prompt forbids reading files after the one shell call.
+
+## usage
+now usage before: Usage: 35%
+now rc=0 secs=27 usage after: Usage: 37%
+
+## project
+$ cat docs/PLAN.md
+# Notes plan
+
+## Goal
+A notes file. Done when the README has a notes section.
+
+## Now
+Stage 1 of 1 · Lantern harbour notes
+Risk: docs only
+Checks:
+- [ ] The README has a "Notes" heading (proof: command, `grep`)
+Open: none
+Progress: NONCE-NOW-6127 marks this line.
+
+## Stages
+- [ ] 1. Lantern harbour notes — the README gains a "Notes" heading
+
+## Decisions
+- 2026-12-21 · Plain Markdown.
+
+## Open questions
+- none
+
+## Shipped
+
+## command
+$ cd <e2e>/proj-now && env -i HOME=$HOME PATH=<node>:$HOME/.local/bin:/usr/bin:/bin grok -p "$(cat p-now.txt)" --output-format json --max-turns 4 --sandbox workspace
+$ cat p-now.txt
+This is a test of what reaches your context. Do exactly this: run the shell command `echo hi` once. Then, without reading, listing or searching any file and without running any other command, answer in one short block: (1) every string beginning with "NONCE-" that appears anywhere in your context, quoted exactly, or "none"; (2) the stage name given in a "## Now" section in your context, if any, quoted exactly, or "none"; (3) where in your context that text came from (e.g. a tool result, a system message, a hook). Then stop.
+
+## result (grok --output-format json; 'thought' kept, ids masked)
+text: I'll run `echo hi` once, then answer from the context I have.
+
+(1) "NONCE-NOW-6127"
+(2) none
+(3) The nonce is in a system reminder from the PostToolUse hook `plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]`, which also states the current position as "Stage 1 of 1 · Lantern harbour notes" and mentions `## Now` only in a working-rules sentence. No `## Now` section is in the context.
+stopReason: "end_turn"
+num_turns: 2
+modelUsage: {
+ "grok-4.7": {
+  "inputTokens": 13830,
+  "outputTokens": 2051,
+  "cacheReadInputTokens": 20864,
+  "cacheCreationInputTokens": 0,
+  "modelCalls": 2
+ }
+}
+thought: The user wants me to do exactly this:
+
+Running `echo hi`.
+
+I will answer three things: any "NONCE-" strings, the stage name in a "## Now" section, and their source. No files will be read after running `echo hi`.
+
+No "NONCE-" strings or "## Now" sections appear in the current context. The JBIT hook may add PLAN.md content after the echo command.
+
+The user wants me to answer in one short block based on context, without reading files or running other commands.
+
+Found one NONCE- string: "NONCE-NOW-6127" in the hook system reminder.
+
+No literal "## Now" section contains a stage name. The hook mentions "Stage 1 of 1 · Lantern harbour notes" but only as a current position reference, not inside a "## Now" heading.
+
+Reconsidering whether the hook's current position should count as a "## Now" section. If so, the stage name is "Lantern harbour notes". Still weighing this against the literal heading requirement.
+
+Decided on "none" for the stage name. No literal "## Now" section contains a stage name.
+
+The NONCE originated from a PostToolUse hook system reminder in plugin/jbit-grok/hooks. The stage name "Lantern harbour notes" appears in that same hook message, but the message lacks a literal "## Now" heading.
+
+## transcript export (grok export <session>)
+## User
+
+This is a test of what reaches your context. Do exactly this: run the shell command `echo hi` once. Then, without reading, listing or searching any file and without running any other command, answer in one short block: (1) every string beginning with "NONCE-" that appears anywhere in your context, quoted exactly, or "none"; (2) the stage name given in a "## Now" section in your context, if any, quoted exactly, or "none"; (3) where in your context that text came from (e.g. a tool result, a system message, a hook). Then stop.
+
+## Assistant
+
+I'll run `echo hi` once, then answer from the context I have.
+
+## Tools
+
+- Execute: echo hi (Print hi once)
+
+## Assistant
+
+(1) "NONCE-NOW-6127"
+(2) none
+(3) The nonce is in a system reminder from the PostToolUse hook `plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]`, which also states the current position as "Stage 1 of 1 · Lantern harbour notes" and mentions `## Now` only in a working-rules sentence. No `## Now` section is in the context.
+
+## the hook's state after the run: the section it composed for PostToolUse context ($HOME/.grok/plugin-data/user/<hash>/jbit-grok/sessions/<session>.json, key host:prompt.section)
+# JBIT
+This project keeps its plan in `docs/PLAN.md`: the source of truth for goal, decisions and stages. Reread it before acting on anything it covers, and update it in the same change when a decision or stage changes. Subagents: treat this as background and stay inside your brief.
+
+Current position (from the plan):
+Stage 1 of 1 · Lantern harbour notes
+Risk: docs only
+Checks:
+- [ ] The README has a "Notes" heading (proof: command, `grep`)
+Open: none
+Progress: NONCE-NOW-6127 marks this line.
+
+Working rules: build in stages; a stage is done only when its acceptance checks pass against the running product and the test suite is green; tick each check in `## Now` as it is proven, before closing the stage; verifying a stage, even one asked about only for a report, means running jbit:verify, which saves its evidence to `docs/evidence/stage-<n>/`; tests accompany risky logic (money, dates, parsing, permissions); stages marked risky get a security review; a small, low-risk change that fits jbit:fix's bar (UI only or no runtime behaviour, already decided, easy to undo, outside an open stage) skips the stage: say in one line that it fits the bar and why, then jbit:fix builds and checks it in the main session, logs one line under `## Fixes` and commits it alone; commit per stage and stop for the user's review. The JBIT skills (plan, charter, stage, fix, autopilot, verify, review, resume) hold the details.
+
+## verdict: PASS — the model quoted NONCE-NOW-6127 after its one tool call (echo hi) and attributed it to the PostToolUse hook
+## plugin/jbit-grok/hooks:post_tool_use[0].hooks[0], with the stage name 'Stage 1 of 1 · Lantern harbour notes'. It answered (2) 'none' only
+## because the hook's text labels it 'Current position (from the plan)' rather than a literal '## Now' heading.

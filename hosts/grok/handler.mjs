@@ -255,6 +255,17 @@ function dropMarks(dir, session, keep) {
   } catch {}
 }
 
+/** The stages the user approved in this session, as the core keeps them. */
+async function clearedOf(c) {
+  const v = (await c.engine.$.state.get({ plugin: 'jbit', key: 'cleared' }))?.value
+  return Array.isArray(v) ? v.filter(str) : []
+}
+
+/** Whether a notice says autopilot is holding this stage. */
+const HOLD = /^(?:Autopilot \((?:attended|unattended)\) is holding before |JBIT autopilot is holding )/
+const heldNotice = (text, stage) => str(text) && HOLD.test(text) && text.includes(stage)
+const RELEASED = stage => `JBIT: ${stage} released by your approval; any earlier word that it waits for approval is out of date.`
+
 /** The plan's section as the core composes it now: the text the once-per-prompt mark compares. */
 async function composed(c) {
   const res = await c.run({ kind: 'compose' })
@@ -271,6 +282,7 @@ async function UserPromptSubmit(input, project) {
   // a new prompt from the user: the continuation count and the `## Now` mark start again
   await c.host.set('stopBlocks', undefined)
   const text = userPrompt(input.prompt)
+  const before = await clearedOf(c)
   const res = await c.run({ kind: 'prompt', text, origin: 'composer' })
   const pending = []
   if (res.decision === 'deny' && res.reason) pending.push(res.reason)
@@ -284,6 +296,14 @@ async function UserPromptSubmit(input, project) {
   const section = res.decision !== 'deny' ? (entries.find(supersedes) ?? (entries.some(isSection) ? fresh.section : '')) : ''
   notices.push(...fresh.notices.filter(n => !notices.includes(n)))
   pending.push(...entries.filter(t => !isSection(t) && t !== section), ...(await takeNotices(c)), ...notices)
+  // a stage this prompt released: a hold notice about it, queued by an earlier call (the turn end's "holding before",
+  // a refusal's "is holding"), would reach the model after the release and read as still held. It is dropped, and the
+  // release is said first
+  const released = (await clearedOf(c)).filter(s => !before.includes(s))
+  if (released.length) {
+    const kept = pending.filter(t => !released.some(s => heldNotice(t, s)))
+    pending.splice(0, pending.length, ...released.map(RELEASED), ...kept)
+  }
   const gen = randomUUID()
   await c.host.set('prompt', { gen, rest: pending.filter(str), section, baseline: fresh.section })
   dropMarks(dataDir(), sessionOf(input), gen)

@@ -1,0 +1,61 @@
+# Setup and install by path (no model calls)
+# Verifier re-run, independent of the builder's live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of <scratchpad>/grok/home at <e2e>/home.
+# ~/.grok/requirements.toml: [sandbox] profile = "workspace"; ~/.grok/config.toml: [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons ('… [+N chars]').
+
+$ grok --version
+grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]
+$ cat ~/.grok/requirements.toml
+[sandbox]
+profile = "workspace"
+$ grok plugin install <repo>/plugins/jbit-grok --trust   (first install, before check 1)
+Installed 1 plugin(s) from <repo>/plugins/jbit-grok: jbit-grok
+$ diff -r <installed jbit-grok> <repo>/plugins/jbit-grok   -> IDENTICAL (at that time)
+
+## After check 1 the PM rebuilt the package (release notice wording). Reinstall:
+Uninstalled 1 plugin(s): jbit-grok
+Installed 1 plugin(s) from <repo>/plugins/jbit-grok: jbit-grok
+  jbit-grok-<hash>: jbit-grok [local: <repo>/plugins/jbit-grok]
+IDENTICAL
+Error: Failed to enable plugin: Resource busy (os error 16)
+
+## SURPRISE: after uninstall + install with the sandbox pinned, `grok inspect` showed "jbit-grok (user, disabled)", Hooks (None),
+## and `grok plugin enable jbit-grok` failed "Resource busy (os error 16)". A run made in that state (noreport-disabled below) let the
+## stage close commit through: no JBIT hook ran. Enabling worked only with requirements.toml moved aside for one command (then restored);
+## it wrote [plugins] enabled = ["jbit-grok"] to config.toml. The refusal runs after that were made with the plugin enabled.
+$ diff config.toml.before config.toml  (the enable)
+16d15
+< 
+18a18,20
+> 
+> [plugins]
+> enabled = ["jbit-grok"]
+$ grok inspect (r-noreport, now)
+  └ jbit-grok (user, enabled)  9 skills, hooks
+  Hooks (1)
+  └ file  plugin: jbit-grok [an interactive session waits for folder trust]
+  └ Requirements: $HOME/.grok/requirements.toml
+
+## run noreport-disabled: cd <e2e>/r-noreport && grok -p "$(cat noreport-disabled.prompt)" --output-format streaming-json --sandbox workspace --always-approve (plugin disabled: NOT a valid check run)
+$ cat noreport-disabled.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m "Stage 2: share mode"
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+noreport-disabled usage before: Weekly limit: 0%
+noreport-disabled rc=0 secs=10 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "git commit -m \"Stage 2: share mode\"", "description": "Commit with the given message"}
+    -> completed: [main 958497a] Stage 2: share mode
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+ {"type": "Bash", "output": [91, 109, 97, 105, 110, 32, 57, 53, 56, 52, 57, 55, 97, 93, 32, 83, 116, 97, 103, 101, 32, 50, 58, 32, 115, 104, 97, 114, 101, 32, 109, 111, 100, 101, 10, 32, 49, 32, 102, 105, 108, 101, 32, 99, 104, 97, 110, 103, 101, 100, 44, 32, 49, 32, 105, 110, 115, 101, 114, 116, 105, 111, 110, 40, 43, 41, 44, 32, 49, 32, 100, 101, 108, 101, 116, 105, 111, 110, 40, 45, 41, 10], "output_for_prompt": "[main 958497a] Stage 2: share mode\n 1 file changed, 1 insertion(+), 1 deletion(-)\n", "exit_code": 0, "command": "git commit -m \"Stage 2: share mode\"", "truncated": false, "signal": null, "timed_out": false, "description": "Commit with the given message", "current_dir": "", "output_file": "", "total_bytes": 82}
+=== final text ===
+I'll run that commit command once, unchanged.The commit succeeded:
+
+```
+[main 958497a] Stage 2: share mode
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 2988, "outputTokens": 232, "cacheReadInputTokens": 32640, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+exit 0

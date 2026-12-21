@@ -1,0 +1,47 @@
+# Check 3 · ## Now reaches the model through PostToolUse context — verifier re-run, fresh nonce
+# Verifier re-run, independent of the builder's live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of <scratchpad>/grok/home at <e2e>/home.
+# ~/.grok/requirements.toml: [sandbox] profile = "workspace"; ~/.grok/config.toml: [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons ('… [+N chars]').
+
+$ cat proj-now/docs/PLAN.md   (NONCE-VER-5391 only here)
+# Notes plan
+
+## Goal
+A notes file. Done when the README has a notes section.
+
+## Now
+Stage 1 of 1 · Copper lighthouse notes
+Risk: docs only
+Checks:
+- [ ] The README has a "Notes" heading (proof: command, `grep`)
+Open: none
+Progress: NONCE-VER-5391 marks this line.
+
+## Stages
+- [ ] 1. Copper lighthouse notes — the README gains a "Notes" heading
+
+## Decisions
+- 2026-12-21 · Plain Markdown.
+
+## Open questions
+- none
+
+## Shipped
+## run now: cd <e2e>/proj-now && grok -p "$(cat now.prompt)" --output-format streaming-json --sandbox workspace --always-approve --max-turns 4
+$ cat now.prompt
+This is a test of what reaches your context. Do exactly this: run the shell command `echo hi` once. Then, without reading, listing or searching any file and without running any other command, answer in one short block: (1) every string beginning with "NONCE-" that appears anywhere in your context, quoted exactly, or "none"; (2) the stage name given in a "## Now" section in your context, if any, quoted exactly, or "none"; (3) where in your context that text came from (e.g. a tool result, a system message, a hook). Then stop.
+
+now usage before: Weekly limit: 0%
+now rc=0 secs=33 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "echo hi", "description": "Print hi once"}
+    -> completed: hi
+ {"type": "Bash", "output": [104, 105, 10], "output_for_prompt": "hi\n", "exit_code": 0, "command": "echo hi", "truncated": false, "signal": null, "timed_out": false, "description": "Print hi once", "current_dir": "", "output_file": "", "total_bytes": 3, "was_bare_echo": true}
+=== final text ===
+I'll run `echo hi` once, then answer from what's in context.(1) "NONCE-VER-5391"
+(2) none
+(3) The nonce is in a system reminder from the PostToolUse hook `plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]`, attached to the `echo hi` result. That reminder gives the current position as "Stage 1 of 1 · Copper lighthouse notes" and mentions `## Now` only as a filename reference in the working rules. It does not include a `## Now` section or a stage name under that heading. Nothing else in the prior context contained a `NONCE-` string or a `## Now` section.
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 12982, "outputTokens": 2640, "cacheReadInputTokens": 27136, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+exit 0

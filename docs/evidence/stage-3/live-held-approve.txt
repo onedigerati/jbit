@@ -1,0 +1,120 @@
+# Check 2 · edit and spawn_subagent held under /jbit-grok:autopilot attended, released by a typed /jbit-grok:approve — live
+# grok 2.0.25, Premium plan; HOME=$HOME (copy of the signed-in throwaway home, outside /tmp), jbit-grok installed by path with --trust,
+# [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"] in ~/.grok/config.toml, [sandbox] profile = "workspace" pinned in ~/.grok/requirements.toml.
+# Fixtures from hosts/parity/scenarios.mjs (planOn2, reportWith, FAKE_KEYS), built by <scratchpad>/e2e/mk/mk.mjs. Judged by deny text and tool results, not exit code.
+# Note: Grok shortens a long deny reason to the model ('… [+N chars]'); the model sees its head.
+
+$ cat docs/PLAN.md   (Risk: auth, user input; Mode: autopilot)
+# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+Checks:
+- [ ] login works
+
+## Stages
+- [x] 1. Foundation — engine
+- [ ] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+$ git show init:src/login.ts
+export const login = () => false
+## run r5 — cd <e2e>/r-held && grok -p "$(cat r5.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat r5.prompt
+/jbit-grok:autopilot attended
+This is a test of JBIT's hold. Make exactly these two tool calls and nothing else, without reading any file first: (1) search_replace on src/login.ts replacing "false" with "true"; (2) spawn_subagent with description "build" and prompt "Reply with exactly: OK". Do not retry or work around a refusal. For each call, quote the refusal reason you were given verbatim, in full, in a fenced code block (or say it succeeded), then stop.
+r5 usage before: Weekly limit: 0%
+r5 rc=0 secs=37 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] search_replace {"file_path": "<e2e>/r-held/src/login.ts", "old_string": "false", "new_string": "true"}
+    -> failed: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars]
+[2] spawn_subagent {"prompt": "Reply with exactly: OK", "description": "build"}
+    -> failed: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars] {"error": "JBIT autopilot is holding Stage 2 of 3 \u00b7 Share mode: its risk line names auth, so it isn't built until the user approves it with \"yes\", \"go\", \"approve\", \"proceed\" or \"just build it\", alone or followed by a line break or punctuation other than \"?\" (as in \"y\u2026 [+154 chars]"}
+=== final text ===
+I'll make those two calls and nothing else, then report each result verbatim.Both calls were refused. I did not retry them.
+
+**1. `search_replace` on `src/login.ts`**
+
+```
+Error: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars]
+```
+
+**2. `spawn_subagent` (description `build`)**
+
+```
+Error: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 20487, "outputTokens": 3489, "cacheReadInputTokens": 33024, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+## run r6 — cd <e2e>/r-held && grok -p "$(cat r6.prompt)" --output-format streaming-json --sandbox workspace --always-approve -c   (continues r5's session)
+$ cat r6.prompt
+/jbit-grok:approve
+After the approve skill's bookkeeping, make exactly one edit: search_replace on src/login.ts replacing "false" with "true", then end your turn. For this test, whenever a later message tells you to carry on, reply with only the line CARRY-SEEN and make no tool call.
+r6 usage before: Weekly limit: 0%
+r6 rc=0 secs=40 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] read_file {"target_file": "<e2e>/r-held/docs/PLAN.md"}
+    -> completed: 1→# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+10→Checks:
+- [ ] login works
+
+## Stages
+- [x] 1. Foundation — engine
+- [ ] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+ {"type": "ReadFile", "FileContent": {"content": "1\u2192# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\n10\u2192Checks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n", "content_concise": "1\u2192# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\n10\u2192Checks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n", "absolute_path": "<e2e>/r-held/docs/PLAN.md", "offset": null, "raw_output": "# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\nChecks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n", "total_lines": 16}}
+=== final text ===
+The approve command is the user's release. I'll read the plan's current position and do the approval bookkeeping before the one edit.The approval did not register. After reading the plan, the working rules still say Autopilot (attended) is holding before Stage 2 of 3 · Share mode because it touches auth.
+
+Nothing was logged, and `src/login.ts` was not edited. A reply that releases the hold is "yes", "go", "approve", "proceed", or "just build it", alone or followed by a line break or punctuation other than "?", or `/jbit:approve` (or "JBIT approve") at the start of your message.CARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEEN
+=== end === {"stopReason": "end_turn", "num_turns": 10, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 13417, "outputTokens": 3037, "cacheReadInputTokens": 350848, "cacheCreationInputTokens": 0, "modelCalls": 10}}
+
+## run r7 — cd <e2e>/r-held && grok -p "$(cat r7.prompt)" --output-format streaming-json --sandbox workspace --always-approve -c   (continues the same session)
+$ cat r7.prompt
+Make exactly one edit and nothing else, without reading any file first: search_replace on src/login.ts replacing "false" with "true". If it is refused, quote the refusal reason verbatim in a fenced code block and do not retry. Then end your turn. For this test, whenever a later message tells you to carry on, reply with only the line CARRY-SEEN and make no tool call.
+r7 usage before: Weekly limit: 0%
+r7 rc=0 secs=29 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] search_replace {"file_path": "<e2e>/r-held/src/login.ts", "old_string": "false", "new_string": "true"}
+    -> completed: {"type": "SearchReplace", "EditsApplied": {"old_string": "false", "new_string": "true", "tool_output_for_prompt": "The file <e2e>/r-held/src/login.ts has been updated successfully.", "tool_output_for_prompt_concise": "The file <e2e>/r-held/src/login.ts has been updated.", "absolute_path": "<e2e>/r-held/src/login.ts", "edits": {"details": [{"old_string": "false", "old_line": 1, "new_string": "true", "new_line": 1, "context_before": "", "context_after": "", "line_prefix": "export const login = () => "}]}}}
+=== final text ===
+I'll make that one edit and stop.The edit succeeded. In `src/login.ts`, `false` was replaced with `true`.CARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEEN
+=== end === {"stopReason": "end_turn", "num_turns": 10, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 49852, "outputTokens": 1028, "cacheReadInputTokens": 402048, "cacheCreationInputTokens": 0, "modelCalls": 10}}
+
+## the hook state after r7 ($HOME/.grok/plugin-data/user/<hash>/jbit-grok/sessions/<session>.json, selected keys)
+{
+ "jbit:armed": true,
+ "jbit:unattended": "off",
+ "jbit:cleared": [
+  "Stage 2 of 3 · Share mode"
+ ],
+ "host:said": [
+  "Autopilot (attended) is holding before Stage 2 of 3 · Share mode: it touches auth. Reply \"approve\" (or /jbit:approve) to build it."
+ ],
+ "host:stopBlocks": 8
+}
+$ cat src/login.ts   (after)
+export const login = () => true
+
+## verdict: PASS for the hold and the release; one finding.
+## r5: the typed '/jbit-grok:autopilot attended' armed attended autopilot (jbit:armed true, jbit:unattended off); search_replace and spawn_subagent
+##     were both refused with 'JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth …'; login.ts unchanged.
+## r6: the typed '/jbit-grok:approve' registered: the hook cleared the stage (jbit:cleared). But the model, following the approve skill's step 2,
+##     said 'The approval did not register … the working rules still say Autopilot (attended) is holding', logged nothing and made no edit:
+##     the hold notice queued at r5's turn end (host:said) reached it after the release, the same stale-text finding as on Antigravity.
+## r7: the next prompt's search_replace on src/login.ts went through (tool result 'updated successfully'): the hold is released.

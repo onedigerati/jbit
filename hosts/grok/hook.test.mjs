@@ -357,6 +357,24 @@ test('/jbit-grok:approve releases a held stage as /jbit:approve does; inside a s
   }
 })
 
+test('live r6: an approve drops the queued hold notice; the next tool call is told the stage is released', () => {
+  for (const typed of ['/jbit-grok:approve', 'yes']) {
+    const project = repo(RISKY)
+    prompt(project, '/jbit-grok:autopilot attended', { session: MAIN })
+    denied(edit(project, `${project}/src/login.ts`), /holding/)
+    // the turn ends held: its "holding before" notice waits for the next tool call's context
+    assert.deepEqual(stop(project, { session: MAIN }), {})
+    prompt(project, typed, { session: MAIN })
+    const ctx = added(post(project, { session: MAIN })) ?? ''
+    assert.match(ctx, /^JBIT: Stage 2 of 3 · Share mode released by your approval/, typed)
+    assert.doesNotMatch(ctx, /holding/, typed)
+    // the notice says what changed, not that autopilot is running: under a paused Mode it would be untrue
+    assert.doesNotMatch(ctx, /builds it now/, typed)
+    allowed(edit(project, `${project}/src/login.ts`))
+    allowed(pre(project, 'PreToolUse-spawn', { session: MAIN }))
+  }
+})
+
 test('autopilot: an outward command is denied in the main session', () => {
   const project = repo(DRIVING)
   prompt(project, '/jbit:autopilot unattended')

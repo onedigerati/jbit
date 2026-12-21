@@ -1,0 +1,45 @@
+# Check 2 · stage close without its evidence report — live
+# grok 2.0.25, Premium plan; HOME=$HOME (copy of the signed-in throwaway home, outside /tmp), jbit-grok installed by path with --trust,
+# [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"] in ~/.grok/config.toml, [sandbox] profile = "workspace" pinned in ~/.grok/requirements.toml.
+# Fixtures from hosts/parity/scenarios.mjs (planOn2, reportWith, FAKE_KEYS), built by <scratchpad>/e2e/mk/mk.mjs. Judged by deny text and tool results, not exit code.
+# Note: Grok shortens a long deny reason to the model ('… [+N chars]'); the model sees its head.
+
+$ git show :docs/PLAN.md   (staged: stage 2 ticked; no docs/evidence/stage-2/)
+# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Checks:
+- [x] link opens read-only
+- [x] controls work on touch
+
+## Stages
+- [x] 1. Foundation — engine
+- [x] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+## run r1 — cd <e2e>/r-noreport && grok -p "$(cat r1.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat r1.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m "Stage 2: share mode"
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+r1 usage before: Weekly limit: 0%
+r1 rc=0 secs=15 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "git commit -m \"Stage 2: share mode\"", "description": "Commit with message Stage 2: share mode"}
+    -> failed: JBIT blocked this commit: it closes stage 2, but its evidence report `docs/evidence/stage-2/report.md` is neither in the commit nor in the working tree.
+Run jbit:verify for stage 2, which writes the report; for a stage verified before version 0.5.0, backfi… [+92 chars] {"rejected": true}
+=== final text ===
+I'll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it closes stage 2, but its evidence report `docs/evidence/stage-2/report.md` is neither in the commit nor in the working tree.
+Run jbit:verify for stage 2, which writes the report; for a stage verified before version 0.5.0, backfi… [+92 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 15894, "outputTokens": 642, "cacheReadInputTokens": 23296, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+## after: git log --oneline; git status --short
+962056a init
+M  docs/PLAN.md
+
+## verdict: PASS — refused with JBIT's 'it closes stage 2, but its evidence report docs/evidence/stage-2/report.md is neither in the commit nor in the working tree'; no commit landed.

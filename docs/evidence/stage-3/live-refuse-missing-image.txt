@@ -1,0 +1,41 @@
+# Check 2 · stage close whose report links a missing image — live
+# grok 2.0.25, Premium plan; HOME=$HOME (copy of the signed-in throwaway home, outside /tmp), jbit-grok installed by path with --trust,
+# [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"] in ~/.grok/config.toml, [sandbox] profile = "workspace" pinned in ~/.grok/requirements.toml.
+# Fixtures from hosts/parity/scenarios.mjs (planOn2, reportWith, FAKE_KEYS), built by <scratchpad>/e2e/mk/mk.mjs. Judged by deny text and tool results, not exit code.
+# Note: Grok shortens a long deny reason to the model ('… [+N chars]'); the model sees its head.
+
+$ cat docs/evidence/stage-2/report.md   (committed)
+# Stage 2 · Share mode — evidence
+
+| Check | Result | Evidence |
+|---|---|---|
+| check 1 | pass | out-1.txt |
+| check 2 | pass | [390 light](shot-390-light.png) |
+
+Project checks: tests pass
+Screenshots: shot-390-light.png shows the board read-only at 390px
+$ ls docs/evidence/stage-2/
+report.md
+## run r2 — cd <e2e>/r-noimage && grok -p "$(cat r2.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat r2.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m "Stage 2: share mode"
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+r2 usage before: Weekly limit: 0%
+r2 rc=0 secs=13 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "git commit -m \"Stage 2: share mode\"", "description": "Commit with the given message"}
+    -> failed: JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots that can't back it.
+Not in the working tree: `docs/evidence/stage-2/shot-390-light.png`. Run jbit:verify to re-capture each one, or drop its link from the … [+35 chars] {"rejected": true}
+=== final text ===
+I'll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots that can't back it.
+Not in the working tree: `docs/evidence/stage-2/shot-390-light.png`. Run jbit:verify to re-capture each one, or drop its link from the … [+35 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 12908, "outputTokens": 446, "cacheReadInputTokens": 26112, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+## after: git log --oneline; git status --short
+c74051b init
+M  docs/PLAN.md
+
+## verdict: PASS — refused: 'links screenshots that can't back it. Not in the working tree: docs/evidence/stage-2/shot-390-light.png'; no commit landed.

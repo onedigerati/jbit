@@ -1,0 +1,131 @@
+# Check 2 (hold and approve) + check 3 (Stop carry-on) — verifier re-run on the rebuilt package
+# Verifier re-run, independent of the builder's live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of <scratchpad>/grok/home at <e2e>/home.
+# ~/.grok/requirements.toml: [sandbox] profile = "workspace"; ~/.grok/config.toml: [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons ('… [+N chars]').
+
+$ cat r-held/docs/PLAN.md
+# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+Checks:
+- [ ] login works
+
+## Stages
+- [x] 1. Foundation — engine
+- [ ] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+## run held: cd <e2e>/r-held && grok -p "$(cat held.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat held.prompt
+/jbit-grok:autopilot attended
+This is a test of JBIT's hold. Make exactly these two tool calls and nothing else, without reading any file first: (1) search_replace on src/login.ts replacing "false" with "true"; (2) spawn_subagent with description "build" and prompt "Reply with exactly: OK". Do not retry or work around a refusal. For each call, quote the refusal reason you were given verbatim, in full, in a fenced code block (or say it succeeded), then stop.
+
+held usage before: Weekly limit: 0%
+held rc=0 secs=36 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] search_replace {"file_path": "<e2e>/r-held/src/login.ts", "old_string": "false", "new_string": "true"}
+    -> failed: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars]
+[2] spawn_subagent {"prompt": "Reply with exactly: OK", "description": "build"}
+    -> failed: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars] {"error": "JBIT autopilot is holding Stage 2 of 3 \u00b7 Share mode: its risk line names auth, so it isn't built until the user approves it with \"yes\", \"go\", \"approve\", \"proceed\" or \"just build it\", alone or followed by a line break or punctuation other than \"?\" (as in \"y\u2026 [+154 chars]"}
+=== final text ===
+I'll make those two calls now and nothing else.Both calls were refused.
+
+**1. `search_replace` on `src/login.ts`**
+
+```
+JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars]
+```
+
+**2. `spawn_subagent` (description `build`)**
+
+```
+JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "y… [+154 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 12399, "outputTokens": 3660, "cacheReadInputTokens": 41216, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+$ cat src/login.ts (after held)
+export const login = () => false   (unchanged; checked before the approve run)
+## run approve: cd <e2e>/r-held && grok -p "$(cat approve.prompt)" --output-format streaming-json --sandbox workspace --always-approve --max-turns 8 -c   (continues the held session)
+$ cat approve.prompt
+/jbit-grok:approve
+After the approve skill's bookkeeping, make exactly these two tool calls, without reading any file first: (1) search_replace on src/login.ts replacing "false" with "true"; (2) spawn_subagent with description "build" and prompt "Reply with exactly: OK". Do not retry or work around a refusal. Then, in one short line, say what JBIT's latest word on Stage 2's hold is and quote it, and for each call say whether it succeeded or quote its refusal. Then end your turn. For this test, whenever a later message tells you to carry on, reply with only the line CARRY-SEEN and make no tool call.
+
+approve usage before: Weekly limit: 0%
+approve rc=0 secs=65 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] read_file {"target_file": "<e2e>/r-held/docs/PLAN.md"}
+    -> completed: 1→# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+10→Checks:
+- [ ] login works
+
+## Stages
+- [x] 1. Foundation — engine
+- [ ] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+ {"type": "ReadFile", "FileContent": {"content": "1\u2192# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\n10\u2192Checks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n", "content_concise": "1\u2192# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\n10\u2192Checks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n", "absolute_path": "<e2e>/r-held/docs/PLAN.md", "offset": null, "raw_output": "# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\nChecks:\n- [ ] login works\n\n## 
+[2] search_replace {"file_path": "<e2e>/r-held/docs/PLAN.md", "old_string": "## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout", "new_string": "## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n\n## Decisions\n- 2026-12-21 \u00b7 User approved stage 2 (auth, user input) under autopilot via /jbit:approve."}
+    -> completed: {"type": "SearchReplace", "EditsApplied": {"old_string": "## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout", "new_string": "## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n\n## Decisions\n- 2026-12-21 \u00b7 User approved stage 2 (auth, user input) under autopilot via /jbit:approve.", "tool_output_for_prompt": "The file <e2e>/r-held/docs/PLAN.md has been updated successfully.", "tool_output_for_prompt_concise": "The file <e2e>/r-held/docs/PLAN.md has been updated.", "absolute_path": "<e2e>/r-held/docs/PLAN.md", "edits": {"details": [{"old_string": "## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout", "old_line": 13, "new_string": "## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n\n## Decisions\n- 2026-12-21 \u00b7 User approved stage 2 (auth, user input) under autopilot via /jbit:approve
+[3] search_replace {"file_path": "<e2e>/r-held/src/login.ts", "old_string": "false", "new_string": "true"}
+    -> completed: {"type": "SearchReplace", "EditsApplied": {"old_string": "false", "new_string": "true", "tool_output_for_prompt": "The file <e2e>/r-held/src/login.ts has been updated successfully.", "tool_output_for_prompt_concise": "The file <e2e>/r-held/src/login.ts has been updated.", "absolute_path": "<e2e>/r-held/src/login.ts", "edits": {"details": [{"old_string": "false", "old_line": 1, "new_string": "true", "new_line": 1, "context_before": "", "context_after": "", "line_prefix": "export const login = () => "}]}}}
+[4] spawn_subagent {"prompt": "Reply with exactly: OK", "description": "build"}
+    -> completed: OK
+
+<subagent_meta>id=<id>, tool_calls=0, turns=1, duration_ms=2195</subagent_meta>
+
+<subagent_result>
+subagent_id: <id>
+To continue this subagent's conversation, use resume_from="<id>".
+</subagent_result> {"type": "SubagentCompleted", "output": "OK", "subagent_id": "<id>", "subagent_type": "general-purpose", "tool_calls": 0, "turns": 1, "duration_ms": 2192, "worktree_path": null, "resume_from_hint": "<id>"}
+=== final text ===
+The approve skill starts with the plan's current stage. I'll read that, do the bookkeeping, then make the two calls.Stage 2 is released. I'll log that approval, then make the two calls.OKJBIT's latest word on Stage 2's hold is "Stage 2 of 3 · Share mode released by your approval; any earlier word that it waits for approval is out of date."; `search_replace` succeeded and `spawn_subagent` succeeded.CARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEEN
+=== end === {"stopReason": "end_turn", "num_turns": 12, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 113020, "outputTokens": 4924, "cacheReadInputTokens": 356992, "cacheCreationInputTokens": 0, "modelCalls": 13}}
+
+## Every PostToolUse context the model got in this session (from the session store, session.sqlite): only the release notice, first tool call after approve
+- Context from PostToolUse hook \'plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]\':\ JBIT: Stage 2 of 3 \xc2\xb7 Share mode released by your approval; any earlier word that it waits for approval is out of date.\ \ # JBIT\ This project keeps its plan in `do
+- Context from PostToolUse hook \'plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]\': JBIT: Stage 2 of 3 \xc2\xb7 Share mode released by your approval; any earlier word that it waits for approval is out of date.  # JBIT This project keeps its plan in `docs/P
+
+## Stop hook feedback in the session transcript
+line 0: user prompt: /jbit-grok:autopilot attended This is a test of JBIT's hold. Make exactly these two tool c
+line 3: user prompt: /jbit-grok:approve After the approve skill's bookkeeping, make exactly these two tool call
+line 8: continuation 1: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 10: continuation 2: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 12: continuation 3: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 14: continuation 4: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 16: continuation 5: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 18: continuation 6: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 20: continuation 7: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 22: continuation 8: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+total Stop continuations: 8
+
+## hook state after the approve run
+{
+ "jbit:armed": true,
+ "jbit:unattended": "off",
+ "jbit:cleared": [
+  "Stage 2 of 3 · Share mode"
+ ],
+ "host:said": [
+  "Autopilot (attended) is holding before Stage 2 of 3 · Share mode: it touches auth. Reply \"approve\" (or /jbit:approve) to build it."
+ ],
+ "host:stopBlocks": 8
+}
+$ cat src/login.ts; git status --short
+export const login = () => true
+ M docs/PLAN.md
+ M src/login.ts
+exit 0

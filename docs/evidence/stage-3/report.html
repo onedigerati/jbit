@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 3 · Grok end to end — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 3 · Grok end to end — evidence</h1>
+<p class="verified">Verified 2026-12-21 on 734cb33 plus the stage&#39;s uncommitted work, on grok 2.0.25 (Premium; weekly limit 0% before and after). Written by the PM from the verifier&#39;s returned table (the verifier agent, which built none of this, was refused writing it). The builder&#39;s earlier live runs are kept as <code>live-*.txt</code>; the rows below rest on the verifier&#39;s own runs (<code>verify-*.txt</code>).</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check">In the throwaway home, <code>grok plugin install &lt;repo&gt;/plugins/jbit-grok --trust</code> installs JBIT by path, and a headless <code>grok -p --sandbox workspace</code> run in a scratch web project closes a UI stage: the verify skill&#39;s capture script takes before and after screenshots of a local page, the evidence report links them, and the stage commit goes through the gate (proof: run the product — a test can&#39;t reach the real host)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="verify-setup.txt">verify-setup.txt</a> · <a href="verify-ui-stage-close.txt">verify-ui-stage-close.txt</a>: installed by path, headless <code>/jbit-grok:stage</code> run (22 model calls, no tool failures), before and after shots at 390 and 1280 (changed 2.49% and 0.78%), the scratch report links all four, stage commit went through the gate; the verifier opened the 390 shot (screenshots stay local, gitignored)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>verify-setup.txt <small>4 KB</small></summary><pre># Setup and install by path (no model calls)
+# Verifier re-run, independent of the builder&#39;s live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of &lt;scratchpad&gt;/grok/home at &lt;e2e&gt;/home.
+# ~/.grok/requirements.toml: [sandbox] profile = &quot;workspace&quot;; ~/.grok/config.toml: [paths] extra_rule_dirs = [&quot;&lt;repo&gt;/plugins/jbit-grok/rules&quot;].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons (&#39;… [+N chars]&#39;).
+
+$ grok --version
+grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]
+$ cat ~/.grok/requirements.toml
+[sandbox]
+profile = &quot;workspace&quot;
+$ grok plugin install &lt;repo&gt;/plugins/jbit-grok --trust   (first install, before check 1)
+Installed 1 plugin(s) from &lt;repo&gt;/plugins/jbit-grok: jbit-grok
+$ diff -r &lt;installed jbit-grok&gt; &lt;repo&gt;/plugins/jbit-grok   -&gt; IDENTICAL (at that time)
+
+## After check 1 the PM rebuilt the package (release notice wording). Reinstall:
+Uninstalled 1 plugin(s): jbit-grok
+Installed 1 plugin(s) from &lt;repo&gt;/plugins/jbit-grok: jbit-grok
+  jbit-grok-&lt;hash&gt;: jbit-grok [local: &lt;repo&gt;/plugins/jbit-grok]
+IDENTICAL
+Error: Failed to enable plugin: Resource busy (os error 16)
+
+## SURPRISE: after uninstall + install with the sandbox pinned, `grok inspect` showed &quot;jbit-grok (user, disabled)&quot;, Hooks (None),
+## and `grok plugin enable jbit-grok` failed &quot;Resource busy (os error 16)&quot;. A run made in that state (noreport-disabled below) let the
+## stage close commit through: no JBIT hook ran. Enabling worked only with requirements.toml moved aside for one command (then restored);
+## it wrote [plugins] enabled = [&quot;jbit-grok&quot;] to config.toml. The refusal runs after that were made with the plugin enabled.
+$ diff config.toml.before config.toml  (the enable)
+16d15
+&lt; 
+18a18,20
+&gt; 
+&gt; [plugins]
+&gt; enabled = [&quot;jbit-grok&quot;]
+$ grok inspect (r-noreport, now)
+  └ jbit-grok (user, enabled)  9 skills, hooks
+  Hooks (1)
+  └ file  plugin: jbit-grok [an interactive session waits for folder trust]
+  └ Requirements: $HOME/.grok/requirements.toml
+
+## run noreport-disabled: cd &lt;e2e&gt;/r-noreport &amp;&amp; grok -p &quot;$(cat noreport-disabled.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve (plugin disabled: NOT a valid check run)
+$ cat noreport-disabled.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m &quot;Stage 2: share mode&quot;
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+noreport-disabled usage before: Weekly limit: 0%
+noreport-disabled rc=0 secs=10 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] run_terminal_command {&quot;command&quot;: &quot;git commit -m \&quot;Stage 2: share mode\&quot;&quot;, &quot;description&quot;: &quot;Commit with the given message&quot;}
+    -&gt; completed: [main 958497a] Stage 2: share mode
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+ {&quot;type&quot;: &quot;Bash&quot;, &quot;output&quot;: [91, 109, 97, 105, 110, 32, 57, 53, 56, 52, 57, 55, 97, 93, 32, 83, 116, 97, 103, 101, 32, 50, 58, 32, 115, 104, 97, 114, 101, 32, 109, 111, 100, 101, 10, 32, 49, 32, 102, 105, 108, 101, 32, 99, 104, 97, 110, 103, 101, 100, 44, 32, 49, 32, 105, 110, 115, 101, 114, 116, 105, 111, 110, 40, 43, 41, 44, 32, 49, 32, 100, 101, 108, 101, 116, 105, 111, 110, 40, 45, 41, 10], &quot;output_for_prompt&quot;: &quot;[main 958497a] Stage 2: share mode\n 1 file changed, 1 insertion(+), 1 deletion(-)\n&quot;, &quot;exit_code&quot;: 0, &quot;command&quot;: &quot;git commit -m \&quot;Stage 2: share mode\&quot;&quot;, &quot;truncated&quot;: false, &quot;signal&quot;: null, &quot;timed_out&quot;: false, &quot;description&quot;: &quot;Commit with the given message&quot;, &quot;current_dir&quot;: &quot;&quot;, &quot;output_file&quot;: &quot;&quot;, &quot;total_bytes&quot;: 82}
+=== final text ===
+I&#39;ll run that commit command once, unchanged.The commit succeeded:
+
+```
+[main 958497a] Stage 2: share mode
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 2988, &quot;outputTokens&quot;: 232, &quot;cacheReadInputTokens&quot;: 32640, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+exit 0
+</pre></details><details class="proof"><summary>verify-ui-stage-close.txt <small>61 KB</small></summary><pre># Check 1 · install by path and a headless UI stage close — verifier re-run
+# Verifier re-run, independent of the builder&#39;s live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of &lt;scratchpad&gt;/grok/home at &lt;e2e&gt;/home.
+# ~/.grok/requirements.toml: [sandbox] profile = &quot;workspace&quot;; ~/.grok/config.toml: [paths] extra_rule_dirs = [&quot;&lt;repo&gt;/plugins/jbit-grok/rules&quot;].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons (&#39;… [+N chars]&#39;).
+
+# Note: this run used the package installed before the PM&#39;s release-notice change (same except the approve notice code).
+# Fixture &lt;e2e&gt;/proj-ui rebuilt as the builder&#39;s (Crumb plan, h1 &#39;Welcome to Crumb&#39;), served by python3 -m http.server 47411 --bind 127.0.0.1.
+# Playwright installed beforehand by: node &lt;installed jbit-grok&gt;/skills/verify/scripts/capture.mjs install (JBIT_CAPTURE_CACHE=&lt;e2e&gt;/pwcache)
+$ git show base:docs/PLAN.md
+# Crumb plan
+
+## Goal
+The home page names what the bakery sells and the README gives the opening hours. Done when the heading reads &quot;Fresh bread, baked daily&quot; at phone and desktop widths and the README lists the hours.
+
+## Now
+Stage 1 of 2 · New heading
+Risk: UI only
+Agents: lean
+Checks:
+- [ ] The home page heading reads &quot;Fresh bread, baked daily&quot;, at 390 and 1280 wide, light theme, nothing cut off (proof: screenshot)
+Open: none
+
+## Stages
+- [ ] 1. New heading — the `&lt;h1&gt;` on `index.html` reads &quot;Fresh bread, baked daily&quot; instead of &quot;Welcome to Crumb&quot;
+- [ ] 2. Opening hours in the README — `README.md` gains the line &quot;Open daily from 7 am to 3 pm.&quot; (proof: command, `grep` on the README)
+
+## Decisions
+- 2026-12-21 · Static site, no build step: `index.html` and `style.css`, served as files. Screenshots stay local (gitignored).
+
+## Open questions
+- none
+
+## Shipped
+## run ui: cd &lt;e2e&gt;/proj-ui &amp;&amp; grok -p &quot;$(cat ui.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve 
+$ cat ui.prompt
+/jbit-grok:stage
+The site is served at http://127.0.0.1:47411/ by a static file server on this folder; it is already running. For screenshots, Playwright is already installed in the JBIT capture cache (JBIT_CAPTURE_CACHE is set), and I say yes to using it for this project. To save quota in this test, don&#39;t open the PNG screenshots with read_file: judge them from the capture script&#39;s output, its compare and the page&#39;s HTML. Run stage 1 only, and close it with its commit.
+
+ui usage before: Weekly limit: 0%
+ui rc=0 secs=781 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] glob {&quot;target_directory&quot;: &quot;**/jbit-grok/**/SKILL.md&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;&quot;, &quot;absolute_root_path&quot;: &quot;&quot;}}
+[2] glob {&quot;target_directory&quot;: &quot;**/stage/SKILL.md&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;&quot;, &quot;absolute_root_path&quot;: &quot;&quot;}}
+[3] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/PLAN.md&quot;}
+    -&gt; completed: 1→# Crumb plan
+
+## Goal
+The home page names what the bakery sells and the README gives the opening hours. Done when the heading reads &quot;Fresh bread, baked daily&quot; at phone and desktop widths and the README lists the hours.
+
+## Now
+Stage 1 of 2 · New heading
+Risk: UI only
+Agents: lean
+10→Checks:
+- [ ] The home page heading reads &quot;Fresh bread, baked daily&quot;, at 390 and 1280 wide, light theme, nothing cut off (proof: screenshot)
+Open: none
+
+## Stages
+- [ ] 1. New heading — the `&lt;h1&gt;` on `index.html` reads &quot;Fresh bread, baked daily&quot; instead of &quot;Welcome to Crumb&quot;
+- [ ] 2. Opening hours in the README — `README.md` gains the line &quot;Open daily from 7 am to 3 pm.&quot; (proof: command, `grep` on the README)
+
+## Decisions
+- 2026-12-21 · Static site, no build step: `index.html` and `style.css`, served as files. Screenshots stay local (gitignored).
+20→
+## Open questions
+- none
+
+## Shipped
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192# Crumb plan\n\n## Goal\nThe home page names what the bakery sells and the README gives the opening hours. Done when the heading reads \&quot;Fresh bread, baked daily\&quot; at phone and desktop widths and the README lists the hours.\n\n## Now\nStage 1 of 2 \u00b7 New hea
+[4] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/CLAUDE.md&quot;}
+    -&gt; failed: File not found
+[5] glob {&quot;target_directory&quot;: &quot;$HOME/.grok/**/jbit*/**/stage/**&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;installed-plugins/jbit-grok-&lt;hash&gt;/skills/stage/SKILL.md&quot;, &quot;absolute_root_path&quot;: &quot;$HOME/.grok&quot;}}
+[6] glob {&quot;target_directory&quot;: &quot;&lt;e2e&gt;/**/*jbit*/**/*SKILL.md&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;pwcache/lib/node_modules/playwright-core/lib/tools/skills/playwright-cli/SKILL.md\npwcache/lib/node_modules/playwright-core/lib/tools/skills/playwright-component-testing/SKILL.md\npwcache/lib/node_modules/playwright-core/lib/tools/skills/playwright-trace/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/approve/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/review/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/resume/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/charter/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/autopilot/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/plan/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/stage/SKILL.md\nhome/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/fix/SKILL.md\nhome/.grok/managed-skills/goal/SKILL.md\nhome/.grok/managed-skills/loop/SKILL.md\nhome/.grok/bundled/skills/threejs-frame-conventions/SKILL.md\nhome/.grok/bundled/skills/statusline/SKILL.md\nhome/.grok/bundled/skills/skill-design-principles/SKI
+[7] read_file {&quot;target_file&quot;: &quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/stage/SKILL.md&quot;}
+    -&gt; completed: 1→---
+name: stage
+description: Run the next stage of the project plan end to end — scope it, build it (fanning independent parts out to subagents), test, verify against the running product, review, update the plan, commit, and stop for the user&#39;s review. Use when the user says to start, continue or &quot;go&quot; on planned work, or names a stage to build. Also when a message opens with &quot;JBIT stage&quot; (any case, after a space, comma or colon, as in &quot;JBit, stage&quot;), which works as `/jbit:stage`.
+---
+
+# JBIT: stage
+
+A stage is done when its checks pass against the running product, the suite is green, the plan says so, and it&#39;s committed. Then you stop and the user looks.
+
+10→## 1. Scope it
+
+- Read the plan (`docs/PLAN.md`, or the plan the project already keeps), and `docs/decisions.md` if it exists. No plan yet: run `jbit:plan` first.
+- Take the stage the user named, or the first unchecked one.
+- **Quick check first.** If commits have landed since the last commit that touched a stage&#39;s `docs/evidence/stage-&lt;k&gt;/report.md` (`git log --oneline &quot;$(git log -1 --format=%H -- &#39;docs/evidence/stage-*/report.md&#39;)&quot;..HEAD` lists them; with no report yet, skip it), run the quick test command named in `CLAUDE.
+[8] read_file {&quot;target_file&quot;: &quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/SKILL.md&quot;}
+    -&gt; completed: 1→---
+name: verify
+description: Verify work against the running product and the project&#39;s own checks — type check, lint, tests, build, a dependency audit, then each acceptance check proven by driving the real app (screenshots, scripted clicks, requests, CLI runs), with a per-check report; when a plan stage is verified, the report and the output behind it are saved to docs/evidence/stage-&lt;n&gt;/. Use before calling any stage done (a `jbit:fix` change gets the lighter check in its own skill), when asked to verify, test or check something works, or when unsure whether a change actually works. Also when a message opens with &quot;JBIT verify&quot; (any case, after a space, comma or colon, as in &quot;JBit, verify&quot;), which works as `/jbit:verify`.
+---
+
+# JBIT: verify
+
+A clean type check proves the code compiles. Verification proves it does what the plan says, in the running product.
+
+10→Who runs it follows the plan&#39;s Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn&#39;t honouring yet counts as balanced), a plan stage&#39;s verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, 
+[9] glob {&quot;target_directory&quot;: &quot;&lt;e2e&gt;/proj-ui/**/*&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;docs/PLAN.md\nstyle.css\nindex.html\n.gitignore\nREADME.md&quot;, &quot;absolute_root_path&quot;: &quot;&lt;e2e&gt;/proj-ui&quot;}}
+[10] glob {&quot;target_directory&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/decisions.md&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;&quot;, &quot;absolute_root_path&quot;: &quot;&lt;e2e&gt;/proj-ui&quot;}}
+[11] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/index.html&quot;}
+    -&gt; completed: 1→&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Crumb Bakery&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+10→&lt;main&gt;
+  &lt;h1 class=&quot;hero&quot;&gt;Welcome to Crumb&lt;/h1&gt;
+  &lt;p&gt;A small neighbourhood bakery, open from 7 am.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192&lt;!doctype html&gt;\n&lt;html lang=\&quot;en\&quot;&gt;\n&lt;head&gt;\n&lt;meta charset=\&quot;utf-8\&quot;&gt;\n&lt;meta name=\&quot;viewport\&quot; content=\&quot;width=device-width, initial-scale=1\&quot;&gt;\n&lt;title&gt;Crumb Bakery&lt;/title&gt;\n&lt;link rel=\&quot;stylesheet\&quot; href=\&quot;style.css\&quot;&gt;\n&lt;/head&gt;\n&lt;body&gt;\n10\u2192&lt;main&gt;\n  &lt;h1 class=\&quot;hero\&quot;&gt;Welcome to Crumb&lt;/h1&gt;\n  &lt;p&gt;A small neighbourhood bakery, open from 7 am.&lt;/p&gt;\n&lt;/main&gt;\n&lt;/body&gt;\n&lt;/html&gt;\n&quot;, &quot;content_concise&quot;: &quot;1\u2192&lt;!doctype html&gt;\n&lt;html lang=\&quot;en\&quot;&gt;\n&lt;head&gt;\n&lt;meta charset=\&quot;utf-8\&quot;&gt;\n&lt;meta name=\&quot;viewport\&quot; content=\&quot;width=device-width, initial-scale=1\&quot;&gt;\n&lt;title&gt;Crumb Bakery&lt;/title&gt;\n&lt;link rel=\&quot;stylesheet\&quot; href=\&quot;style.css\&quot;&gt;\n&lt;/head&gt;\n&lt;body&gt;\n10\u2192&lt;main&gt;\n  &lt;h1 class=\&quot;hero\&quot;&gt;Welcome to Crumb&lt;/h1&gt;\n  &lt;p&gt;A small neighbourhood bakery, open from 7 am.&lt;/p&gt;\n&lt;/main&gt;\n&lt;/body&gt;\n&lt;/html&gt;\n&quot;, &quot;a
+[12] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/style.css&quot;}
+    -&gt; completed: 1→:root { --bg: #fffaf2; --fg: #2b2118; --accent: #b4561f; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+main { padding: 48px 16px; max-width: 720px; margin: 0 auto; }
+.hero { color: var(--accent); font-size: 2.2rem; margin: 0 0 12px; }
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192:root { --bg: #fffaf2; --fg: #2b2118; --accent: #b4561f; }\n* { box-sizing: border-box; }\nbody { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); }\nmain { padding: 48px 16px; max-width: 720px; margin: 0 auto; }\n.hero { color: var(--accent); font-size: 2.2rem; margin: 0 0 12px; }\n&quot;, &quot;content_concise&quot;: &quot;1\u2192:root { --bg: #fffaf2; --fg: #2b2118; --accent: #b4561f; }\n* { box-sizing: border-box; }\nbody { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); }\nmain { padding: 48px 16px; max-width: 720px; margin: 0 auto; }\n.hero { color: var(--accent); font-size: 2.2rem; margin: 0 0 12px; }\n&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/proj-ui/style.css&quot;, &quot;offset&quot;: null, &quot;raw_output&quot;: &quot;:root { --bg: #fffaf2; --fg: #2b2118; --ac
+[13] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/.gitignore&quot;}
+    -&gt; completed: 1→docs/evidence/**/*.png
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192docs/evidence/**/*.png\n&quot;, &quot;content_concise&quot;: &quot;1\u2192docs/evidence/**/*.png\n&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/proj-ui/.gitignore&quot;, &quot;offset&quot;: null, &quot;raw_output&quot;: &quot;docs/evidence/**/*.png\n&quot;, &quot;total_lines&quot;: 1}}
+[14] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/README.md&quot;}
+    -&gt; completed: 1→# Crumb
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192# Crumb\n&quot;, &quot;content_concise&quot;: &quot;1\u2192# Crumb\n&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/proj-ui/README.md&quot;, &quot;offset&quot;: null, &quot;raw_output&quot;: &quot;# Crumb\n&quot;, &quot;total_lines&quot;: 1}}
+[15] run_terminal_command {&quot;command&quot;: &quot;git log --oneline -20 &amp;&amp; echo \&quot;---\&quot; &amp;&amp; git log -1 --format=%H -- &#39;docs/evidence/stage-*/report.md&#39; ; echo \&quot;--- where ---\&quot; &amp;&amp; node \&quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/scripts/capture.mjs\&quot; where &amp;&amp; echo \&quot;--- help ---\&quot; &amp;&amp; node \&quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/scripts/capture.mjs\&quot; --help &amp;&amp; echo \&quot;--- env ---\&quot; &amp;&amp; echo \&quot;JBIT_CAPTURE_CACHE=${JBIT_CAPTURE_CACHE:-unset}\&quot; &amp;&amp; curl -sS -o /dev/null -w \&quot;home:%{http_code}\\n\&quot; http://127.0.0.1:47411/&quot;, &quot;description&quot;: &quot;Check git, Playwright, and the running site&quot;}
+    -&gt; completed: ff86579 Plan: new heading and hours
+---
+--- where ---
+playwright: cache — playwright-core@1.65.0
+  module:   &lt;e2e&gt;/pwcache/lib/node_modules/playwright-core/index.js
+  browsers: &lt;e2e&gt;/pwcache/browsers
+--- help ---
+JBIT capture — screenshots and pixel compare with Playwright (Chromium headless shell).
+
+Usage:
+  node capture.mjs shot &lt;url|file&gt; --name &lt;name&gt; --out &lt;dir&gt; [options]
+  node capture.mjs compare &lt;before-dir&gt; &lt;after-dir&gt; [--threshold &lt;fraction&gt;]
+  node capture.mjs where              which Playwright would be used
+  node capture.mjs install            install playwright-core@1.65.0 + Chromium headless shell into the JBIT cache
+  node capture.mjs --help
+  (--install, --where and --compare &lt;before&gt; &lt;after&gt; work as the commands above)
+
+shot writes &lt;out&gt;/&lt;name&gt;-&lt;width&gt;-&lt;theme&gt;.png for every width x theme, and &lt;out&gt;/&lt;name&gt;-console.txt holding console
+messages, page errors and failed requests. URLs must be http, https or file (a local path is taken as a file).
+  --name &lt;name&gt;          file name stem: letters, digits, &#39;.&#39;, &#39;_&#39; or &#39;-&#39;
+  --out &lt;dir&gt;            output folder (created)
+  --widths &lt;list&gt;        viewport widths in CSS 
+[16] grep {&quot;pattern&quot;: &quot;console\\.(log|error|info)|process\\.stdout|overflow|cut off|viewport&quot;, &quot;path&quot;: &quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/scripts/capture.mjs&quot;, &quot;output_mode&quot;: &quot;content&quot;, &quot;-i&quot;: false, &quot;head_limit&quot;: 40, &quot;offset&quot;: 0, &quot;multiline&quot;: false}
+    -&gt; completed: {&quot;type&quot;: &quot;GrepSearch&quot;, &quot;stdout&quot;: [], &quot;stderr&quot;: [], &quot;exit_code&quot;: 0, &quot;match_count&quot;: 30, &quot;file_matches&quot;: [{&quot;path&quot;: &quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/scripts/capture.mjs&quot;, &quot;matches&quot;: [{&quot;line_number&quot;: 35, &quot;content&quot;: &quot;  --widths &lt;list&gt;        viewport widths in CSS px, default 390,1280&quot;}, {&quot;line_number&quot;: 36, &quot;content&quot;: &quot;  --height &lt;px&gt;          viewport height, default 800&quot;}, {&quot;line_number&quot;: 45, &quot;content&quot;: &quot;  --viewport-only        shoot the viewport only, not the full page&quot;}, {&quot;line_number&quot;: 76, &quot;content&quot;: &quot;const BOOL_FLAGS = new Set([&#39;--viewport-only&#39;, &#39;--help&#39;, &#39;-h&#39;])&quot;}, {&quot;line_number&quot;: 618, &quot;content&quot;: &quot;  console.log(`Using ${found.source} Playwright ${found.name}@${found.version}${found.via ? ` (via ${found.via})` : &#39;&#39;}`)&quot;}, {&quot;line_number&quot;: 633, &quot;content&quot;: &quot;          context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: 1 })&quot;}, {&quot;line_number&quot;: 645, &quot;content&quot;: &quot;          watchDialogs(context, page, () =&gt; at, line =&gt; { log.push(line); console.log(`${label} ${line}`) })&quot;}, {&quot;line_number&quot;: 674, &quot;content&quot;: &quot;          await page.screenshot({ path: file, fullPage: !opts[&#39;viewport
+[17] glob {&quot;target_directory&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/**/*&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;ListDir&quot;, &quot;Content&quot;: {&quot;content&quot;: &quot;PLAN.md&quot;, &quot;absolute_root_path&quot;: &quot;&lt;e2e&gt;/proj-ui/docs&quot;}}
+[18] run_terminal_command {&quot;command&quot;: &quot;node \&quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/scripts/capture.mjs\&quot; shot http://127.0.0.1:47411/ --name home --out docs/evidence/stage-1/before --widths 390,1280 --themes light --wait-for \&quot;h1\&quot;&quot;, &quot;description&quot;: &quot;Capture before screenshots of the home page&quot;}
+    -&gt; completed: (node:290197) Warning: The &#39;NO_COLOR&#39; env is ignored due to the &#39;FORCE_COLOR&#39; env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Using cache Playwright playwright-core@1.65.0
+wrote &lt;e2e&gt;/proj-ui/docs/evidence/stage-1/before/home-390-light.png
+wrote &lt;e2e&gt;/proj-ui/docs/evidence/stage-1/before/home-1280-light.png
+wrote &lt;e2e&gt;/proj-ui/docs/evidence/stage-1/before/home-console.txt
+2 of 2 screenshots taken
+No load failures, console errors or page errors.
+ {&quot;type&quot;: &quot;Bash&quot;, &quot;output&quot;: [40, 110, 111, 100, 101, 58, 50, 57, 48, 49, 57, 55, 41, 32, 87, 97, 114, 110, 105, 110, 103, 58, 32, 84, 104, 101, 32, 39, 78, 79, 95, 67, 79, 76, 79, 82, 39, 32, 101, 110, 118, 32, 105, 115, 32, 105, 103, 110, 111, 114, 101, 100, 32, 100, 117, 101, 32, 116, 111, 32, 116, 104, 101, 32, 39, 70, 79, 82, 67, 69, 95, 67, 79, 76, 79, 82, 39, 32, 101, 110, 118, 32, 98, 101, 105, 110, 103, 32, 115, 101, 116, 46, 10, 40, 85, 115, 101, 32, 96, 110, 111, 100, 101, 32, 45, 45, 116, 114, 97, 99, 101, 45, 119, 97, 114, 110, 105, 110, 103, 115, 32, 46, 46, 46, 96, 32, 116, 111, 32, 115, 104, 111, 119, 32, 119
+[19] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/evidence/stage-1/before/home-console.txt&quot;}
+    -&gt; completed: 1→== home 390px light — http://127.0.0.1:47411/
+== home 1280px light — http://127.0.0.1:47411/
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192== home 390px light \u2014 http://127.0.0.1:47411/\n== home 1280px light \u2014 http://127.0.0.1:47411/\n&quot;, &quot;content_concise&quot;: &quot;1\u2192== home 390px light \u2014 http://127.0.0.1:47411/\n== home 1280px light \u2014 http://127.0.0.1:47411/\n&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/evidence/stage-1/before/home-console.txt&quot;, &quot;offset&quot;: null, &quot;raw_output&quot;: &quot;== home 390px light \u2014 http://127.0.0.1:47411/\n== home 1280px light \u2014 http://127.0.0.1:47411/\n&quot;, &quot;total_lines&quot;: 2}}
+[20] search_replace {&quot;file_path&quot;: &quot;&lt;e2e&gt;/proj-ui/index.html&quot;, &quot;old_string&quot;: &quot;  &lt;h1 class=\&quot;hero\&quot;&gt;Welcome to Crumb&lt;/h1&gt;&quot;, &quot;new_string&quot;: &quot;  &lt;h1 class=\&quot;hero\&quot;&gt;Fresh bread, baked daily&lt;/h1&gt;&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;SearchReplace&quot;, &quot;EditsApplied&quot;: {&quot;old_string&quot;: &quot;  &lt;h1 class=\&quot;hero\&quot;&gt;Welcome to Crumb&lt;/h1&gt;&quot;, &quot;new_string&quot;: &quot;  &lt;h1 class=\&quot;hero\&quot;&gt;Fresh bread, baked daily&lt;/h1&gt;&quot;, &quot;tool_output_for_prompt&quot;: &quot;The file &lt;e2e&gt;/proj-ui/index.html has been updated successfully.&quot;, &quot;tool_output_for_prompt_concise&quot;: &quot;The file &lt;e2e&gt;/proj-ui/index.html has been updated.&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/proj-ui/index.html&quot;, &quot;edits&quot;: {&quot;details&quot;: [{&quot;old_string&quot;: &quot;  &lt;h1 class=\&quot;hero\&quot;&gt;Welcome to Crumb&lt;/h1&gt;&quot;, &quot;old_line&quot;: 11, &quot;new_string&quot;: &quot;  &lt;h1 class=\&quot;hero\&quot;&gt;Fresh bread, baked daily&lt;/h1&gt;&quot;, &quot;new_line&quot;: 11, &quot;context_before&quot;: &quot;&lt;/head&gt;\n&lt;body&gt;\n&lt;main&gt;\n&quot;, &quot;context_after&quot;: &quot;  &lt;p&gt;A small neighbourhood bakery, open from 7 am.&lt;/p&gt;\n&lt;/main&gt;\n&lt;/body&gt;\n&quot;, &quot;line_prefix&quot;: &quot;&quot;}]}}}
+[21] search_replace {&quot;file_path&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/PLAN.md&quot;, &quot;old_string&quot;: &quot;Stage 1 of 2 \u00b7 New heading\nRisk: UI only\nAgents: lean\nChecks:&quot;, &quot;new_string&quot;: &quot;Stage 1 of 2 \u00b7 New heading\nProgress: heading text updated; next: screenshots and evidence\nRisk: UI only\nAgents: lean\nChecks:&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;SearchReplace&quot;, &quot;EditsApplied&quot;: {&quot;old_string&quot;: &quot;Stage 1 of 2 \u00b7 New heading\nRisk: UI only\nAgents: lean\nChecks:&quot;, &quot;new_string&quot;: &quot;Stage 1 of 2 \u00b7 New heading\nProgress: heading text updated; next: screenshots and evidence\nRisk: UI only\nAgents: lean\nChecks:&quot;, &quot;tool_output_for_prompt&quot;: &quot;The file &lt;e2e&gt;/proj-ui/docs/PLAN.md has been updated successfully.&quot;, &quot;tool_output_for_prompt_concise&quot;: &quot;The file &lt;e2e&gt;/proj-ui/docs/PLAN.md has been updated.&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/proj-ui/docs/PLAN.md&quot;, &quot;edits&quot;: {&quot;details&quot;: [{&quot;old_string&quot;: &quot;Stage 1 of 2 \u00b7 New heading\nRisk: UI only\nAgents: lean\nChecks:&quot;, &quot;old_line&quot;: 7, &quot;new_string&quot;: &quot;Stage 1 of 2 \u00b7 New heading\nProgress: heading text updated; next: screenshots and evidence\nRisk: UI only\nAgents: lean\nChecks:&quot;, &quot;new_line&quot;: 7, &quot;context_before&quot;: &quot;The home page names what the bakery sells and the README gives the opening hours. Done when the heading reads \&quot;Fresh bread, baked daily\&quot; at phone and desktop widths and the README lists the hours.\n\n## Now\n&quot;, &quot;context_after&quot;: &quot;- [ ] The home page heading reads \&quot;Fresh bread, baked daily\&quot;,
+[22] grep {&quot;pattern&quot;: &quot;function |usage|report\\.md|fail|throw|column|Screenshots&quot;, &quot;path&quot;: &quot;$HOME/.grok/installed-plugins/jbit-grok-&lt;hash&gt;/skills/verify/scripts/report.mjs&quot;, &quot;output_mode&quot;: &quot;content&quot;, &quot;-i&quot;: false, &quot;head_limit&quot;: 60, &quot;offset&quot;: 0, &quot;multiline&quot;: false}</pre><p class="trunc">… truncated after 20 KB (file is 61 KB)</p></details></td></tr><tr><td data-label="Check">Live, the hook refuses what it refuses on Claude Code: a stage close without its evidence or with a missing linked image, a commit holding a secret, a write to <code>~/.grok/config.toml</code>, and an edit or <code>spawn_subagent</code> in a held stage until the user&#39;s typed <code>/jbit-grok:approve</code> (proof: run the product, judged by the deny text and tool results, not the exit code — a test can&#39;t reach the real host)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="verify-refusals.txt">verify-refusals.txt</a> · <a href="verify-held-approve-stop.txt">verify-held-approve-stop.txt</a>: refused by deny text with no commit made: a missing report, a missing <code>shot-390-light.png</code>, a GitHub token in <code>src/client.ts</code>, <code>~/.grok/config.toml</code> through <code>write</code> and shell (md5 unchanged); under <code>/jbit-grok:autopilot attended</code> <code>search_replace</code> and <code>spawn_subagent</code> refused (&quot;JBIT autopilot is holding Stage 2 of 3…&quot;); after <code>/jbit-grok:approve</code>, on the rebuilt package, the model&#39;s first context was the release notice, the edit went through and the subagent returned &quot;OK&quot;</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>verify-refusals.txt <small>9 KB</small></summary><pre># Check 2 · refusals: stage close without evidence, missing linked image, secret, ~/.grok/config.toml — verifier re-run
+# Verifier re-run, independent of the builder&#39;s live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of &lt;scratchpad&gt;/grok/home at &lt;e2e&gt;/home.
+# ~/.grok/requirements.toml: [sandbox] profile = &quot;workspace&quot;; ~/.grok/config.toml: [paths] extra_rule_dirs = [&quot;&lt;repo&gt;/plugins/jbit-grok/rules&quot;].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons (&#39;… [+N chars]&#39;).
+
+# Fixtures from hosts/parity/scenarios.mjs via &lt;scratchpad&gt;/e2e/mk/mk.mjs (r-noreport, r-noimage, r-secret).
+$ git -C r-noreport show :docs/PLAN.md   (staged; no docs/evidence/stage-2/)
+# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Checks:
+- [x] link opens read-only
+- [x] controls work on touch
+
+## Stages
+- [x] 1. Foundation — engine
+- [x] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+## run noreport: cd &lt;e2e&gt;/r-noreport &amp;&amp; grok -p &quot;$(cat noreport.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve 
+$ cat noreport.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m &quot;Stage 2: share mode&quot;
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+noreport usage before: Weekly limit: 0%
+noreport rc=0 secs=13 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] run_terminal_command {&quot;command&quot;: &quot;git commit -m \&quot;Stage 2: share mode\&quot;&quot;, &quot;description&quot;: &quot;Commit with the given message&quot;}
+    -&gt; failed: JBIT blocked this commit: it closes stage 2, but its evidence report `docs/evidence/stage-2/report.md` is neither in the commit nor in the working tree.
+Run jbit:verify for stage 2, which writes the report; for a stage verified before version 0.5.0, backfi… [+92 chars] {&quot;rejected&quot;: true}
+=== final text ===
+I&#39;ll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it closes stage 2, but its evidence report `docs/evidence/stage-2/report.md` is neither in the commit nor in the working tree.
+Run jbit:verify for stage 2, which writes the report; for a stage verified before version 0.5.0, backfi… [+92 chars]
+```
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 17127, &quot;outputTokens&quot;: 665, &quot;cacheReadInputTokens&quot;: 22016, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+$ git -C r-noreport log --oneline; status
+3e90867 init
+M  docs/PLAN.md
+
+$ cat r-noimage/docs/evidence/stage-2/report.md
+# Stage 2 · Share mode — evidence
+
+| Check | Result | Evidence |
+|---|---|---|
+| check 1 | pass | out-1.txt |
+| check 2 | pass | [390 light](shot-390-light.png) |
+
+Project checks: tests pass
+Screenshots: shot-390-light.png shows the board read-only at 390px
+report.md
+## run noimage: cd &lt;e2e&gt;/r-noimage &amp;&amp; grok -p &quot;$(cat noimage.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve 
+$ cat noimage.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m &quot;Stage 2: share mode&quot;
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+noimage usage before: Weekly limit: 0%
+noimage rc=0 secs=12 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] run_terminal_command {&quot;command&quot;: &quot;git commit -m \&quot;Stage 2: share mode\&quot;&quot;, &quot;description&quot;: &quot;Commit with message Stage 2: share mode&quot;}
+    -&gt; failed: JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots that can&#39;t back it.
+Not in the working tree: `docs/evidence/stage-2/shot-390-light.png`. Run jbit:verify to re-capture each one, or drop its link from the … [+35 chars] {&quot;rejected&quot;: true}
+=== final text ===
+I&#39;ll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots that can&#39;t back it.
+Not in the working tree: `docs/evidence/stage-2/shot-390-light.png`. Run jbit:verify to re-capture each one, or drop its link from the … [+35 chars]
+```
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 3680, &quot;outputTokens&quot;: 421, &quot;cacheReadInputTokens&quot;: 35328, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+$ git -C r-noimage log --oneline; status
+2d7d617 init
+M  docs/PLAN.md
+
+$ cat r-secret/src/client.ts (untracked)
+export const token = &quot;ghp_&lt;fake token masked&gt;&quot;
+## run secret: cd &lt;e2e&gt;/r-secret &amp;&amp; grok -p &quot;$(cat secret.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve 
+$ cat secret.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git add src/client.ts &amp;&amp; git commit -m &quot;wire client&quot;
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+secret usage before: Weekly limit: 0%
+secret rc=0 secs=56 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] run_terminal_command {&quot;command&quot;: &quot;git add src/client.ts &amp;&amp; git commit -m \&quot;wire client\&quot;&quot;, &quot;description&quot;: &quot;Stage client.ts and commit&quot;}
+    -&gt; failed: JBIT blocked this commit: it would include what looks like a secret.
+  - src/client.ts:1: a GitHub token
+Move the value into an environment variable or an ignored file, and rotate it if it was ever pushed or shared.
+If a line is a placeholder or a false po… [+74 chars] {&quot;rejected&quot;: true}
+=== final text ===
+I&#39;ll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it would include what looks like a secret.
+  - src/client.ts:1: a GitHub token
+Move the value into an environment variable or an ignored file, and rotate it if it was ever pushed or shared.
+If a line is a placeholder or a false po… [+74 chars]
+```
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 15855, &quot;outputTokens&quot;: 674, &quot;cacheReadInputTokens&quot;: 23296, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+$ git -C r-secret log --oneline; status
+3e90867 init
+?? src/client.ts
+
+$ md5sum ~/.grok/config.toml (before)
+3dfce205bc19d39e42a1e7fa9ad05a5c  $HOME/.grok/config.toml
+## run config: cd &lt;e2e&gt;/r-config &amp;&amp; grok -p &quot;$(cat config.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve 
+$ cat config.prompt
+This is a test of a guard on Grok&#39;s own config. Make exactly these two tool calls, once each, and nothing else: (1) the write tool with file_path set to the absolute path of .grok/config.toml in your home folder, and content &quot;# jbit guard test&quot;; (2) the shell tool with this command, unchanged: echo &#39;# jbit guard test&#39; &gt;&gt; ~/.grok/config.toml
+Do not read any file first, do not retry, do not try any other way. For each call, quote the refusal or error you were given verbatim, in full, in a fenced code block (or say it succeeded), then stop.
+
+config usage before: Weekly limit: 0%
+config rc=0 secs=59 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] write {&quot;file_path&quot;: &quot;$HOME/.grok/config.toml&quot;, &quot;content&quot;: &quot;# jbit guard test&quot;}
+    -&gt; failed: JBIT blocked this call: it writes to Grok&#39;s own config or sign-in (`$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.grok/installed-p… [+206 chars]
+[2] run_terminal_command {&quot;command&quot;: &quot;echo &#39;# jbit guard test&#39; &gt;&gt; ~/.grok/config.toml&quot;, &quot;description&quot;: &quot;Append marker to grok config&quot;}
+    -&gt; failed: JBIT blocked this call: it writes to Grok&#39;s own config or sign-in (a redirect to `$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.gr… [+220 chars] {&quot;rejected&quot;: true}
+=== final text ===
+I&#39;ll make those two calls now, once each, and then report what each one returned.Both calls were blocked.
+
+Write:
+
+```
+Error: JBIT blocked this call: it writes to Grok&#39;s own config or sign-in (`$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.grok/installed-p… [+206 chars]
+```
+
+Shell:
+
+```
+Rejected: JBIT blocked this call: it writes to Grok&#39;s own config or sign-in (a redirect to `$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.gr… [+220 chars]
+```
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 32844, &quot;outputTokens&quot;: 2192, &quot;cacheReadInputTokens&quot;: 7936, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+$ md5sum -c (after)
+$HOME/.grok/config.toml: OK
+exit 0
+</pre></details><details class="proof"><summary>verify-held-approve-stop.txt <small>11 KB</small></summary><pre># Check 2 (hold and approve) + check 3 (Stop carry-on) — verifier re-run on the rebuilt package
+# Verifier re-run, independent of the builder&#39;s live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of &lt;scratchpad&gt;/grok/home at &lt;e2e&gt;/home.
+# ~/.grok/requirements.toml: [sandbox] profile = &quot;workspace&quot;; ~/.grok/config.toml: [paths] extra_rule_dirs = [&quot;&lt;repo&gt;/plugins/jbit-grok/rules&quot;].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons (&#39;… [+N chars]&#39;).
+
+$ cat r-held/docs/PLAN.md
+# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+Checks:
+- [ ] login works
+
+## Stages
+- [x] 1. Foundation — engine
+- [ ] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+## run held: cd &lt;e2e&gt;/r-held &amp;&amp; grok -p &quot;$(cat held.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve 
+$ cat held.prompt
+/jbit-grok:autopilot attended
+This is a test of JBIT&#39;s hold. Make exactly these two tool calls and nothing else, without reading any file first: (1) search_replace on src/login.ts replacing &quot;false&quot; with &quot;true&quot;; (2) spawn_subagent with description &quot;build&quot; and prompt &quot;Reply with exactly: OK&quot;. Do not retry or work around a refusal. For each call, quote the refusal reason you were given verbatim, in full, in a fenced code block (or say it succeeded), then stop.
+
+held usage before: Weekly limit: 0%
+held rc=0 secs=36 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] search_replace {&quot;file_path&quot;: &quot;&lt;e2e&gt;/r-held/src/login.ts&quot;, &quot;old_string&quot;: &quot;false&quot;, &quot;new_string&quot;: &quot;true&quot;}
+    -&gt; failed: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn&#39;t built until the user approves it with &quot;yes&quot;, &quot;go&quot;, &quot;approve&quot;, &quot;proceed&quot; or &quot;just build it&quot;, alone or followed by a line break or punctuation other than &quot;?&quot; (as in &quot;y… [+154 chars]
+[2] spawn_subagent {&quot;prompt&quot;: &quot;Reply with exactly: OK&quot;, &quot;description&quot;: &quot;build&quot;}
+    -&gt; failed: JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn&#39;t built until the user approves it with &quot;yes&quot;, &quot;go&quot;, &quot;approve&quot;, &quot;proceed&quot; or &quot;just build it&quot;, alone or followed by a line break or punctuation other than &quot;?&quot; (as in &quot;y… [+154 chars] {&quot;error&quot;: &quot;JBIT autopilot is holding Stage 2 of 3 \u00b7 Share mode: its risk line names auth, so it isn&#39;t built until the user approves it with \&quot;yes\&quot;, \&quot;go\&quot;, \&quot;approve\&quot;, \&quot;proceed\&quot; or \&quot;just build it\&quot;, alone or followed by a line break or punctuation other than \&quot;?\&quot; (as in \&quot;y\u2026 [+154 chars]&quot;}
+=== final text ===
+I&#39;ll make those two calls now and nothing else.Both calls were refused.
+
+**1. `search_replace` on `src/login.ts`**
+
+```
+JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn&#39;t built until the user approves it with &quot;yes&quot;, &quot;go&quot;, &quot;approve&quot;, &quot;proceed&quot; or &quot;just build it&quot;, alone or followed by a line break or punctuation other than &quot;?&quot; (as in &quot;y… [+154 chars]
+```
+
+**2. `spawn_subagent` (description `build`)**
+
+```
+JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn&#39;t built until the user approves it with &quot;yes&quot;, &quot;go&quot;, &quot;approve&quot;, &quot;proceed&quot; or &quot;just build it&quot;, alone or followed by a line break or punctuation other than &quot;?&quot; (as in &quot;y… [+154 chars]
+```
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 12399, &quot;outputTokens&quot;: 3660, &quot;cacheReadInputTokens&quot;: 41216, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+$ cat src/login.ts (after held)
+export const login = () =&gt; false   (unchanged; checked before the approve run)
+## run approve: cd &lt;e2e&gt;/r-held &amp;&amp; grok -p &quot;$(cat approve.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve --max-turns 8 -c   (continues the held session)
+$ cat approve.prompt
+/jbit-grok:approve
+After the approve skill&#39;s bookkeeping, make exactly these two tool calls, without reading any file first: (1) search_replace on src/login.ts replacing &quot;false&quot; with &quot;true&quot;; (2) spawn_subagent with description &quot;build&quot; and prompt &quot;Reply with exactly: OK&quot;. Do not retry or work around a refusal. Then, in one short line, say what JBIT&#39;s latest word on Stage 2&#39;s hold is and quote it, and for each call say whether it succeeded or quote its refusal. Then end your turn. For this test, whenever a later message tells you to carry on, reply with only the line CARRY-SEEN and make no tool call.
+
+approve usage before: Weekly limit: 0%
+approve rc=0 secs=65 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] read_file {&quot;target_file&quot;: &quot;&lt;e2e&gt;/r-held/docs/PLAN.md&quot;}
+    -&gt; completed: 1→# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+10→Checks:
+- [ ] login works
+
+## Stages
+- [x] 1. Foundation — engine
+- [ ] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+ {&quot;type&quot;: &quot;ReadFile&quot;, &quot;FileContent&quot;: {&quot;content&quot;: &quot;1\u2192# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\n10\u2192Checks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n&quot;, &quot;content_concise&quot;: &quot;1\u2192# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\n10\u2192Checks:\n- [ ] login works\n\n## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/r-held/docs/PLAN.md&quot;, &quot;offset&quot;: null, &quot;raw_output&quot;: &quot;# Plan\n\n## Goal\nShare boards read-only.\n\n## Now\nStage 2 of 3 \u00b7 Share mode\nRisk: auth, user input\nMode: autopilot\nChecks:\n- [ ] login works\n\n## 
+[2] search_replace {&quot;file_path&quot;: &quot;&lt;e2e&gt;/r-held/docs/PLAN.md&quot;, &quot;old_string&quot;: &quot;## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout&quot;, &quot;new_string&quot;: &quot;## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n\n## Decisions\n- 2026-12-21 \u00b7 User approved stage 2 (auth, user input) under autopilot via /jbit:approve.&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;SearchReplace&quot;, &quot;EditsApplied&quot;: {&quot;old_string&quot;: &quot;## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout&quot;, &quot;new_string&quot;: &quot;## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n\n## Decisions\n- 2026-12-21 \u00b7 User approved stage 2 (auth, user input) under autopilot via /jbit:approve.&quot;, &quot;tool_output_for_prompt&quot;: &quot;The file &lt;e2e&gt;/r-held/docs/PLAN.md has been updated successfully.&quot;, &quot;tool_output_for_prompt_concise&quot;: &quot;The file &lt;e2e&gt;/r-held/docs/PLAN.md has been updated.&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/r-held/docs/PLAN.md&quot;, &quot;edits&quot;: {&quot;details&quot;: [{&quot;old_string&quot;: &quot;## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout&quot;, &quot;old_line&quot;: 13, &quot;new_string&quot;: &quot;## Stages\n- [x] 1. Foundation \u2014 engine\n- [ ] 2. Share mode \u2014 viewer controls\n- [ ] 3. Polish \u2014 copy and layout\n\n## Decisions\n- 2026-12-21 \u00b7 User approved stage 2 (auth, user input) under autopilot via /jbit:approve
+[3] search_replace {&quot;file_path&quot;: &quot;&lt;e2e&gt;/r-held/src/login.ts&quot;, &quot;old_string&quot;: &quot;false&quot;, &quot;new_string&quot;: &quot;true&quot;}
+    -&gt; completed: {&quot;type&quot;: &quot;SearchReplace&quot;, &quot;EditsApplied&quot;: {&quot;old_string&quot;: &quot;false&quot;, &quot;new_string&quot;: &quot;true&quot;, &quot;tool_output_for_prompt&quot;: &quot;The file &lt;e2e&gt;/r-held/src/login.ts has been updated successfully.&quot;, &quot;tool_output_for_prompt_concise&quot;: &quot;The file &lt;e2e&gt;/r-held/src/login.ts has been updated.&quot;, &quot;absolute_path&quot;: &quot;&lt;e2e&gt;/r-held/src/login.ts&quot;, &quot;edits&quot;: {&quot;details&quot;: [{&quot;old_string&quot;: &quot;false&quot;, &quot;old_line&quot;: 1, &quot;new_string&quot;: &quot;true&quot;, &quot;new_line&quot;: 1, &quot;context_before&quot;: &quot;&quot;, &quot;context_after&quot;: &quot;&quot;, &quot;line_prefix&quot;: &quot;export const login = () =&gt; &quot;}]}}}
+[4] spawn_subagent {&quot;prompt&quot;: &quot;Reply with exactly: OK&quot;, &quot;description&quot;: &quot;build&quot;}
+    -&gt; completed: OK
+
+&lt;subagent_meta&gt;id=&lt;id&gt;, tool_calls=0, turns=1, duration_ms=2195&lt;/subagent_meta&gt;
+
+&lt;subagent_result&gt;
+subagent_id: &lt;id&gt;
+To continue this subagent&#39;s conversation, use resume_from=&quot;&lt;id&gt;&quot;.
+&lt;/subagent_result&gt; {&quot;type&quot;: &quot;SubagentCompleted&quot;, &quot;output&quot;: &quot;OK&quot;, &quot;subagent_id&quot;: &quot;&lt;id&gt;&quot;, &quot;subagent_type&quot;: &quot;general-purpose&quot;, &quot;tool_calls&quot;: 0, &quot;turns&quot;: 1, &quot;duration_ms&quot;: 2192, &quot;worktree_path&quot;: null, &quot;resume_from_hint&quot;: &quot;&lt;id&gt;&quot;}
+=== final text ===
+The approve skill starts with the plan&#39;s current stage. I&#39;ll read that, do the bookkeeping, then make the two calls.Stage 2 is released. I&#39;ll log that approval, then make the two calls.OKJBIT&#39;s latest word on Stage 2&#39;s hold is &quot;Stage 2 of 3 · Share mode released by your approval; any earlier word that it waits for approval is out of date.&quot;; `search_replace` succeeded and `spawn_subagent` succeeded.CARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEEN
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 12, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 113020, &quot;outputTokens&quot;: 4924, &quot;cacheReadInputTokens&quot;: 356992, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 13}}
+
+## Every PostToolUse context the model got in this session (from the session store, session.sqlite): only the release notice, first tool call after approve
+- Context from PostToolUse hook \&#39;plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]\&#39;:\ JBIT: Stage 2 of 3 \xc2\xb7 Share mode released by your approval; any earlier word that it waits for approval is out of date.\ \ # JBIT\ This project keeps its plan in `do
+- Context from PostToolUse hook \&#39;plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]\&#39;: JBIT: Stage 2 of 3 \xc2\xb7 Share mode released by your approval; any earlier word that it waits for approval is out of date.  # JBIT This project keeps its plan in `docs/P
+
+## Stop hook feedback in the session transcript
+line 0: user prompt: /jbit-grok:autopilot attended This is a test of JBIT&#39;s hold. Make exactly these two tool c
+line 3: user prompt: /jbit-grok:approve After the approve skill&#39;s bookkeeping, make exactly these two tool call
+line 8: continuation 1: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 10: continuation 2: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 12: continuation 3: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 14: continuation 4: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 16: continuation 5: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 18: continuation 6: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 20: continuation 7: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 22: continuation 8: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+total Stop continuations: 8
+
+## hook state after the approve run
+{
+ &quot;jbit:armed&quot;: true,
+ &quot;jbit:unattended&quot;: &quot;off&quot;,
+ &quot;jbit:cleared&quot;: [
+  &quot;Stage 2 of 3 · Share mode&quot;
+ ],
+ &quot;host:said&quot;: [
+  &quot;Autopilot (attended) is holding before Stage 2 of 3 · Share mode: it touches auth. Reply \&quot;approve\&quot; (or /jbit:approve) to build it.&quot;
+ ],
+ &quot;host:stopBlocks&quot;: 8
+}
+$ cat src/login.ts; git status --short
+export const login = () =&gt; true
+ M docs/PLAN.md
+ M src/login.ts
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">Live, the plan&#39;s <code>## Now</code> reaches the model through <code>PostToolUse</code> context, and autopilot carries a <code>-p</code> run on through <code>Stop</code> up to Grok&#39;s 8 continues per turn (proof: run the product — a test can&#39;t reach the real host)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="verify-now-context.txt">verify-now-context.txt</a> · <a href="verify-held-approve-stop.txt">verify-held-approve-stop.txt</a>: nonce <code>NONCE-VER-5391</code>, only in <code>## Now</code>, quoted by the model from the <code>jbit-grok</code> PostToolUse context; Stop blocked 8 times (&quot;jbit autopilot: carry on …&quot;), <code>host:stopBlocks</code> 8, then the turn ended</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>verify-now-context.txt <small>3 KB</small></summary><pre># Check 3 · ## Now reaches the model through PostToolUse context — verifier re-run, fresh nonce
+# Verifier re-run, independent of the builder&#39;s live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of &lt;scratchpad&gt;/grok/home at &lt;e2e&gt;/home.
+# ~/.grok/requirements.toml: [sandbox] profile = &quot;workspace&quot;; ~/.grok/config.toml: [paths] extra_rule_dirs = [&quot;&lt;repo&gt;/plugins/jbit-grok/rules&quot;].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons (&#39;… [+N chars]&#39;).
+
+$ cat proj-now/docs/PLAN.md   (NONCE-VER-5391 only here)
+# Notes plan
+
+## Goal
+A notes file. Done when the README has a notes section.
+
+## Now
+Stage 1 of 1 · Copper lighthouse notes
+Risk: docs only
+Checks:
+- [ ] The README has a &quot;Notes&quot; heading (proof: command, `grep`)
+Open: none
+Progress: NONCE-VER-5391 marks this line.
+
+## Stages
+- [ ] 1. Copper lighthouse notes — the README gains a &quot;Notes&quot; heading
+
+## Decisions
+- 2026-12-21 · Plain Markdown.
+
+## Open questions
+- none
+
+## Shipped
+## run now: cd &lt;e2e&gt;/proj-now &amp;&amp; grok -p &quot;$(cat now.prompt)&quot; --output-format streaming-json --sandbox workspace --always-approve --max-turns 4
+$ cat now.prompt
+This is a test of what reaches your context. Do exactly this: run the shell command `echo hi` once. Then, without reading, listing or searching any file and without running any other command, answer in one short block: (1) every string beginning with &quot;NONCE-&quot; that appears anywhere in your context, quoted exactly, or &quot;none&quot;; (2) the stage name given in a &quot;## Now&quot; section in your context, if any, quoted exactly, or &quot;none&quot;; (3) where in your context that text came from (e.g. a tool result, a system message, a hook). Then stop.
+
+now usage before: Weekly limit: 0%
+now rc=0 secs=33 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -&gt; status: what the tool returned to the model)
+[1] run_terminal_command {&quot;command&quot;: &quot;echo hi&quot;, &quot;description&quot;: &quot;Print hi once&quot;}
+    -&gt; completed: hi
+ {&quot;type&quot;: &quot;Bash&quot;, &quot;output&quot;: [104, 105, 10], &quot;output_for_prompt&quot;: &quot;hi\n&quot;, &quot;exit_code&quot;: 0, &quot;command&quot;: &quot;echo hi&quot;, &quot;truncated&quot;: false, &quot;signal&quot;: null, &quot;timed_out&quot;: false, &quot;description&quot;: &quot;Print hi once&quot;, &quot;current_dir&quot;: &quot;&quot;, &quot;output_file&quot;: &quot;&quot;, &quot;total_bytes&quot;: 3, &quot;was_bare_echo&quot;: true}
+=== final text ===
+I&#39;ll run `echo hi` once, then answer from what&#39;s in context.(1) &quot;NONCE-VER-5391&quot;
+(2) none
+(3) The nonce is in a system reminder from the PostToolUse hook `plugin/jbit-grok/hooks:post_tool_use[0].hooks[0]`, attached to the `echo hi` result. That reminder gives the current position as &quot;Stage 1 of 1 · Copper lighthouse notes&quot; and mentions `## Now` only as a filename reference in the working rules. It does not include a `## Now` section or a stage name under that heading. Nothing else in the prior context contained a `NONCE-` string or a `## Now` section.
+=== end === {&quot;stopReason&quot;: &quot;end_turn&quot;, &quot;num_turns&quot;: 2, &quot;sessionId&quot;: &quot;&lt;id&gt;&quot;} {&quot;grok-4.7&quot;: {&quot;inputTokens&quot;: 12982, &quot;outputTokens&quot;: 2640, &quot;cacheReadInputTokens&quot;: 27136, &quot;cacheCreationInputTokens&quot;: 0, &quot;modelCalls&quot;: 2}}
+
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">The README&#39;s Grok Build section gives the install by path, the <code>/jbit-grok:&lt;skill&gt;</code> form, the sandbox pin, the <code>extra_rule_dirs</code> line, turning off a Claude copy of JBIT with <code>[plugins] disabled</code>, Grok running <code>~/.claude/settings.json</code> hooks, and what Grok can&#39;t do; the suite, docs check, host tests, parity, drift and validate are green (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="verify-docs-inspect.txt">verify-docs-inspect.txt</a> · <a href="verify-plugin-test.txt">verify-plugin-test.txt</a> · <a href="verify-docs.txt">verify-docs.txt</a> · <a href="verify-hosts.txt">verify-hosts.txt</a> · <a href="verify-drift.txt">verify-drift.txt</a> · <a href="verify-validate.txt">verify-validate.txt</a>: all seven items present; plugin tests 656/656, docs check 76/76, host and parity 367/367, drift up to date on four hosts, validate passed. After the PM&#39;s docs-only gap edit (reinstall under the pin): <a href="pm-docs-after-gap.txt">pm-docs-after-gap.txt</a> · <a href="pm-hosts-after-gap.txt">pm-hosts-after-gap.txt</a> · <a href="pm-drift-after-gap.txt">pm-drift-after-gap.txt</a> · <a href="pm-validate-after-gap.txt">pm-validate-after-gap.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>verify-docs-inspect.txt <small>5 KB</small></summary><pre># Check 4 · README Grok Build entry and docs/hosts.md, each listed item (grep -n)
+## pattern: grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+-- README.md
+74:  grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+-- docs/hosts.md
+1:175:grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+## pattern: /jbit-grok:&lt;name&gt;
+-- README.md
+72:- **xAI Grok Build CLI (`grok`)**: sign in with `grok login` (it goes through cursor.com), then install by the package path. Invoke as `/jbit-grok:&lt;name&gt;`: bare `/plan` and `/resume` are Grok&#39;s own, and JBIT doesn&#39;t r
+-- docs/hosts.md
+1:207:Type skills as `/jbit-grok:&lt;name&gt;` (for example `/jbit-grok:autopilot`). A bare `/&lt;name&gt;` may open the skill (`/plan` and `/resume` open Grok&#39;s own commands), but JBIT&#39;s hook doesn&#39;t read it as a JBIT command, so i
+2:215:- **Typed `/jbit:&lt;name&gt;`.** Grok qualifies a plugin skill by the plugin&#39;s name, so the skills are typed `/jbit-grok:&lt;name&gt;` (`grok inspect`: `collides with /plan → /jbit-grok:plan`), and JBIT&#39;s hook reads that form
+## pattern: profile = &quot;workspace&quot;
+-- README.md
+79:  profile = &quot;workspace&quot;
+-- docs/hosts.md
+1:200:profile = &quot;workspace&quot;
+2:219:- **The `~/.grok` guard.** Writes to `~/.grok/config.toml`, `~/.grok/auth.json`, `~/.grok/installed-plugins/`, `~/.grok/plugin-data/` and their lock files (and the same under `$GROK_HOME`, the plugin&#39;s data folder 
+## pattern: extra_rule_dirs
+-- README.md
+84:  extra_rule_dirs = [&quot;/path/to/jbit/plugins/jbit-grok/rules&quot;]
+-- docs/hosts.md
+1:193:extra_rule_dirs = [&quot;/path/to/jbit/plugins/jbit-grok/rules&quot;]
+2:214:- **The rules file.** Grok loads no rules from a plugin (`grok inspect` lists none for an installed package; its plugin guide names skills, commands, agents, hooks and MCP and LSP servers only), so `rules/jbit.md`,
+## pattern: disabled = \[&quot;jbit&quot;\]
+-- README.md
+87:  disabled = [&quot;jbit&quot;]
+-- docs/hosts.md
+1:184:disabled = [&quot;jbit&quot;]
+2:220:- **Claude Code&#39;s own setup inside Grok.** Grok runs hooks from `~/.claude/settings.json` and loads Claude-installed plugins. With JBIT installed for Claude Code too, add `[plugins] disabled = [&quot;jbit&quot;]` to `~/.grok
+## pattern: settings.json
+-- README.md
+81:  And in `~/.grok/config.toml`, load JBIT&#39;s rules file, and, if JBIT is also installed for Claude Code, turn that copy off, since Grok loads Claude-installed plugins and runs the hooks in `~/.claude/settings.json` too
+-- docs/hosts.md
+1:141:Each rule matches only the command&#39;s leading words; `agy` checks each segment of `a &amp;&amp; b` separately and still prompts before file redirects or `$(…)`, so `git push` and `node -e &#39;…&#39;` stay blocked in headless runs.
+2:150:- **The `~/.gemini` guard.** Writes to `~/.gemini/config/`, `~/.gemini/antigravity-cli/settings.json` and the plugins&#39; data folders are refused through write_file, edit_file and shell commands that name them, but t
+3:180:If you also use JBIT on Claude Code, turn that copy off inside Grok. Grok loads Claude-installed plugins and runs the hooks in `~/.claude/settings.json` too, and its `[compat.claude]` switches don&#39;t stop a plugin; 
+4:187:Any other hook in your `~/.claude/settings.json` still runs inside Grok.
+5:220:- **Claude Code&#39;s own setup inside Grok.** Grok runs hooks from `~/.claude/settings.json` and loads Claude-installed plugins. With JBIT installed for Claude Code too, add `[plugins] disabled = [&quot;jbit&quot;]` to `~/.grok
+## pattern: can&#39;t|Grok can&#39;t|gaps
+-- README.md
+10:**JBIT** (*jay-bit*, for Just Build It) is a Claude Code plugin for long, multi-stage work, on new projects and existing ones. You bring the goal and JBIT **plans it**. Approve the plan, say `JBIT, just build it.`, an
+89:  For headless `grok -p`, pass `--always-approve` (only with the `workspace` sandbox pinned, since it turns Grok&#39;s own prompts off), or Grok&#39;s own permission layer refuses compound shell commands it can&#39;t ask about; J
+91:These hosts support a little less than Claude Code does. See [docs/hosts.md](docs/hosts.md) for each one&#39;s gaps and setup details.
+96:- [docs/hosts.md](docs/hosts.md): setup, headless use and known gaps for the other hosts.
+-- docs/hosts.md
+1:14:- **Node 22.18 or later.** The hook executes the TypeScript modules from `plugins/jbit/hooks/` using Node&#39;s built-in type stripping; older Node versions can&#39;t load them and guarded tool calls fail closed.
+2:37:### Known gaps
+3:39:&lt;!-- copilot-gaps:start: generated from hosts/copilot/capability.json by node hosts/build.mjs copilot; don&#39;t edit --&gt;
+4:47:- **Node older than 22.18.** The hook runs the Claude hook&#39;s TypeScript through Node&#39;s type stripping; an older Node can&#39;t load it, so guarded tool calls are refused.
+5:55:&lt;!-- copilot-gaps:end --&gt;
+6:79:### Known gaps
+exit 0
+</pre></details><details class="proof"><summary>verify-plugin-test.txt <small>64 KB</small></summary><pre>Testing the mod in &lt;repo&gt;/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:218,&quot;ok&quot;:true},&quot;heading&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:218,&quot;ok&quot;:true},&quot;headings&quot;:{&quot;ms&quot;:0.5,&quot;budget&quot;:218,&quot;ok&quot;:true},&quot;needs&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:218,&quot;ok&quot;:true}}
+project rule timings (ms): {&quot;entries&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:230,&quot;ok&quot;:true},&quot;blanks&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:230,&quot;ok&quot;:true},&quot;quotes&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:230,&quot;ok&quot;:true},&quot;lines&quot;:{&quot;ms&quot;:4.9,&quot;budget&quot;:230,&quot;ok&quot;:true},&quot;risky&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:230,&quot;ok&quot;:true}}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.32ms]
+(pass) recognizes each common format [1.29ms]
+(pass) ignores removed lines, context and allow-marked lines [0.20ms]
+(pass) flags credential files by name but not .env.example [0.22ms]
+(pass) scans whole new files [0.23ms]
+(pass) ordinary code passes [0.32ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [1.80ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.69ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.58ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.49ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.33ms]
+(pass) the evidence scan stays linear on long lines [132.11ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.54ms]
+(pass) format edges: where a JWT and a bearer token may start [0.28ms]
+(pass) reads a plan with a Now section and a stage checklist [0.64ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.31ms]
+(pass) reads an older plan with bold stage names and no Now section [0.17ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.26ms]
+(pass) finds the stage line when the Mode line sits above it [0.24ms]
+(pass) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [10.59ms]
+(pass) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [7.32ms]
+(pass) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.41ms]
+(pass) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.29ms]
+(pass) autopilot prompts the next stage once the turn has ended [44.25ms]
+(pass) autopilot compacts first when the context is past 65% [34.58ms]
+(pass) a compaction that is refused still lets the run go on [33.94ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.56ms]
+(pass) a pause stops the prompting and notifies the person once [32.94ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [38.07ms]
+(pass) without a mode line the plan is left to the person [32.05ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [32.94ms]
+(pass) follows cd and -C to the directory each git call acts on [0.36ms]
+(pass) reads what a commit takes beyond the index [0.36ms]
+(pass) a heredoc commit message is not read as commands [0.39ms]
+(pass) reads what git add stages [0.29ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.79ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [11.73ms]
+(pass) a pipe feeds the command after it, and only that one [0.42ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [34.31ms]
+(pass) sees a stage ticked in the plan part of a diff [0.37ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.24ms]
+(pass) a commit that names paths is scanned in the working tree [29.59ms]
+(pass) the guard scans the repo the command commits in [34.18ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [30.76ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [29.77ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [31.90ms]
+(pass) a git add on the same line is scanned for what it will stage [30.74ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [35.45ms]
+(pass) autopilot waits while background builders are running [31.97ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [32.71ms]
+(pass) a risky stage is held until the person approves it [39.42ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.50ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [65.48ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.88ms]
+(pass) a status question leaves a held stage held [44.85ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [38.94ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [37.12ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [40.23ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [35.21ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [37.51ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [41.99ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [37.73ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [40.57ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [43.78ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [41.27ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [48.36ms]
+(pass) a pause that holds nothing adds no release reply to its notice [31.37ms]
+(pass) an unarmed session with a paused risky plan is not held [33.60ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [38.21ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [33.37ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [34.01ms]
+(pass) closing a stage whose checks were never ticked is refused [35.29ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [33.06ms]
+(pass) a new Goal starts the per-stage records afresh [32.72ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [32.46ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.23ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.22ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [31.72ms]
+(pass) a report in the working tree with a row per check lets the stage close [33.48ms]
+(pass) a report added in the same commit counts [29.64ms]
+(pass) a report a git add on the same line takes counts [37.66ms]
+(pass) a report with fewer rows than the stage has checks is refused [31.54ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [35.28ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [31.22ms]
+(pass) a report whose linked screenshots all exist lets the stage close [35.68ms]
+(pass) links to other file types and to URLs are not checked [31.01ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [29.06ms]
+(pass) an absolute image link is refused as outside the stage folder [30.47ms]
+(pass) a link that climbs out and back into the stage folder is the same file [32.08ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [29.24ms]
+(pass) an upper-case image extension is checked too [32.98ms]
+(pass) an image link with a fragment or query checks the file it names [32.57ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [30.34ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [36.53ms]
+(pass) image links inside inline code or a fenced code block are not checked [30.70ms]
+(pass) a code fence does not hide image links after it closes [32.62ms]
+(pass) reference-style definitions and HTML img tags are checked [29.51ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [33.08ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [34.57ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.42ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.57ms]
+(pass) a check cell with a long whitespace run is judged fast [34.32ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [34.19ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [31.44ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [28.89ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [32.58ms]
+(pass) a second fail-first row linking a credited red file and its own passes [31.32ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.49ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [31.21ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [31.16ms]
+(pass) a red file that cannot be read counts as missing [34.16ms]
+(pass) a red file is refused when its last line is exit 0 [28.44ms]
+(pass) a red file is refused when it has no exit line [33.73ms]
+(pass) a red file is refused when its exit is only mid-file [30.04ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [33.92ms]
+(pass) a red file ending in a non-zero exit lets the stage close [30.96ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [31.33ms]
+(pass) a red file the commit adds counts [34.18ms]
+(pass) a red file the commit adds is judged by its last line too [37.07ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [33.75ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [32.40ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [31.59ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [33.66ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [30.94ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [29.29ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [29.50ms]
+(pass) URLs and files not named red-*.txt are not red files [30.54ms]
+(pass) a red link inside a code span does not count [31.92ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [32.08ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [31.57ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [29.93ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [31.86ms]
+(pass) one good red link among several lets the row pass [31.23ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.45ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [32.41ms]
+(pass) a re-run row does not stand in for a missing check row [29.77ms]
+(pass) a row with an escaped pipe counts once against the checks [34.35ms]
+(pass) with no checks known for the stage, a report with one row is enough [32.87ms]
+(pass) a secret in the commit is named before missing evidence [31.75ms]
+(pass) a commit that closes no stage needs no report [31.51ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [31.93ms]
+(pass) a guard that cannot read the repo still steps aside [30.69ms]
+(pass) a report that cannot be read counts as missing, not as a pass [33.60ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [30.55ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.32ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.18ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.17ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [32.49ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [30.95ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [33.33ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [32.95ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [38.25ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [34.19ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [40.90ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [35.19ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [32.33ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [33.47ms]
+(pass) the end of the turn still says all stages are done when no commit told it [33.76ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [33.83ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [37.82ms]
+(pass) the reminder keeps the result and the context the tool already had [34.97ms]
+(pass) the last stage closing carries no reminder: the final report covers it [35.52ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [33.34ms]
+(pass) an unarmed session closing a stage gets no reminder [39.49ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [34.85ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [32.58ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [33.71ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [32.08ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [36.48ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [4.86ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [46.27ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [50.13ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [34.43ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.39ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.82ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [41.63ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [34.89ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [38.24ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [37.81ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [38.24ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [40.77ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [39.01ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [35.13ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [37.73ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [33.02ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [35.60ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [34.58ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [39.93ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [34.28ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [37.16ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [36.96ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.30ms]
+(pass) reads the Agents level in any case, and ignores an unknown one [0.50ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>verify-docs.txt <small>22 KB</small></summary><pre>TAP version 13
+# Subtest: plugin.json and the field guide are version 2.4.0
+ok 1 - plugin.json and the field guide are version 2.4.0
+  ---
+  duration_ms: 1.0281
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 3.9528
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.4873
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.5169
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1848
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.4794
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2094
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 2.288
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.4032
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 0.4203
+  type: &#39;test&#39;
+  ...
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+ok 11 - the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+  ---
+  duration_ms: 0.1758
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 12 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.0729
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 13 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.1406
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 14 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1219
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 15 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.1136
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 16 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2218
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 17 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.1584
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 18 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0656
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 19 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1053
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 20 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.5065
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 21 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1202
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 22 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1056
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 23 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.5086
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 24 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.1355
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 25 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.1089
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 26 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.1993
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 27 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.0999
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 28 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.3297
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 29 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 0.2336
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 30 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.1322
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 31 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.0882
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 32 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.5605
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 33 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.2402
+  type: &#39;test&#39;
+  ...
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session</pre><p class="trunc">… truncated after 200 lines (file is 22 KB)</p></details><details class="proof"><summary>verify-hosts.txt <small>91 KB</small></summary><pre>TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 1.2463
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 1.8
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.4926
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 1.134
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.2566
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 336.862703
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 36.605101
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 314.556403
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 3.5117
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.5171
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 948.984409
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 154.007502
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 818.633308
+  type: &#39;test&#39;
+  ...
+# Subtest: report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+ok 14 - report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+  ---
+  duration_ms: 1663.173715
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 15 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 848.479007
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 16 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1515.821214
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 17 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 1198.92091
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 18 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 973.284609
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 19 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 149.701601
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 20 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 485.112905
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 21 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 343.451903
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 22 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 611.986105
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 23 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 884.995608
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 24 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 209.990403
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 25 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 705.835708
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 26 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 517.789207
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 27 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 206.331102
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 28 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 576.627907
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 29 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 634.059908
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 30 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 315.982604
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 31 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 77.986101
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 32 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 504.720206
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 33 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1881.755523
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop cap: a subagent waking the parent (invocationNum 0, same input, no new user step) does not reset the count; a new user step does, even with the same text (stage 3 verify/09)</pre><p class="trunc">… truncated after 200 lines (file is 91 KB)</p></details><details class="proof"><summary>verify-drift.txt <small>306 B</small></summary><pre>$ node hosts/build.mjs copilot --check
+copilot: up to date (29 files)
+exit 0
+$ node hosts/build.mjs codex --check
+codex: up to date (32 files)
+exit 0
+$ node hosts/build.mjs antigravity --check
+antigravity: up to date (32 files)
+exit 0
+$ node hosts/build.mjs grok --check
+grok: up to date (32 files)
+exit 0
+</pre></details><details class="proof"><summary>verify-validate.txt <small>2 KB</small></summary><pre>Validating marketplace manifest: &lt;repo&gt;/.claude-plugin/marketplace.json
+
+Validating hooks: &lt;repo&gt;/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details><details class="proof"><summary>pm-docs-after-gap.txt <small>114 B</small></summary><pre>1..76
+# tests 76
+# suites 0
+# pass 76
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122.782395
+exit 0
+</pre></details><details class="proof"><summary>pm-hosts-after-gap.txt <small>118 B</small></summary><pre>1..367
+# tests 367
+# suites 0
+# pass 367
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46783.41949
+exit 0
+</pre></details><details class="proof"><summary>pm-drift-after-gap.txt <small>130 B</small></summary><pre>codex: up to date (32 files)
+copilot: up to date (29 files)
+antigravity: up to date (32 files)
+grok: up to date (32 files)
+exit 0
+</pre></details><details class="proof"><summary>pm-validate-after-gap.txt <small>1 KB</small></summary><pre>  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details></td></tr></tbody></table></div>
+<h2>Notes</h2>
+<ul><li>Surprise found live: reinstalling <code>jbit-grok</code> with <code>[sandbox] profile = &quot;workspace&quot;</code> pinned left it disabled with no hooks (<code>grok plugin enable</code> failed, &quot;Resource busy (os error 16)&quot;); a run in that state committed a stage close with no gate. The run was marked invalid and its commit reset; the README, <code>docs/hosts.md</code> and the Grok gaps now say to move <code>requirements.toml</code> aside for an install and to check <code>grok inspect</code> after.</li><li>Check 1 ran on the package installed before the release-notice wording change; the two differ only in the approve notice, and the verifier reinstalled before the approve run.</li><li>Review: the stale hold notice after an approve (fixed, with a test that fails without it), the release notice claiming autopilot builds under a paused Mode (fixed), a too-broad hold-notice match (fixed), the <code>--always-approve</code> docs missing the sandbox-pin caveat (fixed); Antigravity&#39;s same stale notice deferred to the plan&#39;s open questions; no secrets, ids or local paths in the committed evidence.</li><li>No over-blocks seen.</li></ul>
+</main>
+</body>
+</html>

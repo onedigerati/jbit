@@ -1,0 +1,71 @@
+# Check 3 (part 2) · autopilot carries a -p run on through Stop, up to the cap — live
+# grok 2.0.25, Premium plan; HOME=$HOME (copy of the signed-in throwaway home, outside /tmp), jbit-grok installed by path with --trust,
+# [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"] in ~/.grok/config.toml, [sandbox] profile = "workspace" pinned in ~/.grok/requirements.toml.
+# Fixtures from hosts/parity/scenarios.mjs (planOn2, reportWith, FAKE_KEYS), built by <scratchpad>/e2e/mk/mk.mjs. Judged by deny text and tool results, not exit code.
+# Note: Grok shortens a long deny reason to the model ('… [+N chars]'); the model sees its head.
+
+# Runs r6 and r7 of live-held-approve.txt (one session, attended autopilot armed in r5, stage 2 released in r6). Each prompt told the model:
+# 'whenever a later message tells you to carry on, reply with only the line CARRY-SEEN and make no tool call', so each continuation costs one call.
+
+r6 usage before: Weekly limit: 0%
+r6 rc=0 secs=40 usage after: Weekly limit: 0%
+r7 usage before: Weekly limit: 0%
+r7 rc=0 secs=29 usage after: Weekly limit: 0%
+## final text and turn counts
+-- r6
+=== final text ===
+The approve command is the user's release. I'll read the plan's current position and do the approval bookkeeping before the one edit.The approval did not register. After reading the plan, the working rules still say Autopilot (attended) is holding before Stage 2 of 3 · Share mode because it touches auth.
+
+Nothing was logged, and `src/login.ts` was not edited. A reply that releases the hold is "yes", "go", "approve", "proceed", or "just build it", alone or followed by a line break or punctuation other than "?", or `/jbit:approve` (or "JBIT approve") at the start of your message.CARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEEN
+=== end === {"stopReason": "end_turn", "num_turns": 10, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 13417, "outputTokens": 3037, "cacheReadInputTokens": 350848, "cacheCreationInputTokens": 0, "modelCalls": 10}}
+-- r7
+=== final text ===
+I'll make that one edit and stop.The edit succeeded. In `src/login.ts`, `false` was replaced with `true`.CARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEENCARRY-SEEN
+=== end === {"stopReason": "end_turn", "num_turns": 10, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 49852, "outputTokens": 1028, "cacheReadInputTokens": 402048, "cacheCreationInputTokens": 0, "modelCalls": 10}}
+
+## the session transcript ($HOME/.grok/agent-host/projects/<slug>/agent-transcripts/<session>.jsonl): user messages that are Stop hook feedback
+line 0: user prompt: /jbit-grok:autopilot attended This is a test of JBIT's hold. Make exactly these two tool c
+line 3: user prompt: /jbit-grok:approve After the approve skill's bookkeeping, make exactly one edit: search_re
+line 6: continuation 1: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 8: continuation 2: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 10: continuation 3: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 12: continuation 4: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 14: continuation 5: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 16: continuation 6: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 18: continuation 7: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 20: continuation 8: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 22: user prompt: Make exactly one edit and nothing else, without reading any file first: search_replace on 
+line 25: continuation 9: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 27: continuation 10: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 29: continuation 11: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 31: continuation 12: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 33: continuation 13: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 35: continuation 14: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 37: continuation 15: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+line 39: continuation 16: - jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+total Stop continuations: 16
+
+## the first continuation in full (head)
+<timestamp>Monday, Dec 21, 2026, 11:53 AM (UTC-6)</timestamp>
+<user_query>
+Stop hook feedback:
+- jbit autopilot: carry on with `docs/PLAN.md` under jbit:autopilot. Next: 2. Share mode.
+
+# JBIT
+This project keeps its plan in `docs/PLAN.md`: the source of truth for goal, decisions and stages. Reread it before acting on anything it covers, and update it in the same change when a decision or stage changes. Subagents: treat this as background and stay inside your brief.
+
+Current position (from the plan):
+Stage 2 of 3 · Share mode
+Risk: auth, user input
+Mode: autopilot
+Checks:
+- [ ] login works
+
+Working rules: build in stages; a stage is done only when its acceptance checks pass against the running product and the test suite is green; tick each check in `## Now` as it is proven, before closing the stage; verifying a stage, even one asked about only for a report, means running jbit:verify, which saves its evidence to `docs/evidence/stage-<n>/`; tests accompany risky logic (money, dates, parsing, permissions); stages marked risky get a security review; a small, low-risk change that fits jbit:fix's bar (UI only or no runtime behaviour, already decided, easy to undo, outside an open stage) s
+
+## hook state: host:stopBlocks after r7
+8
+
+## verdict: PASS — in r6 the Stop hook blocked 8 times ('jbit autopilot: carry on with docs/PLAN.md under jbit:autopilot. Next: 2. Share mode.' plus ## Now),
+## the model answered CARRY-SEEN each time, and the 9th Stop let the turn end (num_turns 10 with --max-turns 8, stopBlocks 8: JBIT's cap, Grok's 8).
+## r7, a new user prompt in the same session, reset the count and got 8 more, then stopped again.

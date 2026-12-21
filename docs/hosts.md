@@ -175,14 +175,25 @@ Each rule matches only the command's leading words; `agy` checks each segment of
 grok plugin install /path/to/jbit/plugins/jbit-grok --trust
 ```
 
-Install by the package path. There is no marketplace file for Grok. Grok loads no rules from a plugin, so to give the model JBIT's rules (read `docs/PLAN.md` and `CLAUDE.md` first), add the package's `rules` folder to `~/.grok/config.toml`:
+Install by the package path. There is no marketplace file for Grok. Without `--trust`, `grok` only warns and stops. Sign in first with `grok login`, which (in `grok` 2.0.25) opens a device-code sign-in through cursor.com rather than an xAI page.
+
+If you also use JBIT on Claude Code, turn that copy off inside Grok. Grok loads Claude-installed plugins and runs the hooks in `~/.claude/settings.json` too, and its `[compat.claude]` switches don't stop a plugin; only listing it by name does. Add to `~/.grok/config.toml`:
+
+```toml
+[plugins]
+disabled = ["jbit"]
+```
+
+Any other hook in your `~/.claude/settings.json` still runs inside Grok.
+
+Grok loads no rules from a plugin, so to give the model JBIT's rules (read `docs/PLAN.md` and `CLAUDE.md` first), add the package's `rules` folder to `~/.grok/config.toml`:
 
 ```toml
 [paths]
 extra_rule_dirs = ["/path/to/jbit/plugins/jbit-grok/rules"]
 ```
 
-Turn on Grok's `workspace` sandbox and pin it, so the agent's shell can't write to Grok's config, sign-in, plugins or JBIT's hook state (Linux; on macOS it leaves `installed-plugins` and `plugin-data` open, and Windows has none). Pinning it in `~/.grok/requirements.toml` means neither `--sandbox off` nor `GROK_SANDBOX` can turn it off:
+Turn on Grok's `workspace` sandbox and pin it, so the agent's shell can't write to Grok's config, sign-in, plugins or JBIT's hook state. That was proven live on Linux; macOS rests on Grok's docs only, and there it leaves `installed-plugins` and `plugin-data` open; Windows has no filesystem sandbox. Pinning it in `~/.grok/requirements.toml` means neither `--sandbox off` nor `GROK_SANDBOX` can turn it off:
 
 ```toml
 [sandbox]
@@ -190,6 +201,10 @@ profile = "workspace"
 ```
 
 Without it, JBIT's own shell guard is best-effort, and the hook says so once per session.
+
+Install JBIT before pinning the sandbox, and move `requirements.toml` aside for the one command when you reinstall or update it: with the pin in place, Grok leaves a reinstalled `jbit-grok` disabled with no hooks (`grok inspect` shows `jbit-grok (user, disabled)` and Hooks (None); `grok plugin enable` fails with "Resource busy (os error 16)"), so none of JBIT's gates run and nothing says so. `grok inspect` after an install shows whether it's on.
+
+For a headless run, pass `--always-approve`, and only with the `workspace` sandbox pinned, since the flag turns Grok's own prompts off and leaves JBIT's hooks and the sandbox as the guard: without it Grok's own permission layer (not JBIT) refuses shell commands it would ask about, such as a compound `a && b`, since `grok -p` can't ask. JBIT's hooks still judge every call. Grok shortens a long refusal reason before the model sees it (`… [+206 chars]`), so the full text is in the hook's output, not always in what the model quotes.
 
 Type skills as `/jbit-grok:<name>` (for example `/jbit-grok:autopilot`). A bare `/<name>` may open the skill (`/plan` and `/resume` open Grok's own commands), but JBIT's hook doesn't read it as a JBIT command, so it sets no autopilot level and approves nothing.
 
@@ -211,6 +226,10 @@ Type skills as `/jbit-grok:<name>` (for example `/jbit-grok:autopilot`). A bare 
 - **Node older than 22.18.** The hook runs the Claude hook's TypeScript through Node's type stripping; an older Node can't load it, so guarded tool calls are refused.
 - **Lean's count of agents already running.** Each hook event is a fresh process, so no in-memory agent list carries between events.
 - **The reopen check after a commit.** It runs before the commit lands, since there's no in-memory state carried to the next event.
+- **A headless run without `--always-approve`.** Grok's own permission layer, not JBIT, refuses a shell command it would ask about, such as a compound `a && b`, in `grok -p` ("permission required … as a headless run cannot ask for approval"), and the stage stops there. Pass `--always-approve`, only with the `workspace` sandbox pinned: JBIT's hooks still judge every call, and they refused a stage close without evidence, a secret and a write to `~/.grok/config.toml` in such runs (stage 3).
+- **A reinstall or update with the sandbox pinned.** With `[sandbox] profile = "workspace"` pinned in `~/.grok/requirements.toml`, `grok plugin install` leaves `jbit-grok` disabled with no hooks, and `grok plugin enable` fails with "Resource busy (os error 16)"; no hook runs, so JBIT can't say so. Move `requirements.toml` aside for that one command, then check `grok inspect` (stage 3).
+- **Long refusal reasons.** Grok shortens a long hook deny reason before the model sees it (`… [+206 chars]`), so the model may quote only its start; the full text is in the hook's output.
+- **Per-role model and effort.** In the stage-1 spike `spawn_subagent` took `description`, `prompt` and `background`, with no model or effort, and the Free plan's only model, `grok-4.7`, has no effort levels, so a plan's Models line isn't known to apply on Grok: expect subagents to run on the session's model.
 - **Compacting the context before autopilot carries on.** Grok gives a command hook no context gauge and no compact call.
 - **Commits and pushes from a script or alias.** The gates read the command line, as on every host, so a commit or push run inside a script, an interpreter or an alias defined elsewhere isn't seen.
 <!-- grok-gaps:end -->

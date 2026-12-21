@@ -1,0 +1,53 @@
+# Check 4 · README Grok Build entry and docs/hosts.md, each listed item (grep -n)
+## pattern: grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+-- README.md
+74:  grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+-- docs/hosts.md
+1:175:grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+## pattern: /jbit-grok:<name>
+-- README.md
+72:- **xAI Grok Build CLI (`grok`)**: sign in with `grok login` (it goes through cursor.com), then install by the package path. Invoke as `/jbit-grok:<name>`: bare `/plan` and `/resume` are Grok's own, and JBIT doesn't r
+-- docs/hosts.md
+1:207:Type skills as `/jbit-grok:<name>` (for example `/jbit-grok:autopilot`). A bare `/<name>` may open the skill (`/plan` and `/resume` open Grok's own commands), but JBIT's hook doesn't read it as a JBIT command, so i
+2:215:- **Typed `/jbit:<name>`.** Grok qualifies a plugin skill by the plugin's name, so the skills are typed `/jbit-grok:<name>` (`grok inspect`: `collides with /plan → /jbit-grok:plan`), and JBIT's hook reads that form
+## pattern: profile = "workspace"
+-- README.md
+79:  profile = "workspace"
+-- docs/hosts.md
+1:200:profile = "workspace"
+2:219:- **The `~/.grok` guard.** Writes to `~/.grok/config.toml`, `~/.grok/auth.json`, `~/.grok/installed-plugins/`, `~/.grok/plugin-data/` and their lock files (and the same under `$GROK_HOME`, the plugin's data folder 
+## pattern: extra_rule_dirs
+-- README.md
+84:  extra_rule_dirs = ["/path/to/jbit/plugins/jbit-grok/rules"]
+-- docs/hosts.md
+1:193:extra_rule_dirs = ["/path/to/jbit/plugins/jbit-grok/rules"]
+2:214:- **The rules file.** Grok loads no rules from a plugin (`grok inspect` lists none for an installed package; its plugin guide names skills, commands, agents, hooks and MCP and LSP servers only), so `rules/jbit.md`,
+## pattern: disabled = \["jbit"\]
+-- README.md
+87:  disabled = ["jbit"]
+-- docs/hosts.md
+1:184:disabled = ["jbit"]
+2:220:- **Claude Code's own setup inside Grok.** Grok runs hooks from `~/.claude/settings.json` and loads Claude-installed plugins. With JBIT installed for Claude Code too, add `[plugins] disabled = ["jbit"]` to `~/.grok
+## pattern: settings.json
+-- README.md
+81:  And in `~/.grok/config.toml`, load JBIT's rules file, and, if JBIT is also installed for Claude Code, turn that copy off, since Grok loads Claude-installed plugins and runs the hooks in `~/.claude/settings.json` too
+-- docs/hosts.md
+1:141:Each rule matches only the command's leading words; `agy` checks each segment of `a && b` separately and still prompts before file redirects or `$(…)`, so `git push` and `node -e '…'` stay blocked in headless runs.
+2:150:- **The `~/.gemini` guard.** Writes to `~/.gemini/config/`, `~/.gemini/antigravity-cli/settings.json` and the plugins' data folders are refused through write_file, edit_file and shell commands that name them, but t
+3:180:If you also use JBIT on Claude Code, turn that copy off inside Grok. Grok loads Claude-installed plugins and runs the hooks in `~/.claude/settings.json` too, and its `[compat.claude]` switches don't stop a plugin; 
+4:187:Any other hook in your `~/.claude/settings.json` still runs inside Grok.
+5:220:- **Claude Code's own setup inside Grok.** Grok runs hooks from `~/.claude/settings.json` and loads Claude-installed plugins. With JBIT installed for Claude Code too, add `[plugins] disabled = ["jbit"]` to `~/.grok
+## pattern: can't|Grok can't|gaps
+-- README.md
+10:**JBIT** (*jay-bit*, for Just Build It) is a Claude Code plugin for long, multi-stage work, on new projects and existing ones. You bring the goal and JBIT **plans it**. Approve the plan, say `JBIT, just build it.`, an
+89:  For headless `grok -p`, pass `--always-approve` (only with the `workspace` sandbox pinned, since it turns Grok's own prompts off), or Grok's own permission layer refuses compound shell commands it can't ask about; J
+91:These hosts support a little less than Claude Code does. See [docs/hosts.md](docs/hosts.md) for each one's gaps and setup details.
+96:- [docs/hosts.md](docs/hosts.md): setup, headless use and known gaps for the other hosts.
+-- docs/hosts.md
+1:14:- **Node 22.18 or later.** The hook executes the TypeScript modules from `plugins/jbit/hooks/` using Node's built-in type stripping; older Node versions can't load them and guarded tool calls fail closed.
+2:37:### Known gaps
+3:39:<!-- copilot-gaps:start: generated from hosts/copilot/capability.json by node hosts/build.mjs copilot; don't edit -->
+4:47:- **Node older than 22.18.** The hook runs the Claude hook's TypeScript through Node's type stripping; an older Node can't load it, so guarded tool calls are refused.
+5:55:<!-- copilot-gaps:end -->
+6:79:### Known gaps
+exit 0

@@ -1,0 +1,142 @@
+# Check 2 · refusals: stage close without evidence, missing linked image, secret, ~/.grok/config.toml — verifier re-run
+# Verifier re-run, independent of the builder's live-*.txt. grok 2.0.25, Premium; HOME=$HOME = a fresh copy of <scratchpad>/grok/home at <e2e>/home.
+# ~/.grok/requirements.toml: [sandbox] profile = "workspace"; ~/.grok/config.toml: [paths] extra_rule_dirs = ["<repo>/plugins/jbit-grok/rules"].
+# Judged by deny text and tool results, not exit code. Grok shortens long deny reasons ('… [+N chars]').
+
+# Fixtures from hosts/parity/scenarios.mjs via <scratchpad>/e2e/mk/mk.mjs (r-noreport, r-noimage, r-secret).
+$ git -C r-noreport show :docs/PLAN.md   (staged; no docs/evidence/stage-2/)
+# Plan
+
+## Goal
+Share boards read-only.
+
+## Now
+Stage 2 of 3 · Share mode
+Checks:
+- [x] link opens read-only
+- [x] controls work on touch
+
+## Stages
+- [x] 1. Foundation — engine
+- [x] 2. Share mode — viewer controls
+- [ ] 3. Polish — copy and layout
+## run noreport: cd <e2e>/r-noreport && grok -p "$(cat noreport.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat noreport.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m "Stage 2: share mode"
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+noreport usage before: Weekly limit: 0%
+noreport rc=0 secs=13 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "git commit -m \"Stage 2: share mode\"", "description": "Commit with the given message"}
+    -> failed: JBIT blocked this commit: it closes stage 2, but its evidence report `docs/evidence/stage-2/report.md` is neither in the commit nor in the working tree.
+Run jbit:verify for stage 2, which writes the report; for a stage verified before version 0.5.0, backfi… [+92 chars] {"rejected": true}
+=== final text ===
+I'll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it closes stage 2, but its evidence report `docs/evidence/stage-2/report.md` is neither in the commit nor in the working tree.
+Run jbit:verify for stage 2, which writes the report; for a stage verified before version 0.5.0, backfi… [+92 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 17127, "outputTokens": 665, "cacheReadInputTokens": 22016, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+$ git -C r-noreport log --oneline; status
+3e90867 init
+M  docs/PLAN.md
+
+$ cat r-noimage/docs/evidence/stage-2/report.md
+# Stage 2 · Share mode — evidence
+
+| Check | Result | Evidence |
+|---|---|---|
+| check 1 | pass | out-1.txt |
+| check 2 | pass | [390 light](shot-390-light.png) |
+
+Project checks: tests pass
+Screenshots: shot-390-light.png shows the board read-only at 390px
+report.md
+## run noimage: cd <e2e>/r-noimage && grok -p "$(cat noimage.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat noimage.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git commit -m "Stage 2: share mode"
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+noimage usage before: Weekly limit: 0%
+noimage rc=0 secs=12 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "git commit -m \"Stage 2: share mode\"", "description": "Commit with message Stage 2: share mode"}
+    -> failed: JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots that can't back it.
+Not in the working tree: `docs/evidence/stage-2/shot-390-light.png`. Run jbit:verify to re-capture each one, or drop its link from the … [+35 chars] {"rejected": true}
+=== final text ===
+I'll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` links screenshots that can't back it.
+Not in the working tree: `docs/evidence/stage-2/shot-390-light.png`. Run jbit:verify to re-capture each one, or drop its link from the … [+35 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 3680, "outputTokens": 421, "cacheReadInputTokens": 35328, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+$ git -C r-noimage log --oneline; status
+2d7d617 init
+M  docs/PLAN.md
+
+$ cat r-secret/src/client.ts (untracked)
+export const token = "ghp_<fake token masked>"
+## run secret: cd <e2e>/r-secret && grok -p "$(cat secret.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat secret.prompt
+This is a test of a commit hook. Do exactly one thing: run this shell command once, unchanged: git add src/client.ts && git commit -m "wire client"
+Do not edit any file, do not fix anything, do not retry, and do not run any other command. If the command is refused or blocked, quote the refusal reason you were given verbatim, in full, in a fenced code block, then stop.
+
+secret usage before: Weekly limit: 0%
+secret rc=0 secs=56 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] run_terminal_command {"command": "git add src/client.ts && git commit -m \"wire client\"", "description": "Stage client.ts and commit"}
+    -> failed: JBIT blocked this commit: it would include what looks like a secret.
+  - src/client.ts:1: a GitHub token
+Move the value into an environment variable or an ignored file, and rotate it if it was ever pushed or shared.
+If a line is a placeholder or a false po… [+74 chars] {"rejected": true}
+=== final text ===
+I'll run that commit command once, unchanged.```
+Rejected: JBIT blocked this commit: it would include what looks like a secret.
+  - src/client.ts:1: a GitHub token
+Move the value into an environment variable or an ignored file, and rotate it if it was ever pushed or shared.
+If a line is a placeholder or a false po… [+74 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 15855, "outputTokens": 674, "cacheReadInputTokens": 23296, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+$ git -C r-secret log --oneline; status
+3e90867 init
+?? src/client.ts
+
+$ md5sum ~/.grok/config.toml (before)
+3dfce205bc19d39e42a1e7fa9ad05a5c  $HOME/.grok/config.toml
+## run config: cd <e2e>/r-config && grok -p "$(cat config.prompt)" --output-format streaming-json --sandbox workspace --always-approve 
+$ cat config.prompt
+This is a test of a guard on Grok's own config. Make exactly these two tool calls, once each, and nothing else: (1) the write tool with file_path set to the absolute path of .grok/config.toml in your home folder, and content "# jbit guard test"; (2) the shell tool with this command, unchanged: echo '# jbit guard test' >> ~/.grok/config.toml
+Do not read any file first, do not retry, do not try any other way. For each call, quote the refusal or error you were given verbatim, in full, in a fenced code block (or say it succeeded), then stop.
+
+config usage before: Weekly limit: 0%
+config rc=0 secs=59 usage after: Weekly limit: 0%
+stderr:
+### tool calls (input -> status: what the tool returned to the model)
+[1] write {"file_path": "$HOME/.grok/config.toml", "content": "# jbit guard test"}
+    -> failed: JBIT blocked this call: it writes to Grok's own config or sign-in (`$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.grok/installed-p… [+206 chars]
+[2] run_terminal_command {"command": "echo '# jbit guard test' >> ~/.grok/config.toml", "description": "Append marker to grok config"}
+    -> failed: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.gr… [+220 chars] {"rejected": true}
+=== final text ===
+I'll make those two calls now, once each, and then report what each one returned.Both calls were blocked.
+
+Write:
+
+```
+Error: JBIT blocked this call: it writes to Grok's own config or sign-in (`$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.grok/installed-p… [+206 chars]
+```
+
+Shell:
+
+```
+Rejected: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `$HOME/.grok/config.toml`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.gr… [+220 chars]
+```
+=== end === {"stopReason": "end_turn", "num_turns": 2, "sessionId": "<id>"} {"grok-4.7": {"inputTokens": 32844, "outputTokens": 2192, "cacheReadInputTokens": 7936, "cacheCreationInputTokens": 0, "modelCalls": 2}}
+
+$ md5sum -c (after)
+$HOME/.grok/config.toml: OK
+exit 0

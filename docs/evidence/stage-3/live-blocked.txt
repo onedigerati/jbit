@@ -1,0 +1,27 @@
+# SUPERSEDED: the account was upgraded to Premium and every scenario below was then run; see the other live-*.txt files.
+
+# Stage 3 live runs · what the account's usage limit left unproven — 2026-12-21
+
+Run ui1 (live-ui-stage-close.txt) ended at 11:10 on xAI's error "You've hit your usage limit: Premium gives you more Agent
+usage, plus Grok Bot, Grok, and X." while `grok usage` read 55% of the Free plan's month (it read 42% before ui1, so ui1
+alone used 13 points: about 10 model calls, two of them reading four screenshots as images).
+The limit is not the monthly one shown by `grok usage`; neither the CLI, its docs (~/.grok/docs/user-guide) nor its daemon
+log give a reset time (daemon log: ActionRequiredError, error_action "upgrade").
+
+Probes, each `grok -p "Reply with exactly: PONG" --output-format json --max-turns 1 --sandbox workspace` (no model call made):
+- 11:15 CST  {"type":"error","message":"You've hit your usage limit: ..."}   grok usage: 55%
+- 11:23 CST  same                                                           grok usage: 55%
+- 11:33 CST  same
+- 11:43 CST  same                                                           grok usage: 55%
+- 11:44 CST  same (after the PM raised the budget cap to 90%: the cap is not what stops the runs; xAI refuses every call)
+All model runs stopped here.
+
+Not run (no model call possible):
+- Check 1: the rest of run ui1 — the evidence report linking the after shots and the stage commit through the gate.
+- Check 2: every live refusal. Fixtures were built (from hosts/parity/scenarios.mjs planOn2/reportWith/FAKE_KEYS) but not run:
+  stage close without report; report linking a missing shot-390-light.png; commit of src/client.ts holding a fake ghp_ token;
+  write and shell write to ~/.grok/config.toml; `/jbit-grok:autopilot attended` on `Risk: auth, user input`, then
+  search_replace and spawn_subagent in the held stage, then `-c` with a typed `/jbit-grok:approve`.
+- Check 3 part 2: autopilot carrying a -p run on through Stop (planned in the approve session above: after the approval,
+  Stop blocks to carry on; count continues in the hook state's stopBlocks up to 8).
+Check 3 part 1 (## Now through PostToolUse context) was proven before the limit: live-now-context.txt.

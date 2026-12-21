@@ -12,17 +12,17 @@ Risk: none (version and docs)
 Mode: autopilot — unattended
 Agents: wide — confirmed 2026-12-20 12:49
 Checks:
-- [ ] Version 2.5.0 is in `plugins/jbit`, the four generated packages (`jbit-codex`, `jbit-copilot`, `jbit-antigravity`, `jbit-grok`), the marketplace and the field guide, with no 2.4.0 left in them, and the drift check is up to date on four hosts (proof: command)
-- [ ] The field guide lists Grok Build beside Claude Code, Copilot, Codex and Antigravity, with its install by path, and the page renders it (proof: run the product, a screenshot of the field guide)
-- [ ] `grok plugin validate` passes on the 2.5.0 `plugins/jbit-grok`, and the suite, docs check, host tests, parity and validate are green (proof: test; `grok plugin validate` is a run of the product, with no model call)
+- [x] Version 2.5.0 is in `plugins/jbit`, the four generated packages (`jbit-codex`, `jbit-copilot`, `jbit-antigravity`, `jbit-grok`), the marketplace and the field guide, with no 2.4.0 left in them, and the drift check is up to date on four hosts (proof: command)
+- [x] The field guide lists Grok Build beside Claude Code, Copilot, Codex and Antigravity, with its install by path, and the page renders it (proof: run the product, a screenshot of the field guide)
+- [x] `grok plugin validate` passes on the 2.5.0 `plugins/jbit-grok`, and the suite, docs check, host tests, parity and validate are green (proof: test; `grok plugin validate` is a run of the product, with no model call)
 Open: none
-Progress: stage 3 closed (live UI close, refusals, approve release and Stop carry-on proven on Premium); stage 4 starting.
+Progress: all four checks of stage 4 proven ([evidence](evidence/stage-4/report.md)); the plan's goal is met.
 
 ## Stages
 - [x] 1. Spike: Grok Build — throwaway home, sign-in, install by path, hook events in `-p` and subagents, prompt context, Stop cap, tool names, event fixtures
 - [x] 2. Grok adapter + package — `hosts/grok/` on the core, a `grok` target in the build, generated `plugins/jbit-grok/`, config guard, parity scenarios on five hosts
 - [x] 3. Grok end to end — install by path; headless UI stage close with screenshots, refusals, carry-on; README "Grok Build" with its gaps
-- [ ] 4. Release on five hosts — version bump across `plugins/jbit` and the four generated packages, docs check, field guide host list
+- [x] 4. Release on five hosts — version bump across `plugins/jbit` and the four generated packages, docs check, field guide host list
 
 ## Decisions
 - 2026-12-20 · Agents: wide — the user's choice in this session.
@@ -76,6 +76,7 @@ Progress: stage 3 closed (live UI close, refusals, approve release and Stop carr
 - 2026-12-19 · The test gate, CI gate and deny rules plan was stopped by the user and archived ([plan](plans/2026-12-19-test-gate-ci-deny.md)); its work is on the branch `test-gate-ci-deny`, not on `main`.
 
 ## Open questions
+- From stage 4's verify (older layout): at 390px the field guide's commands table runs off the right edge (the `/jbit:fix` row's text is cut).
 - From stage 3's review, deferred (not Grok's): on Antigravity a "holding before" notice queued by the last turn's Stop can still reach the model after the user's approval (`hosts/antigravity/handler.mjs` passes earlier notices on after recomposing), as it did on Grok before stage 3's fix in `hosts/grok/handler.mjs`; moving that drop into `hosts/core` would fix both hosts.
 - From stage 2's review, deferred (not Grok-specific or needs a live check):
   - Found after check 6's attack set was frozen (re-run 7), none of which bash runs as a write today: `((cp … ${x%))} ) )`, `for ((cp …;;))`, `((cp … | true))`, `\for ((…;…))`, `for"" ((…;…))`, `echo "a\"; cp …`; and no test pins the "refused outright" rule after keywords (`if`, `while`, `!`) or inside `for ((`. Worth a hardening pass; the `workspace` sandbox is the barrier.

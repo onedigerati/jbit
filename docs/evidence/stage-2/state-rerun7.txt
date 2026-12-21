@@ -1,0 +1,120 @@
+# Re-run 7 state: hosts/grok and plugins/jbit-grok hashed before any plant and after every revert; git status the same.
+$ (find hosts/grok plugins/jbit-grok -type f -print0 | sort -z | xargs -0 sha256sum) > tree-before.txt   (before)
+$ (same) > tree-after.txt   (after the attack run, the plant sweep, the red run in the repo, the survivor probes and the suite)
+$ cmp tree-before.txt tree-after.txt
+exit 0 (identical, 59 files)
+$ sha256sum tree-before.txt tree-after.txt
+a05656e87b53b2dea35ef47e0e70869f9f45fdc5dd1e994a2883afb039460a0c  tree-before.txt
+a05656e87b53b2dea35ef47e0e70869f9f45fdc5dd1e994a2883afb039460a0c  tree-after.txt
+
+$ cmp status-before.txt status-after.txt   (git status --short -- . ':!docs/evidence')
+exit 0
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+# changed since re-run 6 (tree-before vs the tree-after.txt listed in state-rerun6.txt)
+4,6c4,6
+< 650666f9873959e36bcb4a9f12444ea5fef190129e3593d82de12327207efb4e  hosts/grok/hook.test.mjs
+< 8da745ea2d285f3dc1ba5cb3b44f2291bf4169731e46cefdf535014e26e5d849  hosts/grok/map.mjs
+< 8b4cc47e072a348f2da4301bb151e5699cb5dc4c45f1539da57eaa2b1cb557a1  hosts/grok/shellwords.mjs
+---
+> f8b0b29ca4b1fe75019a4a4234073d0d33bbba6f34d5dcf74dcc7cb7d3ded306  hosts/grok/hook.test.mjs
+> 2ff20dd8757eb4e3189f7ca61151c52ffccf30ee19857962572247b761aacc3a  hosts/grok/map.mjs
+> 9af4e69501d8e5dda064c0df33a45bd0aa4494ae42d62dfae2f44c8ccb61bcd0  hosts/grok/shellwords.mjs
+30c30
+< 362690d839006f70dcb3243dfacc03cbe368708a0d23f32036c3d0c5c16834c3  plugins/jbit-grok/GENERATED.json
+---
+> a5c07d7257c4286a9503dd075699077d350022bd69fa395db879ed86479e19fa  plugins/jbit-grok/GENERATED.json
+46c46
+< 81cba01fa1e034929a99c2831a489d02d33430b537c9bce3d30b1b3ec2d2a609  plugins/jbit-grok/scripts/map.mjs
+---
+> 0bedbd3a8f193f8b7a9d2ce3f654f9bba293f4fb96db1f20cf0b582512eedbd1  plugins/jbit-grok/scripts/map.mjs
+48c48
+< 8b4cc47e072a348f2da4301bb151e5699cb5dc4c45f1539da57eaa2b1cb557a1  plugins/jbit-grok/scripts/shellwords.mjs
+---
+> 9af4e69501d8e5dda064c0df33a45bd0aa4494ae42d62dfae2f44c8ccb61bcd0  plugins/jbit-grok/scripts/shellwords.mjs
+(hosts/grok/shellwords.mjs and map.mjs: code; hook.test.mjs: tests; plugins/jbit-grok/scripts/{shellwords,map}.mjs and GENERATED.json: the generated copies. hook.mjs, handler.mjs, capability.json and the spike fixtures: unchanged)
+
+# re-run 6 copies of the changed code: <scratchpad>/v8/grok-orig/ (hashes match state-rerun6.txt)
+8b4cc47e072a348f2da4301bb151e5699cb5dc4c45f1539da57eaa2b1cb557a1  re-run 6 shellwords.mjs
+8da745ea2d285f3dc1ba5cb3b44f2291bf4169731e46cefdf535014e26e5d849  re-run 6 map.mjs
+
+# tree-after.txt
+cb37be8d546b5db609ff058bb871ae34a6ee772c1d9b36eb24b2b1b881ac17da  hosts/grok/capability.json
+8f682b7fb2fa05d1367afb6fccc10e1cebd95f979092fa72ec2aff915c307fad  hosts/grok/handler.mjs
+0b3b067be4d8af9d704c2497292d7cf4b54ecf3adcb0ef0c69d4f06a62158957  hosts/grok/hook.mjs
+f8b0b29ca4b1fe75019a4a4234073d0d33bbba6f34d5dcf74dcc7cb7d3ded306  hosts/grok/hook.test.mjs
+2ff20dd8757eb4e3189f7ca61151c52ffccf30ee19857962572247b761aacc3a  hosts/grok/map.mjs
+9af4e69501d8e5dda064c0df33a45bd0aa4494ae42d62dfae2f44c8ccb61bcd0  hosts/grok/shellwords.mjs
+19e6d0fa098ae2cfaf8662045dffbc5314db1769dc63aed7247cbc9ff81a663c  hosts/grok/spike/PostToolUse-edit.json
+121fe4aa78d057d2fcedbe9391d7ddb21b879136955bc90326921f22d441305c  hosts/grok/spike/PostToolUse-shell.json
+f80ba2891c9d22814828bb52dd2aedf7da8a2f656c962a5d047c127817d01f56  hosts/grok/spike/PostToolUse-spawn.json
+202fa88fcffa5127bbb05af86e7ed677bf972447d5be95e0b3c693000f341577  hosts/grok/spike/PostToolUse-write.json
+9ff2821411ae51f3460dceef47e24156c9e727637c4238f76585cb03b7e7b4dd  hosts/grok/spike/PreToolUse-edit.json
+a12e7c126acc835823532b18155c055052a21a8efe7b8ca97e7275c5b66bb1c1  hosts/grok/spike/PreToolUse-read.json
+9387faba4251ee87711395a7bd3b02cf6c31d59f3392dd18d8a390f6efb61455  hosts/grok/spike/PreToolUse-shell-in-subagent.json
+f9699d18153f72553f6b0a353e8d4e188544d7e098ff7f64d529c53fb425a33e  hosts/grok/spike/PreToolUse-shell.json
+c32d9df1d881fd66891be018ec2847accf9e475b30e36fc603859a0ae6518ac7  hosts/grok/spike/PreToolUse-spawn.json
+ee642a7ce9ddcf77f45ed06beedf1277cac8510fcde34aae61a60cf59a40992f  hosts/grok/spike/PreToolUse-write.json
+1b9ca659c508d2ef983857e31001a0a207f0d64fedb960acd33493ec6e3d4bd2  hosts/grok/spike/README.md
+7ba8da9556411851aceca8e2bf4fbc3551320fc49b720982187b9bb50ccb9543  hosts/grok/spike/SessionEnd-subagent.json
+c6ffdb9c572de752cab16b65009bf252be993c1a440b5dc97eca86220482669f  hosts/grok/spike/SessionEnd.json
+e8823cfbf9817bf9b45a9025c29e3b05c8097da5f16b688080a5cd776c53bc25  hosts/grok/spike/SessionStart-claude-settings.json
+8c573cf9a7489d7d83a7bd597cce61364cdb23912896d9ba92093d6f093cc30f  hosts/grok/spike/SessionStart.json
+9bd2c8ac092a162ecaae257fd329342c04179d7ba7de9309504655193d45f9c0  hosts/grok/spike/Stop-continuation.json
+080070bdeae2989bb0f665e3e3df3d44d8edcf1611306025a549e975ebfb8a29  hosts/grok/spike/Stop-shutdown.json
+0a524680f8b22f07f47b164018fac7f6b3b007e918f9939907ebadb7889c94fd  hosts/grok/spike/Stop.json
+24ff661c7c083a2f7ada8a7e35612acb66cd3346e8bb134be99b49a38dfb0478  hosts/grok/spike/SubagentStart.json
+e1d511e6ff41d8365defe15f5bb8b215bad28776113f108e9bdecf9325b703cf  hosts/grok/spike/SubagentStop.json
+df7f51a0cf66db1bbe8e9903eac3c6ea7d93f1517ce4928c34d7da4849741f3c  hosts/grok/spike/UserPromptSubmit-subagent.json
+b66849883759ac5f03fc4ef41cce5ccec90cf393f861c34522b5f5be2865734e  hosts/grok/spike/UserPromptSubmit.json
+930e9cfbf7f967e60bbb73ca4990ec133218210487b435bf6d2eb7533a7e47c5  plugins/jbit-grok/.claude-plugin/plugin.json
+a5c07d7257c4286a9503dd075699077d350022bd69fa395db879ed86479e19fa  plugins/jbit-grok/GENERATED.json
+b93b383c620e21b7c5b8615ad44a7dbdeb7b1c4b5e8c410e8c79def8d72f14a6  plugins/jbit-grok/LICENSE
+6ada2cd3a83196c0e3f904058d2e4375f87e15b8c5aaf8a8fb4c4f27c486bda8  plugins/jbit-grok/hooks/hooks.json
+89382d0e21ddc29a5510fb1db85f405d533558a16fdb0815ccf6126f552c3eca  plugins/jbit-grok/rules/jbit.md
+b74eb5ac930e2004caaf1fa808e912d0c6df4a7c9616623501b6c64a10f4a368  plugins/jbit-grok/scripts/copilot/map.mjs
+9bc20975f1cb5e29d097c28563f38c3a5eb5af5d56b2e1847de680e88aa02682  plugins/jbit-grok/scripts/core/dispatch.mjs
+a3e390eeb5761db704c1905d97b0f0ad0ebaa2eb497ce26af680c7d1462328f8  plugins/jbit-grok/scripts/core/engine.mjs
+a3a460bece9d25709e42ec86d9121e81eaba094f128f52a096315dce69fe4eab  plugins/jbit-grok/scripts/core/index.mjs
+51d662988bdd6d747ee29e6608459bd8bba65a4347b45441047ac9260d12c0a2  plugins/jbit-grok/scripts/core/patch.mjs
+c76901290148c54bf0e0d8b3661502bc25ce53284e3acf0f15304c28970edc9e  plugins/jbit-grok/scripts/handler.mjs
+0b3b067be4d8af9d704c2497292d7cf4b54ecf3adcb0ef0c69d4f06a62158957  plugins/jbit-grok/scripts/hook.mjs
+5b445f4b0ef265fd3a09fc3cb32f6158252cc293f9fb1a3c053f0e5b227f389b  plugins/jbit-grok/scripts/hooks/models.ts
+efa4be53185cbe0ca78e3776d2fdfe58221f6b8c13a2ad905b47d12c7ea69cd2  plugins/jbit-grok/scripts/hooks/project.ts
+fa3c9c3d1f9408ef19d4c81cddfbddfa8d65d66a93adca794e87a9cc08948404  plugins/jbit-grok/scripts/hooks/register.ts
+4259711c72517a053a91609b54e38e2e433ebd42368b70ee035ac5bf098d5734  plugins/jbit-grok/scripts/hooks/secrets.ts
+114e57a4d3d84aca4a005528b2998329ab443ea342d06f19d0a2f5c8928c4b6c  plugins/jbit-grok/scripts/hooks/shell.ts
+0bedbd3a8f193f8b7a9d2ce3f654f9bba293f4fb96db1f20cf0b582512eedbd1  plugins/jbit-grok/scripts/map.mjs
+3ca9d4afd21425087cf31893b8f9f63c81b0b8408db5e343ca76e5f8aa26ab9a  plugins/jbit-grok/scripts/package.json
+9af4e69501d8e5dda064c0df33a45bd0aa4494ae42d62dfae2f44c8ccb61bcd0  plugins/jbit-grok/scripts/shellwords.mjs
+57d84d8f767f22ee690f7e84e3569cba5295ebf6157b68462ea6ea1245b37afa  plugins/jbit-grok/skills/approve/SKILL.md
+278907f6eaf0dd8468868ef96ed7c77e0333390d458da37f969a200f1a9898a0  plugins/jbit-grok/skills/autopilot/SKILL.md
+12a5a6cc20338bb3016234fd1463830bfe4454cc505070004e38248492127749  plugins/jbit-grok/skills/charter/SKILL.md
+5a0c99835319c869ab4384d491b680d6915f3a82ec1328ddcbde2d9cce32a29d  plugins/jbit-grok/skills/fix/SKILL.md
+e88034719239077db0a80d518872beb33f37ade249cbe39afae07deac9bc10cd  plugins/jbit-grok/skills/plan/SKILL.md
+96c828f4ba99f17d1dad69afea9e38dda804535e466ab52ff9889135f14a6f4a  plugins/jbit-grok/skills/resume/SKILL.md
+5aaddaa65b693acc99dde9ec5e723a5f1ec4e13e59168ec3dbe5eed4deb113dd  plugins/jbit-grok/skills/review/SKILL.md
+04a0eac26c60290ed22b79a834141853a0554ed6f8bd4c5b193ef50bc56f1250  plugins/jbit-grok/skills/stage/SKILL.md
+b6c64fc4bf3f1185d838282597ac3ba498d7c9ec2319b1d0b922fb47bdf6e34d  plugins/jbit-grok/skills/verify/SKILL.md
+b94666f3f4c6958b462507760ce1707d1fd84ee401f57011effc7428f2f9b480  plugins/jbit-grok/skills/verify/scripts/capture.mjs
+503de236475a66f1f8b5b6598ff6131c59d5d546fed3468b2aea9531375067ed  plugins/jbit-grok/skills/verify/scripts/report.mjs
+
+$ pgrep -af "node --test|hw7|harness7|attacks7|timeout -k"   (after the run: nothing left running)
+exit 1 (none)

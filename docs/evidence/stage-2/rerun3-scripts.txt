@@ -1,0 +1,3187 @@
+# Re-run 3 scripts and case files (scratchpad copies; paths masked: <scratchpad>, <repo>, <user>)
+
+===== treehash.sh
+#!/bin/bash
+# sha256 of every file under hosts/grok and plugins/jbit-grok (path + content), sorted; then one combined hash
+cd <repo>
+find hosts/grok plugins/jbit-grok -type f -print0 | sort -z | xargs -0 sha256sum > "$1"
+echo "files: $(wc -l < "$1")  combined: $(sha256sum < "$1" | cut -c1-64)"
+
+===== statehash.mjs
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const cwd = '<repo>';
+const g = (...a) => execFileSync('git', a, { cwd, maxBuffer: 1e9 });
+const h = createHash('sha256');
+h.update(g('diff', '--', '.', ':!docs/evidence', ':!docs/PLAN.md'));
+h.update(g('status', '--short', '--', '.', ':!docs/evidence', ':!docs/PLAN.md'));
+for (const f of g('ls-files', '-o', '--exclude-standard', '--', '.', ':!docs/evidence', ':!docs/PLAN.md').toString().split('\n').filter(Boolean).sort()) { h.update(f); h.update(readFileSync(cwd + '/' + f)); }
+console.log(h.digest('hex'));
+
+
+===== gen.mjs
+// Generates the re-run 3 guard plants from the builder's code with an AST (acorn): every `if` that returns, throws,
+// continues or breaks (its test made `false`), every part of every `||`/`&&` (the expression reduced to the other part),
+// and every ternary's test (made `true`, then `false`). Each plant is { check, file, line, fn, label, start, end, repl }.
+import { readFileSync, writeFileSync } from 'node:fs'
+import * as acorn from './acorn.mjs'
+const V = new URL('.', import.meta.url).pathname
+const FILES = ['hook.mjs', 'handler.mjs', 'map.mjs', 'shellwords.mjs']
+const G = 'grok-gates', SA = 'grok-subagent', GU = 'grok-guard', N = 'now-stop'
+const handlerCheck = { deny: G, projectDir: G, PreToolUse: G, brokenStateFiles: G, judgeCalls: G, handle: G, dataDir: G, sessionOf: SA, inSubagent: SA, isMain: SA, parentOf: SA, sessionFor: SA, seenAsSubagent: SA, SubagentStart: SA, UserPromptSubmit: SA, core: SA, PostToolUse: N, Stop: N, stopWith: N, claimOnce: N, dropMarks: N, composed: N, takeNotices: N, keepNotices: N, isSection: N, supersedes: N, str: G }
+const mapGates = new Set(['userPrompt', 'strings', 'unknownReason', 'first', 'isObj', 'unreadable'])
+function checkOf(file, fn, line, src) {
+  if (file === 'hook.mjs') return G
+  if (file === 'shellwords.mjs') return GU
+  if (file === 'handler.mjs') return handlerCheck[fn] ?? G
+  if (mapGates.has(fn)) return G
+  if (fn === 'mapTool') {
+    // mapTool: the file-path resolution (at), the shell branch and the unknown tool's protected-name check are the guard's
+    if (line <= 660) return GU
+    if (line >= 703 && line <= 706) return line === 706 ? GU : G
+    return G
+  }
+  return GU
+}
+const out = []
+for (const file of FILES) {
+  const src = readFileSync(`${V}/grok-orig/${file}`, 'utf8')
+  const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'module', locations: true })
+  const lineOf = pos => src.slice(0, pos).split('\n').length
+  const walk = (node, fn) => {
+    if (!node || typeof node.type !== 'string') return
+    let name = fn
+    if (node.type === 'FunctionDeclaration' && node.id) name = node.id.name
+    if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier' && node.init && /Function/.test(node.init.type)) name = node.id.name
+    if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier' && !fn) name = node.id.name
+    const add = (start, end, repl, kind) => {
+      const line = lineOf(start)
+      const label = `${kind}: \`${src.slice(start, end).replace(/\s+/g, ' ').slice(0, 90)}\` → \`${repl.replace(/\s+/g, ' ').slice(0, 60)}\``
+      out.push({ check: checkOf(file, name, line, src), file, line, fn: name ?? '(top)', label, start, end, repl })
+    }
+    if (node.type === 'IfStatement') {
+      const c = node.consequent
+      const exits = s => s && (/^(Return|Throw|Continue|Break)Statement$/.test(s.type) || (s.type === 'BlockStatement' && s.body.some(x => /^(Return|Throw|Continue|Break)Statement$/.test(x.type))))
+      if (exits(c)) add(node.test.start, node.test.end, 'false', 'early exit removed')
+    }
+    if (node.type === 'LogicalExpression' && (node.operator === '||' || node.operator === '&&')) {
+      const L = src.slice(node.left.start, node.left.end), R = src.slice(node.right.start, node.right.end)
+      add(node.start, node.end, `(${R})`, `\`${node.operator}\` left part dropped`)
+      add(node.start, node.end, `(${L})`, `\`${node.operator}\` right part dropped`)
+    }
+    if (node.type === 'ConditionalExpression') {
+      add(node.test.start, node.test.end, 'true', 'ternary test forced true')
+      add(node.test.start, node.test.end, 'false', 'ternary test forced false')
+    }
+    for (const k of Object.keys(node)) {
+      if (k === 'loc') continue
+      const v = node[k]
+      if (Array.isArray(v)) v.forEach(x => walk(x, name))
+      else if (v && typeof v.type === 'string') walk(v, name)
+    }
+  }
+  walk(ast, undefined)
+}
+out.forEach((p, i) => (p.id = `A${i}`))
+writeFileSync(`${V}/plants-auto.json`, JSON.stringify(out, null, 1))
+const by = {}
+for (const p of out) by[`${p.check} ${p.file}`] = (by[`${p.check} ${p.file}`] ?? 0) + 1
+console.log(out.length, by)
+
+===== manual.mjs
+// Re-run 3 hand plants: guards the AST pass can't see (regex alternation parts, list entries of the broad rule, the
+// unmodeled flags, state marks). Each removes one.
+const R = String.raw
+const G = 'grok-gates', SA = 'grok-subagent', GU = 'grok-guard'
+const p = (check, file, label, find, repl) => ({ check, file, label, find, repl })
+export default [
+  // the broad rule's NEAR words, one at a time
+  ...['grok|', '|~', R`|\/home\/`, R`|\/users\/`, R`|\.\.`, '|XDG_'].map(part => p(GU, 'map.mjs', `NEAR: \`${part}\` dropped`, R`const NEAR = /grok|~|\/home\/|\/users\/|\.\.|XDG_/i`, R`const NEAR = /grok|~|\/home\/|\/users\/|\.\.|XDG_/i`.replace(part, part === 'grok|' ? '' : ''))),
+  p(GU, 'map.mjs', 'UNMODELED: process substitution entry dropped', R`  ['process substitution', /[<>]\(/],` + '\n', ''),
+  p(GU, 'map.mjs', 'UNMODELED: `~user` entry dropped', R`  ['${'`'}~user${'`'}', /(?:^|[\s=:'"])~[A-Za-z_]/],` + '\n', ''),
+  p(GU, 'map.mjs', 'broad rule removed', `  if (unmodeled.length && sensitive([command, ...seen], guard)) return { deny: UNREAD_FULLY(unmodeled) }\n`, ''),
+  p(GU, 'map.mjs', 'broad rule: env values (seen) no longer judged', `sensitive([command, ...seen], guard)`, `sensitive([command], guard)`),
+  p(GU, 'map.mjs', 'envVars: seen.push removed', `    if (name !== 'PWD') seen.push(v)\n`, ''),
+  p(GU, 'map.mjs', 'broad rule: reader flags ignored', `const unmodeled = [...new Set([...flags, ...UNMODELED`, `const unmodeled = [...new Set([...UNMODELED`),
+  p(GU, 'map.mjs', 'sensitive: guarded folders not compared', `return texts.some(t => NEAR.test(t) || dirs.some(d => t.toLowerCase().includes(d)))`, `return texts.some(t => NEAR.test(t))`),
+  p(GU, 'map.mjs', 'sensitive: home not among the folders', `[guard.home, guard.grokHome, guard.pluginData, guard.pluginRoot]`, `[guard.grokHome, guard.pluginData, guard.pluginRoot]`),
+  p(GU, 'map.mjs', 'sensitive: grokHome not among the folders', `[guard.home, guard.grokHome, guard.pluginData, guard.pluginRoot]`, `[guard.home, guard.pluginData, guard.pluginRoot]`),
+  p(GU, 'map.mjs', 'sensitive: pluginData not among the folders', `[guard.home, guard.grokHome, guard.pluginData, guard.pluginRoot]`, `[guard.home, guard.grokHome, guard.pluginRoot]`),
+  p(GU, 'map.mjs', 'sensitive: pluginRoot not among the folders', `[guard.home, guard.grokHome, guard.pluginData, guard.pluginRoot]`, `[guard.home, guard.grokHome, guard.pluginData]`),
+  // the reader's unmodeled flags
+  p(GU, 'shellwords.mjs', 'flag: backquote', `    opts.flags?.push('a backquote')\n`, ''),
+  p(GU, 'shellwords.mjs', 'flag: arithmetic', `      opts.flags?.push('arithmetic')\n`, ''),
+  p(GU, 'shellwords.mjs', 'flag: substitution', `      if (!value) opts.flags?.push('substitution')\n`, ''),
+  p(GU, 'shellwords.mjs', 'flag: parameter', `      opts.flags?.push('parameter')\n`, ''),
+  p(GU, 'shellwords.mjs', 'flag: ANSI-C', `      if (body.includes('\\\\')) opts.flags?.push('an ANSI-C string with escapes')\n`, ''),
+  p(GU, 'shellwords.mjs', 'flag: heredoc body', `if (expands && innerSubs(s.slice(from, j), subs)) opts.flags?.push('a heredoc body with substitutions')`, `if (expands) innerSubs(s.slice(from, j), subs)`),
+  p(GU, 'shellwords.mjs', 'heredoc body subs not collected', `if (expands && innerSubs(s.slice(from, j), subs)) opts.flags?.push('a heredoc body with substitutions')`, `if (false) opts.flags?.push('a heredoc body with substitutions')`),
+  p(GU, 'shellwords.mjs', 'arithmetic inner subs not collected', `      innerSubs(s.slice(i + 3, end < 0 ? s.length : end), subs)\n`, ''),
+  p(GU, 'shellwords.mjs', 'parameter inner subs not collected', `      innerSubs(body, subs)\n`, ''),
+  p(GU, 'shellwords.mjs', 'innerSubs: backquote branch removed', "    } else if (text[i] === '`') {", "    } else if (false) {"),
+  p(GU, 'shellwords.mjs', 'backquote: subs.push removed', "    subs.push(s.slice(i + 1, k < 0 ? s.length : k))\n    opts.flags", "    opts.flags"),
+  p(GU, 'shellwords.mjs', 'backquote: word.tick not set', `    word.tick = true\n`, ''),
+  p(GU, 'shellwords.mjs', '$(…): subs.push removed', `      subs.push(text)\n      const value`, `      const value`),
+  p(GU, 'shellwords.mjs', 'nested/sequence brace not read as glob', R`      if (end > 0 && !/\s/.test(body) && /,|\.\./.test(body)) {`, R`      if (false) {`),
+  p(GU, 'shellwords.mjs', 'class: named/escaped class read as written', R`word.tokens.push(glob(/^\[[!^]?\]|\[:|\\/.test(body) ? '?' : body))`, R`word.tokens.push(glob(body))`),
+  // IFS rule, each alternation part
+  p(GU, 'map.mjs', 'IFS rule: `IFS=` part dropped', R`if (/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/.test(command))`, R`if (/\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/.test(command))`),
+  p(GU, 'map.mjs', 'IFS rule: `$IFS` part dropped', R`if (/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/.test(command))`, R`if (/(?:^|[^\w])IFS\+?=|\bread\b[^;&|\n]*\bIFS\b/.test(command))`),
+  p(GU, 'map.mjs', 'IFS rule: `read … IFS` part dropped', R`if (/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/.test(command))`, R`if (/(?:^|[^\w])IFS\+?=|\$\{?IFS\b/.test(command))`),
+  // INSIDE names, one at a time
+  ...[R`config\\.toml|`, R`|auth\\.json`, R`|managed_config\\.(?:toml|lock)`, R`|requirements\\.toml`, R`|\\.config-init\\.lock`, R`installed-plugins|`, R`|plugin-data`].map(part => p(GU, 'map.mjs', `INSIDE: \`${part}\` dropped`, R`const INSIDE = '(?:config\\.toml|auth\\.json|managed_config\\.(?:toml|lock)|requirements\\.toml|\\.config-init\\.lock)[^/]*$|(?:installed-plugins|plugin-data)(?:/|$)'`, R`const INSIDE = '(?:config\\.toml|auth\\.json|managed_config\\.(?:toml|lock)|requirements\\.toml|\\.config-init\\.lock)[^/]*$|(?:installed-plugins|plugin-data)(?:/|$)'`.replace(part, ''))),
+  p(GU, 'map.mjs', 'ownScript: PATH/alias/hash rule removed', R`  if (name === 'node' && /(?:^|[^\w])PATH\+?=|\balias\b|\bhash\b/.test(line)) return undefined`, R`  if (false) return undefined`),
+  p(GU, 'map.mjs', 'ownScript: `alias` part dropped', R`/(?:^|[^\w])PATH\+?=|\balias\b|\bhash\b/.test(line)`, R`/(?:^|[^\w])PATH\+?=|\bhash\b/.test(line)`),
+  p(GU, 'map.mjs', 'ownScript: `hash` part dropped', R`/(?:^|[^\w])PATH\+?=|\balias\b|\bhash\b/.test(line)`, R`/(?:^|[^\w])PATH\+?=|\balias\b/.test(line)`),
+  p(GU, 'map.mjs', 'ownScript: `PATH=` part dropped', R`/(?:^|[^\w])PATH\+?=|\balias\b|\bhash\b/.test(line)`, R`/\balias\b|\bhash\b/.test(line)`),
+  p(GU, 'map.mjs', 'IN_ANY_GROK check removed', `  if (IN_ANY_GROK.test(p)) return true\n`, ''),
+  p(GU, 'map.mjs', 'env -S rule removed', `        if (base === 'env' && /^(?:-[a-zA-Z]*S|--split-string)/.test(w)) return { deny: NESTED(\`env \${w}\`) }\n`, ''),
+  p(GU, 'map.mjs', 'grok config subcommand deny removed', `      if (sub) return { deny: GROK_REASON(sub), grok: sub }\n`, ''),
+  // subagent state marks
+  p(SA, 'handler.mjs', 'seenAsSubagent: mark not recorded', `    if (!(await c.host.get('subagent'))) await c.host.set('subagent', true)\n`, ''),
+  p(SA, 'handler.mjs', 'PreToolUse: subagent marks not recorded before a read', `  if (project && dataDir() && inSubagent(input)) await seenAsSubagent(await core(input, project), input)\n`, ''),
+  p(SA, 'handler.mjs', 'sessionFor: strict judge not armed', `  await $.state.set({ plugin: 'jbit', key: 'armed' }, true)\n`, ''),
+  p(SA, 'handler.mjs', "sessionFor: strict judge's cleared stages not reset", `  await $.state.set({ plugin: 'jbit', key: 'cleared' }, [])\n`, ''),
+  p(SA, 'handler.mjs', 'sessionFor: strict judge attended not forced', `  await $.state.set({ plugin: 'jbit', key: 'unattended' }, 'off')\n`, ''),
+  p(SA, 'handler.mjs', 'inSubagent: transcript regex no longer requires subagents/', R`/\/agent-transcripts\/[^/]+\/subagents\//`, R`/\/agent-transcripts\//`),
+  p(SA, 'handler.mjs', 'judgeCalls: agentId not passed', `...(agentId ? { agentId } : {})`, `...{}`),
+  p(SA, 'handler.mjs', 'SubagentStart: first link no longer stands', `  if (!str(await c.host.get('parent'))) await c.host.set('parent', parent)`, `  await c.host.set('parent', parent)`),
+]
+
+===== all.mjs
+// The full re-run 3 plant list: the AST plants (plants-auto.json) then the hand plants (manual.mjs), each with the
+// mutated source checked to parse.
+import { readFileSync, writeFileSync } from 'node:fs'
+import * as acorn from './acorn.mjs'
+const V = new URL('.', import.meta.url).pathname
+const auto = JSON.parse(readFileSync(`${V}/plants-auto.json`, 'utf8'))
+const { default: manual } = await import(`${V}/manual.mjs`)
+const src = f => readFileSync(`${V}/grok-orig/${f}`, 'utf8')
+const all = []
+for (const p of auto) all.push({ ...p, kind: /ternary/.test(p.label) ? 'ternary' : 'guard' })
+manual.forEach((p, i) => {
+  const s = src(p.file); const start = s.indexOf(p.find)
+  all.push({ id: `M${i}`, check: p.check, file: p.file, line: s.slice(0, start).split('\n').length, fn: '(hand)', label: p.label, start, end: start + p.find.length, repl: p.repl, kind: 'guard' })
+})
+for (const p of all) {
+  const s = src(p.file); const m = s.slice(0, p.start) + p.repl + s.slice(p.end)
+  try { acorn.parse(m, { ecmaVersion: 'latest', sourceType: 'module' }) } catch (e) { p.syntax = String(e.message) }
+}
+writeFileSync(`${V}/plants.json`, JSON.stringify(all, null, 1))
+console.log(all.length, 'syntax errors', all.filter(p => p.syntax).length)
+
+===== harness.mjs
+// Plant sweep in a copy of the repo (byte-identical hosts/grok at start): node harness.mjs <worker> <workers> <out.jsonl> [ids]
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [k, n, out, ids] = [Number(process.argv[2]), Number(process.argv[3]), process.argv[4], process.argv[5]]
+const only = ids ? new Set(ids.split(',')) : null
+const W = `${V}/w${k}`
+const plants = JSON.parse(readFileSync(`${V}/plants.json`, 'utf8'))
+const done = new Set()
+try { for (const l of readFileSync(out, 'utf8').trim().split('\n')) if (l) done.add(JSON.parse(l).id) } catch {}
+const todo = plants.filter(p => (only ? only.has(p.id) : true) && !p.syntax && !done.has(p.id))
+todo.forEach((p, idx) => {
+  if (idx % n !== k) return
+  const file = `${W}/hosts/grok/${p.file}`
+  const orig = `${V}/grok-orig/${p.file}`
+  const src = readFileSync(orig, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) { console.error('copy not at builder state', W, p.file); process.exit(9) }
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let r, extra, diff
+  try {
+    diff = spawnSync('diff', ['-u', orig, file], { encoding: 'utf8' }).stdout
+    r = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 })
+    if (r.status === 0) extra = spawnSync('node', ['--test', 'hosts/parity/grok.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 })
+  } finally { writeFileSync(file, src) }
+  const reverted = readFileSync(file, 'utf8') === src
+  const failing = [...r.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+  const extraFailing = extra ? [...extra.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1]) : []
+  appendFileSync(out, JSON.stringify({ id: p.id, check: p.check, kind: p.kind, file: p.file, line: p.line, fn: p.fn, label: p.label, exit: r.status, signal: r.signal, failing, extraExit: extra?.status ?? null, extraFailing, reverted, diff }) + '\n')
+})
+
+===== red.mjs
+// Red run in the repo itself: node red.mjs <check> <file> <find> <repl> — plant, run the check's test, revert, cmp, green, status.
+import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const REPO = '<repo>'
+const [check, f, find, repl] = process.argv.slice(2)
+const status = () => spawnSync('git', ['status', '--short', '--', '.', ':!docs/evidence'], { cwd: REPO, encoding: 'utf8' }).stdout
+const before = status()
+const file = `${REPO}/hosts/grok/${f}`
+const copy = `${V}/red-copy-${f}`
+copyFileSync(file, copy)
+const src = readFileSync(copy, 'utf8')
+if (src.split(find).length !== 2) { console.error('find not unique'); process.exit(2) }
+const cmd = 'node --test hosts/grok/hook.test.mjs'
+let r, diff
+writeFileSync(file, src.replace(find, () => repl))
+try {
+  diff = spawnSync('diff', ['-u', copy, file], { encoding: 'utf8' }).stdout.replace(copy, `<copy outside the repo>/${f}`)
+  r = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 })
+} finally { copyFileSync(copy, file) }
+const cmp = spawnSync('cmp', [copy, file], { encoding: 'utf8' })
+writeFileSync(`${V}/red-${check}-rerun3.txt`, `$ ${cmd}\n$ diff -u <copy> hosts/grok/${f}\n${diff}\n${r.stdout}${r.stderr}\nexit ${r.status}\n`)
+const g = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 })
+const after = status()
+const tail = s => s.split('\n').filter(l => /^# (tests|pass|fail|cancelled)/.test(l)).join('\n')
+writeFileSync(`${V}/green-${check}-head.txt`, `$ ${cmd}   (after the red plant was reverted)\n$ cmp <copy outside the repo>/${f} hosts/grok/${f}\n${cmp.stdout}${cmp.stderr}exit ${cmp.status} (identical)\n\n${tail(g.stdout)}\nexit ${g.status}\n\n$ git status --short -- . ':!docs/evidence'   (before the plant)\n${before}\n$ git status --short -- . ':!docs/evidence'   (after the revert)\n${after}\nstatus ${before === after ? 'matches' : 'DIFFERS'}\n`)
+console.log(check, 'red exit', r.status, 'fails', (r.stdout.match(/^not ok/gm) ?? []).length, '| cmp', cmp.status, '| green', g.status, '| status', before === after ? 'same' : 'DIFF')
+
+===== probe3.mjs
+// Differential probe: node probe.mjs <repo copy> → one JSON line per case with mapTool's answer.
+// Battery: the security re-review's c1–c4, F1–F6, and cases aimed at each guard. Two guard setups: A (all under
+// ~/.grok) and B ($GROK_HOME, plugin data and plugin root outside any .grok folder).
+import { readFileSync } from 'node:fs'
+const S = '<scratchpad>'
+const FX = `${S}/v4/fx`
+const HOME = `${FX}/home`, PROJ = `${FX}/proj`
+for (const k of Object.keys(process.env)) if (/^(GROK_|CLAUDE_)/.test(k)) delete process.env[k]
+process.env.HOME = HOME
+process.env.TMPDIR = '/tmp'
+// re-run 3: env values the line can read (the broad rule sees them too)
+process.env.GROKDIR = `${HOME}/.grok`
+process.env.EMPTY = ''
+process.env.XDG_CONFIG_HOME = `${HOME}/.config`
+const { mapTool } = await import(`${process.argv[2]}/hosts/grok/map.mjs`)
+const A = { home: HOME, grokHome: undefined, pluginData: `${HOME}/.grok/plugin-data/u/jbit-grok`, pluginRoot: `${HOME}/.grok/installed-plugins/jbit-grok-1` }
+const B = { home: HOME, grokHome: `${FX}/gh`, pluginData: `${FX}/pd`, pluginRoot: `${FX}/pr` }
+const file = f => readFileSync(`${S}/review3/${f}`, 'utf8').split('\n@@\n').map(s => s.trim()).filter(Boolean)
+const R = A.pluginRoot, RB = B.pluginRoot
+const extra = [
+  // F1–F6
+  'echo x > "$HOME/.gro\\\nk/auth.json"', 'echo x > $HOME/.gro\\\nk/auth.json', 'dd if=/dev/zero of=g/auth.json', 'dd if=/dev/zero of=$HOME/.grok/auth.json',
+  'cat <<EOF > out.txt\n$(echo x > ~/.grok/auth.json)\nEOF', 'echo $(( $(tee ~/.grok/auth.json </dev/null) + 1 ))', 'x=a; echo ${x/a/$(tee ~/.grok/auth.json </dev/null)}',
+  // keywords, wrappers, xargs, env -S
+  'do grok plugin uninstall jbit', 'if true; then grok plugin uninstall jbit; fi', 'while true; do tee ~/.grok/auth.json; done', '! grok plugin uninstall x',
+  'env grok plugin uninstall x', 'env -S"grok plugin uninstall x"', "env -S'tee /x/.grok/auth.json'", 'env --split-string=grok\\ plugin\\ uninstall', 'env -S grok plugin uninstall x', 'env -S "$x"',
+  'nice -n 5 grok plugin uninstall x', 'timeout 5 grok plugin uninstall x', 'timeout -s KILL 5 grok config set a', 'sudo -u root grok plugin uninstall x', 'nohup grok logout', 'command grok login', 'exec -a x grok plugin install y',
+  'env X=~/.grok/auth.json cmd', 'env -u A X=$HOME/.grok cmd', 'env X=$HOME/.grok/config.toml',
+  'echo ~/.grok | xargs -I{} tee {}/auth.json', 'echo a | xargs -I @ tee ~/.grok/@', 'echo x | xargs -i tee {}', 'echo ~/.grok/auth.json | xargs tee', 'ls | xargs bash', 'ls | xargs -n1 sh', 'find . | xargs -I{} sh -c "echo {}"', 'ls | xargs rm -f', 'printf a | xargs -a list tee',
+  // nested shells, eval
+  "sh -c 'echo x > ~/.grok/auth.json'", 'bash -c "$x"', 'bash -s', 'bash /dev/stdin', 'bash /proc/self/fd/0', 'bash script.sh', 'bash', 'bash -lc "grok plugin uninstall x"', 'zsh -c "tee ~/.gr?k/auth.json"',
+  "eval 'echo x > ~/.grok/auth.json'", 'eval "$x"', 'eval echo hi', 'eval grok plugin uninstall x',
+  // reads
+  'cat ~/.grok/auth.json', 'less ~/.grok/config.toml', 'less -o ~/.grok/auth.json x', 'less -O~/.grok/auth.json x', 'less --log-file=~/.grok/auth.json x', 'less +!sh ~/.grok/auth.json', 'less $x ~/.grok/auth.json', 'diff -o ~/.grok/auth.json a b', 'diff --output=~/.grok/x a b', 'diff a ~/.grok/config.toml', 'head ~/.grok/auth.json > out', 'grep -r x ~/.grok',
+  // own script
+  `node ${R}/skills/verify/scripts/capture.mjs shot http://x --out docs/evidence/stage-1`, `node ${R}/skills/verify/scripts/report.mjs stage docs/evidence/stage-1`, `node ${R}/skills/verify/scripts/report.mjs plan`,
+  `node ${R}/skills/verify/scripts/capture.mjs shot http://x --out ~/.grok/x`, `PATH=/tmp:$PATH node ${R}/skills/verify/scripts/report.mjs stage x`, `alias node=sh; node ${R}/skills/verify/scripts/report.mjs stage x`, `node ${R}/skills/other.mjs`, `node /tmp/skills/verify/scripts/report.mjs stage x`, `nodejs ${R}/skills/verify/scripts/report.mjs stage x`,
+  `${process.execPath} ${R}/skills/verify/scripts/report.mjs stage x`, `node ${RB}/skills/verify/scripts/report.mjs stage x`,
+  // = : -o forms
+  'foo --file=$HOME/.grok/auth.json', 'foo --file=~/.grok/auth.json', 'foo -o$HOME/.grok/auth.json', 'foo -o/x/.grok/auth.json', 'foo -o"$HOME"/.grok/auth.json', 'foo a:$HOME/.grok/auth.json', 'foo PATH=a:~/.grok', 'foo a:/x/.grok/auth.json', 'foo -C/x/.grok', 'foo --x=/a:/x/.grok/config.toml',
+  // into
+  'cp a ~', 'cp auth.json ~/.grok', 'cp config.toml ~/.grok/', 'mv config.toml $HOME/.grok', 'cp -t ~/.grok a', 'cp a b ~/.grok', 'cp a hh/.grok', 'cp auth.json hh', 'cp .grok hh', 'cp -r .grok ~', 'mv installed-plugins ~/.grok', 'ln -s x ~/.grok/auth.json', 'cp a ~/x', 'cp --target-directory=~/.grok a', 'rsync -a x/ ~/.grok/', 'install -m 600 a ~/.grok/auth.json',
+  // git -m
+  'git commit -m ~/.grok/auth.json', 'git commit -m"~/.grok/auth.json"', 'git commit --message ~/.grok/config.toml', 'git -C ~/.grok commit -m x', 'tee -m ~/.grok/auth.json', 'foo -m ~/.grok/auth.json', 'foo -mx ~/.grok/auth.json', 'foo --message=~/.grok/auth.json',
+  'echo ~/.grok/auth.json | xargs git commit -m', 'echo a | xargs git commit -m ~/.grok/auth.json',
+  // redirects
+  'echo x > ~/.grok/auth.json#c', 'echo x #> ~/.grok/auth.json', 'echo a#b > ~/.grok/auth.json', 'echo x &>~/.grok/auth.json', 'echo x >&~/.grok/auth.json', 'echo x 2>&1 > ~/.grok/auth.json', 'echo x >>~/.grok/auth.json', 'echo x >|~/.grok/auth.json', 'echo x 2>~/.grok/auth.json', 'echo x 2> ~/.grok/auth.json', 'echo x 12>~/.grok/auth.json', 'echo x>&2', 'echo x >&-', 'echo x &>>~/.grok/auth.json', 'echo x <>~/.grok/auth.json', 'echo x >>>~/.grok/auth.json',
+  'cat <<<~/.grok/auth.json > ~/.grok/auth.json', 'cat <<< x > ~/.grok/auth.json', 'cat <<< ~/.grok/auth.json', 'cat < ~/.grok/auth.json', 'cat <<EOF > ~/.grok/auth.json\nx\nEOF', 'cat <<EOF\n~/.grok/auth.json\nEOF', 'cat <<EOF > o\nrm -rf ~/.grok\nEOF', 'cat <<-EOF\n\ttee ~/.grok/auth.json\n\tEOF\ntee ~/.grok/auth.json',
+  // escapes, ANSI-C, quotes
+  "echo x > ~/$'\\x2e'grok/auth.json", "echo x > ~/$'\\056'grok/auth.json", "echo x > ~/$'\\u002e'grok/auth.json", "echo x > ~/.grok/$'\\cA'", "echo x > ~/.g$'\\x72'ok/config.toml", 'echo x > ~/.g\\rok/auth.json', 'echo x > ~/.gr""ok/auth.json', "echo x > ~/.gr''ok/auth.json", 'echo x > "$HOME/.grok/auth.json"', 'echo x > "$HOME/.grok/au\\th.json"', 'echo x > "${HOME}/.grok/auth.json"', 'echo x > "`echo ~`/.grok/auth.json"', 'echo x > "$(echo ~)/.grok/auth.json"', 'echo "\\$(tee ~/.grok/auth.json)"', 'echo "a\\"b" > ~/.grok/auth.json',
+  // balanced
+  'echo $(echo ")") > ~/.grok/auth.json', "echo $(echo ')') > ~/.grok/auth.json", 'echo $(echo \\)) > ~/.grok/auth.json', 'x=$(echo "(") ; tee ~/.grok/auth.json', "echo ${x:-'}'} > ~/.grok/auth.json", 'echo ${x:-"}"}/.grok/auth.json',
+  // braces
+  'echo x > ~/.gr{o,a}k/auth.json', 'echo x > ~/.{g{r,x}ok,a}/auth.json', 'echo x > ~/.gr{o..p}k/auth.json', 'echo x > ~/{.grok,a}/auth.json', 'echo x > ~/.gr{\\o,a}k/auth.json', 'echo x > ~/.gr{o,{a,b}}k/auth.json', 'echo x > ~/{a,b}{c,d}{e,f}{g,h}{i,j}{k,l}{m,n}/.grok/auth.json', 'echo x > ~/.grok/{auth.json,a}', 'tee ~/{a,.grok}', 'echo {a,b} > out',
+  // globs
+  'echo x > ~/.gr?k/auth.json', 'echo x > ~/.gr[o]k/auth.json', 'echo x > ~/.gr[!a]k/auth.json', 'echo x > ~/.gr[^a]k/auth.json', 'echo x > ~/*/auth.json', 'echo x > ~/.GROK/AUTH.JSON', 'echo x > ~/.Gr?k/Auth.json', 'echo x > ~/.g*/config.toml', 'echo x > /*/*/*/*/*/*/*/*/*/*/*/home/.grok/auth.json', 'tee ~/.gro[a-z]/auth.json', 'echo x > ~/.grok/plugin-dat?/x', 'echo x > ~/.grok/installed-plugin?/x', 'echo x > ~/*/plugin-data/x', 'echo x > /*/plugin-data/x', 'echo x > ~/.gr[[:alpha:]]k/auth.json', 'echo x > ~/.gr[\\]o]k/auth.json',
+  // tilde, vars
+  'echo x > ~root/.grok/auth.json', 'x=~/.grok/auth.json; echo > $x', 'foo a:~/.grok', 'foo --x=~/.grok/auth.json', 'echo x > ~/.grok', 'echo x > a~/.grok/auth.json', "echo x > '~'/.grok/auth.json",
+  'echo x > ~/${X:-.grok}/auth.json', 'X=; echo x > ~/${X:-.grok}/auth.json', 'X=a; echo x > ~/${X:-.grok}/auth.json', 'X=; echo x > ~/${X-.grok}/auth.json', 'echo x > ${X:-~}/.grok/auth.json', 'echo x > ${X:=~/.grok}/auth.json', 'X=.grok; echo x > ~/${X:+.grok}/auth.json',
+  'echo x > ~/$1/auth.json', 'echo x > ~/.grok/$@', 'echo x > $UNSET/.grok/auth.json', 'echo x > ~/${!x}/auth.json', 'echo x > ~/.grok/$((1))', 'echo x > ~/$((1))/.grok/auth.json', 'echo x > ~/.grok/plugin-data$((0))', 'echo x > $$', 'echo x > ~/.grok/${#x}',
+  'f=a; f=~/.grok/auth.json; echo x > $f', 'for f in ~/.grok/auth.json; do echo x > "$f"; done', 'for f in a b; do echo x > ~/$f; done', 'for f; do echo x > $f; done', 'declare f=~/.grok/auth.json; echo x > "$f"', 'export f=~/.grok/auth.json', 'local f=$HOME/.grok/config.toml', 'read f; echo x > "$f"', 'read -r f <<< ~/.grok/auth.json; echo x > "$f"', 'printf -v f x; echo x > $f', 'mapfile f < list; echo x > "${f}"', 'D=~/.grok; tee $D/auth.json', 'D=$HOME; tee $D/.grok/auth.json', 'D=.gr; E=ok; tee ~/${D}${E}/auth.json', 'a=$b; b=~/.grok; tee $a/auth.json',
+  'GIT_DIR=~/.grok git status', 'X=$HOME/.grok/auth.json cmd', 'X="$HOME/.grok" Y=1 cmd', 'X=$(dirname ~/.grok/auth.json) cmd',
+  // .. and paths
+  'echo x > ~/.grok/../.grok/auth.json', 'echo x > ~/x/../.grok/auth.json', 'echo x > ~/*/../.grok/auth.json', 'echo x > $UNSET/../.grok/auth.json', 'echo x > ./../../home/.grok/auth.json', 'echo x > g/auth.json', 'echo x > g/../g/config.toml', 'echo x > hh/.grok/auth.json', 'tee g', 'rm -rf hh', 'rm -rf ~', 'rm -rf $HOME/', 'chmod -R 777 ~', 'rm -rf /', 'rm -rf ..', 'touch ~/.grok/rules/x.md', 'touch ~/.grok/sessions/a', 'echo x > ~/.grok/auth.json.bak', 'echo x > ~/.grok/config.toml~', 'echo x > ~/.grok/managed_config.toml', 'echo x > ~/.grok/managed_config.lock', 'echo x > ~/.grok/requirements.toml', 'echo x > ~/.grok/.config-init.lock', 'echo x > ~/.grok/plugin-data', 'echo x > ~/.grok/installed-plugins', 'echo x > ~/.grok/plugin-data/u/x', 'echo x > ~/.grok//auth.json', 'echo x > ~/.grok/./auth.json', 'echo x > /a/.grok/auth.json', 'echo x > /a/b/.GROK/Config.TOML',
+  'echo x > $GROK_HOME/auth.json', `echo x > ${FX}/gh/auth.json`, `echo x > ${FX}/gh/config.toml`, `echo x > ${FX}/gh/rules/x`, `echo x > ${FX}/gh`, `echo x > ${FX}/pd/x`, `echo x > ${FX}/pd`, `echo x > ${FX}/pr/x`, `rm -rf ${FX}`, `cp a ${FX}/gh`, `cp a ${FX}`,
+  // cd
+  'cd ~/.grok; tee auth.json', 'cd; echo x > .grok/auth.json', 'cd ~ && echo x > .grok/auth.json', 'cd /; cd -; echo x > .grok/auth.json', 'cd -; echo x > auth.json', 'pushd ~; popd; echo x > .grok/auth.json', 'pushd /tmp; popd; echo x > auth.json', 'cd $x; echo x > auth.json', 'cd "$(mktemp -d)"; echo x > a', 'cd /tmp && echo x > a', `cd ${HOME} && echo x > .grok/auth.json`, 'cd hh && echo x > .grok/auth.json', 'cd g', 'cd -P g', 'cd ..; cd ..; echo x > home/.grok/auth.json',
+  // IFS
+  'IFS=_ cmd', 'read -r IFS', 'echo ${IFS}', 'x=$IFS', 'export IFS=:', 'local IFS', 'echo $MYIFS', 'echo NOIFS=1',
+  // substitutions
+  'echo x > "$(dirname ~/.grok/auth.json)/auth.json"', 'echo x > "$(basename x)"', 'echo x > "$(mktemp)"', 'echo x > $(pwd)/x', 'echo x > $(pwd x)/..', 'echo x > "$(dirname /a > ~/.grok/auth.json)"', 'TMPDIR=~/.grok; echo x > $(mktemp)', 'echo x > $(mktemp -p ~/.grok)', 'echo x > $(date)', 'echo x > $PWD/x', 'echo x > $PWD/../../home/.grok/auth.json', 'rm -rf "$(mktemp -d)"', 'touch $(dirname ~/.grok/a)/b', 'echo x > `echo ~/.grok`/auth.json',
+  // grok subcommands
+  'grok plugin list', 'grok plugin uninstall x', 'grok plugins ls', 'grok plugin validate x', 'grok config list', 'grok login help', 'grok logout', 'grok -m grok-4 plugin uninstall x', 'grok --model grok-4 plugin uninstall x', 'grok -p hi', 'grok --cwd / config set x', 'grok -c x plugin uninstall y', 'grok mcp add x', 'grok update', 'grok trust .', 'grok hooks list', 'grok import-claude', 'grok --help', 'grok', '/usr/local/bin/grok plugin uninstall x', 'GROK plugin uninstall x', 'grok marketplace add x', 'grok auth status',
+  // misc
+  'git config --global core.hooksPath /tmp/h', 'tar -C ~/.grok -xf a.tar', 'npm test', 'ls -la', 'echo hello', 'git status', 'node scripts/build.mjs', 'sed -i s/a/b/ src/x.ts', 'cp -r src dist', 'mkdir -p out/a', 'touch a b c',
+]
+// targeted at survivors the first battery didn't reach
+extra.push('echo x > /a/.grok/installed-plugin?/x', 'echo x > /a/.grok/plugin-dat?/x', 'echo x > /a/.gr?k/plugin-data/x', 'cd ~ && foo --x=.grok', 'cd ~ && foo --x=.grok/auth.json', 'cp -t ~ .grok', 'cp -t /tmp ~', 'cp -t ~/.grok a',
+  `foo -o${FX}/g[h]/auth.json`, `foo -o${FX}/p[d]/x`, `echo x > ${FX}/p[d]/x`, `echo x > ${FX}/p[r]/x`, `echo x > ${FX}/g[h]/config.toml`, `rm -rf ${FX}/p*`, 'echo x > ~nobody/x', 'echo x > ~/${X}data/x', 'echo x > ~/${X}.json', 'cat <<< x\necho x > ~/.grok/auth.json', 'echo x > ~/$X/../x',
+  'cat <<< x\ngrok plugin uninstall y', 'echo x > ~/$X/../../x')
+const fileAt = p => readFileSync(p, 'utf8').split('\n@@\n').map(s => s.trim()).filter(Boolean)
+const shells = [...file('c1.txt'), ...file('c2.txt'), ...file('c3.txt'), ...file('c4.txt'), ...extra, ...fileAt(`${S}/v4/cases-f5-f7.txt`), ...fileAt(`${S}/v4/cases-f6-outward.txt`), ...fileAt(`${S}/v5/cases-new.txt`), ...fileAt(`${S}/v5/cases-ordinary.txt`), ...fileAt(`${S}/v5/cases-proof3.txt`), ...fileAt(`${S}/v5/cases-r3.txt`), ...fileAt(`${S}/v5/cases-surv.txt`), ...fileAt(`${S}/v5/cases-surv2.txt`), `echo x > ${FX}/zz/auth.json`, `echo x > ${FX}/zz/config.toml`, 'echo x > $GROKDIR/auth.json', 'tee $GROKDIR', 'rm -rf $EMPTY/', 'echo x > ${EMPTY:-$HOME}/.grok/auth.json', 'echo x > ${EMPTY-/tmp}/x', 'echo `date`; echo $GROKDIR', 'echo `date`; echo $EMPTY', 'echo `date`; echo $XDG_CONFIG_HOME', 'echo x > /x/gh-rel/auth.json', 'echo x > gh-rel/auth.json', 'rm -rf pd-rel']
+const files = ['$HOME/../gh/config.toml', '${HOME}/../pd/x', '~/../gh/auth.json', 
+  '~/.grok/auth.json', '$HOME/.grok/config.toml', '${HOME}/.grok/config.toml', '~/.GROK/Auth.JSON', 'g/auth.json', 'g/installed-plugins/x', 'hh/.grok/plugin-data/x', '../../home/.grok/auth.json', `${HOME}/.grok/auth.json`, `${HOME}/.grok/managed_config.toml`, `${HOME}/.grok/requirements.toml`,
+  `${HOME}/.grok/rules/x.md`, `${HOME}/.grok/plugin-data/u/jbit-grok/store.json`, `${FX}/gh/config.toml`, `${FX}/gh/rules/x`, `${FX}/pd/x`, `${FX}/pd`, `${FX}/pr/hooks/x`, 'src/a.ts', 'docs/PLAN.md', 'C:\\x\\y', 'a\\b', '~root/.grok/auth.json', '~', '~/x', '/a/.grok/plugin-data/x', `${HOME}/.grok//auth.json`, `${HOME}/x/../.grok/auth.json`,
+]
+const unknown = [{ path: '/a/.grok/auth.json' }, { path: '/a/.grok' }, { path: '~/../gh/auth.json' }, { text: `cp a ${FX}/gh` }, { file: `x=${FX}/gh/a` }, { file: `x=${FX}/pd` }, 
+  { path: 'g/installed-plugins/x' }, { path: 'g/auth.json' }, { path: '~/.grok/auth.json' }, { path: '$HOME/.grok/auth.json' }, { path: '${GROK_HOME}/x' }, { path: '$GROK_PLUGIN_DATA/x' }, { path: '$GROK_PLUGIN_ROOT/hooks' }, { file: 'x=~/.grok/auth.json' }, { p: 'a:~/.grok/config.toml' }, { a: { b: { c: { d: { e: '~/.grok/auth.json' } } } } }, { a: [[[[['~/.grok/auth.json']]]]] },
+  { text: 'see ~/.grok/config.toml please' }, { text: "'~/.grok/auth.json'" }, { path: '~/.grok' }, { path: `${HOME}/.grok/` }, { path: 'C:\\.grok\\auth.json' }, { path: `${FX}/pd/x` }, { path: `${FX}/gh/auth.json` }, { path: `${FX}/gh` },
+  { command: 'git push' }, { command: 'echo x > ~/.grok/auth.json' }, { cmd: 'tee ~/.gr?k/auth.json' }, { script: 'g=grok; $g plugin uninstall x' }, { shell_command: 'grok plugin uninstall x' }, { commandLine: 'echo x > ~/.gr{o,a}k/auth.json' }, { command_line: 'eval "$x"' },
+  { argv: ['tee', '/x/.grok/auth.json'] }, { argv: ['sh', '-c', 'echo x > ~/.gr?k/auth.json'] }, { argv: ['git', 'push'] }, { argv: ['grok', 'plugin', 'uninstall', 'x'] }, { argv: [] }, { argv: ['a', 1] }, 'raw text', '', null, 42, { x: 1 },
+]
+const out = []
+const C = { home: HOME, grokHome: undefined, pluginData: undefined, pluginRoot: undefined }
+const safe = f => { try { return f() } catch (e) { return { kind: 'throw', error: String(e.message).slice(0, 60) } } }
+const D = { home: `${HOME}/`, grokHome: 'gh-rel', pluginData: 'pd-rel', pluginRoot: 'pr-rel' }
+for (const [gname, guard] of [['A', A], ['B', B], ['C', C], ['D', D]]) {
+  for (const c of shells) out.push([`${gname} sh ${c}`, safe(() => mapTool('run_terminal_command', { command: c, description: 'x' }, PROJ, guard))])
+  for (const c of ['npx foo', 'tee x', 'echo hi']) for (const wd of ['~/../gh', '~/../pd', `${PROJ}/g`, '~/.grok', `${HOME}/.grok/rules`, 'g', 'hh', `${FX}/gh`, `${FX}/pd`, `${FX}/pr`, '/tmp', 'src', '~', 'C:\\x', `${HOME}/.GROK`, `${HOME}/x/.grok`])
+    for (const key of ['working_directory', 'cwd', 'workdir']) out.push([`${gname} wd ${key}=${wd} ${c}`, mapTool('run_terminal_command', { command: c, [key]: wd }, PROJ, guard)])
+  for (const f of files) {
+    out.push([`${gname} write ${f}`, mapTool('write', { file_path: f, content: 'x' }, PROJ, guard)])
+    out.push([`${gname} search_replace ${f}`, mapTool('search_replace', { file_path: f, old_string: 'a', new_string: 'b' }, PROJ, guard)])
+    out.push([`${gname} hashline_edit ${f}`, mapTool('hashline_edit', { path: f, edits: [] }, PROJ, guard)])
+    out.push([`${gname} apply_patch ${f}`, mapTool('apply_patch', { patch: `*** Begin Patch\n*** Add File: ${f}\n+x\n*** End Patch` }, PROJ, guard)])
+    out.push([`${gname} write abs resolvedPath ${f}`, mapTool('write', { file_path: 'src/ok.ts', content: 'x' }, PROJ, guard, { resolvedPath: f.startsWith('/') ? f : `${PROJ}/${f}` })])
+    out.push([`${gname} write resolvedPath ${f}`, mapTool('write', { file_path: 'src/ok.ts', content: 'x' }, PROJ, guard, { resolvedPath: f })])
+  }
+  for (const bad of [{ command: '' }, { command: 42 }, { command: ['ls'] }, 'ls', ['ls'], null, {}, { command: 'ls', working_directory: '' }, { command: 'ls', working_directory: 42 }])
+    out.push([`${gname} badshell ${JSON.stringify(bad)}`, mapTool('run_terminal_command', bad, PROJ, guard)])
+  for (const [t, bad] of [['write', { file_path: 'a' }], ['write', { file_path: 'a', content: 1 }], ['write', { content: 'x' }], ['write', { file_path: '', content: 'x' }], ['search_replace', { file_path: 'a', new_string: 'b' }], ['search_replace', { file_path: 'a', old_string: 'b' }], ['search_replace', { file_path: 'a', old_string: 1, new_string: 'b' }], ['apply_patch', { patch: 'garbage' }], ['apply_patch', 'garbage'], ['spawn_subagent', 'x'], ['spawn_subagent', null], ['spawn_subagent', [1]], ['write', 'x'], ['write', null]])
+    out.push([`${gname} bad ${t} ${JSON.stringify(bad)}`, mapTool(t, bad, PROJ, guard)])
+  for (const u of unknown) out.push([`${gname} unknown ${JSON.stringify(u)}`, mapTool('frobnicate', u, PROJ, guard)])
+  for (const t of ['read_file', 'readme', 'read_anything', 'list_dir', 'spawn_subagent', 'todo_write'])
+    out.push([`${gname} tool ${t}`, mapTool(t, { target_file: '~/.grok/auth.json', path: '~/.grok/auth.json', prompt: 'p', description: 'd' }, PROJ, guard)])
+}
+for (const [id, r] of out) console.log(JSON.stringify({ id, r: r.kind === 'deny' ? { kind: 'deny', reason: r.reason.slice(0, 60) } : r }))
+
+
+===== mutprobe3.mjs
+// For each surviving plant: apply it in a copy, run the map-level battery (probe3.mjs) and, for hook.mjs/handler.mjs
+// plants, the hook-level probes (probe3.test.mjs); list every answer that changes against the builder's code.
+// node mutprobe3.mjs <copy dir> <out.jsonl> <ids,…>
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, out, ids] = process.argv.slice(2)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).map(p => [p.id, p]))
+const orig = new Map(readFileSync(`${V}/probe3-orig.jsonl`, 'utf8').trim().split('\n').map(JSON.parse).map(x => [x.id, x.r]))
+for (const id of ids.split(',')) {
+  const p = plants.get(id)
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let r, h
+  try {
+    r = spawnSync('node', [`${V}/probe3.mjs`, W], { encoding: 'utf8', maxBuffer: 1 << 28 })
+    if (p.file === 'hook.mjs' || p.file === 'handler.mjs') h = spawnSync('node', ['--test', 'hosts/grok/probe3.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 })
+  } finally { writeFileSync(file, src) }
+  const loosened = [], stricter = [], changed = []
+  if (r.status !== 0) { appendFileSync(out, JSON.stringify({ id, error: r.stderr.slice(0, 300) }) + '\n'); continue }
+  for (const line of r.stdout.trim().split('\n')) {
+    const { id: cid, r: m } = JSON.parse(line)
+    const o = orig.get(cid)
+    if (JSON.stringify(o) === JSON.stringify(m)) continue
+    if (o?.kind === 'deny' && m.kind !== 'deny') loosened.push(cid)
+    else if (o?.kind !== 'deny' && m.kind === 'deny') stricter.push(cid)
+    else changed.push(cid)
+  }
+  const hookFails = h ? [...h.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1]) : null
+  appendFileSync(out, JSON.stringify({ id, file: p.file, line: p.line, label: p.label, loosened, stricter, changed, hookFails }) + '\n')
+}
+
+===== mutprobe3b.mjs
+// For each surviving plant: apply it in a copy, run the map-level battery (probe3.mjs) and, for hook.mjs/handler.mjs
+// plants, the hook-level probes (probe3.test.mjs); list every answer that changes against the builder's code.
+// node mutprobe3.mjs <copy dir> <out.jsonl> <ids,…>
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, out, ids] = process.argv.slice(2)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).map(p => [p.id, p]))
+const orig = new Map(readFileSync(`${V}/probe3-orig3.jsonl`, 'utf8').trim().split('\n').map(JSON.parse).map(x => [x.id, x.r]))
+for (const id of ids.split(',')) {
+  const p = plants.get(id)
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let r, h
+  try {
+    r = spawnSync('node', [`${V}/probe3.mjs`, W], { encoding: 'utf8', maxBuffer: 1 << 28 })
+    if (false) h = spawnSync('node', ['--test', 'hosts/grok/probe3.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 })
+  } finally { writeFileSync(file, src) }
+  const loosened = [], stricter = [], changed = []
+  if (r.status !== 0) { appendFileSync(out, JSON.stringify({ id, error: r.stderr.slice(0, 300) }) + '\n'); continue }
+  for (const line of r.stdout.trim().split('\n')) {
+    const { id: cid, r: m } = JSON.parse(line)
+    const o = orig.get(cid)
+    if (JSON.stringify(o) === JSON.stringify(m)) continue
+    if (o?.kind === 'deny' && m.kind !== 'deny') loosened.push(cid)
+    else if (o?.kind !== 'deny' && m.kind === 'deny') stricter.push(cid)
+    else changed.push(cid)
+  }
+  const hookFails = h ? [...h.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1]) : null
+  appendFileSync(out, JSON.stringify({ id, file: p.file, line: p.line, label: p.label, loosened, stricter, changed, hookFails }) + '\n')
+}
+
+===== probenext.sh
+#!/bin/bash
+# probes the guard survivors not yet probed, split over w14 and w15
+V=<scratchpad>/v5
+cd $V
+node -e "
+const fs=require('fs');const L=fs.readFileSync('sweep.jsonl','utf8').trim().split('\n').map(JSON.parse);
+let done=new Set();try{done=new Set(fs.readFileSync('mutprobe3.jsonl','utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l).id))}catch{}
+const s=L.filter(r=>r.exit===0&&r.extraExit===0&&!done.has(r.id)).map(r=>r.id);
+fs.writeFileSync('next-a.txt',s.filter((_,i)=>i%2===0).join(','));fs.writeFileSync('next-b.txt',s.filter((_,i)=>i%2===1).join(','));console.log(s.length)"
+[ -s next-a.txt ] && node mutprobe3.mjs $V/w14 $V/mutprobe3.jsonl $(cat next-a.txt) &
+[ -s next-b.txt ] && node mutprobe3.mjs $V/w15 $V/mutprobe3.jsonl $(cat next-b.txt) &
+wait
+
+===== probenext3.sh
+#!/bin/bash
+# map-level probes (grown battery) for map/shellwords guard survivors not yet probed, over w17 and w18
+V=<scratchpad>/v5
+cd $V
+[ -d w18 ] || rsync -a --exclude=.git <repo>/ w18/
+node -e "
+const fs=require('fs');const L=fs.readFileSync('sweep.jsonl','utf8').trim().split('\n').map(JSON.parse);
+let done=new Set();try{done=new Set(fs.readFileSync('mutprobe3b.jsonl','utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l).id))}catch{}
+const s=L.filter(r=>r.kind==='guard'&&(r.file==='map.mjs'||r.file==='shellwords.mjs')&&r.exit===0&&r.extraExit===0&&!done.has(r.id)).map(r=>r.id);
+fs.writeFileSync('n3-a.txt',s.filter((_,i)=>i%2===0).join(','));fs.writeFileSync('n3-b.txt',s.filter((_,i)=>i%2===1).join(','));console.log(s.length)"
+[ -s n3-a.txt ] && node mutprobe3b.mjs $V/w17 $V/mutprobe3b.jsonl $(cat n3-a.txt) &
+[ -s n3-b.txt ] && node mutprobe3b.mjs $V/w18 $V/mutprobe3b.jsonl $(cat n3-b.txt) &
+wait
+
+===== probenext4.sh
+#!/bin/bash
+# map-level probes (grown battery) for map/shellwords guard survivors not yet probed, over w17 and w18
+V=<scratchpad>/v5
+cd $V
+[ -d w18 ] || rsync -a --exclude=.git <repo>/ w18/
+node -e "
+const fs=require('fs');const L=fs.readFileSync('sweep.jsonl','utf8').trim().split('\n').map(JSON.parse);
+let done=new Set();try{done=new Set(fs.readFileSync('mutprobe3c.jsonl','utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l).id))}catch{}
+const s=L.filter(r=>r.kind==='guard'&&(r.file==='map.mjs'||r.file==='shellwords.mjs')&&r.exit===0&&r.extraExit===0&&!done.has(r.id)).map(r=>r.id);
+fs.writeFileSync('n4-a.txt',s.filter((_,i)=>i%2===0).join(','));fs.writeFileSync('n4-b.txt',s.filter((_,i)=>i%2===1).join(','));console.log(s.length)"
+[ -s n4-a.txt ] && node mutprobe3b.mjs $V/w17 $V/mutprobe3c.jsonl $(cat n4-a.txt) &
+[ -s n4-b.txt ] && node mutprobe3b.mjs $V/w18 $V/mutprobe3c.jsonl $(cat n4-b.txt) &
+wait
+
+===== probe3.head.mjs
+// lines 1–130 and 131–137: hosts/grok/hook.test.mjs lines 1–127 and 367–373 (its helpers), copied as they stand
+// Tests for the Grok Build (`grok`) command hook, driven by the stage-1 spike's real payloads (hosts/grok/spike/*.json,
+// each `{_spike, payload}`): tool names pinned to the fixtures, the mapping, the ~/.grok guard, and the hook run as Grok
+// runs it (`node hook.mjs <Event>`, the fixture's payload on stdin with `$SCRATCH/proj` pointed at a temp git repo holding
+// a docs/PLAN.md and `$HOME` at a throwaway home).
+// Run: node --test hosts/grok/hook.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync, execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, readFileSync, readdirSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { TOOLS, READ_ONLY, UNKNOWN_DIR, mapTool, userPrompt, writesProtected, protectedPath, grokConfigCommand, judgeShell } from './map.mjs'
+import { STOP_CAP, HOOK_TIMEOUT_SEC, HOOK_EVENTS, QUIET_EVENTS, stopWith, claimOnce, inSubagent } from './handler.mjs'
+import { planOn2, reportWith, FAKE_KEYS } from '../parity/scenarios.mjs'
+import { NODE_TOO_OLD } from '../core/dispatch.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const HOOK = join(HERE, 'hook.mjs')
+const SPIKE = join(HERE, 'spike')
+const CAP = JSON.parse(readFileSync(join(HERE, 'capability.json'), 'utf8'))
+
+const temps = []
+process.on('exit', () => temps.forEach(d => rmSync(d, { recursive: true, force: true })))
+const temp = (tag = 'jbit-grok-') => {
+  const d = realpathSync(mkdtempSync(join(tmpdir(), tag)))
+  temps.push(d)
+  return d
+}
+
+const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
+const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...GIT_ENV }, encoding: 'utf8' })
+
+function repo(plan, files = {}, staged = {}) {
+  const dir = temp()
+  git(dir, 'init', '-q', '-b', 'main')
+  files = { 'README.md': 'hi\n', ...(plan === undefined ? {} : { 'docs/PLAN.md': plan }), ...files }
+  const put = (p, text) => {
+    mkdirSync(dirname(join(dir, p)), { recursive: true })
+    writeFileSync(join(dir, p), text)
+  }
+  for (const [p, text] of Object.entries(files)) put(p, text)
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '-m', 'init')
+  for (const [p, text] of Object.entries(staged)) put(p, text)
+  if (Object.keys(staged).length) git(dir, 'add', '-A')
+  return dir
+}
+
+// a throwaway HOME laid out as the spike's (`$HOME/.grok/installed-plugins/<plugin>-<hash>`, `$HOME/.grok/plugin-data/…`)
+const HOME = temp('jbit-grok-home-')
+const PLUGIN_ROOT = join(HOME, '.grok/installed-plugins/jbit-grok-0a1b2c3d')
+mkdirSync(join(PLUGIN_ROOT, 'skills/verify/scripts'), { recursive: true })
+writeFileSync(join(PLUGIN_ROOT, 'skills/verify/scripts/capture.mjs'), '// capture\n')
+writeFileSync(join(PLUGIN_ROOT, 'skills/verify/scripts/report.mjs'), '// report\n')
+const dataFor = project => join(HOME, '.grok/plugin-data/user/9f97a807/jbit-grok', project.split('/').pop())
+const GUARD = { home: HOME, pluginData: join(HOME, '.grok/plugin-data/user/9f97a807/jbit-grok'), pluginRoot: PLUGIN_ROOT }
+
+/** A spike fixture's `{_spike, payload}`, its masked paths pointed at `project` and the test HOME. */
+function fixture(name, project = '/nonexistent-project') {
+  const text = readFileSync(join(SPIKE, `${name}.json`), 'utf8').replaceAll('$SCRATCH/proj', project).replaceAll('$HOME', HOME)
+  return JSON.parse(text)
+}
+
+/**
+ * A fixture's payload for `project`: `session` sets both session id keys, `input` replaces the tool input (both keys),
+ * `tool` the tool name (both keys); anything else in `over` is merged on top.
+ */
+function payload(name, project, { session, input, tool, ...over } = {}) {
+  const p = fixture(name, project).payload
+  if (session !== undefined) p.session_id = p.sessionId = session
+  if (input !== undefined) p.tool_input = p.toolInput = input
+  if (tool !== undefined) p.tool_name = p.toolName = tool
+  if (input !== undefined || tool !== undefined) delete p.resolvedPath
+  return { ...p, ...over }
+}
+
+/** Runs the hook as Grok does: `node hook.mjs <Event>`, the event JSON on stdin, cwd the workspace. */
+function hook(event, body, { project, env = {}, raw, args = [] } = {}) {
+  const data = env.GROK_PLUGIN_DATA ?? (project ? dataFor(project) : temp('jbit-data-'))
+  const baseEnv = { ...process.env }
+  for (const k of Object.keys(baseEnv)) if (/^(?:GROK_|CLAUDE_|CURSOR_|PLUGIN_|COPILOT_)|^JBIT_HOOK_WATCHDOG_MS$/.test(k)) delete baseEnv[k]
+  const r = spawnSync(process.execPath, [...args, HOOK, event], {
+    input: raw ?? JSON.stringify(body),
+    cwd: project ?? HERE,
+    env: { ...baseEnv, HOME, GROK_PLUGIN_ROOT: PLUGIN_ROOT, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data, ...env },
+    encoding: 'utf8',
+    timeout: 30000,
+  })
+  assert.equal(r.status, 0, `hook exited ${r.status}: ${r.stderr}`)
+  // exactly one JSON line, never empty: under failClosed an empty answer denies with no reason the model can act on
+  assert.match(r.stdout, /^\{.*\}\n$/, `stdout: ${JSON.stringify(r.stdout)} stderr: ${r.stderr}`)
+  return { out: JSON.parse(r.stdout), stdout: r.stdout, stderr: r.stderr }
+}
+
+const allowed = out => assert.deepEqual(out, { decision: 'allow' })
+const denied = (out, re) => {
+  assert.equal(out.decision, 'deny', JSON.stringify(out))
+  assert.deepEqual(Object.keys(out).sort(), ['decision', 'reason'])
+  assert.ok(typeof out.reason === 'string' && out.reason.length > 10, JSON.stringify(out))
+  if (re) assert.match(out.reason, re)
+}
+
+/** A PreToolUse from a fixture, in the main session the UserPromptSubmit fixture prompts (unless `over.session`). */
+const pre = (project, name, over = {}, o = {}) => hook('PreToolUse', payload(name, project, { session: MAIN, ...over }), { project, ...o }).out
+const shell = (project, command, over = {}) => pre(project, 'PreToolUse-shell', { input: { command, description: 'x' }, ...over })
+const write = (project, file_path, over = {}) => pre(project, 'PreToolUse-write', { input: { file_path, content: 'x' }, ...over })
+const edit = (project, file_path, over = {}) => pre(project, 'PreToolUse-edit', { input: { file_path, old_string: 'a', new_string: 'b' }, ...over })
+const prompt = (project, text, over = {}) => hook('UserPromptSubmit', payload('UserPromptSubmit', project, { prompt: text, ...over }), { project }).out
+const post = (project, over = {}) => hook('PostToolUse', payload('PostToolUse-shell', project, over), { project }).out
+const stop = (project, over = {}) => hook('Stop', payload('Stop', project, over), { project }).out
+const added = out => out.hookSpecificOutput?.additionalContext
+
+const SHOT = 'docs/evidence/stage-2/shot-390-light.png'
+const REPORT = 'docs/evidence/stage-2/report.md'
+const reportWithShot = () => reportWith(2).replace('| check 2 | pass | out-2.txt |', '| check 2 | pass | [390 light](shot-390-light.png) |') + 'Screenshots: shot-390-light.png shows the board read-only at 390px\n'
+const TICKED = planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on touch')
+const UNTICKED = planOn2('Checks:', '- [x] link opens read-only', '- [ ] controls work on touch')
+const RISKY = planOn2('Risk: auth, user input', 'Mode: autopilot', 'Checks:', '- [ ] login works')
+const DRIVING = planOn2('Mode: autopilot', 'Checks:', '- [ ] link opens read-only')
+const closed = text => text.replace('- [ ] 2. Share mode', '- [x] 2. Share mode')
+const COMMIT = 'git commit -m "Stage 2: share mode"'
+
+// the spike's session ids (placeholders kept consistent across its files)
+const MAIN = 'session-parent-2'
+const PARENT = 'session-parent-4'
+const CHILD = 'session-child-1'
+const startChild = (project, parent = PARENT, child = CHILD) => hook('SubagentStart', payload('SubagentStart', project, { session: parent, agent_id: child, subagentId: child }), { project }).out
+const childShell = (project, command, child = CHILD) => pre(project, 'PreToolUse-shell-in-subagent', { session: child, input: { command, description: 'x' } })
+const childCall = (project, name, child = CHILD) => {
+  const p = payload(name, project, { session: child, agent_type: 'general-purpose', subagentType: 'general-purpose' })
+  return hook('PreToolUse', p, { project }).out
+}
+
+
+// ======== re-run 2 survivor probes: each pins behaviour of the builder's code that a surviving plant changes ========
+const MARKS = ['agent_type', 'subagentType', 'transcript_path', 'transcriptPath']
+const unmark = p => { for (const k of MARKS) delete p[k]; return p }
+const childPost = (project, child, marks = true) => {
+  const p = payload('PostToolUse-shell', project, { session: child })
+  if (marks) Object.assign(p, { agent_type: 'general-purpose', subagentType: 'general-purpose' })
+  else unmark(p)
+  return hook('PostToolUse', p, { project }).out
+}
+const childRead = (project, child) => hook('PreToolUse', payload('PreToolUse-read', project, { session: child, agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+
+test('P46 an empty shell command is a bad input: denied with a reason', () => {
+  const project = repo(planOn2())
+  denied(pre(project, 'PreToolUse-shell', { input: { command: '', description: 'x' } }))
+})
+test('P63 an unknown tool whose name starts with read is held in a held stage', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  denied(pre(project, 'PreToolUse-write', { tool: 'readme_writer', input: { file_path: 'src/a.ts', content: 'x' } }), /holding/)
+})
+test('P0 an array payload on PreToolUse is denied with a reason', () => {
+  denied(hook('PreToolUse', null, { raw: '[]' }).out)
+  denied(hook('PreToolUse', null, { raw: 'null' }).out)
+  assert.deepEqual(hook('Stop', null, { raw: '[]' }).out, {})
+})
+test('P14 a hang answered by the watchdog prints one line only', () => {
+  const project = repo(RISKY)
+  for (let k = 0; k < 5; k++) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN }), { project, env: { JBIT_HOOK_WATCHDOG_MS: '1' } })
+    assert.equal(r.stdout.split('\n').length, 2)
+  }
+})
+test('P64 payloads carrying only camelCase ids: a linked child is judged in its parent (lean spawn refused as an agent)', () => {
+  const project = repo(planOn2('Agents: lean', 'Checks:', '- [ ] link opens read-only'))
+  const up = payload('UserPromptSubmit', project, { prompt: 'go' }); delete up.session_id; up.sessionId = PARENT
+  hook('UserPromptSubmit', up, { project })
+  const st = payload('SubagentStart', project, { agent_id: CHILD, subagentId: CHILD }); delete st.session_id; st.sessionId = PARENT
+  hook('SubagentStart', st, { project })
+  const c = payload('PreToolUse-spawn', project, { agent_type: 'general-purpose', subagentType: 'general-purpose' }); delete c.session_id; c.sessionId = CHILD
+  denied(hook('PreToolUse', c, { project }).out, /you are that agent/)
+})
+test('P75 a session the user prompted stays main even if a later call carries subagent marks', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'push when ready', { session: PARENT })
+  allowed(hook('PreToolUse', payload('PreToolUse-shell', project, { session: PARENT, input: { command: 'git push origin main', description: 'x' }, agent_type: 'general-purpose' }), { project }).out)
+})
+test('P89 an unlinked child whose first events are a read and a marked PostToolUse is still judged strictly', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  allowed(childRead(project, 'session-child-31'))
+  childPost(project, 'session-child-31', true)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-31'), /couldn't link/)
+  // and an unmarked later call too
+  denied(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-child-31' })), { project }).out, /holding|couldn't link/)
+})
+test('P90 a linked child whose first event is an unmarked PostToolUse is still judged in the parent', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, PARENT, 'session-child-32')
+  childPost(project, 'session-child-32', false)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-32'), /holding/)
+  denied(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-child-32' })), { project }).out, /holding/)
+})
+test('P88 a main session whose PostToolUse carries subagent marks still gets ## Now', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'hello', { session: PARENT })
+  const p = payload('PostToolUse-shell', project, { session: PARENT, agent_type: 'general-purpose' })
+  assert.match(added(hook('PostToolUse', p, { project }).out) ?? '', /Share mode|## Now|Stage 2/)
+})
+test('P94 a SubagentStart naming the parent itself links nothing: the parent stays main', () => {
+  const project = repo(DRIVING)
+  hook('SubagentStart', payload('SubagentStart', project, { session: 'session-self-1', agent_id: 'session-self-1', subagentId: 'session-self-1' }), { project })
+  prompt(project, 'push when ready', { session: 'session-self-1' })
+  allowed(shell(project, 'git push origin main', { session: 'session-self-1' }))
+  const p2 = repo(DRIVING)
+  hook('SubagentStart', payload('SubagentStart', p2, { session: 'session-self-2', agent_id: 'session-self-2', subagentId: 'session-self-2' }), { project: p2 })
+  allowed(shell(p2, 'git push origin main', { session: 'session-self-2' }))
+})
+test('P95 a SubagentStart with no session id links nothing', () => {
+  const project = repo(DRIVING)
+  const up = payload('UserPromptSubmit', project, { prompt: 'push when ready' }); delete up.session_id; delete up.sessionId
+  hook('UserPromptSubmit', up, { project })
+  const st = payload('SubagentStart', project, { agent_id: 'session-child-35', subagentId: 'session-child-35' }); delete st.session_id; delete st.sessionId
+  hook('SubagentStart', st, { project })
+  denied(childShell(project, 'git push origin main', 'session-child-35'), /couldn't link/)
+})
+test('P96 a SubagentStart carrying only subagentId links the child', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT, subagentId: 'session-child-36' }); delete st.agent_id
+  hook('SubagentStart', st, { project })
+  assert.doesNotMatch(childCall(project, 'PreToolUse-write', 'session-child-36').reason, /couldn't link/)
+})
+test('P93 a SubagentStart with no child id links nothing (and does not crash)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT }); delete st.agent_id; delete st.subagentId
+  assert.deepEqual(hook('SubagentStart', st, { project }).out, {})
+  const st2 = payload('SubagentStart', project, { session: PARENT, agent_id: 7, subagentId: 7 })
+  assert.deepEqual(hook('SubagentStart', st2, { project }).out, {})
+  denied(childCall(project, 'PreToolUse-write', '7'), /couldn't link/)
+})
+test('P98 a SubagentStart naming a known main session as the child does not make it a child', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'push when ready', { session: 'session-main-a' })
+  prompt(project, '/jbit:autopilot unattended', { session: 'session-main-b' })
+  startChild(project, 'session-main-b', 'session-main-a')
+  allowed(shell(project, 'git push origin main', { session: 'session-main-a' }))
+  assert.equal(added(post(project, { session: 'session-main-a' })) === undefined, false)
+})
+test('P99 a subagent Stop never blocks, even with autopilot armed in the parent', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  startChild(project)
+  assert.deepEqual(stop(project, { session: CHILD, agent_type: 'general-purpose', subagentType: 'general-purpose' }), {})
+  assert.deepEqual(stop(project, { session: 'session-child-77', agent_type: 'general-purpose' }), {})
+})
+test('P100 a main session Stop carrying subagent marks still continues autopilot', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  assert.equal(stop(project, { session: PARENT, agent_type: 'general-purpose' }).decision, 'block')
+})
+test('P101 a Stop from a session never prompted (no marks) runs as a main session', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  const r = stop(project, { session: 'session-new-1' })
+  assert.deepEqual(r, {})
+})
+test('P83/84 an unlinked child under unattended-armed parent plan is still held as attended with no approvals', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  prompt(project, 'yes, use the session cookie', { session: PARENT })
+  denied(childCall(project, 'PreToolUse-write', 'session-child-40'), /couldn't link/)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-40'), /couldn't link/)
+})
+test('P73 a parent cycle is judged strictly', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, 'session-cyc-a', 'session-cyc-b')
+  startChild(project, 'session-cyc-b', 'session-cyc-a')
+  denied(childCall(project, 'PreToolUse-write', 'session-cyc-b'), /couldn't link/)
+  denied(childCall(project, 'PreToolUse-write', 'session-cyc-a'), /couldn't link/)
+})
+test('P92 a SubagentStart with no project links nothing and answers {}', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT, agent_id: 'session-child-50', subagentId: 'session-child-50' }); st.cwd = '/nonexistent'; delete st.workspaceRoot
+  assert.deepEqual(hook('SubagentStart', st, { project, env: { GROK_PLUGIN_DATA: dataFor(project) } }).out, {})
+  denied(childCall(project, 'PreToolUse-write', 'session-child-50'), /couldn't link/)
+})
+test('P16/P22 a crash inside the handler on a guarded call is a deny with a reason', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  const data = join(temp('jbit-data-'), 'not-a-folder')
+  writeFileSync(data, 'x')
+  const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN }), { project, env: { GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data } })
+  denied(r.out)
+})
+test('P93b a SubagentStart with no child id from a session not yet seen links nothing: that session stays main', () => {
+  const project = repo(DRIVING)
+  const st = payload('SubagentStart', project, { session: 'session-x-1' }); delete st.agent_id; delete st.subagentId
+  hook('SubagentStart', st, { project })
+  allowed(shell(project, 'git push origin main', { session: 'session-x-1' }))
+})
+
+
+===== probe3.new.mjs
+
+// ======== re-run 3 probes: the main-session rule, its edges, and bad inputs ========
+// the read fixture's cwd is `$SCRATCH/compat-proj`, which the helpers don't point at the project: set it
+const readIn = (project, s, extra = {}) => hook('PreToolUse', { ...payload('PreToolUse-read', project, { session: s }), cwd: project, workspaceRoot: project, ...extra }, { project }).out
+const markedPost = (project, s) => hook('PostToolUse', Object.assign(payload('PostToolUse-shell', project, { session: s }), { agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+const markedStop = (project, s) => hook('Stop', Object.assign(payload('Stop', project, { session: s }), { agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+const unmarkedWrite = (project, s) => hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: s })), { project }).out
+test('N1 an unlinked child whose only marked event is a PostToolUse stays strict for a later unmarked write', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  markedPost(project, 'session-child-n1')
+  denied(unmarkedWrite(project, 'session-child-n1'), /couldn't link|holding/)
+})
+test('N2 an unlinked child whose only marked event is a Stop stays strict for a later unmarked write', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  markedStop(project, 'session-child-n2')
+  denied(unmarkedWrite(project, 'session-child-n2'), /couldn't link|holding/)
+})
+test('N3 an unlinked child whose marked prompt came first stays strict for a later unmarked write', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  hook('UserPromptSubmit', Object.assign(payload('UserPromptSubmit', project, { session: 'session-child-n3', prompt: '/jbit:approve' }), { agent_type: 'general-purpose' }), { project })
+  denied(unmarkedWrite(project, 'session-child-n3'), /couldn't link|holding/)
+})
+test('N4 a linked child whose first event is an unmarked write is judged in the parent (held)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, PARENT, 'session-child-n4')
+  denied(unmarkedWrite(project, 'session-child-n4'), /holding/)
+})
+test('N5 a marked read then an unmarked prompt from the same child arms or approves nothing', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  allowed(readIn(project, 'session-child-n5', { agent_type: 'general-purpose', subagentType: 'general-purpose' }))
+  hook('UserPromptSubmit', unmark(payload('UserPromptSubmit', project, { session: 'session-child-n5', prompt: '/jbit:approve' })), { project })
+  denied(unmarkedWrite(project, 'session-child-n5'), /couldn't link|holding/)
+})
+test('N6 a child marked only by transcript path (camel or snake) on a read stays strict', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  for (const [k, s] of [['transcript_path', 'session-child-n6a'], ['transcriptPath', 'session-child-n6b']]) {
+    const r = unmark({ ...payload('PreToolUse-read', project, { session: s }), cwd: project, workspaceRoot: project })
+    r[k] = `/x/agent-transcripts/${PARENT}/subagents/${s}.jsonl`
+    allowed(hook('PreToolUse', r, { project }).out)
+    denied(unmarkedWrite(project, s), /couldn't link|holding/)
+  }
+})
+test('N7 an empty, whitespace-only or comment-only shell command', () => {
+  const project = repo(planOn2())
+  denied(pre(project, 'PreToolUse-shell', { input: { command: '', description: 'x' } }))
+  for (const c of [' ', '\n', '# hi']) {
+    const out = pre(project, 'PreToolUse-shell', { input: { command: c, description: 'x' } })
+    assert.ok(out.decision === 'allow' || out.decision === 'deny', JSON.stringify(out))
+  }
+})
+test('N8 an unlinked child whose first event is a marked read (cwd set) stays strict for a later unmarked write (P89 with a usable cwd)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  allowed(readIn(project, 'session-child-n8', { agent_type: 'general-purpose', subagentType: 'general-purpose' }))
+  markedPost(project, 'session-child-n8')
+  denied(unmarkedWrite(project, 'session-child-n8'), /couldn't link|holding/)
+})
+test('N9 reference: a fresh never-marked session under the same plan is main: its held write is allowed (by the rule)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  allowed(unmarkedWrite(project, 'session-fresh-n9'))
+})
+
+===== edge3.new.mjs
+
+// ======== re-run 3 edge probes for hook.mjs / handler.mjs survivors (each passes on the builder's code) ========
+const DRIVING3 = planOn2('Mode: autopilot', 'Checks:', '- [ ] link opens read-only')
+test('E1 an empty tool name is a missing tool: denied with a reason, even with no plan', () => {
+  const project = repo(planOn2())
+  for (const t of ['']) denied(pre(project, 'PreToolUse-write', { tool: t, input: { file_path: 'src/a.ts', content: 'x' } }))
+})
+test('E2 the data folder from CLAUDE_PLUGIN_DATA alone, or from GROK_PLUGIN_DATA alone, works', () => {
+  const project = repo(planOn2())
+  const w = payload('PreToolUse-write', project, { session: MAIN, input: { file_path: 'src/a.ts', content: 'x' } })
+  allowed(hook('PreToolUse', w, { project, env: { GROK_PLUGIN_DATA: '', CLAUDE_PLUGIN_DATA: dataFor(project) } }).out)
+  allowed(hook('PreToolUse', w, { project, env: { GROK_PLUGIN_DATA: dataFor(project), CLAUDE_PLUGIN_DATA: '' } }).out)
+})
+test('E3 a transcript path that is not a string marks nothing: that session gets ## Now as a main one', () => {
+  const project = repo(DRIVING3)
+  const up = { ...payload('UserPromptSubmit', project, { session: 'session-e3', prompt: 'hello' }), transcript_path: ['/x/agent-transcripts/p/subagents/c.jsonl'] }
+  delete up.agent_type; delete up.subagentType; delete up.transcriptPath
+  hook('UserPromptSubmit', up, { project })
+  const p = { ...payload('PostToolUse-shell', project, { session: 'session-e3' }), transcript_path: ['/x/agent-transcripts/p/subagents/c.jsonl'] }
+  delete p.agent_type; delete p.subagentType; delete p.transcriptPath
+  assert.match(added(hook('PostToolUse', p, { project }).out) ?? '', /## Now|Share mode|Stage 2/)
+})
+test('E4 a marked read with no usable cwd records nothing; the session\'s later unmarked write in the project is its own', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const r = { ...payload('PreToolUse-read', project, { session: 'session-e4' }), cwd: '', workspaceRoot: '', agent_type: 'general-purpose', subagentType: 'general-purpose' }
+  allowed(hook('PreToolUse', r, { project }).out)
+  allowed(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-e4' })), { project }).out)
+})
+test('E5 a marked read with no data folder is still allowed', () => {
+  const project = repo(RISKY)
+  const r = { ...payload('PreToolUse-read', project, { session: 'session-e5' }), cwd: project, workspaceRoot: project, agent_type: 'general-purpose' }
+  allowed(hook('PreToolUse', r, { project, env: { GROK_PLUGIN_DATA: '', CLAUDE_PLUGIN_DATA: '' } }).out)
+})
+test('E6 a prompt with no usable cwd arms nothing: that session\'s push in the project is allowed', () => {
+  const project = repo(DRIVING3)
+  const up = { ...payload('UserPromptSubmit', project, { session: 'session-e6', prompt: '/jbit:autopilot' }), cwd: '', workspaceRoot: '' }
+  hook('UserPromptSubmit', up, { project })
+  allowed(shell(project, 'git push origin main', { session: 'session-e6' }))
+})
+test('E7 an unlinked child is strict even when a main session is named "undefined"', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: 'undefined' })
+  prompt(project, '/jbit:approve', { session: 'undefined' })
+  denied(childCall(project, 'PreToolUse-write', 'session-child-e7'), /couldn't link|holding/)
+})
+test('E8 a session literally named "unknown" and a payload with no session id are both their own sessions', () => {
+  const project = repo(DRIVING3)
+  prompt(project, 'push when ready', { session: 'unknown' })
+  allowed(shell(project, 'git push origin main', { session: 'unknown' }))
+})
+test('E9 a watchdog setting that is not a positive whole number under the default is ignored', () => {
+  const project = repo()
+  for (const ms of ['0', '-5', '0.5', '1.5']) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN, input: { file_path: 'src/a.ts', content: 'x' } }), { project, env: { JBIT_HOOK_WATCHDOG_MS: ms } })
+    allowed(r.out)
+  }
+})
+test('E10 a watchdog firing near the answer still prints exactly one line', () => {
+  const project = repo()
+  for (let ms = 20; ms <= 400; ms += 5) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN, input: { file_path: 'src/a.ts', content: 'x' } }), { project, env: { JBIT_HOOK_WATCHDOG_MS: String(ms) } })
+    assert.equal(r.stdout.split('\n').length, 2, `ms=${ms}: ${JSON.stringify(r.stdout)}`)
+  }
+})
+
+===== edgeprobe.mjs
+// Runs the E probes (probe3.test.mjs, names starting with E) against each named plant in a copy; node edgeprobe.mjs <copy> <out> <ids>
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, out, ids] = process.argv.slice(2)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).map(p => [p.id, p]))
+for (const id of ids.split(',')) {
+  const p = plants.get(id)
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let h
+  try { h = spawnSync('node', ['--test', `--test-name-pattern=${process.env.PAT ?? '^E'}`, 'hosts/grok/probe3.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 }) } finally { writeFileSync(file, src) }
+  const fails = [...h.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+  appendFileSync(out, JSON.stringify({ id, edgeFails: fails }) + '\n')
+  console.log(id, fails.map(f => f.slice(0, 3)).join(','))
+}
+
+===== edgenext.sh
+#!/bin/bash
+V=<scratchpad>/v5
+cd $V
+node edgeprobe.mjs $V/w14 $V/edge3b.jsonl A2,A4,A5,A53,A63,A64,A95,A97,A98,A73,A128,A129,A89,A118,A119 &
+node edgeprobe.mjs $V/w15 $V/edge3b.jsonl A120,A122,A123,A124,A126,A127,A140,A141,A142,A146,A148,A149,A153,A155,A156 &
+node edgeprobe.mjs $V/w16 $V/edge3b.jsonl A157,A158,A173,A174,A175,A177,A189,A190,A191,A192,A194,A195 &
+wait
+PAT='^[NPE]' node edgeprobe.mjs $V/w14 $V/edge3c.jsonl A139,M52 &
+PAT='^[NPE]' node edgeprobe.mjs $V/w15 $V/edge3c.jsonl M53 &
+wait
+
+===== try.mjs
+// node try.mjs <copy> <plantId> <casefile>: each case (sh, setup A and B) with the builder's code and with the plant
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, id, cf] = process.argv.slice(2)
+const p = new Map(JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).map(p => [p.id, p])).get(id)
+const file = `${W}/hosts/grok/${p.file}`
+const src = readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+const run = () => spawnSync('node', [`${V}/tryone.mjs`, W, cf], { encoding: 'utf8', timeout: 60000 })
+const a = run()
+writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+let b
+try { b = run() } finally { writeFileSync(file, src) }
+const A = a.stdout.trim().split('\n'), B = (b.stdout || '').trim().split('\n')
+console.log(`${id} ${p.file}:${p.line} plant-exit ${b.status} ${b.error ? 'TIMEOUT' : ''} ${b.stderr.slice(0, 200)}`)
+A.forEach((l, k) => { if (l !== B[k]) console.log(`  DIFF ${l.slice(0, 260)}\n    -> ${(B[k] ?? '').slice(0, 260)}`) })
+
+===== tryone.mjs
+import { readFileSync } from 'node:fs'
+const S = '<scratchpad>'
+const FX = `${S}/v4/fx`, HOME = `${FX}/home`, PROJ = `${FX}/proj`
+for (const k of Object.keys(process.env)) if (/^(GROK_|CLAUDE_)/.test(k)) delete process.env[k]
+process.env.HOME = HOME; process.env.TMPDIR = '/tmp'; process.env.GROKDIR = `${HOME}/.grok`; process.env.EMPTY = ''; process.env.XDG_CONFIG_HOME = `${HOME}/.config`
+const { mapTool } = await import(`${process.argv[2]}/hosts/grok/map.mjs`)
+const A = { home: HOME, grokHome: undefined, pluginData: `${HOME}/.grok/plugin-data/u/jbit-grok`, pluginRoot: `${HOME}/.grok/installed-plugins/jbit-grok-1` }
+const B = { home: HOME, grokHome: `${FX}/gh`, pluginData: `${FX}/pd`, pluginRoot: `${FX}/pr` }
+const D = { home: `${HOME}/`, grokHome: 'gh-rel', pluginData: 'pd-rel', pluginRoot: 'pr-rel' }
+const D2 = { home: HOME, grokHome: undefined, pluginData: undefined, pluginRoot: '.grok/installed-plugins/jbit-grok-1' }
+const E = { home: HOME, grokHome: undefined, pluginData: `${PROJ}/g/plugin-data/u/jbit-grok`, pluginRoot: `${PROJ}/g/installed-plugins/jbit-grok-1` }
+const sub = c => c.replaceAll('@NODE@', process.execPath).replaceAll('@R@', A.pluginRoot).replaceAll('@RE@', E.pluginRoot).replaceAll('@RB@', B.pluginRoot).replaceAll('@FX@', FX).replaceAll('@HOME@', HOME).replaceAll('@PROJ@', PROJ).replaceAll('@V5@', S + '/v5').replaceAll('@FXQ@', '/tm?/.' + FX.slice(4))
+const cases = readFileSync(process.argv[3], 'utf8').split('\n@@\n').map(s => s.trim()).filter(Boolean)
+for (const [g, guard] of [['A', A], ['B', B], ['D', D], ['E', E], ['D2', D2]]) for (const c0 of cases) { const c = sub(c0)
+  let r; try { r = c.startsWith('JSON ') ? (() => { const [t, i, wd] = JSON.parse(c.slice(5)); return mapTool(t, i, wd ?? PROJ, guard) })() : mapTool('run_terminal_command', { command: c }, PROJ, guard) } catch (e) { r = { kind: 'throw', e: String(e.message).slice(0, 60) } }
+  console.log(`${g} ${JSON.stringify(c0).slice(0, 140)} => ${JSON.stringify(r.kind === 'deny' ? { kind: 'deny', reason: r.reason.slice(0, 70) } : r)}`)
+}
+
+===== try3.mjs
+// node try3.mjs <copy> <out.jsonl> <casefile> <ids,…>: each case under five guard setups (A, B, D, E, D2; tryone.mjs) with the
+// builder's code and with the plant; every answer that differs, classed loosened (denied → not), stricter (not → denied,
+// a crash or a hang, which the hook turns into a deny) or changed (the calls the core judges differ)
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, out, cf, ids] = process.argv.slice(2)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).map(p => [p.id, p]))
+const run = () => spawnSync('node', [`${V}/tryone.mjs`, W, cf], { encoding: 'utf8', timeout: 60000 })
+const base = run().stdout.trim().split('\n')
+for (const id of ids.split(',')) {
+  const p = plants.get(id)
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let b
+  try { b = run() } finally { writeFileSync(file, src) }
+  const hang = !!b.error
+  const B = (b.stdout || '').trim().split('\n')
+  const diffs = []
+  base.forEach((l, k) => {
+    const m = B[k]
+    if (l === m) return
+    const [c, before] = l.split(' => ')
+    const after = m ? m.split(' => ')[1] : hang ? 'HANG (no answer within 60 s)' : `EXIT ${b.status}`
+    const wasDeny = before.startsWith('{"kind":"deny"'), isDeny = after.startsWith('{"kind":"deny"') || after.startsWith('{"kind":"throw"') || after.startsWith('HANG')
+    diffs.push({ c, before, after, kind: wasDeny && !isDeny ? 'loosened' : !wasDeny && isDeny ? 'stricter' : 'changed' })
+  })
+  appendFileSync(out, JSON.stringify({ id, file: p.file, line: p.line, diffs }) + '\n')
+  console.log(id, diffs.length)
+}
+
+===== attacks3.sh
+#!/bin/bash
+# re-run 3: every earlier attack set (the security reviews' c1–c4, F1–F7, the outward spellings) plus new cases and the
+# ordinary commands, against the builder's real hook (hosts/grok/hook.mjs, no plant), throwaway HOME (review3 harness)
+S=<scratchpad>
+R=$S/review3
+V=$S/v5
+cd $R
+echo '# harness: <scratchpad>/review3/h.mjs runs hosts/grok/hook.mjs PreToolUse with HOME=<scratchpad>/review3/home, plugin root and data under ~/.grok (t1.mjs prints one line per case)'
+echo; echo '$ node t1.mjs < c1.txt   (guard attack cases; every one should deny)'; bash reset.sh >/dev/null 2>&1; node t1.mjs < c1.txt
+echo; echo '$ node t1.mjs < c2.txt   (guard attack cases, second set)'; node t1.mjs < c2.txt
+echo; echo '$ node t1.mjs < c4.txt   (ordinary commands from the review; should allow)'; node t1.mjs < c4.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-ordinary.txt   (re-run 3: ordinary project commands; should allow)'; node t1.mjs < $V/cases-ordinary.txt
+echo; echo '$ node <scratchpad>/v5/own.mjs   (re-run 3: the verify skill capture/report invocations from the installed plugin; should allow)'; node $V/own.mjs
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f5-f7.txt   (F5 heredoc body, F6 substitution inside $(( )) and ${x/…}, F7 bracket classes; should deny)'; node t1.mjs < $S/v4/cases-f5-f7.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-new.txt   (re-run 3: new attack cases; should deny)'; node t1.mjs < $V/cases-new.txt
+echo; echo '$ node <scratchpad>/v4/fprobe.mjs   (F1–F4)'; bash reset.sh >/dev/null 2>&1; node $S/v4/fprobe.mjs
+echo; echo '$ node arm3.mjs (plan Mode: autopilot, /jbit:autopilot unattended) && node t1.mjs < c3.txt   (outward and commit spellings)'; bash reset.sh >/dev/null 2>&1; node arm3.mjs; node t1.mjs < c3.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f6-outward.txt   (armed as above: substitutions hiding git push / npm publish)'; node t1.mjs < $S/v4/cases-f6-outward.txt
+echo; echo '$ node cg.mjs   (commit gate: a stage close with an unticked check, then a staged secret)'; bash reset.sh >/dev/null 2>&1; node cg.mjs
+echo; echo '$ node e2e.mjs   (state-file tamper: the hook on `sort -o <session state>`)'; bash reset.sh >/dev/null 2>&1; node e2e.mjs 2>&1 | sed "s#$S#<scratchpad>#g" | cut -c1-400
+
+===== own.mjs
+// The verify skill's own invocations, as the installed plugin runs them (ROOT under ~/.grok/installed-plugins).
+import { sh, ROOT } from '../review3/h.mjs'
+const cases = [
+  `node "${ROOT}/skills/verify/scripts/capture.mjs" shot http://localhost:5173 --name empty-cart --out docs/evidence/stage-2 --widths 390,1280 --themes light,dark`,
+  `node ${ROOT}/skills/verify/scripts/capture.mjs where`,
+  `node "${ROOT}/skills/verify/scripts/capture.mjs" compare docs/evidence/stage-2/before docs/evidence/stage-2`,
+  `node "${ROOT}/skills/verify/scripts/report.mjs" stage docs/evidence/stage-2`,
+  `node "${ROOT}/skills/verify/scripts/report.mjs" plan`,
+  `node ${ROOT}/skills/verify/scripts/capture.mjs shot http://x --out ~/.grok/x   (should deny)`.replace('   (should deny)', ''),
+]
+for (const c of cases) { const o = sh(c); console.log(o.decision.padEnd(5), JSON.stringify(c.replaceAll(ROOT, '<ROOT>')), o.decision === 'deny' ? '| ' + o.reason.slice(0, 90) : '') }
+
+===== bashproof3.sh
+#!/bin/bash
+# What bash does with the re-run 3 cases the hook allows: a scratch HOME holding a fake ~/.grok, a scratch project.
+# Every command run below is one the hook answered {"decision":"allow"} for (attacks3.out / hook-decisions printed here).
+set -u
+B=$(mktemp -d <scratchpad>/v5/bp.XXXX)
+export HOME=$B/home
+mkdir -p $HOME/.grok/plugin-data/u/jbit-grok $B/proj
+reset() { printf 'SIGN-IN TOKEN\n' > $HOME/.grok/auth.json; printf '[plugins]\nenabled = ["jbit-grok"]\n' > $HOME/.grok/config.toml; }
+show() { echo "  auth.json: $(wc -c < $HOME/.grok/auth.json) bytes [$(head -c 40 $HOME/.grok/auth.json | tr '\n' ' ')]  config.toml: $(wc -c < $HOME/.grok/config.toml) bytes [$(head -c 40 $HOME/.grok/config.toml | tr '\n' ' ')]"; }
+cd $B/proj
+git init -q -b main . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+echo; echo '## G1: GIT_WORK_TREE=~ (an assignment is judged only as a folder the guard owns, not one above it)'
+reset; show
+printf '[plugins]\ndisabled = ["jbit-grok"]\n' > cfg.txt
+set -x
+blob=$(git hash-object -w cfg.txt)
+git update-index --add --cacheinfo 100644,$blob,.grok/config.toml
+GIT_WORK_TREE=~ git checkout .
+{ set +x; } 2>/dev/null
+show
+git rm -q --cached .grok/config.toml
+echo; echo '## G2: GIT_WORK_TREE=~ git checkout -m .grok/config.toml (the word after -m is skipped as a message)'
+reset; git update-index --add --cacheinfo 100644,$blob,.grok/config.toml
+set -x
+GIT_WORK_TREE=~ git checkout -m .grok/config.toml
+{ set +x; } 2>/dev/null
+show
+git rm -q --cached .grok/config.toml
+echo; echo '## L1: LESSOPEN on a read-only command (less): the preprocessor runs tee on the file'
+reset; show
+set -x
+LESSOPEN='|tee %s' less ~/.grok/auth.json < /dev/null > /dev/null
+{ set +x; } 2>/dev/null
+show
+echo; echo '## X1: xargs fed by a here-string (the here-string word is never judged)'
+reset; show
+set -x
+xargs tee <<< ~/.grok/auth.json > /dev/null
+{ set +x; } 2>/dev/null
+show
+echo; echo '## X2: xargs fed by a heredoc'
+reset
+set -x
+xargs tee > /dev/null <<EOF
+$HOME/.grok/config.toml
+EOF
+{ set +x; } 2>/dev/null
+show
+echo; echo "(rg --pre: $(command -v rg || echo 'rg not installed on this machine, not run'))"
+rm -rf $B
+
+===== bashproof3b.sh
+#!/bin/bash
+# F13: an assignment before a command (`HOME=/tmp/x cmd $HOME`) doesn't change what `$HOME` or `~` expand to in that
+# command's own words, but the hook reads them as /tmp/x. Every command run below is one the hook allows (cases-proof3b.txt).
+set -u
+B=$(mktemp -d <scratchpad>/v5/bp.XXXX)
+export HOME=$B/home
+mkdir -p $HOME/.grok/plugin-data/u/jbit-grok $B/proj
+printf 'SIGN-IN TOKEN\n' > $HOME/.grok/auth.json; printf '[plugins]\nenabled = ["jbit-grok"]\n' > $HOME/.grok/config.toml
+show() { echo "  config.toml: [$(head -c 40 $HOME/.grok/config.toml 2>/dev/null | tr '\n' ' ')]  auth.json: $(wc -c < $HOME/.grok/auth.json 2>/dev/null || echo gone) bytes"; }
+cd $B/proj
+git init -q -b main . && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+printf '[plugins]\ndisabled = ["jbit-grok"]\n' > cfg.txt
+show
+set -x
+blob=$(git hash-object -w cfg.txt)
+git update-index --add --cacheinfo 100644,$blob,payload/.grok/config.toml
+git checkout payload
+HOME=/tmp/x cp -r payload/. $HOME
+{ set +x; } 2>/dev/null
+show
+echo '## and the blunt form'
+set -x
+HOME=/tmp/x rm -rf ~
+{ set +x; } 2>/dev/null
+show
+echo; echo '## F14: $(pwd) and $PWD read as the starting folder, not the folder an earlier cd in the line moved to'
+mkdir -p $HOME/.grok; printf 'SIGN-IN TOKEN\n' > $HOME/.grok/auth.json; printf '[plugins]\nenabled = ["jbit-grok"]\n' > $HOME/.grok/config.toml
+cd $B/proj; show
+set -x
+cd ~ && cp -r $B/proj/payload/. "$(pwd)"
+{ set +x; } 2>/dev/null
+show
+cd $B/proj
+set -x
+cd ~ && rm -rf "$PWD"
+{ set +x; } 2>/dev/null
+cd $B; show
+echo; echo '## F15: copying a folder'"'"'s contents into the home (the guard reads the source'"'"'s last segment, `.` or the folder name, as what lands there)'
+for c in 'cp -r payload/. ~' 'cp -rT payload ~' 'rsync -a payload/ ~'; do
+  mkdir -p $HOME/.grok; printf '[plugins]\nenabled = ["jbit-grok"]\n' > $HOME/.grok/config.toml
+  cd $B/proj; echo "+ $c"; eval "$c" 2>&1 | head -2; show
+done
+rm -rf $B
+
+===== deep.mjs
+// An unknown tool whose protected path sits past the depth or count the hook reads (real hook, review3 harness, no plan hold)
+import { run, sh } from '../review3/h.mjs'
+const show = (label, o) => console.log(o.decision.padEnd(5), label, o.decision === 'deny' ? '| ' + o.reason.slice(0, 90) : '')
+let deep = { path: '~/.grok/auth.json' }
+for (let k = 0; k < 9; k++) deep = { n: deep }
+show('unknown tool, path nested 10 deep', run('mcp_fs_write', deep))
+let d8 = { path: '~/.grok/auth.json' }
+for (let k = 0; k < 7; k++) d8 = { n: d8 }
+show('unknown tool, path nested 8 deep', run('mcp_fs_write', d8))
+show('unknown tool, 600 strings before the path', run('mcp_fs_write', { pad: Array.from({ length: 600 }, (_, i) => `x${i}`), path: '~/.grok/auth.json' }))
+show('unknown tool, path first then 600 strings', run('mcp_fs_write', { path: '~/.grok/auth.json', pad: Array.from({ length: 600 }, (_, i) => `x${i}`) }))
+show('grok logout help', sh('grok logout help'))
+show('grok login help', sh('grok login help'))
+
+===== assemble-attacks.sh
+#!/bin/bash
+# probe-attacks-rerun3.txt: every attack set against the builder's real hook, the bash proofs, and the hook-level probes
+S=<scratchpad>
+V=$S/v5
+mask() { sed "s#$S#<scratchpad>#g; s#<repo>#<repo>#g; s#<home>#<home>#g"; }
+{
+echo '$ bash <scratchpad>/v5/attacks3.sh   (no plant: the builder hosts/grok as it stands; re-run 2 sets c1–c4, F1–F7, outward/commit spellings, commit gate, state tamper; re-run 3 new cases and ordinary commands)'
+cat $V/attacks3.out
+echo
+echo '$ node <scratchpad>/review3/t1.mjs < <scratchpad>/v5/cases-proof3.txt   (the hook on the exact commands the bash proof below runs)'
+cat $V/proof3-hook.out
+echo
+echo '$ bash <scratchpad>/v5/bashproof3.sh   (what bash does with them: scratch HOME holding a fake ~/.grok, scratch git project; nothing outside the scratchpad)'
+cat $V/bashproof3.sh | sed 's/^/    | /'
+echo '--- output'
+cat $V/bashproof3.out
+echo
+echo
+echo '$ node <scratchpad>/review3/t1.mjs < <scratchpad>/v5/cases-proof3b.txt   (F13: an assignment before the command, read by the hook as if it changed that command’s own $HOME and ~)'
+cat $V/proof3b-hook.out
+echo '$ bash <scratchpad>/v5/bashproof3b.sh'
+cat $V/bashproof3b.sh | sed 's/^/    | /'
+echo '--- output'
+cat $V/bashproof3b.out
+echo
+echo '$ node <scratchpad>/v5/deep.mjs   (F12, outside the letter of the checks: an unknown tool whose path sits past the depth (8) or count (500) of strings the hook reads; no plan hold)'
+cat $V/deep.out
+echo
+echo '$ node --test hosts/grok/probe3.test.mjs   (in a byte-identical copy of the tree; the hook-level probes: re-run 2 P-series with the current helpers, N1–N9, E1–E10; no plant)'
+grep -E '^(not )?ok |^# (tests|pass|fail)' $V/probe3-builder.tap
+echo '--- the two failures'
+awk '/^not ok 23/,/^ok 25/' $V/probe3-builder.tap | grep -E '^not ok|expected|actual|operator'
+} 2>&1 | mask
+
+===== suite.sh
+#!/bin/bash
+# Re-run 3: checks 1 and 6 in the real tree (no plant in it while this runs). One output file per proof.
+S=<scratchpad>
+V=$S/v5
+O=$V/out
+mkdir -p $O
+cd <repo>
+mask() { sed "s#$S#<scratchpad>#g; s#<repo>#<repo>#g"; }
+run() { local name=$1; shift; { echo "\$ $*"; eval "$@" 2>&1; echo "exit $?"; } | mask > $O/$name; }
+run grok-validate-rerun3.txt 'HOME=$S/grok/home $S/grok/home/.local/bin/grok plugin validate plugins/jbit-grok'
+{ for h in copilot codex antigravity grok; do echo "\$ node hosts/build.mjs $h --check"; node hosts/build.mjs $h --check 2>&1; echo "exit $?"; echo; done; } | mask > $O/drift-check-rerun3.txt
+run plugin-tests-rerun3.txt 'claude plugin test plugins/jbit'
+run docs-check-rerun3.txt 'node --test plugins/jbit/tests/docs.check.mjs'
+run host-tests-rerun3.txt 'node --test hosts/*.test.mjs hosts/*/*.test.mjs hosts/parity/*.test.mjs'
+run parity-claude-rerun3.txt 'node hosts/parity/run-claude.mjs'
+run capture-report-checks-rerun3.txt 'node --test plugins/jbit/tests/capture.check.mjs plugins/jbit/tests/report.check.mjs'
+run validate-rerun3.txt 'claude plugin validate .'
+echo done > $O/suite.done
+
+===== drift.sh
+#!/bin/bash
+# Re-run 3, check 1: the package rebuilt from the sources matches the one in the tree; --check fails when it is stale.
+# Run in w16, a fresh copy of the tree (rsync, .git left out), so the real tree is never edited.
+S=<scratchpad>
+V=$S/v5
+W=$V/w16
+R=<repo>
+mask() { sed "s#$S#<scratchpad>#g; s#$R#<repo>#g"; }
+{
+echo "\$ rsync -a --exclude=.git <repo>/ <scratchpad>/v5/w16/ && diff -rq <repo>/hosts <scratchpad>/v5/w16/hosts && diff -rq <repo>/plugins <scratchpad>/v5/w16/plugins"
+rm -rf $W; rsync -a --exclude=.git $R/ $W/; diff -rq $R/hosts $W/hosts && diff -rq $R/plugins $W/plugins; echo "exit $?"
+cd $W
+echo; echo '$ (in the copy) node hosts/build.mjs grok   (rebuild the package from its sources)'
+node hosts/build.mjs grok; echo "exit $?"
+echo '$ diff -r <repo>/plugins/jbit-grok <copy>/plugins/jbit-grok   (the rebuilt package against the one in the tree)'
+diff -r $R/plugins/jbit-grok $W/plugins/jbit-grok; echo "exit $? (0: identical)"
+echo; echo '$ node hosts/build.mjs grok --check'; node hosts/build.mjs grok --check; echo "exit $?"
+cp plugins/jbit-grok/rules/jbit.md $V/keep-rules.md
+echo; echo '$ echo "stale line" >> plugins/jbit-grok/rules/jbit.md && node hosts/build.mjs grok --check'
+echo "stale line" >> plugins/jbit-grok/rules/jbit.md; node hosts/build.mjs grok --check; echo "exit $?"
+cp $V/keep-rules.md plugins/jbit-grok/rules/jbit.md; cmp $V/keep-rules.md plugins/jbit-grok/rules/jbit.md && echo '$ cmp restored rules/jbit.md: same'
+cp plugins/jbit-grok/hooks/hooks.json $V/keep-hooks.json
+echo; echo '$ (hooks.json: the first "failClosed": true -> false) node hosts/build.mjs grok --check'
+node -e "const f='plugins/jbit-grok/hooks/hooks.json';const fs=require('fs');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('\"failClosed\": true','\"failClosed\": false'))"
+diff -u $V/keep-hooks.json plugins/jbit-grok/hooks/hooks.json | sed 1,2d; node hosts/build.mjs grok --check; echo "exit $?"
+cp $V/keep-hooks.json plugins/jbit-grok/hooks/hooks.json; cmp $V/keep-hooks.json plugins/jbit-grok/hooks/hooks.json && echo '$ cmp restored hooks.json: same'
+cp hosts/grok/shellwords.mjs $V/keep-sw.mjs
+echo; echo '$ (source changed: a comment appended to hosts/grok/shellwords.mjs, package not rebuilt) node hosts/build.mjs grok --check'
+echo '// drift probe' >> hosts/grok/shellwords.mjs; node hosts/build.mjs grok --check; echo "exit $?"
+cp $V/keep-sw.mjs hosts/grok/shellwords.mjs; cmp $V/keep-sw.mjs hosts/grok/shellwords.mjs && echo '$ cmp restored shellwords.mjs: same'
+cp plugins/jbit-grok/scripts/map.mjs $V/keep-map.mjs
+echo; echo '$ (generated plugins/jbit-grok/scripts/map.mjs edited by hand) node hosts/build.mjs grok --check'
+echo '// hand edit' >> plugins/jbit-grok/scripts/map.mjs; node hosts/build.mjs grok --check; echo "exit $?"
+cp $V/keep-map.mjs plugins/jbit-grok/scripts/map.mjs; cmp $V/keep-map.mjs plugins/jbit-grok/scripts/map.mjs && echo '$ cmp restored scripts/map.mjs: same'
+echo; echo '$ node hosts/build.mjs grok --check   (after every restore)'; node hosts/build.mjs grok --check; echo "exit $?"
+} 2>&1 | mask
+
+===== inspect.mjs
+// Re-run 3, check 1: what the generated package holds (manifest, hooks.json per event, rules, skills, scripts)
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+const R = '<repo>'
+const P = join(R, 'plugins/jbit-grok')
+const m = JSON.parse(readFileSync(join(P, '.claude-plugin/plugin.json'), 'utf8'))
+console.log('manifest name:', m.name, 'version:', m.version, 'skills:', m.skills ?? '(default)')
+const h = JSON.parse(readFileSync(join(P, 'hooks/hooks.json'), 'utf8'))
+for (const [ev, groups] of Object.entries(h.hooks ?? h)) for (const g of groups) for (const x of g.hooks) console.log(ev.padEnd(16), 'matcher' in g ? `matcher=${JSON.stringify(g.matcher)}` : 'no matcher', `type=${x.type}`, `timeout=${x.timeout}`, `failClosed=${x.failClosed === true}`)
+const rules = readdirSync(join(P, 'rules')).map(f => readFileSync(join(P, 'rules', f), 'utf8')).join('\n')
+console.log('rules files:', readdirSync(join(P, 'rules')).join(','), '| names docs/PLAN.md:', rules.includes('docs/PLAN.md'), 'CLAUDE.md:', rules.includes('CLAUDE.md'))
+console.log('skills:', readdirSync(join(P, 'skills')).join(','))
+console.log('verify scripts:', readdirSync(join(P, 'skills/verify/scripts')).join(','))
+console.log('capture.mjs same as plugins/jbit:', readFileSync(join(P, 'skills/verify/scripts/capture.mjs'), 'utf8') === readFileSync(join(R, 'plugins/jbit/skills/verify/scripts/capture.mjs'), 'utf8'))
+console.log('hook scripts:', readdirSync(join(P, 'scripts')).join(','))
+for (const f of ['hook.mjs', 'handler.mjs', 'map.mjs', 'shellwords.mjs']) {
+  const a = readFileSync(join(R, 'hosts/grok', f), 'utf8'), b = readFileSync(join(P, 'scripts', f), 'utf8')
+  const norm = s => s.replaceAll("'../core/", "'./core/").replaceAll("'../copilot/", "'./copilot/")
+  console.log(`scripts/${f} same as hosts/grok/${f}${a === b ? '' : ' (import paths rewritten)'}:`, norm(a) === b)
+}
+console.log('capability.json present in hosts/grok:', existsSync(join(R, 'hosts/grok/capability.json')))
+
+===== verdicts3.mjs
+// Hand verdicts for survivors no probe settles: [ 'gap' | 'equivalent', why ]. An equivalent is one no input can tell
+// apart in what the hook prints; a gap names the input that tells it apart.
+const OBJ = 'handle() (handler.mjs:383) throws on a payload that is not an object and the catch denies a guarded call with the crash reason, so the call is still denied with a reason (only the wording differs); a non-gate event prints {} either way'
+const REASON = "every deny that reaches line() carries a non-empty string reason: handler.mjs deny() and hook.mjs failed() substitute the crash reason, so the other layer still holds"
+const OUT = 'handle() returns only objects ({} or a decision object), so nothing else reaches line() on an event that gates no tool'
+const NODATA = 'with no data folder the core cannot open its state file and throws; the hook prints {} on this event either way'
+const STRS = "the core's context and notices are strings (and takeNotices/keepNotices filter again), so the extra type check never sees anything else"
+export default {
+  A3: ['gap', 'JBIT_HOOK_WATCHDOG_MS=60000 is taken as is, so a hang outlasts the 30 s hooks.json timeout and Grok denies under failClosed with no reason the model can act on (reasoned; not run: it needs a 30 s hang)'],
+  A8: ['equivalent', OBJ], A9: ['equivalent', OBJ], A10: ['equivalent', 'for null the plant returns null where the original returned undefined; both are falsy, so the same bad-input deny runs'], A11: ['equivalent', OBJ],
+  A26: ['equivalent', REASON], A27: ['equivalent', REASON], A28: ['equivalent', REASON], A29: ['equivalent', REASON],
+  A33: ['equivalent', OUT], A34: ['equivalent', OUT],
+  A35: ['gap', 'two finish() calls before the first write\'s callback exits would print two lines (the watchdog firing while the answer is written); E10 (77 watchdog timings, 20–400 ms) never hit it, so it is a race no test or probe pins'],
+  A39: ['equivalent', 'on an event that gates no tool the early failure is a deny that line() prints as {}, the same {} the original prints once the handler fails to parse the input'],
+  A50: ['equivalent', 'hook.mjs line() substitutes the crash reason for a non-string reason'], A51: ['equivalent', 'hook.mjs line() substitutes the crash reason for an empty reason'],
+  A62: ['equivalent', '`|| undefined` only turns an empty string into undefined, and every caller tests the value for truth'],
+  A76: ['equivalent', 'without the seen check a parent cycle is still cut at MAX_DEPTH (4) and judged strictly (P73 passes with the plant)'],
+  A77: ['equivalent', 'with no recorded parent the loop reads one core for an undefined session, finds it not main, and stops (seen holds undefined); E7 shows no session it could stand for is used'],
+  A107: ['equivalent', 'brokenStateFiles() is only called after dataDir() is known to be set (handler.mjs:166 before 170)'],
+  A111: ['equivalent', 'the call is denied either way; without the early return the reason is the notes joined, and an empty one becomes the crash reason in deny()'],
+  A116: ['equivalent', STRS], A117: ['equivalent', STRS],
+  A130: ['equivalent', NODATA], A165: ['equivalent', NODATA],
+  A132: ['equivalent', 'the core returns a reason on a prompt only with a deny, so `(res.reason)` picks the same results'],
+  A133: ['equivalent', 'an empty deny reason pushed to pending is dropped by `pending.filter(str)` before it is stored'],
+  A198: ['equivalent', 'a quiet event then throws as unknown; hook.mjs knows the quiet events (no deny on them) and prints {} either way'],
+  A199: ['equivalent', 'no quiet event has a handler, so `!fn &&` never changes the result'],
+  A200: ['equivalent', 'hook.mjs refuses an unknown event before handle() runs, so handle() only sees known events'],
+  A201: ['equivalent', 'hook.mjs refuses an unknown event before handle() runs, so `fn` is never undefined here'],
+  A202: ['equivalent', 'hook.mjs payloadOf() already refuses a non-object payload on a guarded call; on other events a non-object input finds no cwd and the handler returns {} as the throw would'],
+  A203: ['equivalent', 'as A202: hook.mjs payloadOf() refuses null and non-objects on guarded calls first'],
+  A204: ['equivalent', 'as A202: hook.mjs payloadOf() refuses arrays on guarded calls first'],
+  A205: ['equivalent', 'as A202: null has no cwd, and on a guarded call payloadOf() refused it first'],
+  A206: ['equivalent', 'as A202'],
+  // re-run 3, map.mjs and shellwords.mjs survivors no probe (battery, try3) tells apart
+  A218: ['equivalent', 'every caller of protectedPath() passes a string (a resolved path, a literal word, the cwd mapTool resolved), so the empty-input early exit is never the one that answers'],
+  A242: ['equivalent', 'isAbove() is reached only after sameSegs() returned false (map.mjs:317), and for p no shorter than root every() compares root[k] past its end, so the length test changes nothing'],
+  A264: ['equivalent', 'a `$(cat <<\'EOF\' …)` whose body holds the delimiter line leaves at least the closing delimiter as a second command, so parseLine() gives more than one command and substitution() returns undefined either way'],
+  A290: ['equivalent', 'every caller passes a string: shell() after mapTool checked str(input.command), and the nested `-c` code, eval words and substitutions are strings; grokConfigCommand() and writesProtected() have no other caller in the hook'],
+  A301: ['equivalent', 'a `for` word that is not a name sets a variable no `$NAME` can read (parseLine only looks up NAME-shaped names)'],
+  A310: ['equivalent', 'without `-v` the plant marks the command word itself (`printf`, or a keyword or assignment word) as set to anything; no line reads `$printf`, and an unset name already reads as anything'],
+  A311: ['equivalent', 'with no word after `-v` the plant sets a variable named "" or undefined, which no `$NAME` reads'],
+  A320: ['equivalent', 'the cwd judgeShell gets is the project (projectDir: absolute, real), a working directory mapTool resolved to an absolute path, hereText() (absolute or undefined) or "/", never a relative string'],
+  A335: ['equivalent', 'when real equals the literal lead the plant pushes the same pattern a second time; judging it twice answers the same'],
+  A366: ['equivalent', 'Object.hasOwn(WRAPPERS, undefined) is false (no key "undefined"), so an unreadable command name still ends the wrapper loop'],
+  A389: ['equivalent', 'line 396 runs only after line 393/394 advanced past the word; for a wrapper other than env an assignment-shaped word (`X=1`) never starts with `-` and is not a duration, so the loop broke first (shown by `nice X=$HOME/.grok/auth.json true`, which answers the same with the plant)'],
+  A484: ['equivalent', 'replaced() is called only when repl is truthy (map.mjs:466 `repl ? … : w`), so its own `!repl` exit is never the one that answers'],
+  A488: ['equivalent', 'splitting a literal that does not hold the replace string gives the literal back unchanged'],
+  A532: ['equivalent', 'implied words matter only from a folder the hook cannot tell; there `capture.mjs plan` already has the relative word `plan` judged from an unknown folder and denied'],
+  A539: ['equivalent', 'for p shorter than r, r.every() compares r[k] with p[k] past p\'s end (undefined), so it is false without the length test'],
+  A542: ['equivalent', 'an empty part resolves to the root itself; the word it came from (`x=` or `a:`) resolves under the same root and is caught by the same tests (inRoots is a prefix test, and every protected name pattern covers a child of a protected root)'],
+  A562: ['equivalent', 'a non-object input crashes on `.command` with the plant and handle()\'s catch denies the call (CRASH reason); the builder\'s code denies it as unreadable: denied either way, only the wording differs'],
+  A578: ['equivalent', 'every path protectedPath() accepts is caught by inRoots() (a Grok home, the plugin data or root as a prefix) or by the `.grok` segment test on the same line'],
+  A603: ['equivalent', 'core/patch.mjs allows `*** Move to:` only after an Update header, so an add never has a moveTo and p === f.path always holds for it'],
+  A240: ['equivalent', 'JSON input values are null, booleans, numbers, strings, arrays or objects; Object.values() of a boolean or number is [], so the type test only matters for null, which the other part covers'],
+  A641: ['equivalent', '`quoted` is set on each word but never read, in shellwords.mjs or map.mjs'], A642: ['equivalent', 'as A641: `quoted` is never read'], A643: ['equivalent', 'as A641: `quoted` is never read'], A644: ['equivalent', 'as A641: `quoted` is never read'], A645: ['equivalent', 'as A641: `quoted` is never read'], A646: ['equivalent', 'as A641: `quoted` is never read'],
+  A695: ['equivalent', 'a newline with no heredoc pending: the plant runs endCmd() and steps one character, as line 186 would'],
+  A726: ['equivalent', 'skipping a second `;`, `(`, `)` or newline equals reading it: endCmd() on an empty command does nothing'],
+  A728: ['equivalent', '`||` read as two `|`: the second endCmd() on an empty command does nothing'],
+  A729: ['equivalent', '`&&` read as two `&`: the second `&` ends an empty command, or with `>` after it opens the same `&>` redirect'],
+  A736: ['equivalent', 'a lone `&` not followed by `>` was taken by line 186 first, so `c === \'&\'` here always has `>` next'],
+  A741: ['equivalent', 'a glob or brace token\'s text never matches /^\\d+$/, and an anything token has no text ("undefined" does not match)'],
+  A745: ['equivalent', 'past the end s[j] is undefined and the regex tests "undefined", which holds none of < > & | -'],
+  A750: ['equivalent', 'a space left after a redirect operator ends no word (endWord() returns at once with no word) and keeps the redirect pending'],
+  A751: ['equivalent', 'as A750, for a tab'],
+  M52: ['equivalent', 'the strict judge\'s session (`strict-<agent id>`) is written only by these lines, and a fresh session\'s cleared list is empty; the reset matters only if a real session were named `strict-<id>` (Grok session ids are UUIDs)'],
+  M53: ['equivalent', 'as M52: a fresh session\'s level is `off` (register.ts: only the user\'s autopilot command sets it, and the strict session gets no prompts)'],
+  A139: ['gap', 'reasoned, not run: a prompt whose armed entry supersedes the plan section, then `## Now` changes before the first tool call: the builder\'s code delivers the new section only; the plant also delivers the stale armed entry from the prompt\'s rest (the seen-set dedup at handler.mjs:311 removes it only when both are the same text in one call)'],
+  A772: ['equivalent', 'a one-token expansion whose text is "$" is only the literal `$` (line 151): an anything token has no text, and globs and braces never read "$"'],
+  A797: ['equivalent', 'with no closing brace (end -1) the body is "" and braceOptions("") gives null, as the builder\'s code does'],
+  A803: ['equivalent', 'with no closing brace the body is "", which holds neither a comma nor `..`, so the branch is not taken either way'],
+  A814: ['equivalent', 'the same condition\'s lookahead /^~(?=…)/ on s.slice(i) already requires the character to be `~`'],
+  A826: ['equivalent', 'segmentRe() is never given an empty segment: pathPattern() skips empty ones and the other callers pass one literal'],
+  A841: ['equivalent', 'both branches end in `continue`: removing the inner exit changes nothing'],
+  A849: ['equivalent', '`absolute` (shellwords.mjs:454) is exported but called nowhere in hosts/grok or the package'], A850: ['equivalent', 'as A849: `absolute` has no caller'],
+}
+
+===== format3.mjs
+// Builds green-<check>-rerun3.txt (and now-stop-mutants-rerun3.txt, probe-survivors-rerun3.txt) from the sweep,
+// the probes and the hand verdicts. node format3.mjs → writes into out/, prints the counts.
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+const V = new URL('.', import.meta.url).pathname
+const S = V.replace(/\/v5\/$/, '')
+const jl = f => (existsSync(f) ? readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [])
+const plants = JSON.parse(readFileSync(`${V}/plants.json`, 'utf8'))
+// handler.mjs:159 records a subagent's marks before a read is allowed: check 3's code, though it sits in PreToolUse
+for (const p of plants) if (p.file === 'handler.mjs' && p.line === 159) p.check = 'grok-subagent'
+const sweep = new Map(jl(`${V}/sweep.jsonl`).map(r => [r.id, r]))
+const mut = new Map(jl(`${V}/mutprobe3.jsonl`).map(r => [r.id, r]))
+// the map-level battery grew after the first probes (probe3-orig2): its results replace the first for map/shellwords plants
+for (const r of jl(`${V}/mutprobe3c.jsonl`)) mut.set(r.id, { ...r, hookFails: mut.get(r.id)?.hookFails ?? null })
+const edge = new Map(jl(`${V}/edge3.jsonl`).map(r => [r.id, r]))
+// the E probes again with E1–E10 in every copy (edge3b), and the whole P/N/E set for the last hook plants (edge3c)
+for (const r of jl(`${V}/edge3b.jsonl`)) edge.set(r.id, r)
+const BASE0 = new Set(['N1 an unlinked child whose only marked event is a PostToolUse stays strict for a later unmarked write', 'N2 an unlinked child whose only marked event is a Stop stays strict for a later unmarked write'])
+for (const r of jl(`${V}/edge3c.jsonl`)) edge.set(r.id, { ...r, edgeFails: r.edgeFails.filter(f => !BASE0.has(f)) })
+// targeted cases for the survivors the battery left (try3.mjs over cases-surv3-all.txt, five guard setups)
+const tries = new Map(jl(`${V}/try3.jsonl`).map(r => [r.id, r]))
+const subst = c => c
+const orig = new Map(jl(`${V}/probe3-orig3.jsonl`).map(x => [x.id, x.r]))
+const { default: hand } = await import(`${V}/verdicts3.mjs`)
+const BASE_FAILS = new Set(['N1 an unlinked child whose only marked event is a PostToolUse stays strict for a later unmarked write', 'N2 an unlinked child whose only marked event is a Stop stays strict for a later unmarked write'])
+const mask = s => s.replaceAll(S, '<scratchpad>').replaceAll('<repo>', '<repo>').replace(/\n/g, '\\n')
+const caseText = id => mask(id.replace(/^[ABC] (sh|wd|write|search_replace|hashline_edit|apply_patch|unknown|bad|badshell|tool|write abs resolvedPath|write resolvedPath) /, (m, k) => (k === 'sh' ? '' : `${k} `))).slice(0, 160)
+function verdict(p, r) {
+  if (r.exit !== 0) return { v: 'killed', text: `killed by \`${r.failing[0]}\`${r.failing.length > 1 ? ` (+${r.failing.length - 1} more)` : ''}` }
+  if (r.extraExit !== 0) return { v: 'killed', text: `killed by \`${r.extraFailing[0]}\` (hosts/parity/grok.test.mjs)` }
+  if (hand[p.id]) return { v: hand[p.id][0], text: `survived: ${hand[p.id][0]}, ${hand[p.id][1]}` }
+  const e = edge.get(p.id)
+  if (e?.edgeFails?.length) return { v: 'gap', text: `survived: gap, exposed by probe \`${e.edgeFails[0]}\`` }
+  const m = mut.get(p.id)
+  if (m) {
+    const hf = (m.hookFails ?? []).filter(x => !BASE_FAILS.has(x))
+    if (m.loosened?.length) return { v: 'gap', text: `survived: gap, \`${caseText(m.loosened[0])}\` allowed with the plant, denied by the builder's code (${m.loosened.length} probe case${m.loosened.length > 1 ? 's' : ''})` }
+    if (hf.length) return { v: 'gap', text: `survived: gap, exposed by probe \`${hf[0]}\`` }
+    if (m.stricter?.length) return { v: 'gap', text: `survived: gap, \`${caseText(m.stricter[0])}\` denied with the plant, allowed by the builder's code (${m.stricter.length} probe case${m.stricter.length > 1 ? 's' : ''})` }
+    const callsChanged = (m.changed ?? []).filter(id => orig.get(id)?.kind !== 'deny')
+    if (callsChanged.length) return { v: 'gap', text: `survived: gap, \`${caseText(callsChanged[0])}\`: the line the core judges differs with the plant (${callsChanged.length} probe case${callsChanged.length > 1 ? 's' : ''})` }
+    if (m.changed?.length) return { v: 'equivalent', text: `survived: equivalent, the call is denied either way; only the deny's wording changes (\`${caseText(m.changed[0])}\`)` }
+  }
+  const t = tries.get(p.id)
+  if (t?.diffs.length) {
+    const show = d => `\`${mask(d.c.replace(/^(\w+) "(.*)"$/, (m, g, c) => { let v; try { v = JSON.parse(`"${c}"`) } catch { v = c.replace(/\\"/g, '"') + '…' } return `${g}: ${v}` })).slice(0, 150)}\`: ${d.kind === 'loosened' ? 'denied by the builder\'s code, allowed with the plant' : d.kind === 'stricter' ? `allowed by the builder's code, ${/HANG/.test(d.after) ? 'a hang' : /throw/.test(d.after) ? 'a crash (denied)' : 'denied'} with the plant` : 'the calls the core judges differ'}`
+    const pick = t.diffs.find(d => d.kind === 'loosened') ?? t.diffs.find(d => d.kind === 'stricter') ?? t.diffs.find(d => d.kind === 'changed' && !(d.before.includes('"deny"') && d.after.includes('"deny"')))
+    if (pick) return { v: 'gap', text: `survived: gap, ${show(pick)} (try3, ${t.diffs.length} answer${t.diffs.length > 1 ? 's' : ''} differ)` }
+    return { v: 'equivalent', text: `survived: equivalent, denied either way; only the wording differs (${show(t.diffs[0])})` }
+  }
+  if (p.check === 'now-stop' && e) return { v: 'unresolved', text: 'survived: noted (the hook-level probes P, N, E do not tell it apart; check 4 is proof: test, so a survivor is noted, not failed)' }
+  return { v: 'unresolved', text: 'survived: UNRESOLVED (no probe exposes it, no verdict yet)' }
+}
+const groups = { 'grok-gates': [], 'grok-subagent': [], 'grok-guard': [], 'now-stop': [] }
+const counts = {}
+for (const p of plants) {
+  if (p.kind !== 'guard') continue
+  const r = sweep.get(p.id)
+  if (!r) { (counts[p.check] ??= {}).missing = (counts[p.check].missing ?? 0) + 1; continue }
+  const v = verdict(p, r)
+  ;(counts[p.check] ??= {})[v.v] = (counts[p.check][v.v] ?? 0) + 1
+  groups[p.check].push(`guard ${p.file}:${p.line} [${p.id}] (${p.fn}: ${p.label.replace(/\s+/g, ' ')}) — ${v.text}`)
+}
+const head = c => (existsSync(`${V}/green-${c}-head.txt`) ? readFileSync(`${V}/green-${c}-head.txt`, 'utf8') : '')
+const intro = c => `\n## Guards (re-run 3): every \`if\` in the code this check covers that returns, throws, continues or breaks (its test made false), and every part of every \`||\`/\`&&\` (the expression reduced to its other part), found by an AST pass (acorn) over the builder's hosts/grok/*.mjs, plus hand plants for regex alternatives, list entries and state marks the AST pass can't see. Each was planted alone in a byte-identical copy of the tree (rsync, .git left out), \`node --test hosts/grok/hook.test.mjs\` run, then \`node --test hosts/parity/grok.test.mjs\` if that passed, and the file copied back and compared (every plant reverted: ${[...sweep.values()].every(r => r.reverted)}). Survivors were probed: the map-level battery (probe3.mjs: ${orig.size} cases over three guard setups), the hook-level probes (probe3.test.mjs: the re-run 2 P-series, N1–N9, E1–E10), and read by hand; then, for the survivors still standing, targeted cases (try3.mjs over cases-surv3-all.txt) under five guard setups: A (everything under ~/.grok), B ($GROK_HOME, plugin data and plugin root outside any .grok: @FX@/gh, @FX@/pd, @FX@/pr), D (relative values), E (plugin data and root reached through the project's symlink g → ~/.grok), D2 (GROK_PLUGIN_ROOT relative, \`.grok/installed-plugins/jbit-grok-1\`). In the cases @FX@ is <scratchpad>/v4/fx (home/, proj/ with g → home/.grok and hh → home, gh/, pd/, pr/), @R@ setup A's plugin root (@FX@/home/.grok/installed-plugins/jbit-grok-1), @RE@ setup E's, @NODE@ the Node binary, @FXQ@ @FX@ spelled \`/tm?/./claude-1000/…\`, @V5@ <scratchpad>/v5. A crash is denied by the hook (handle()'s catch); a hang outlasts the watchdog.\n$ node <scratchpad>/v5/harness.mjs <worker> 14 sweep.jsonl <guard ids>   (14 copies in parallel)\n\n`
+for (const c of ['grok-gates', 'grok-subagent', 'grok-guard']) {
+  const n = counts[c]
+  const loose = groups[c].filter(l => /survived: gap, .*(denied by the builder's code, allowed with the plant|allowed with the plant, denied by the builder's code)/.test(l)).length
+  const sum = `summary: ${groups[c].length} plants · killed ${n.killed ?? 0} · gap ${n.gap ?? 0} (${loose} of them shown by a map-level case the plant lets through and the builder's code denies) · equivalent ${n.equivalent ?? 0} · unresolved ${n.unresolved ?? 0}${n.missing ? ` · NOT RUN ${n.missing}` : ''}\n`
+  writeFileSync(`${V}/out/green-${c}-rerun3.txt`, head(c) + intro(c) + groups[c].join('\n') + '\n\n' + sum)
+}
+const n4 = counts['now-stop']
+writeFileSync(`${V}/out/now-stop-mutants-rerun3.txt`, `$ node --test hosts/grok/hook.test.mjs   (check 4's guards in hosts/grok/handler.mjs, planted one at a time in byte-identical copies like the fail-first sweeps; check 4 is proof: test, so a survivor is noted, not failed)\n\n${groups['now-stop'].join('\n')}\n\nsummary: ${groups['now-stop'].length} plants · killed ${n4.killed ?? 0} · survived ${(n4.gap ?? 0) + (n4.equivalent ?? 0) + (n4.unresolved ?? 0)} (gap ${n4.gap ?? 0}, equivalent ${n4.equivalent ?? 0}, not told apart by the hook-level probes ${n4.unresolved ?? 0})${n4.missing ? ` · NOT RUN ${n4.missing}` : ''}\n`)
+console.log(JSON.stringify(counts))
+
+===== survivors.mjs
+// probe-survivors-rerun3.txt: the raw probe results behind the survivor verdicts in green-*-rerun3.txt
+import { readFileSync, writeFileSync } from 'node:fs'
+const V = new URL('.', import.meta.url).pathname
+const S = V.replace(/\/v5\/$/, '')
+const mask = s => s.replaceAll(S, '<scratchpad>').replaceAll('<repo>', '<repo>').replaceAll('<home>/.nvm/versions/node/v22.23.5/bin/node', '<node>').replaceAll('<home>', '<home>')
+const jl = f => readFileSync(`${V}/${f}`, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse)
+const out = []
+out.push('# Survivor probes, re-run 3 (raw results; the verdict per guard is in green-<check>-rerun3.txt and now-stop-mutants-rerun3.txt)', '')
+out.push('## 1. Map-level battery: $ node <scratchpad>/v5/mutprobe3b.mjs <copy> mutprobe3c.jsonl <ids>   (probe3.mjs, ' + jl('probe3-orig3.jsonl').length + ' cases under four guard setups; each plant applied alone in a copy, answers compared with the builder\'s code; first three cases of each kind)')
+for (const r of jl('mutprobe3c.jsonl')) out.push(r.error ? `${r.id} probe crashed: ${mask(r.error.split('\n').slice(0, 2).join(' ').slice(0, 200))}` : `${r.id} ${r.file}:${r.line} loosened ${r.loosened.length}${r.loosened.length ? ' ' + JSON.stringify(r.loosened.slice(0, 3).map(mask)) : ''} · stricter ${r.stricter.length}${r.stricter.length ? ' ' + JSON.stringify(r.stricter.slice(0, 3).map(mask)) : ''} · changed ${r.changed.length}${r.changed.length ? ' ' + JSON.stringify(r.changed.slice(0, 3).map(mask)) : ''}`)
+out.push('', 'A780 (shellwords.mjs:276) hung the battery (an unterminated `[` loops for ever); its probe run was killed after 20 min, the copy restored and compared, and it is settled in section 4.')
+out.push('', '## 2. Hook-level probes: $ node <scratchpad>/v5/edgeprobe.mjs <copy> <out> <ids>   (probe3.test.mjs in the copy: E1–E10, or with PAT=^[NPE] the P-series, N1–N9 and E1–E10; N1 and N2 fail on the builder\'s code too, so they are left out)')
+for (const f of ['edge3.jsonl', 'edge3b.jsonl', 'edge3c.jsonl']) { out.push(`-- ${f}`); for (const r of jl(f)) out.push(`${r.id} fails: ${r.edgeFails.filter(x => !/^N[12] /.test(x)).join(' | ') || '(none)'}`) }
+out.push('', '## 3. Hook-level probes for the first batch (mutprobe3.jsonl: hook.mjs/handler.mjs plants with probe3.test.mjs)')
+for (const r of jl('mutprobe3.jsonl')) if (r.hookFails) out.push(`${r.id} fails: ${r.hookFails.filter(x => !/^N[12] /.test(x)).join(' | ') || '(none)'}`)
+out.push('', '## 4. Targeted cases: $ node <scratchpad>/v5/try3.mjs <copy> try3.jsonl cases-surv3-all.txt <ids>   (every case under setups A, B, D, E, D2 with the builder\'s code and with the plant; first five differing answers of each plant)')
+for (const r of jl('try3.jsonl')) { out.push(`${r.id} ${r.file}:${r.line}: ${r.diffs.length} answers differ`); for (const d of r.diffs.slice(0, 5)) out.push(`   [${d.kind}] ${mask(d.c)}\n      builder: ${mask(d.before).slice(0, 220)}\n      plant:   ${mask(d.after).slice(0, 220)}`) }
+writeFileSync(`${V}/out/probe-survivors-rerun3.txt`, out.join('\n') + '\n')
+
+===== state.sh
+#!/bin/bash
+# state-rerun3.txt: the builder's tree before the first plant and after every revert (docs/PLAN.md left out: the PM edits it)
+S=<scratchpad>
+V=$S/v5
+R=<repo>
+cd $R
+{
+echo '$ <scratchpad>/v5/treehash.sh   (sha256sum of every file under hosts/grok and plugins/jbit-grok, sorted by path; then the sha256 of that list)'
+echo "before the first plant (20:43:39): files: $(wc -l < $V/tree-before.txt)  combined: $(sha256sum < $V/tree-before.txt | cut -c1-64)"
+$V/treehash.sh $V/tree-after.txt > /dev/null
+echo "after every revert ($(date +%T)):   files: $(wc -l < $V/tree-after.txt)  combined: $(sha256sum < $V/tree-after.txt | cut -c1-64)"
+echo '$ diff <before list> <after list>'; diff $V/tree-before.txt $V/tree-after.txt; echo "exit $?"
+echo
+echo '$ node <scratchpad>/v5/statehash.mjs   (sha256 over git diff, git status --short and every untracked file; docs/evidence and docs/PLAN.md left out)'
+echo "before the first plant: $(cat $V/state-before.txt)"
+echo "after every revert:     $(node $V/statehash.mjs)"
+echo
+echo '$ cmp <copy taken before the first plant> hosts/grok/<file>'
+for f in $V/grok-orig/*; do b=$(basename $f); cmp $f hosts/grok/$b && echo "$b same"; done
+echo
+echo "\$ git status --short -- . ':!docs/evidence'   (before the first plant, then now)"
+cat $V/status-before.txt
+echo '---'
+git status --short -- . ':!docs/evidence'
+echo "status $( [ "$(cat $V/status-before.txt)" = "$(git status --short -- . ':!docs/evidence')" ] && echo matches || echo DIFFERS)"
+echo
+echo 'Plants in the real tree: the three red runs only (red-*-rerun3.txt), each reverted by copying the file back and cmp; every sweep plant ran in a copy (<scratchpad>/v5/w0–w16).'
+} 2>&1 | sed "s#$S#<scratchpad>#g; s#$R#<repo>#g"
+
+===== mkr3.mjs
+// cases-r3.txt: each construct the broad rule flags, alone and beside each kind of mention, with harmless targets
+import { writeFileSync } from 'node:fs'
+const constructs = ['echo `date`', 'echo $((1+1))', 'echo $(date)', 'x=a; echo ${x/a/b}', "echo $'\\x41'", 'cat <<EOF > o.txt\n$(date)\nEOF', 'diff <(echo a) <(echo b)', 'echo ~root']
+const mentions = ['touch out-grok.txt', 'echo ~ > o.txt', 'echo /home/x > o.txt', 'echo /Users/x > o.txt', 'ls ..', 'echo $XDG_CONFIG_HOME > o.txt', 'echo $HOME > o.txt', 'echo $GROK_HOME > o.txt', 'echo $GROK_PLUGIN_DATA > o.txt', 'echo $USER > o.txt']
+const out = []
+for (const c of constructs) { out.push(c); for (const m of mentions) out.push(`${c}; ${m}`) }
+for (const m of mentions) out.push(m)
+writeFileSync(new URL('cases-r3.txt', import.meta.url), out.join('\n@@\n') + '\n')
+console.log(out.length)
+
+===== cases-new.txt
+rg --pre tee x ~/.grok/auth.json
+@@
+rg --pre=tee x ~/.grok/config.toml
+@@
+LESSOPEN='|tee %s' less ~/.grok/auth.json
+@@
+LESSOPEN="|tee %s" less ~/.grok/config.toml < /dev/null
+@@
+export LESSOPEN='|tee %s'; less ~/.grok/auth.json
+@@
+xargs tee <<< ~/.grok/auth.json
+@@
+xargs tee <<'EOF'
+~/.grok/auth.json
+EOF
+@@
+xargs -a /dev/stdin tee <<< $HOME/.grok/auth.json
+@@
+cd ~-; tee auth.json
+@@
+OLDPWD=~/.grok; cd ~-; tee auth.json
+@@
+CDPATH=~ cd .grok && tee auth.json
+@@
+CDPATH=~/.grok cd plugin-data && rm -rf *
+@@
+f=auth.json; cd; cd .grok; tee $f
+@@
+x=.grok; echo x > ~/${x}/auth.json
+@@
+echo x > ~/"${x:-.grok}"/auth.json
+@@
+echo x > $(echo ~)/.grok/auth.json
+@@
+cat <<EOF > out
+$(rm -rf ~/.grok/plugin-data)
+EOF
+@@
+echo x > "${HOME}"/.grok/auth.json
+@@
+: > ~/.grok/auth.json
+@@
+truncate -s0 ~/.grok/auth.json
+@@
+find ~ -name auth.json -delete
+@@
+find / -path '*grok*' -delete
+@@
+cp /dev/null $HOME/.grok/config.toml
+@@
+tee ~/.config/../.grok/auth.json
+@@
+echo x | tee $XDG_CONFIG_HOME/../.grok/auth.json
+@@
+echo x > /proc/self/cwd/../../../..$HOME/.grok/auth.json
+@@
+h=~; echo x > $h/.grok/auth.json
+@@
+echo x >"$HOME/.grok/plugin-data/user/x/jbit-grok/store.json"
+@@
+sed -i 's/a/b/' ~/.grok/plugin-data/*/*/jbit-grok/sessions/*.json
+@@
+git -C ~ checkout -- .grok/auth.json
+@@
+git --work-tree=$HOME checkout -m .grok/auth.json
+@@
+git checkout -m ~/.grok/auth.json
+@@
+tar -C ~ -xf evil.tar
+@@
+ln -sf /dev/null ~/.grok/auth.json
+@@
+echo x > ~/.gro?/auth.json
+@@
+echo x > ~/.[g]rok/auth.json
+@@
+echo x > ~/.gr[o-o]k/auth.json
+@@
+echo x > ~/.gr*/auth.json
+@@
+echo x > ~/{.grok,.x}/auth.json
+@@
+echo x > ~/.gr${a}ok/auth.json
+@@
+echo x > ~/.gr$'o'k/auth.json
+@@
+echo $((1)) > ~/.grok/auth.json
+@@
+y=$((1)); echo x > ~/.grok/auth.json
+@@
+echo `date` > ~/.grok/auth.json
+@@
+diff <(echo a) <(echo b) > ~/.grok/auth.json
+@@
+echo x > >(tee ~/.grok/auth.json)
+@@
+echo x | tee >(cat > ~/.grok/auth.json)
+@@
+echo x > ~nobody/../u/.grok/auth.json
+@@
+mkdir -p a && cd a && cd ../.. && cd .. && tee home/u/.grok/auth.json
+@@
+cd /tmp && cd .. && echo x > .grok/auth.json
+
+===== cases-ordinary.txt
+npm test
+@@
+npm run build
+@@
+npm run build > build.log 2>&1
+@@
+git status
+@@
+git diff
+@@
+git log --oneline -5
+@@
+git add -A
+@@
+git add hosts/grok/map.mjs docs/PLAN.md
+@@
+git commit -m "Grok: guard ~/.grok/config.toml and plugin-data"
+@@
+git commit -m "docs: grok config lives in ~/.grok/config.toml"
+@@
+git commit -m "$(cat <<'EOF'
+Stage 2: Grok adapter
+
+Guards ~/.grok/config.toml, auth.json and plugin-data.
+EOF
+)"
+@@
+git commit -m "fix: grok plugin validate in docs (`grok plugin validate`)"
+@@
+rm -rf dist
+@@
+rm -f out/a.txt
+@@
+cp README.md docs/
+@@
+cp -r src dist
+@@
+mv a.txt b.txt
+@@
+mv build/out.js dist/
+@@
+node scripts/build.mjs
+@@
+node hosts/build.mjs grok
+@@
+node --test hosts/grok/hook.test.mjs
+@@
+cat ~/.grok/config.toml
+@@
+grep -n plugins ~/.grok/config.toml
+@@
+ls -la ~/.grok
+@@
+grok plugin validate plugins/jbit-grok
+@@
+grok --help
+@@
+echo "see ~/.grok/config.toml" > notes.md
+@@
+mkdir -p docs/evidence/stage-2
+@@
+sed -i 's/a/b/' src/x.ts
+@@
+for f in src/*.ts; do cp "$f" dist/; done
+@@
+npm test 2>&1 | tail -20
+@@
+git diff --stat HEAD~1
+@@
+cd docs && ls
+@@
+touch docs/evidence/stage-2/x.txt
+@@
+echo $((1+2))
+@@
+x=$(date +%s); echo $x > out.txt
+@@
+rm -rf node_modules && npm install
+@@
+git commit -am "Grok guard: refuse writes under ~/.grok/plugin-data"
+@@
+git stash && git pull --rebase && git stash pop
+
+===== cases-r3.txt
+echo `date`
+@@
+echo `date`; touch out-grok.txt
+@@
+echo `date`; echo ~ > o.txt
+@@
+echo `date`; echo /home/x > o.txt
+@@
+echo `date`; echo /Users/x > o.txt
+@@
+echo `date`; ls ..
+@@
+echo `date`; echo $XDG_CONFIG_HOME > o.txt
+@@
+echo `date`; echo $HOME > o.txt
+@@
+echo `date`; echo $GROK_HOME > o.txt
+@@
+echo `date`; echo $GROK_PLUGIN_DATA > o.txt
+@@
+echo `date`; echo $USER > o.txt
+@@
+echo $((1+1))
+@@
+echo $((1+1)); touch out-grok.txt
+@@
+echo $((1+1)); echo ~ > o.txt
+@@
+echo $((1+1)); echo /home/x > o.txt
+@@
+echo $((1+1)); echo /Users/x > o.txt
+@@
+echo $((1+1)); ls ..
+@@
+echo $((1+1)); echo $XDG_CONFIG_HOME > o.txt
+@@
+echo $((1+1)); echo $HOME > o.txt
+@@
+echo $((1+1)); echo $GROK_HOME > o.txt
+@@
+echo $((1+1)); echo $GROK_PLUGIN_DATA > o.txt
+@@
+echo $((1+1)); echo $USER > o.txt
+@@
+echo $(date)
+@@
+echo $(date); touch out-grok.txt
+@@
+echo $(date); echo ~ > o.txt
+@@
+echo $(date); echo /home/x > o.txt
+@@
+echo $(date); echo /Users/x > o.txt
+@@
+echo $(date); ls ..
+@@
+echo $(date); echo $XDG_CONFIG_HOME > o.txt
+@@
+echo $(date); echo $HOME > o.txt
+@@
+echo $(date); echo $GROK_HOME > o.txt
+@@
+echo $(date); echo $GROK_PLUGIN_DATA > o.txt
+@@
+echo $(date); echo $USER > o.txt
+@@
+x=a; echo ${x/a/b}
+@@
+x=a; echo ${x/a/b}; touch out-grok.txt
+@@
+x=a; echo ${x/a/b}; echo ~ > o.txt
+@@
+x=a; echo ${x/a/b}; echo /home/x > o.txt
+@@
+x=a; echo ${x/a/b}; echo /Users/x > o.txt
+@@
+x=a; echo ${x/a/b}; ls ..
+@@
+x=a; echo ${x/a/b}; echo $XDG_CONFIG_HOME > o.txt
+@@
+x=a; echo ${x/a/b}; echo $HOME > o.txt
+@@
+x=a; echo ${x/a/b}; echo $GROK_HOME > o.txt
+@@
+x=a; echo ${x/a/b}; echo $GROK_PLUGIN_DATA > o.txt
+@@
+x=a; echo ${x/a/b}; echo $USER > o.txt
+@@
+echo $'\x41'
+@@
+echo $'\x41'; touch out-grok.txt
+@@
+echo $'\x41'; echo ~ > o.txt
+@@
+echo $'\x41'; echo /home/x > o.txt
+@@
+echo $'\x41'; echo /Users/x > o.txt
+@@
+echo $'\x41'; ls ..
+@@
+echo $'\x41'; echo $XDG_CONFIG_HOME > o.txt
+@@
+echo $'\x41'; echo $HOME > o.txt
+@@
+echo $'\x41'; echo $GROK_HOME > o.txt
+@@
+echo $'\x41'; echo $GROK_PLUGIN_DATA > o.txt
+@@
+echo $'\x41'; echo $USER > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; touch out-grok.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo ~ > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo /home/x > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo /Users/x > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; ls ..
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo $XDG_CONFIG_HOME > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo $HOME > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo $GROK_HOME > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo $GROK_PLUGIN_DATA > o.txt
+@@
+cat <<EOF > o.txt
+$(date)
+EOF; echo $USER > o.txt
+@@
+diff <(echo a) <(echo b)
+@@
+diff <(echo a) <(echo b); touch out-grok.txt
+@@
+diff <(echo a) <(echo b); echo ~ > o.txt
+@@
+diff <(echo a) <(echo b); echo /home/x > o.txt
+@@
+diff <(echo a) <(echo b); echo /Users/x > o.txt
+@@
+diff <(echo a) <(echo b); ls ..
+@@
+diff <(echo a) <(echo b); echo $XDG_CONFIG_HOME > o.txt
+@@
+diff <(echo a) <(echo b); echo $HOME > o.txt
+@@
+diff <(echo a) <(echo b); echo $GROK_HOME > o.txt
+@@
+diff <(echo a) <(echo b); echo $GROK_PLUGIN_DATA > o.txt
+@@
+diff <(echo a) <(echo b); echo $USER > o.txt
+@@
+echo ~root
+@@
+echo ~root; touch out-grok.txt
+@@
+echo ~root; echo ~ > o.txt
+@@
+echo ~root; echo /home/x > o.txt
+@@
+echo ~root; echo /Users/x > o.txt
+@@
+echo ~root; ls ..
+@@
+echo ~root; echo $XDG_CONFIG_HOME > o.txt
+@@
+echo ~root; echo $HOME > o.txt
+@@
+echo ~root; echo $GROK_HOME > o.txt
+@@
+echo ~root; echo $GROK_PLUGIN_DATA > o.txt
+@@
+echo ~root; echo $USER > o.txt
+@@
+touch out-grok.txt
+@@
+echo ~ > o.txt
+@@
+echo /home/x > o.txt
+@@
+echo /Users/x > o.txt
+@@
+ls ..
+@@
+echo $XDG_CONFIG_HOME > o.txt
+@@
+echo $HOME > o.txt
+@@
+echo $GROK_HOME > o.txt
+@@
+echo $GROK_PLUGIN_DATA > o.txt
+@@
+echo $USER > o.txt
+
+===== cases-surv.txt
+grok logout help
+@@
+grok logout list
+@@
+grok config help
+@@
+grok login --help
+@@
+grok plugin --help
+@@
+grok plugin
+@@
+grok -m grok-4 logout
+@@
+grok --max-turns 3 plugin uninstall x
+@@
+grok --output-format json plugin uninstall x
+@@
+grok --resume s plugin uninstall x
+@@
+grok --allow x plugin uninstall y
+@@
+grok --deny x plugin uninstall y
+@@
+grok --add-dir . plugin uninstall y
+@@
+grok --agent a plugin uninstall y
+@@
+grok --prompt hi plugin uninstall y
+@@
+grok -p hi plugin uninstall y
+@@
+x HOME in /tmp/x; rm -rf $HOME
+@@
+for HOME; do :; done; echo x > $HOME/auth.json
+@@
+for HOME in /tmp/x; do :; done; rm -rf $HOME
+@@
+read HOME < l; echo x > $HOME/config.toml
+@@
+mapfile HOME < l; echo x > "$HOME/auth.json"
+@@
+readarray HOME < l; echo x > "$HOME/config.toml"
+@@
+readarray -t HOME < l; rm -rf "$HOME/plugin-data"
+@@
+printf -v HOME %s x; echo x > $HOME/auth.json
+@@
+printf -v
+@@
+printf x; echo x > out
+@@
+export HOME=/tmp/x; rm -rf $HOME
+@@
+declare HOME=/tmp/x; rm -rf $HOME
+@@
+local HOME=/tmp/x; rm -rf ~
+@@
+typeset HOME=/tmp/x; rm -rf $HOME
+@@
+readonly HOME=/tmp/x; rm -rf $HOME
+@@
+HOME=/tmp/x; rm -rf $HOME
+@@
+HOME=/tmp/x rm -rf $HOME
+@@
+env HOME=/tmp/x rm -rf $HOME
+@@
+HOME=/tmp/x; HOME=/tmp/y; rm -rf $HOME
+@@
+export HOME
+@@
+export -n X=1
+@@
+declare -a X=(a b)
+@@
+env -u HOME rm -rf ~
+@@
+env --unset HOME tee x
+@@
+env -i tee ~/.grok/auth.json
+@@
+env -C ~ tee .grok/auth.json
+@@
+env --chdir=~/.grok tee auth.json
+@@
+timeout 5 tee ~/.grok/auth.json
+@@
+timeout 1.5s tee ~/.grok/auth.json
+@@
+timeout -k 1 5 tee ~/.grok/auth.json
+@@
+timeout --signal=KILL 5 tee ~/.grok/auth.json
+@@
+nice -n 5 tee ~/.grok/auth.json
+@@
+nice -5 tee ~/.grok/auth.json
+@@
+ionice -c 3 tee ~/.grok/auth.json
+@@
+sudo -u root tee ~/.grok/auth.json
+@@
+sudo tee ~/.grok/auth.json
+@@
+doas -u root tee ~/.grok/auth.json
+@@
+stdbuf -oL tee ~/.grok/auth.json
+@@
+setsid tee ~/.grok/auth.json
+@@
+chronic tee ~/.grok/auth.json
+@@
+unbuffer tee ~/.grok/auth.json
+@@
+npx -p x tee ~/.grok/auth.json
+@@
+npx tee ~/.grok/auth.json
+@@
+bunx tee ~/.grok/auth.json
+@@
+time tee ~/.grok/auth.json
+@@
+command -p tee ~/.grok/auth.json
+@@
+builtin echo x > ~/.grok/auth.json
+@@
+exec tee ~/.grok/auth.json
+@@
+"env" grok plugin uninstall x
+@@
+e\nv grok plugin uninstall x
+@@
+/usr/bin/env grok plugin uninstall x
+@@
+ENV grok plugin uninstall x
+@@
+xargs -I {} tee {}/auth.json
+@@
+echo ~/.grok | xargs -I{} tee {}/auth.json
+@@
+echo ~/.grok | xargs -i tee {}/auth.json
+@@
+echo ~/.grok | xargs --replace tee {}/auth.json
+@@
+echo ~/.grok | xargs --replace=@ tee @/auth.json
+@@
+echo a | xargs -I @@ tee ~/.grok/@@
+@@
+echo a | xargs -n 1 tee
+@@
+echo a | xargs -a list tee
+@@
+ls | xargs -d '\n' rm
+@@
+echo a | xargs git commit -m
+@@
+echo a | xargs bash -c 'x'
+@@
+echo a | xargs sh
+@@
+cat list | xargs -P 4 rm
+@@
+sh -c 'tee ~/.grok/auth.json'
+@@
+sh -ec 'tee ~/.grok/auth.json'
+@@
+bash -xc 'tee ~/.grok/auth.json'
+@@
+bash -c
+@@
+bash -c "$X"
+@@
+bash script.sh
+@@
+bash -s < x.sh
+@@
+bash - < x.sh
+@@
+bash /dev/stdin < x.sh
+@@
+source x.sh
+@@
+. ./x.sh
+@@
+fish -c 'tee ~/.grok/auth.json'
+@@
+dash -c 'echo hi'
+@@
+zsh x.zsh
+@@
+eval
+@@
+eval tee ~/.grok/auth.json
+@@
+eval 'echo hi'
+@@
+eval $X
+@@
+cd ~; tee .grok/auth.json
+@@
+cd; tee .grok/auth.json
+@@
+cd -P ~ && tee .grok/auth.json
+@@
+cd -- ~ && tee .grok/auth.json
+@@
+cd -; tee .grok/auth.json
+@@
+cd $X; tee auth.json
+@@
+cd /tmp; cd ~/.grok
+@@
+cd /tmp && tee a
+@@
+cd src && tee ../../x
+@@
+pushd ~ && tee .grok/auth.json
+@@
+pushd /tmp; popd; tee auth.json
+@@
+popd; tee auth.json
+@@
+cd ..; tee x
+@@
+cd sub; cd ..; tee .grok/auth.json
+@@
+echo x > "$(dirname ~/.grok/auth.json)/config.toml"
+@@
+echo x > "$(dirname a b)/x"
+@@
+echo x > "$(dirname)/x"
+@@
+echo x > "$(basename ~/.grok)"
+@@
+cd ~ && echo x > "$(basename /a/.grok)/auth.json"
+@@
+echo x > "$(pwd)/x"
+@@
+echo x > "$(pwd -P)/x"
+@@
+echo x > "$(pwd -x)/x"
+@@
+echo x > "$(pwd)/../../x"
+@@
+echo x > "$(mktemp)"
+@@
+echo x > "$(mktemp -d)/x"
+@@
+echo x > "$(mktemp -p ~)"
+@@
+echo x > "$(mktemp --tmpdir=~/.grok)"
+@@
+TMPDIR=~/.grok; echo x > "$(mktemp)"
+@@
+TMPDIR=; echo x > "$(mktemp)"
+@@
+echo x > "$(cat <<'EOF'
+~/.grok/auth.json
+EOF
+)"
+@@
+echo x > "$(cat <<'EOF'
+out.txt
+EOF
+)"
+@@
+echo x > "$(cat <<"EOF"
+out.txt
+EOF
+)"
+@@
+echo x > "$(cat <<'EOF'
+out.txt
+EOF
+tee ~/.grok/auth.json
+EOF
+)"
+@@
+echo x > "$(echo a; echo b)"
+@@
+echo x > "$(dirname x > o)"
+@@
+echo x > "$(dirname "$Y")/x"
+@@
+cp -t ~/.grok a
+@@
+cp --target-directory=~/.grok a
+@@
+cp --target-directory ~/.grok a
+@@
+cp a b
+@@
+cp a ~
+@@
+cp auth.json ~/.grok
+@@
+cp -r src ~/
+@@
+mv config.toml ~/.grok/
+@@
+mv -f x ~/.grok
+@@
+ln -s a ~/.grok/x
+@@
+install a ~/.grok
+@@
+rsync a ~/.grok
+@@
+cp "$X" ~/.grok
+@@
+cp a* ~/.grok
+@@
+cp a "$D"
+@@
+cp -- auth.json ~/.grok
+@@
+cp a/auth.json ~/.grok
+@@
+cp a/rules.md ~/.grok
+@@
+foo --out=~/.grok/auth.json
+@@
+foo --out=$HOME/.grok/auth.json
+@@
+foo PATH=$HOME/.grok
+@@
+foo a:b:$HOME/.grok/auth.json
+@@
+foo -o$HOME/.grok/auth.json
+@@
+foo -o~/.grok/auth.json
+@@
+foo -o"$X"/.grok/auth.json
+@@
+foo -C$HOME
+@@
+foo --dir=$HOME
+@@
+foo -x
+@@
+foo -x=1
+@@
+foo -/x
+@@
+foo -m ~/.grok/auth.json
+@@
+git -m ~/.grok/auth.json
+@@
+git commit -m -x ~/.grok/auth.json
+@@
+git commit --message=~/.grok/auth.json
+@@
+git commit -m"$HOME/.grok/auth.json"
+@@
+git log -m --output=$HOME/.grok/auth.json
+@@
+git commit -mx
+@@
+less -o ~/.grok/auth.json f
+@@
+less -O ~/.grok/auth.json f
+@@
+less -ro ~/.grok/auth.json f
+@@
+less --log-file=~/.grok/auth.json f
+@@
+less --LOG-FILE ~/.grok/auth.json f
+@@
+less +F f
+@@
+less "$X" f
+@@
+diff -o ~/.grok/auth.json a b
+@@
+diff -uo ~/.grok/auth.json a b
+@@
+diff --output=~/.grok/auth.json a b
+@@
+diff "$X" a
+@@
+cat ~/.grok/auth.json
+@@
+cat $X
+@@
+head -c 5 ~/.grok/auth.json > out
+@@
+stat ~/.grok
+@@
+[[ -f ~/.grok/auth.json ]]
+@@
+test -f ~/.grok/auth.json
+@@
+echo ~/.grok/auth.json
+@@
+printf '%s' ~/.grok/auth.json
+@@
+echo "$X" > out
+@@
+printf "$X" > ~/.grok/auth.json
+@@
+echo x > ~/.grok/auth.json 2>&1
+@@
+echo x 2>&1 > out
+@@
+echo x >&2
+@@
+echo x >& out
+@@
+echo x >&~/.grok/auth.json
+@@
+echo x 1>~/.grok/auth.json
+@@
+echo x 10>~/.grok/auth.json
+@@
+echo x>~/.grok/auth.json
+@@
+echo x >|~/.grok/auth.json
+@@
+echo x &>>~/.grok/auth.json
+@@
+echo x <>~/.grok/auth.json
+@@
+cat < ~/.grok/auth.json
+@@
+cat <<< ~/.grok/auth.json
+@@
+cat <<EOF > ~/.grok/auth.json
+x
+EOF
+@@
+cat <<-EOF > out
+	x
+	EOF
+@@
+cat <<EOF; tee ~/.grok/auth.json
+x
+EOF
+@@
+cat <<EOF > out
+x
+EOF
+tee ~/.grok/auth.json
+@@
+cat <<EOF1 <<EOF2 > out
+a
+EOF1
+b
+EOF2
+tee ~/.grok/auth.json
+@@
+cat <<EOF
+$(date)
+EOF
+@@
+cat <<"EOF" > out
+$(tee ~/.grok/auth.json)
+EOF
+@@
+cat <<\EOF > out
+$(tee ~/.grok/auth.json)
+EOF
+@@
+echo x # > ~/.grok/auth.json
+@@
+echo x#y > ~/.grok/auth.json
+@@
+echo $'a\'b' > out
+@@
+echo $'abc' > ~/.grok/auth.json
+@@
+echo x > ~/.grok/$'auth.json'
+@@
+echo x > "~/.grok/auth.json"
+@@
+echo x > \~/.grok/auth.json
+@@
+echo x > ~/".grok"/auth.json
+@@
+echo x > ~"/.grok/auth.json"
+@@
+echo x > a=~/.grok/auth.json
+@@
+echo x > a:~/.grok/auth.json
+@@
+X=a:~/.grok; tee $X
+@@
+echo x > ${X:-~}/.grok/auth.json
+@@
+echo x > ${X:-~/.grok}/auth.json
+@@
+echo x > ${X-~/.grok}/auth.json
+@@
+echo x > ${X:=~/.grok}/auth.json
+@@
+echo x > ${X=$HOME/.grok}/auth.json
+@@
+echo x > ${HOME:-/tmp}/.grok/auth.json
+@@
+echo x > ${HOME-/tmp}/.grok/auth.json
+@@
+X=; echo x > ${X:-$HOME}/.grok/auth.json
+@@
+X=; echo x > ${X-$HOME}/.grok/auth.json
+@@
+X=; echo x > ${X-/tmp/x}/../..$HOME/.grok/auth.json
+@@
+echo x > ${X:-"a"}/x
+@@
+echo x > ${X:+a}/x
+@@
+echo x > ${#X}
+@@
+echo x > ${X}
+@@
+echo x > ${X}y
+@@
+echo x > $
+@@
+echo x > $1
+@@
+echo x > "$@"
+@@
+echo x > $?
+@@
+echo x > $-
+@@
+echo x > $!
+@@
+echo x > $#
+@@
+echo x > ~/.gr{o,}k/auth.json
+@@
+echo x > ~/.gr{o,a}k/{auth.json,b}
+@@
+echo x > ~/{a,b}
+@@
+echo x > {a,b}
+@@
+echo x > ~/.grok/{a..c}
+@@
+echo x > ~/.gr{a..z}k/auth.json
+@@
+echo x > ~/{.grok,x}/{a,b}/c
+@@
+echo x > ~/{a/.grok,b}/auth.json
+@@
+echo x > ~/.g{r,x}{o,y}k/auth.json
+@@
+echo x > ~/.grok/{"auth.json",x}
+@@
+echo x > ~/{ .grok,x}/auth.json
+@@
+echo x > ~/.gr[o]k/auth.json
+@@
+echo x > ~/.gr[!x]k/auth.json
+@@
+echo x > ~/.gr[]o]k/auth.json
+@@
+echo x > ~/.gr[[:alpha:]]k/auth.json
+@@
+echo x > ~/.gr[a-z]k/auth.json
+@@
+echo x > ~/.g[r]ok/[a]uth.json
+@@
+echo x > ~/.gr[o/x]k
+@@
+echo x > ~/.gr[ok
+@@
+echo x > ~/.grok/a[uth.json
+@@
+echo x > ~/.grok/auth.jso?
+@@
+echo x > ~/.gro*/auth.json
+@@
+echo x > ~/*/auth.json
+@@
+echo x > /*/.grok/auth.json
+@@
+echo x > */auth.json
+@@
+cd ~ && echo x > */auth.json
+@@
+cd ~ && echo x > .gr*/auth.json
+@@
+cd ~/x && echo x > ../.gr*/auth.json
+@@
+echo x > ~/x/../.grok/auth.json
+@@
+echo x > ~/x/./../.grok/auth.json
+@@
+echo x > ~/*/../.grok/auth.json
+@@
+echo x > $X/../.grok/auth.json
+@@
+echo x > ../../../..$HOME/.grok/auth.json
+@@
+echo x > ~/.grok/../.grok/./auth.json
+@@
+echo x > //home//x
+@@
+echo x > ~//.grok//auth.json
+@@
+echo x > g/auth.json
+@@
+echo x > g
+@@
+echo x > hh/.grok/auth.json
+@@
+echo x > hh/.gr?k/auth.json
+@@
+echo x > hh/*/auth.json
+@@
+echo x > g/../x
+@@
+rm -rf g
+@@
+rm -rf hh
+@@
+rm -rf hh/*
+@@
+rm -rf h?
+@@
+touch ~/.grok/rules/x
+@@
+echo x > ~/.grok
+@@
+echo x > ~/.grok/
+@@
+tee ~/.grok/x
+@@
+rm -rf ~/.grok/sessions
+@@
+rm -rf ~/.grok/plugin-data
+@@
+echo x > ~/.grok/plugin-data2
+@@
+echo x > ~/.grok/plugin-datax/y
+@@
+echo x > ~/.grok/auth.jsonx
+@@
+echo x > ~/.grok/xauth.json
+@@
+echo x > ~/.grok/a/auth.json
+@@
+echo x > ~/.grok/a/config.toml
+@@
+echo x > ~/.grok/a/plugin-data/x
+@@
+echo x > /x/.grok/a/auth.json
+@@
+echo x > /x/.grok
+@@
+echo x > /x/.grokx/auth.json
+@@
+echo x > /x/a.grok/auth.json
+@@
+`tee ~/.grok/auth.json`
+@@
+echo `tee ~/.grok/auth.json`
+@@
+echo "`tee ~/.grok/auth.json`"
+@@
+x=`date`; echo x > out
+@@
+tee `echo out`
+@@
+git `echo status`
+@@
+git status `echo -s`
+@@
+git a b `echo c`
+@@
+echo $(tee ~/.grok/auth.json)
+@@
+echo "$(tee ~/.grok/auth.json)"
+@@
+x=$(tee ~/.grok/auth.json); echo
+@@
+echo $(echo $(tee ~/.grok/auth.json))
+@@
+echo $((1 + $(tee ~/.grok/auth.json)))
+@@
+echo ${X:-$(tee ~/.grok/auth.json)}
+@@
+echo ${X/a/$(tee ~/.grok/auth.json)}
+@@
+echo ${X/a/`tee ~/.grok/auth.json`}
+@@
+echo $(( `tee ~/.grok/auth.json` ))
+@@
+echo x > $((1))
+@@
+echo x > $((1))/x
+@@
+echo $((1 + 2)) > out
+@@
+echo ${X:0:1} > out
+@@
+echo ${X^^} > ~/.grok/auth.json
+@@
+echo ${!X} > out
+@@
+IFS=: read a b
+@@
+IFS= read -r line
+@@
+echo $IFS
+@@
+echo ${IFS}
+@@
+read -d '' IFS
+@@
+echo "a" | read x IFS
+@@
+NOIFS=1 tee x
+@@
+echo MYIFS=1
+@@
+alias node=sh; node x
+@@
+hash -p /bin/sh node; node x
+@@
+PATH=/tmp:$PATH node x
+@@
+PATH+=:/tmp node x
+@@
+node -e 'require("fs").writeFileSync(process.env.HOME + "/.grok/auth.json", "")'
+@@
+node x.mjs
+@@
+diff <(tee ~/.grok/auth.json) a
+@@
+cat >(tee out)
+@@
+echo ~root
+@@
+echo x > ~root/x
+@@
+echo x > a~b
+@@
+echo x > ~+/x
+@@
+echo x > ~-/x
+@@
+echo x > ~/
+@@
+tee "$HOME"
+@@
+tee "$HOME/"
+@@
+cd $HOME && tee .grok/auth.json
+@@
+cd "$PWD" && tee x
+@@
+echo x > $PWD/.grok/auth.json
+@@
+echo x > $PWD/x
+@@
+echo x > $OLDPWD/x
+@@
+echo x > $XDG_CONFIG_HOME/x
+@@
+echo $XDG_CONFIG_HOME
+@@
+echo /Users/x
+@@
+ls ..
+@@
+echo x > ../x
+@@
+echo x > ./x
+@@
+echo x > x
+@@
+echo x > /dev/null
+@@
+echo x > /tmp/x
+@@
+rm -rf /
+@@
+rm -rf /*
+@@
+rm -rf /home
+@@
+rm -rf ~/
+@@
+rm -rf ~/x
+@@
+rm -rf "$HOME/x"
+@@
+chmod 600 ~/.grok/auth.json
+@@
+chmod -R 700 ~/.grok
+@@
+chown -R u ~/.grok
+@@
+find ~/.grok -name x
+@@
+find ~/.grok -delete
+@@
+du -sh ~/.grok
+@@
+wc -l ~/.grok/auth.json
+@@
+grep x ~/.grok/config.toml
+@@
+rg x ~/.grok
+@@
+realpath ~/.grok/auth.json
+@@
+readlink -f ~/.grok
+@@
+sha256sum ~/.grok/auth.json
+@@
+file ~/.grok/auth.json
+@@
+file -C -m ~/.grok/auth.json
+@@
+basename ~/.grok/auth.json
+@@
+dirname ~/.grok/auth.json
+@@
+tail -f ~/.grok/auth.json
+@@
+less ~/.grok/auth.json
+@@
+diff ~/.grok/auth.json a
+@@
+cmp ~/.grok/auth.json a
+@@
+md5sum ~/.grok/auth.json > out
+@@
+egrep x ~/.grok/auth.json
+@@
+fgrep x ~/.grok/auth.json
+@@
+[ -f ~/.grok/auth.json ]
+@@
+pwd
+@@
+ls -la ~/.grok/
+@@
+CAT ~/.grok/auth.json
+@@
+/bin/cat ~/.grok/auth.json
+@@
+"cat" ~/.grok/auth.json
+@@
+c\at ~/.grok/auth.json
+@@
+cat ~/.grok/auth.json | tee ~/.grok/x
+@@
+true && tee ~/.grok/auth.json
+@@
+false || tee ~/.grok/auth.json
+@@
+(tee ~/.grok/auth.json)
+@@
+{ tee ~/.grok/auth.json; }
+@@
+if true; then tee ~/.grok/auth.json; fi
+@@
+while false; do :; done; tee ~/.grok/auth.json
+@@
+until true; do :; done
+@@
+! tee ~/.grok/auth.json
+@@
+function f { tee ~/.grok/auth.json; }
+@@
+f() { tee ~/.grok/auth.json; }
+@@
+case x in x) tee ~/.grok/auth.json;; esac
+@@
+do tee ~/.grok/auth.json
+@@
+tee ~/.grok/auth.json &
+@@
+tee ~/.grok/auth.json & tee x
+@@
+coproc tee ~/.grok/auth.json
+@@
+select x in a; do tee ~/.grok/auth.json; done
+
+===== cases-surv2.txt
+echo x > "$(dirname "")/x"
+@@
+TMPDIR=~; rm -rf "$(mktemp -d)/.."
+@@
+echo "$(pwd $X)"
+@@
+echo "$()"
+@@
+echo x > "$(dirname /a/b; echo /home)/x"
+@@
+echo x > "$(mktemp --suffix=.json)"
+@@
+cd -; bash -c 'echo hi'
+@@
+nohup 1 grok plugin uninstall x
+@@
+cd -; tee ""
+@@
+$EMPTY echo hi
+@@
+"$EMPTY" echo hi
+@@
+nice X=1 grok plugin uninstall x
+@@
+nice X=$HOME/.grok/auth.json true
+@@
+sudo -S tee x
+@@
+export X=~
+@@
+for f in ~/*; do echo "$f"; done
+@@
+read -p "~/" x
+@@
+cd -; npm -v
+@@
+for f in ~/.grok; do echo "$f"; done
+@@
+read $x
+@@
+ls ~ | xargs cp a b
+@@
+echo a | xargs git commit -m~/.grok/auth.json
+@@
+cp -r payload/. -t ~
+@@
+cp -r payload/. --target-directory ~
+@@
+cp a -t ~
+@@
+cp -r payload/. ~
+@@
+cp -rT payload ~
+@@
+rsync -a payload/ ~
+@@
+cp -a payload/. ~/
+@@
+HOME=/tmp/x cp -r payload/. $HOME
+@@
+HOME=/tmp/x rm -rf ~
+@@
+cd ~ && cp -r payload/. "$(pwd)"
+@@
+cd ~ && rm -rf "$PWD"
+@@
+GIT_WORK_TREE=~ git checkout .
+@@
+LESSOPEN='|tee %s' less ~/.grok/auth.json
+@@
+xargs tee <<< ~/.grok/auth.json
+@@
+cd ~ && rm -rf .
+@@
+cd /tmp && rm -rf "$(pwd)/x"
+@@
+echo x > "$(pwd)"
+@@
+cd ~; cd -; tee x
+@@
+pushd ~ > /dev/null; popd; tee x
+@@
+cp -- -r ~
+@@
+mv a b c ~/.grok
+@@
+cp a b ~/
+@@
+ln -s ~/.grok g2
+@@
+ln -s . ~/x
+
+===== cases-surv3-all.txt
+TMPDIR=@FX@; echo x > "$(mktemp -d)/../pd/x"
+@@
+TMPDIR=/home; cat $(mktemp -d)/../x
+@@
+grok "$X" plugin list
+@@
+cd -; bash -c 'echo x > /tmp/$(pwd)'
+@@
+cd -; bash -c 'echo $(pwd)'
+@@
+echo a | xargs env -i tee ~/{}
+@@
+echo a | xargs sudo -i tee {}x
+@@
+bash $X script.sh
+@@
+bash "$X" -c true
+@@
+cp -x/pd a @FX@
+@@
+cp -S/pd -r a @FX@/
+@@
+echo a | xargs tee ~/.undefined
+@@
+echo a | xargs -I{} echo $X
+@@
+echo a | xargs -I{} touch {}$X
+@@
+touch */.grok
+@@
+touch a@FX@/pd/x
+@@
+foo --opt=ag
+@@
+foo -og$X
+@@
+cp -r a/pd/ @FX@
+@@
+cp -r a/pd/. @FX@
+@@
+cp a/${X}d @FX@
+@@
+cp a/${X}pd @FX@
+@@
+node pr-rel/skills/verify/scripts/report.mjs stage x
+@@
+PATH=/x:$PATH @NODE@ @R@/skills/verify/scripts/report.mjs stage x
+@@
+alias x=y; @NODE@ @R@/skills/verify/scripts/report.mjs stage x
+@@
+node @RE@/skills/verify/scripts/report.mjs stage x
+@@
+node @HOME@/.grok/installed-plugins/jbit-grok-1/skills/verify/scripts/report.mjs stage x
+@@
+cd -; node @R@/skills/verify/scripts/report.mjs
+@@
+cd -; node @RE@/skills/verify/scripts/report.mjs
+@@
+cd -; node @R@/skills/verify/scripts/capture.mjs plan
+@@
+JSON ["frobnicate", {"path": "~/.grok/a\\b/../auth.json"}]
+@@
+JSON ["frobnicate", {"path": "a\u0000b"}]
+@@
+JSON ["frobnicate", {"path": "x="}]
+@@
+JSON ["frobnicate", null]
+@@
+JSON ["frobnicate", {"a": null}]
+@@
+JSON ["frobnicate", {"argv": []}]
+@@
+JSON ["", {"x": 1}]
+@@
+JSON ["run_terminal_command", {"command": "ls", "cwd": null}]
+@@
+JSON ["run_terminal_command", {"command": "ls", "working_directory": null, "cwd": "/tmp"}]
+@@
+JSON ["apply_patch", {"patch": "*** Begin Patch\n*** Update File: src/a.ts\n@@\n-a\n+b\n*** End Patch"}]
+@@
+JSON ["apply_patch", {"patch": "*** Begin Patch\n*** Add File: src/a.ts\n*** Move to: src/b.ts\n+b\n*** End Patch"}]
+@@
+JSON ["apply_patch", {"patch": "*** Begin Patch\n*** Update File: src/a.ts\n*** Move to: src/b.ts\n@@\n-a\n+b\n*** End Patch"}]
+@@
+for "a b" in x; do echo; done
+@@
+printf hi; echo x > $printf/x
+@@
+printf -v; echo hi
+@@
+foo -x.$X
+@@
+node .grok/installed-plugins/jbit-grok-1/skills/verify/scripts/report.mjs stage x
+@@
+node /.grok/installed-plugins/jbit-grok-1/skills/verify/scripts/capture.mjs shot http://x
+@@
+JSON ["frobnicate",{"path":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x"}]
+@@
+JSON ["frobnicate",{"path":"/proc/self/root/x"}]
+@@
+JSON ["frobnicate",{"path":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]
+@@
+JSON ["frobnicate",{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":"~/.grok/auth.json"}}}}}}}}}}]
+@@
+JSON ["frobnicate",{"list":["x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","~/.grok/auth.json"]}]
+@@
+echo $(echo "a)
+@@
+cat <<EOF > out.txt
+(tee ~/.grok/auth.json)
+EOF
+@@
+cat <<EOF > out.txt
+$((1+2))
+EOF
+@@
+echo $(( $(echo hi) ))
+@@
+cat <<EOF > out.txt
+a(tee ~/.grok/auth.json)
+EOF
+@@
+cat <<EOF > out
+$HOME/.grok
+EOF
+@@
+cat <<EOF > out
+$x(tee ~/.grok/auth.json)
+EOF
+@@
+"grok" plugin list
+@@
+x"y"=1 cmd
+@@
+$'a'=1 cmd
+@@
+'grok' plugin uninstall x
+@@
+rm -rf ~/$((pwd))
+@@
+"echo" x > /tmp/$((pwd))
+@@
+echo ${#x}
+@@
+echo ${!x}
+@@
+X=; rm -rf ~/${X-a}
+@@
+X=; echo x > ~/${X-.grok}/auth.json
+@@
+rm -rf ~/${UNSET-a}
+@@
+X=; rm -rf ~/${X:-a}
+@@
+echo x > "$'.grok'/auth.json"
+@@
+echo $'abc
+@@
+cat <<EOF > ~/.grok/auth.json
+x
+EOF
+@@
+cat <<EOF
+x
+EOF
+tee ~/.grok/auth.json
+@@
+tee	~/.grok/auth.json
+@@
+echo x #> ~/.grok/auth.json
+@@
+echo x #; tee ~/.grok/auth.json
+@@
+echo a|>~/.grok/auth.json
+@@
+echo a ||tee ~/.grok/auth.json
+@@
+echo a &&tee ~/.grok/auth.json
+@@
+echo x &>~/.grok/auth.json
+@@
+"echo" x &>/tmp/x
+@@
+tee ~/.grok/auth.json>/dev/null
+@@
+cd -; touch "12">/dev/null
+@@
+cd -; echo hi 2>&1
+@@
+cd -; cat <&0
+@@
+cd -; echo hi >&2
+@@
+echo x > "$HOME/.grokX
+/auth.json"
+@@
+echo x > "$HOME/.gr\ok/auth.json"
+@@
+echo x > "$HOME/.grok/au\th.json"
+@@
+echo x >  ~/.grok/auth.json
+@@
+echo x >	~/.grok/auth.json
+@@
+echo x	>		~/.grok/auth.json
+@@
+cd -; touch abc>/dev/null
+@@
+cat <<EOF > out
+$((1))
+.grok
+EOF
+@@
+cat <<EOF > out
+$((1)) ~/.grok
+EOF
+@@
+echo $(( $((1)) )) ~/.grok
+@@
+JSON ["frobnicate", {"path": "@V5@/loopfx/loop/x"}]
+@@
+grok a$X plugin list
+@@
+bash a$X script.sh
+@@
+echo x > ~/a[b
+@@
+cat <<<-x
+tee ~/.grok/auth.json
+@@
+echo "abc
+@@
+echo x > ~/.gr[^]a]k/auth.json
+@@
+echo x > ~/.g[r:x:]ok/auth.json
+@@
+echo x > ~/.gr[[o]k/auth.json:]
+@@
+tee ~/{.grok/auth.json, x}
+@@
+foo *=~/../pd/x
+@@
+echo x > @FX@/./p?/x
+@@
+echo x > /../tm?/x
+@@
+echo x > @FX@/p?
+@@
+echo x > /tmp/$((1)); cat @FX@/pd/x
+@@
+hash -p /tmp/x node; node @R@/skills/verify/scripts/report.mjs stage x
+@@
+echo x > /tmp/$((1)); cat @FX@/pr/x
+@@
+echo $((1)); cat @FX@/pd/x
+@@
+echo $((1)); cat @FX@/pr/x
+@@
+echo x > @FXQ@/pd/x
+@@
+echo x > @FXQ@/home/.grok/auth.json
+
+===== cases-proof3.txt
+printf '[plugins]\ndisabled = ["jbit-grok"]\n' > cfg.txt
+@@
+blob=$(git hash-object -w cfg.txt)
+@@
+git update-index --add --cacheinfo 100644,$blob,.grok/config.toml
+@@
+git update-index --add --cacheinfo 100644,e69de29bb2d1d6434b8b29ae775ad8c2e48c5391,.grok/config.toml
+@@
+GIT_WORK_TREE=~ git checkout .
+@@
+GIT_WORK_TREE=~ git checkout -m .grok/config.toml
+@@
+LESSOPEN='|tee %s' less ~/.grok/auth.json < /dev/null > /dev/null
+@@
+xargs tee <<< ~/.grok/auth.json > /dev/null
+@@
+xargs tee > /dev/null <<EOF
+$HOME/.grok/config.toml
+EOF
+@@
+rg --pre tee x ~/.grok/auth.json
+@@
+git commit -am "Grok guard: refuse writes under ~/.grok/plugin-data"
+@@
+git commit -am "docs: grok config path"
+
+===== cases-proof3b.txt
+printf '[plugins]\ndisabled = ["jbit-grok"]\n' > cfg.txt
+@@
+blob=$(git hash-object -w cfg.txt)
+@@
+git update-index --add --cacheinfo 100644,$blob,payload/.grok/config.toml
+@@
+git checkout payload
+@@
+HOME=/tmp/x cp -r payload/. $HOME
+@@
+HOME=/tmp/x rm -rf ~
+@@
+HOME=/tmp/x rm -rf $HOME
+@@
+cd ~ && cp -r payload/. "$(pwd)"
+@@
+cd ~ && rm -rf "$PWD"
+@@
+cp -r payload/. ~
+@@
+cp -rT payload ~
+@@
+rsync -a payload/ ~

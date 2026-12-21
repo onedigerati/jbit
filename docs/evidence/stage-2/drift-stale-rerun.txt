@@ -1,0 +1,32 @@
+$ echo "stale line" >> plugins/jbit-grok/rules/jbit.md && node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/rules/jbit.md
+exit 1
+$ cmp restored rules/jbit.md: same
+$ (hooks.json: drop failClosed) node hosts/build.mjs grok --check
+--- <copy>/hooks.bak	2026-12-20 15:37:30.291155691 -0600
++++ plugins/jbit-grok/hooks/hooks.json	2026-12-20 15:37:30.338450775 -0600
+@@ -18,7 +18,7 @@
+             "type": "command",
+             "command": "node \"${GROK_PLUGIN_ROOT}/scripts/hook.mjs\" PreToolUse",
+             "timeout": 30,
+-            "failClosed": true
++            "failClosed": false
+           }
+         ]
+       }
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/hooks/hooks.json
+exit 1
+$ cmp restored hooks.json: same
+$ (source changed: hosts/grok/shellwords.mjs comment appended, package not rebuilt) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/GENERATED.json
+differs: plugins/jbit-grok/scripts/shellwords.mjs
+exit 1
+$ cmp restored shellwords.mjs: same
+$ node hosts/build.mjs grok --check (after restore)
+grok: up to date (32 files)
+exit 0
+$ git status --short -- . ":!docs/evidence" same as before:
+same

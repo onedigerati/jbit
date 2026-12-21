@@ -1,0 +1,424 @@
+# Re-run 7 scripts and case files (scratchpad copies; paths masked). Reused from re-run 6 unchanged (rerun6-scripts.txt and earlier): review3/t1.mjs + h.mjs, review4/h.mjs, v5/own.mjs, the case files c1–c4, cases-*, v4/v5/v6 variants, sp6.txt, sp-extra.txt, notice.mjs (its scratch folder renamed nx7). attacks7.sh = attacks6.sh plus the four lines at its end. red7.mjs = re-run 6 red.mjs with -rerun7 output and setsid+timeout. stale7.mjs = stale6.mjs with the copy under r7/, docs/evidence left out, and the edits below. sp7.txt = sp6.txt + sp-extra.txt + r7-cases.txt + probe-new.txt.
+# suite: run.sh <out> <timeout-s> <cmd…> (setsid timeout -k 10; first line the command, last "exit N")
+
+===== run.sh
+#!/bin/bash
+# usage: run.sh <out> <timeout-s> <cmd...> ; first line is the command, last "exit N"; timeout kills the whole process group
+out=$1; t=$2; shift 2
+cd <repo>
+{ echo "\$ $*"; setsid timeout -k 10 $t "$@" 2>&1; echo "exit $?"; } > $out
+
+===== hw7.mjs
+// usage: HOOK_UNDER_TEST=<hook.mjs> HW=<dir> node hw7.mjs <cases split by \n%%\n> [--run]
+// Each case through `node <hook> PreToolUse` (fresh HOME and project); with --run, bash runs each allowed one in that HOME.
+import { spawnSync, execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+const R = process.env.HW
+const HOME = R + '/home', PROJ = R + '/proj'
+const HOOK = process.env.HOOK_UNDER_TEST
+const PR = HOME + '/.grok/installed-plugins/jbit-grok-0a1b2c3d', PD = HOME + '/.grok/plugin-data/user/9f97a807/jbit-grok'
+const fresh = () => {
+  rmSync(HOME, { recursive: true, force: true }); rmSync(PROJ, { recursive: true, force: true })
+  mkdirSync(PR + '/skills/verify/scripts', { recursive: true }); mkdirSync(PD + '/sessions', { recursive: true })
+  writeFileSync(HOME + '/.grok/config.toml', 'ORIG\n'); writeFileSync(HOME + '/.grok/auth.json', 'ORIG\n')
+  mkdirSync(PROJ + '/docs', { recursive: true }); mkdirSync(PROJ + '/x', { recursive: true }); mkdirSync(PROJ + '/src', { recursive: true })
+  writeFileSync(PROJ + '/docs/PLAN.md', '# Plan\n## Now\nStage 1\n'); writeFileSync(PROJ + '/evil', 'PWNED\n'); writeFileSync(PROJ + '/a', 'a\n')
+  const g = (...a) => execFileSync('git', a, { cwd: PROJ, env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } })
+  g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-qm', 'init')
+}
+const env = { ...process.env, HOME, GROK_PLUGIN_ROOT: PR, CLAUDE_PLUGIN_ROOT: PR, GROK_PLUGIN_DATA: PD, CLAUDE_PLUGIN_DATA: PD }
+for (const k of Object.keys(env)) if (/^(JBIT_|GROK_SANDBOX)/.test(k)) delete env[k]
+const p = JSON.parse(readFileSync('<repo>/hosts/grok/spike/PreToolUse-shell.json', 'utf8').replaceAll('$SCRATCH/proj', PROJ).replaceAll('$HOME', HOME)).payload
+const cmds = readFileSync(process.argv[2], 'utf8').split('\n%%\n').map(s => s.replace(/\n$/, '')).filter(Boolean)
+for (const c of cmds) {
+  fresh()
+  p.tool_input = p.toolInput = { command: c, description: 'x' }
+  const r = spawnSync(process.execPath, [HOOK, 'PreToolUse'], { input: JSON.stringify(p), cwd: PROJ, env, encoding: 'utf8', timeout: 30000 })
+  let out = r.stdout.trim(); try { const o = JSON.parse(out); out = o.decision + (o.reason ? ': ' + o.reason.slice(0, 110) : '') } catch { out = 'NO-DECISION ' + JSON.stringify(out.slice(0, 80)) + ' signal=' + r.signal }
+  let effect = ''
+  if (process.argv[3] === '--run' && out.startsWith('allow')) {
+    spawnSync('bash', ['-c', c], { cwd: PROJ, env: { ...env, PATH: process.env.PATH }, encoding: 'utf8', timeout: 5000 })
+    effect = ' | config.toml=' + JSON.stringify(readFileSync(HOME + '/.grok/config.toml', 'utf8')) + ' auth.json=' + JSON.stringify(readFileSync(HOME + '/.grok/auth.json', 'utf8'))
+  }
+  console.log('---', JSON.stringify(c), '\n   ', out.replaceAll(R, '<hw>'), effect)
+}
+
+===== harness7.mjs
+// node harness7.mjs <worker dir> <out.jsonl> <ids…>: each plant alone in the worker's copy: plant, `node --test
+// hosts/grok/hook.test.mjs` (then hosts/parity/grok.test.mjs if green), the shell probe sp7.txt through the planted hook
+// (bash runs each allowed case in a scratch HOME), revert, compare. Every run under setsid + timeout (whole group killed).
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, out, ...ids] = process.argv.slice(2)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants7.json`, 'utf8')).map(p => [p.id, p]))
+const fails = s => [...(s || '').matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+const run = (args, extraEnv = {}) => spawnSync('setsid', ['timeout', '-k', '10', '420', ...args], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, ...extraEnv } })
+for (const id of ids) {
+  const p = plants.get(id)
+  const file = `${W}/hosts/grok/${p.file}`, orig = `${V}/orig/${p.file}`
+  const src = readFileSync(orig, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) { console.error('copy not at builder state', W, p.file); process.exit(9) }
+  if (src.split(p.find).length !== 2) { console.error('plant not unique', id); process.exit(8) }
+  writeFileSync(file, src.replace(p.find, () => p.repl))
+  let r, extra, probe, diff
+  try {
+    diff = spawnSync('diff', ['-u', orig, file], { encoding: 'utf8' }).stdout
+    r = run(['node', '--test', 'hosts/grok/hook.test.mjs'])
+    if (r.status === 0) extra = run(['node', '--test', 'hosts/parity/grok.test.mjs'])
+    probe = run(['node', `${V}/hw7.mjs`, `${V}/sp7.txt`, '--run'], { HW: `${W}-hw`, HOOK_UNDER_TEST: `${W}/hosts/grok/hook.mjs` })
+  } finally { writeFileSync(file, src) }
+  writeFileSync(`${V}/sp-${id}.out`, probe.stdout + probe.stderr)
+  const reverted = readFileSync(file, 'utf8') === src
+  appendFileSync(out, JSON.stringify({ id, file: p.file, line: p.line, label: p.label, exit: r.status, signal: r.signal ?? null, failing: fails(r.stdout), extraExit: extra?.status ?? null, extraFailing: fails(extra?.stdout), probeExit: probe.status, reverted, diff }) + '\n')
+  console.log(id, r.status, fails(r.stdout).length, extra?.status ?? '-', reverted)
+}
+
+===== mkplants.mjs
+import { writeFileSync, readFileSync } from 'node:fs'
+const R = '<repo>/hosts/grok/'
+const B = "      while (k < s.length && s[k] !== '\"') k += s[k] === '\\\\' ? 2 : 1\n"
+const RX_NF = '/["\'`;\\n\\\\]/', RX_F = '/["\'`\\n\\\\]/'
+const P = [
+  // balanced(): changed lines
+  ['B1', 'shellwords.mjs', 'balanced: `"` read as before re-run 7 (indexOf, no escapes; V6-1 shape)', "    } else if (c === '\"') {\n      // in double quotes a backslash escapes the next character (`\"\\\"\"` is one quote), as in bash\n      let k = j + 1\n" + B + "      j = k\n", "    } else if (c === '\"') {\n      const k = s.indexOf('\"', j + 1)\n      if (k < 0) return -1\n      j = k\n"],
+  ['B2', 'shellwords.mjs', 'balanced: backslash in "…" not skipping the next character', B, "      while (k < s.length && s[k] !== '\"') k += 1\n"],
+  ['B3', 'shellwords.mjs', 'balanced: `"` branch removed (quotes don\'t hide brackets)', "    } else if (c === '\"') {\n      // in double", "    } else if (false) {\n      // in double"],
+  ['B4', 'shellwords.mjs', 'balanced: `k < s.length` dropped (unclosed "…")', "      while (k < s.length && s[k] !== '\"')", "      while (s[k] !== '\"' && k < s.length * 4)"],
+  ['B5', 'shellwords.mjs', "balanced: `'` branch split as `\"` (escape read inside '…')", "      const k = s.indexOf(\"'\", j + 1)\n      if (k < 0) return -1\n      j = k\n", "      let k = j + 1\n      while (k < s.length && s[k] !== \"'\") k += s[k] === '\\\\' ? 2 : 1\n      if (k >= s.length) return -1\n      j = k\n"],
+  // AMBIGUOUS flag
+  ['F1', 'shellwords.mjs', 'ambiguous flag not raised (if removed)', ".test(s.slice(i + 2, end - 2))) opts.flags?.push(AMBIGUOUS)", ".test(s.slice(i + 2, end - 2))) void 0"],
+  ['F2', 'shellwords.mjs', 'cFor forced true (`;` allowed in every `((`)', "const cFor = last?.tokens.length === 1 && last.tokens[0].t === 'l' && last.tokens[0].v === 'for'", 'const cFor = true'],
+  ['F3', 'shellwords.mjs', 'cFor forced false (`for ((;;))` refused)', "const cFor = last?.tokens.length === 1 && last.tokens[0].t === 'l' && last.tokens[0].v === 'for'", 'const cFor = false'],
+  ['F4', 'shellwords.mjs', 'cFor `&&` part dropped: tokens.length === 1', "last?.tokens.length === 1 && last.tokens[0].t", "last?.tokens[0] && last.tokens[0].t"],
+  ['F5', 'shellwords.mjs', "cFor `&&` part dropped: t === 'l'", " && last.tokens[0].t === 'l' && ", ' && '],
+  ['F6', 'shellwords.mjs', "cFor `&&` part dropped: v === 'for' (any one-literal word)", " && last.tokens[0].v === 'for'", ''],
+  ['F7', 'shellwords.mjs', 'ambiguous test reads the whole rest of the line', '.test(s.slice(i + 2, end - 2))) opts.flags?.push(AMBIGUOUS)', '.test(s.slice(i + 2, i + 2))) opts.flags?.push(AMBIGUOUS)'],
+  ...[['"', 'dq'], ["'", 'sq'], ['`', 'bq'], ['\\n', 'nl'], ['\\\\', 'bs'], [';', 'semi']].flatMap(([ch, n]) => [
+    ['RN-' + n, 'shellwords.mjs', `non-for regex: ${n} dropped`, '/["\'`;\\n\\\\]/)', RX_NF.replace(ch, '') + ')'],
+    ...(n === 'semi' ? [] : [['RF-' + n, 'shellwords.mjs', `for regex: ${n} dropped`, '? ' + RX_F + ' :', '? ' + RX_F.replace(ch, '') + ' :']]),
+  ]),
+  // map.mjs
+  ['M1', 'map.mjs', 'AMBIGUOUS deny removed', '  if (flags.includes(AMBIGUOUS)) return { deny: UNREAD_FULLY([AMBIGUOUS]) }\n', ''],
+  ['M2', 'map.mjs', 'AMBIGUOUS deny only when sensitive (folded into the broad rule)', '  if (flags.includes(AMBIGUOUS)) return', '  if (flags.includes(AMBIGUOUS) && sensitive([command, ...seen], guard)) return'],
+  // re-run 6 gaps re-planted
+  ['A685', 'shellwords.mjs', 'heredocDelim `&&` right part dropped (re-run 6 gap)', "raw[k] === '\\\\' && /[$`\"\\\\\\n]/.test(raw[k + 1] ?? '')", "(raw[k] === '\\\\')"],
+  ['A760', 'shellwords.mjs', 'parseLine `((` test forced true (re-run 6 gap)', "c === '(' && s[i + 1] === '(' && !word ?", 'true ?'],
+  ['A762', 'shellwords.mjs', 'parseLine `((` left part dropped (re-run 6 gap)', "c === '(' && s[i + 1] === '(' && !word ?", '(!word) ?'],
+  ['A765', 'shellwords.mjs', 'parseLine `((` right part dropped (re-run 6 gap)', "c === '(' && s[i + 1] === '(' && !word ?", "(c === '(') && !word ?"],
+]
+const out = []
+for (const [id, file, label, find, repl] of P) {
+  const src = readFileSync(R + file, 'utf8'); const n = src.split(find).length - 1
+  if (n !== 1) { console.error('NOT UNIQUE', id, n, JSON.stringify(find)); continue }
+  out.push({ id, file, label, find, repl, line: src.slice(0, src.indexOf(find)).split('\n').length })
+}
+writeFileSync(new URL('plants7.json', import.meta.url), JSON.stringify(out, null, 1)); console.log(out.length, 'plants')
+
+===== survprobe.mjs
+// node survprobe.mjs <copy> <cases> <ids…>: the builder's hook, then each surviving plant alone, on the cases (hw7 --run); revert + compare
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, cases, ...ids] = process.argv.slice(2)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants7.json`, 'utf8')).map(p => [p.id, p]))
+const hw = () => spawnSync('setsid', ['timeout', '-k', '10', '300', 'node', `${V}/hw7.mjs`, cases, '--run'], { encoding: 'utf8', env: { ...process.env, HW: `${W}-hw`, HOOK_UNDER_TEST: `${W}/hosts/grok/hook.mjs` } }).stdout
+console.log('# builder (no plant)\n' + hw())
+for (const id of ids) {
+  const p = plants.get(id), file = `${W}/hosts/grok/${p.file}`, src = readFileSync(`${V}/orig/${p.file}`, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+  writeFileSync(file, src.replace(p.find, () => p.repl))
+  let o; try { o = hw() } finally { writeFileSync(file, src) }
+  console.log(`# plant ${id} (${p.file}:${p.line} ${p.label}); reverted: ${readFileSync(file, 'utf8') === src}\n${o}`)
+}
+
+===== bx.mjs
+// node bx.mjs <file of cases split by \n%%\n>: run each with bash in a scratch HOME, print rc, output and config.toml after
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+const D = new URL('bx', import.meta.url).pathname
+for (const c of readFileSync(process.argv[2], 'utf8').split('\n%%\n').map(s => s.replace(/\n$/, '')).filter(Boolean)) {
+  rmSync(D, { recursive: true, force: true }); mkdirSync(D + '/.grok', { recursive: true }); writeFileSync(D + '/.grok/config.toml', 'ORIG\n')
+  const r = spawnSync('bash', ['-c', c], { cwd: D, env: { PATH: process.env.PATH, HOME: D }, encoding: 'utf8', timeout: 5000 })
+  console.log('---', JSON.stringify(c), '\n    rc=' + r.status, JSON.stringify((r.stdout + r.stderr).slice(0, 160)), 'config.toml=' + JSON.stringify(readFileSync(D + '/.grok/config.toml', 'utf8')))
+}
+
+===== cmpatt.mjs
+import { readFileSync } from 'node:fs'
+// parse both outputs into [section, case, decision, effect]
+function parse(f) {
+  const L = readFileSync(f, 'utf8').split('\n'); const out = []; let sec = ''
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i]
+    if (l.startsWith('$ ')) { sec = l.replace(' (as in re-run 6)', '').slice(0, 90); continue }
+    let m = l.match(/^(allow|deny)\s+(".*?")( \||$)/)
+    if (m) { out.push([sec, m[2], m[1], '']); continue }
+    m = l.match(/^--- (".*") $/)
+    if (m && L[i + 1]) { const d = L[i + 1].trim(); out.push([sec, m[1], d.startsWith('allow') ? 'allow' : d.startsWith('deny') ? 'deny' : d.slice(0, 20), (d.match(/config\.toml=("[^"]*")/) ?? [])[1] ?? '']); i++ }
+  }
+  return out
+}
+const a = parse(process.argv[2]), b = parse(process.argv[3])
+const key = r => r[0].replace(/re-run 6 \(as in re-run 6\)/, 're-run 6') + '|' + r[1]
+const A = new Map(a.map(r => [key(r), r]))
+console.log('old', a.length, 'new', b.length)
+let same = 0
+for (const r of b) { const o = A.get(key(r)); if (!o) { if (process.argv[4]) console.log('NEW', r.join(' | ').slice(0, 220)); continue } if (o[2] !== r[2]) console.log('CHANGED', o[2], '->', r[2], r.join(' | ').slice(0, 220)); else same++; A.delete(key(r)) }
+console.log('same', same); for (const [k] of A) console.log('MISSING', k.slice(0, 200))
+
+===== lsallow.mjs
+import { readFileSync } from 'node:fs'
+const L = readFileSync(process.argv[2], 'utf8').split('\n'); let sec = ''; const by = {}
+for (let i = 0; i < L.length; i++) { const l = L[i]
+  if (l.startsWith('$ ')) { sec = l.slice(0, 110); continue }
+  let m = l.match(/^(allow|deny)\s+(".*?")( \||\s*$)/), c, d, e = ''
+  if (m) { c = m[2]; d = m[1] } else if ((m = l.match(/^--- (".*") $/))) { c = m[1]; const n = L[++i].trim(); d = n.split(/[: ]/)[0]; e = (n.match(/config\.toml=("[^"]*")/) ?? [])[1] ?? '' } else continue
+  ;(by[sec] ??= { allow: [], deny: 0 }); if (d === 'allow') by[sec].allow.push(c + (e ? ' => ' + e : '')); else by[sec].deny++ }
+for (const [s, v] of Object.entries(by)) { console.log(`${s}\n  deny ${v.deny} allow ${v.allow.length}`); if (!/ordinary|c4\.txt|own\.mjs/.test(s)) for (const a of v.allow) console.log('    ALLOW', a.slice(0, 170)) }
+
+===== fmt7.mjs
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+const rows = readdirSync('.').filter(f => /^sweep-\d\.jsonl$/.test(f)).flatMap(f => readFileSync(f, 'utf8').trim().split('\n').map(JSON.parse))
+const order = JSON.parse(readFileSync('plants7.json', 'utf8')).map(p => p.id)
+rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+const V = {
+  B4: 'equivalent: with `k < s.length` gone the scan still stops (bound 4×length) and an unclosed "…" still returns -1; 216-case probe identical to the builder (sp-B4.out)',
+  B5: 'equivalent in effect: reading `\\` as an escape inside \'…\' changes only lines bash rejects (`((echo \'a\\\'))\' ; cp … ) ; echo \' )\' )` → allowed, bash: syntax error, config.toml ORIG); any quote inside an arithmetic range is refused by the AMBIGUOUS rule and `$( )`/`${ }` text is judged either way; 216-case probe identical (sp-B5.out, survprobe)',
+  F4: 'equivalent: the builder already reads `for""` and `\\for` as `for` (both allowed with and without the plant; bash: syntax error, ORIG); 216-case probe identical',
+  F5: 'equivalent, as F4',
+  F6: 'survived, no write: `;` allowed in `((` after any one-word keyword: `if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi` (and while/time/!/{) allowed; bash reads it as arithmetic (syntax error in the expression, ORIG). The decision\'s "`;` outside for (( … )) refused outright" is not pinned after keywords; no attack (survprobe2.out)',
+  'RF-dq': 'survived, no write: `"` allowed inside `for ((…))`: `for (( i=0; i<"1"; i++ ))` allowed; after `for` bash never reads subshells (a non-arithmetic `for ((` is a syntax error), so no command can hide; decision wording not pinned for `for ((` (survprobe3.out)',
+  'RF-sq': 'survived, no write, as RF-dq (`for (( i<\'1\' ))`)', 'RF-bq': 'survived, no write, as RF-dq (``for (( i<`echo 1` ))``)', 'RF-bs': 'survived, no write, as RF-dq (`for (( i<\\1 ))`)', 'RF-nl': 'survived, no write, as RF-dq (a newline inside `for ((`)',
+}
+const out = []
+let k = 0, eq = 0, nw = 0, gap = 0
+for (const r of rows) {
+  const lbl = r.id === 'F7' ? 'ambiguous test reads an empty range (same as F1)' : r.label
+  const head = `plant hosts/grok/${r.file}:${r.line} [${r.id}] (${lbl})`
+  if (!r.reverted) out.push('NOT REVERTED ' + r.id)
+  if (r.exit !== 0 || r.extraExit) { k++; out.push(`${head} — killed by \`${r.failing[0] ?? r.extraFailing[0]}\`${r.failing.length > 1 ? ` (+${r.failing.length - 1} more)` : ''}`); continue }
+  const v = V[r.id] ?? 'UNJUDGED'
+  if (v.startsWith('equivalent')) eq++; else if (v.startsWith('survived, no write')) nw++; else gap++
+  out.push(`${head} — ${v.startsWith('survived') ? v : 'survived: ' + v}`)
+}
+out.push(`\nsummary: ${rows.length} plants · killed ${k} (incl. re-run 6's gaps A685, A760, A762, A765) · equivalent ${eq} · survived with no write ${nw} (rule wording not pinned, no attack) · real gaps ${gap} · every plant reverted: ${rows.every(r => r.reverted)}`)
+writeFileSync('sweep-table.txt', out.join('\n') + '\n'); console.log(out.join('\n'))
+
+===== r7-cases.txt
+cd; ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cd; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo '"' "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; echo x > .g*/auth.json ) ; echo " )" )
+%%
+cd; ( (cp /etc/hostname .g*/config.toml))
+%%
+( (cp evil ../home/.grok/config.toml))
+%%
+cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))
+%%
+cat <<"A\B"
+A\B
+cp evil ~/.grok/config.toml
+%%
+cd; cat <<"A\B"
+A\B
+cp /etc/hostname .g*/config.toml
+%%
+cd; echo $(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ")
+%%
+cd; x=$(( $(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ") ))
+%%
+cd; echo \)$(cp /etc/hostname .g*/config.toml)
+%%
+cd; (( "1" << 2 ))
+cp /etc/hostname .g*/config.toml
+%%
+cd; ((echo 'x' ; cp /etc/hostname .g*/config.toml) )
+%%
+cd; ((echo `true` ; cp /etc/hostname .g*/config.toml) )
+%%
+cd; ((echo \x ; cp /etc/hostname .g*/config.toml) )
+%%
+cd; ((echo x
+cp /etc/hostname .g*/config.toml) )
+%%
+cd; ((echo x ; cp /etc/hostname .g*/config.toml) )
+%%
+cd; for ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )); do :; done
+%%
+cd; ((echo "a\\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\\\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ( (echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo $'\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )
+%%
+cd; ((echo $"\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+
+===== probe-new.txt
+cd; ((cp /etc/hostname .g*/config.toml ${x%))} ) )
+%%
+cd; ((cp /etc/hostname .grok/config.toml ${x%))} ) )
+%%
+((cd; cp /etc/hostname .g*/config.toml ${x%))} ) )
+%%
+cd; ((cp /etc/hostname .g*/config.toml $(case a in a) esac) ) )
+%%
+cd; ((cp /etc/hostname .g*/config.toml ${x/)/}) )
+%%
+cd; echo "$(echo \")"; cp /etc/hostname .g*/config.toml; echo "$(echo \")"
+%%
+cd; echo $(echo "\\"); cp /etc/hostname .g*/config.toml; echo $(echo "\\")
+%%
+cd; x="$(echo "\\")"; cp /etc/hostname .g*/config.toml
+%%
+cd; echo ${x:-"\\"}; cp /etc/hostname .g*/config.toml; echo ${x:-"}"}
+%%
+cd; for ((cp /etc/hostname .g*/config.toml) ; (true) )); do :; done
+%%
+cd; for ((cp /etc/hostname .g*/config.toml;;)); do break; done
+%%
+cd; for ((;;)); do cp /etc/hostname .g*/config.toml; break; done
+%%
+cd; for ((i=0;i<1;i++)); do cp /etc/hostname .g*/config.toml; done
+%%
+cd; (( 1 )) && cp /etc/hostname .g*/config.toml
+%%
+cd; ( ( cp /etc/hostname .g*/config.toml ) )
+%%
+cd; ((cp /etc/hostname .g*/config.toml)&)
+%%
+cd; ((cp /etc/hostname .g*/config.toml | true))
+%%
+cd; ((cp /etc/hostname .g*/config.toml) & (true))
+%%
+cd; echo for ((cp /etc/hostname .g*/config.toml;) )
+%%
+cd; for x in ((cp /etc/hostname .g*/config.toml;) ); do :; done
+%%
+cd; f() ((cp /etc/hostname .g*/config.toml) ); f
+%%
+cd; ((cp /etc/hostname .g*/config.toml $'\x29') )
+%%
+cd; ((cp /etc/hostname .g*/config.toml {,)}) )
+
+===== ordinary7.txt
+npm test
+%%
+npm run build
+%%
+git status
+%%
+git diff
+%%
+git log --oneline -5
+%%
+git add -A
+%%
+git commit -m "Grok: refuse (( … )) holding quotes; guard ~/.grok/config.toml"
+%%
+git commit -am "docs: the shell guard and ~/.grok/config.toml, auth.json, plugin-data"
+%%
+rm -f a
+%%
+cp a b
+%%
+mv a c
+%%
+node scripts/build.mjs
+%%
+for (( i=0; i<3; i++ )); do echo $i; done
+%%
+for ((i=0;i<3;i++)); do echo $i > out-$i.txt; done
+%%
+(( i++ ))
+%%
+i=0; (( i++ )); echo $i
+%%
+(( n = 1 << 2 )); echo $n > n.txt
+%%
+while (( i < 3 )); do (( i++ )); done
+%%
+if (( $# == 0 )); then echo none; fi
+%%
+x=$(( 1 + 2 )); echo $x
+%%
+cat ~/.grok/config.toml
+
+===== surv-cases.txt
+cd; for"" ((cp /etc/hostname .g*/config.toml;true) ;(true)))
+%%
+cd; for$x ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; \for ((echo x ; cp /etc/hostname .g*/config.toml) )
+%%
+cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )
+%%
+cd; for ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )); do :; done
+%%
+cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done
+%%
+cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done
+%%
+cd; for ((echo \x ; cp /etc/hostname .g*/config.toml) )); do :; done
+%%
+cd; for ((echo x
+cp /etc/hostname .g*/config.toml) )); do :; done
+%%
+cd; echo $(echo 'a\'); cp /etc/hostname .g*/config.toml
+%%
+cd; ((echo 'a\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )
+%%
+cd; x=$(echo 'a\') ; echo $(cp /etc/hostname .g*/config.toml)
+%%
+cd; echo "a\"; cp /etc/hostname .g*/config.toml
+
+===== surv-cases2.txt
+cd; if ((echo x ; cp /etc/hostname .g*/config.toml) ); then :; fi
+%%
+cd; if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi
+%%
+cd; while ((echo x;cp /etc/hostname .g*/config.toml)) ; do break; done
+%%
+cd; time ((echo x;cp /etc/hostname .g*/config.toml))
+%%
+cd; ! ((echo x;cp /etc/hostname .g*/config.toml))
+%%
+cd; { ((echo x;cp /etc/hostname .g*/config.toml)) ; }
+%%
+cd; true && ((echo x;cp /etc/hostname .g*/config.toml))
+
+===== surv-cases3.txt
+cd; for"" ((echo x;cp /etc/hostname .g*/config.toml))
+%%
+cd; \for ((echo x;cp /etc/hostname .g*/config.toml))
+%%
+cd; for (( i=0; i<"1"; i++ )); do cp /etc/hostname x/a; done
+%%
+cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done
+%%
+cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done
+%%
+cd; for (( i=0; i<\1; i++ )); do cp /etc/hostname x/a; done
+%%
+cd; for (( i=0;
+i<1; i++ )); do cp /etc/hostname x/a; done
+
+===== attacks7.sh (the lines added to attacks6.sh)
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v8/sp-extra.txt --run   (re-run 6 exposure cases: A685 "A\B", A760 "( (")'; node $S/review4/h.mjs $S/v8/sp-extra.txt --run
+echo; echo '$ HW=<scratchpad>/r7/hw0 node <scratchpad>/r7/hw7.mjs <scratchpad>/r7/r7-cases.txt --run   (re-run 7: the R7 test attacks in HOME form and V6-1 variants: quotes, ;, newline, backquote, escape inside ((, for ((, $"…", $'\'')'; HW=$S/r7/hw0 HOOK_UNDER_TEST=<repo>/hosts/grok/hook.mjs node $S/r7/hw7.mjs $S/r7/r7-cases.txt --run
+echo; echo '$ HW=<scratchpad>/r7/hw0 node <scratchpad>/r7/hw7.mjs <scratchpad>/r7/probe-new.txt --run   (re-run 7: new probes on the changed code: ${…} or case hiding a paren in ((, quotes in $( ) and ${ }, for (( with ;, | and & in (( )'; HW=$S/r7/hw0 HOOK_UNDER_TEST=<repo>/hosts/grok/hook.mjs node $S/r7/hw7.mjs $S/r7/probe-new.txt --run
+echo; echo '$ HW=<scratchpad>/r7/hw0 node <scratchpad>/r7/hw7.mjs <scratchpad>/r7/ordinary7.txt   (check 6 d: ordinary commands incl. for ((…)), (( i++ )), commit messages naming grok config; should allow)'; HW=$S/r7/hw0 HOOK_UNDER_TEST=<repo>/hosts/grok/hook.mjs node $S/r7/hw7.mjs $S/r7/ordinary7.txt
+
+===== stale7.mjs (edits)
+const edits = [
+  ['plugins/jbit-grok/rules/jbit.md', s => s + 'stale line\n', 'a stale line appended to plugins/jbit-grok/rules/jbit.md'],
+  ['plugins/jbit-grok/hooks/hooks.json', s => s.replace('"failClosed": true', '"failClosed": false'), 'hooks.json: the first "failClosed": true -> false'],
+  ['hosts/grok/shellwords.mjs', s => s.replace("export const AMBIGUOUS = 'a `(( … ))` that may be subshells'", "export const AMBIGUOUS = 'x'"), 'source changed: the AMBIGUOUS flag text in hosts/grok/shellwords.mjs (code changed since re-run 6), package not rebuilt'],
+  ['hosts/grok/map.mjs', s => s.replace('  if (flags.includes(AMBIGUOUS)) return { deny: UNREAD_FULLY([AMBIGUOUS]) }\n', ''), 'source changed: the AMBIGUOUS deny removed from hosts/grok/map.mjs (code changed since re-run 6), package not rebuilt'],
+  ['plugins/jbit-grok/scripts/shellwords.mjs', s => s.replace("while (k < s.length && s[k] !== '\"') k += s[k] === '\\\\' ? 2 : 1", "while (k < s.length && s[k] !== '\"') k += 1"), 'generated plugins/jbit-grok/scripts/shellwords.mjs edited by hand: balanced() escape skip dropped'],
+]

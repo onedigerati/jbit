@@ -1,0 +1,26 @@
+$ node probe.mjs <case>   (unmodified code: each crafted input is denied)
+no-tool-name: {"decision":"deny","reason":"JBIT blocked this call: the hook couldn't read which tool it is (no `tool_name` on the event), and a call it can't check doesn't run. Retry it; if it keeps failing, tell the user."}
+search-replace-no-old: {"decision":"deny","reason":"JBIT blocked this `search_replace` call: it couldn't read its input (no `old_string` and `new_string` strings), and a call it can't check doesn't run. Retry with the documented input."}
+windows-path: {"decision":"deny","reason":"JBIT blocked this `write` call: `C:\\x\\.grok\\config.toml` is a Windows-style path (a backslash or a drive letter), which the hook can't resolve against the project to check the plan's gates. Use a forward-slash path."}
+cwd-is-file: {"decision":"deny","reason":"JBIT blocked `write`: the hook couldn't tell which project this is (no usable `cwd` on the event), so it can't check the plan's gates and fails closed."}
+plugin-data-outside-grok: {"decision":"deny","reason":"JBIT blocked this call: it writes to Grok's own config or sign-in (`<scratch>/p-N44yFI/pdata/state.json`): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/
+own-capture-fake-node: {"decision":"deny","reason":"JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.grok/config.toml` holds the enabled and disabled plugins and the hooks, `~/.grok/auth.json` the sign-in, `~/.grok/installed-plugins/` the plugins themselves and `~/.grok/plugin-data/` 
+relink-child: before relink: {"decision":"deny","reason":"JBIT autopilot is holding Stage 1 of 2 · A: its risk line nam
+after relink:  {"decision":"deny","reason":"JBIT autopilot is holding Stage 1 of 2 · A: its risk line nam
+
+$ (one guard removed at a time from hosts/grok/*.mjs, the same input run, the file copied back)
+[guard removed: hosts/grok/handler.mjs:137 no tool_name deny removed] reverted=true
+  no-tool-name: {"decision":"allow"}
+[guard removed: hosts/grok/map.mjs:417 search_replace: `old_string` part dropped] reverted=true
+  search-replace-no-old: {"decision":"allow"}
+[guard removed: hosts/grok/map.mjs:382 at(): Windows path deny removed] reverted=true
+  windows-path: {"decision":"allow"}
+[guard removed: hosts/grok/handler.mjs:47 projectDir: isDirectory check dropped] reverted=true
+  cwd-is-file: {"decision":"allow"}
+[guard removed: hosts/grok/map.mjs:91 protectedPath: plugin data check removed] reverted=true
+  plugin-data-outside-grok: {"decision":"allow"}
+[guard removed: hosts/grok/map.mjs:205 runsOwnCapture: node check removed] reverted=true
+  own-capture-fake-node: {"decision":"allow"}
+[guard removed: hosts/grok/handler.mjs:235 SubagentStart: first-link-stands removed] reverted=true
+  relink-child: before relink: {"decision":"deny","reason":"JBIT autopilot is holding Stage 1 of 2 · A: its risk line nam
+  after relink:  {"decision":"allow"}

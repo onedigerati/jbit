@@ -1,0 +1,306 @@
+$ node --test hosts/grok/hook.test.mjs   (after reverting the red plant: cp <copy> hosts/grok/map.mjs)
+$ cmp <copy> hosts/grok/map.mjs
+cmp exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+status matches
+
+$ node --test hosts/grok/hook.test.mjs
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 14 - autopilot: an outward command is denied in the main session
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 19 - \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 20 - \#\# Now: the approving prompt's first PostToolUse no longer says held
+ok 21 - \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 28 - S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+ok 29 - S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+ok 30 - S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+ok 31 - S2: the guard compares paths in any letter case
+ok 32 - S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+ok 33 - S4: a call whose input Grok cut short is refused unless the tool is read-only
+ok 34 - C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+ok 35 - C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+ok 36 - C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+ok 37 - C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+ok 38 - C7: capability.json names Grok's skill form
+ok 39 - verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+ok 40 - verify: bad calls are denied with their own reasons
+ok 41 - verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+ok 42 - verify: a linked child's call with no subagent marks is still judged in the parent's session
+ok 43 - verify: a chain of subagents deeper than the hook follows is judged strictly
+ok 44 - verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+ok 45 - R2 A: any command whose word could reach a protected place is refused; read-only commands are not
+ok 46 - R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused
+ok 47 - R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)
+ok 48 - R2 D: git pointed at a protected place through its environment is refused
+ok 49 - R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold
+ok 50 - R2 F: ordinary commands are not refused; an unset variable where a path goes still is
+ok 51 - R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command
+ok 52 - R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call
+ok 53 - R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks
+ok 54 - R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script
+# tests 54
+# pass 54
+# fail 0
+exit 0
+
+# guards, one plant each, run in a byte-identical copy of the repo (8 copies in parallel; hosts/grok/*.mjs compared with the builder's before every plant, restored and compared after): node --test hosts/grok/hook.test.mjs, then hosts/parity/grok.test.mjs for a survivor
+# 201 plants: 138 killed, 45 survived with an exposing input (gap), 18 survived as equivalent
+guard map.mjs:81 (INSIDE: config.toml dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+6 more)
+guard map.mjs:81 (INSIDE: auth.json dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+7 more)
+guard map.mjs:81 (INSIDE: managed_config dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`
+guard map.mjs:81 (INSIDE: requirements.toml dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`
+guard map.mjs:81 (INSIDE: .config-init.lock dropped) — survived: gap, `echo x > ~/.grok/.config-init.lock` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:81 (INSIDE: installed-plugins dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+2 more)
+guard map.mjs:81 (INSIDE: plugin-data dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+4 more)
+guard map.mjs:81 (INSIDE: `[^/]*$` suffix tightened to `$`) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+1 more)
+guard map.mjs:91 (protectedPath: any-.grok test removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+9 more)
+guard map.mjs:90 (protectedPath: lower-case dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+3 more)
+guard map.mjs:90 (protectedPath: normalize dropped) — survived: equivalent, every caller passes an already resolved (normalized) path
+guard map.mjs:93 (protectedPath: GROK_HOME loop return removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+1 more)
+guard map.mjs:96 (protectedPath: plugin folders return false) — killed by `verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node` (+1 more)
+guard map.mjs:96 (protectedPath: pluginData spelling dropped) — killed by `verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node`
+guard map.mjs:96 (protectedPath: pluginRoot spelling dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:96 (protectedPath: `p === d` part dropped) — survived: gap, `write <fx>/pd` allowed with the plant, denied by the builder's code (6 probe cases)
+guard map.mjs:77 (spellings: real path dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:111 (grokSub: value flag skip removed) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:116 (grokSub: reads exemption widened to config/login/logout) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:116 (grokSub: config subcommand never returned) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+4 more)
+guard map.mjs:395 (judgeShell: grok subcommand deny removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+4 more)
+guard map.mjs:231 (judgeShell: non-string deny removed) — survived: equivalent, mapTool only calls judgeShell with a non-empty string
+guard map.mjs:232 (judgeShell: depth deny removed) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:234 (judgeShell: IFS deny removed) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused` (+1 more)
+guard map.mjs:234 (judgeShell: IFS `IFS=` part dropped) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused` (+1 more)
+guard map.mjs:234 (judgeShell: IFS `$IFS` part dropped) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard map.mjs:234 (judgeShell: IFS `read … IFS` part dropped) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard map.mjs:249 (vars: leading assignments not collected) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard map.mjs:253 (vars: declare/export not collected) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:258 (vars: for-loop variable not collected) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard map.mjs:261 (vars: read/mapfile not collected) — killed by `R2 F: ordinary commands are not refused; an unset variable where a path goes still is`
+guard map.mjs:263 (vars: printf -v not collected) — killed by `R2 F: ordinary commands are not refused; an unset variable where a path goes still is`
+guard map.mjs:240 (vars: second round dropped) — survived: equivalent, a variable used before it is set reads as anything, which reaches every protected place anyway
+guard map.mjs:268 (vars: multiply-set var keeps only last value) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:282 (literalReaches: protectedPath return removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+10 more)
+guard map.mjs:284 (literalReaches: root/`.grok` return removed) — killed by `S1: `cd` into ~/.grok, however spelled, followed by any command is refused` (+3 more)
+guard map.mjs:284 (literalReaches: `sameSegs` part dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:284 (literalReaches: `/.grok$` part dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:285 (literalReaches: ancestor return removed) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:281 (literalReaches: real path not checked) — killed by `verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node` (+1 more)
+guard map.mjs:296 (patternReaches: symlinked lead not re-checked) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:298 (patternReaches: couldReach return removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+5 more)
+guard map.mjs:300 (patternReaches: wild .grok segment return removed) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:300 (patternReaches: `.grok` segment part dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:300 (patternReaches: `installed-plugins` segment part dropped) — survived: gap, `echo x > /a/.grok/installed-plugin?/x` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:300 (patternReaches: `plugin-data` segment part dropped) — survived: gap, `echo x > /a/.grok/plugin-dat?/x` allowed with the plant, denied by the builder's code (5 probe cases)
+guard map.mjs:300 (patternReaches: `!seg.wild` part dropped (wild seg counts)) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:307 (reaches: too-many-expansions return removed) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:312 (reaches: pattern return removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+8 more)
+guard map.mjs:318 (reaches: unknown-folder relative part dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:318 (reaches: literalReaches part dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+11 more)
+guard map.mjs:325 (assigned: `t !== a` part dropped (more strict)) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:325 (assigned: always false) — killed by `R2 D: git pointed at a protected place through its environment is refused`
+guard map.mjs:330 (redirect deny removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+7 more)
+guard map.mjs:336 (leading assignment deny removed) — killed by `R2 D: git pointed at a protected place through its environment is refused`
+guard map.mjs:346 (keywords not skipped) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard map.mjs:350 (wrappers not unwrapped) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+3 more)
+guard map.mjs:351 (xargs not marked as feeding) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard map.mjs:358 (env -S not split) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused` (+1 more)
+guard map.mjs:358 (env -S: `-S<glued>` part dropped) — survived: gap, `env -S"grok plugin uninstall x"` allowed with the plant, denied by the builder's code (9 probe cases)
+guard map.mjs:366 (xargs -I replace string not read) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:367 (wrapper option values not skipped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:370 (env assignment deny removed) — killed by `R2 D: git pointed at a protected place through its environment is refused`
+guard map.mjs:374 (env -S unreadable deny removed) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard map.mjs:376 (env -S inner deny ignored) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:386 (unreadable command name deny removed) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard map.mjs:402 (cd: reach deny removed) — killed by `S1: `cd` into ~/.grok, however spelled, followed by any command is refused` (+1 more)
+guard map.mjs:400 (cd -: folder kept known) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:401 (cd: bare cd not home) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:405 (cd: unreadable target keeps folder) — survived: gap, `cd "$(mktemp -d)"; echo x > a` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:409 (popd keeps folder) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:416 (declare/read assignment deny removed) — killed by `R2 D: git pointed at a protected place through its environment is refused`
+guard map.mjs:421 (nested shell: `!fed` part dropped) — survived: gap, `find . | xargs -I{} sh -c "echo {}"` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:425 (nested shell -c unreadable deny removed) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:426 (nested shell -c inner deny ignored) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard map.mjs:433 (nested shell stdin deny removed) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:433 (nested shell stdin: `-s` part dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:433 (nested shell stdin: no-file part dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:433 (nested shell stdin: /dev|/proc part dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:436 (eval unreadable deny removed) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard map.mjs:437 (eval inner deny ignored) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard map.mjs:443 (xargs-fed shell deny removed) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:445 (READS: writing-option exception dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:445 (READS: unreadable-option part dropped) — survived: gap, `less $x ~/.grok/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:158 (READ_WRITES: less pattern dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:158 (READ_WRITES: diff pattern dropped) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:447 (ownScript: never the plugin script (stricter)) — killed by `guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal` (+2 more)
+guard map.mjs:548 (ownScript: pluginRoot absence check removed) — survived: equivalent, with no plugin root set it throws (`trim(undefined)`), which the hook turns into a deny: `node <~/.grok/…>/capture.mjs …` is denied either way
+guard map.mjs:549 (ownScript: node name check removed) — killed by `verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node` (+1 more)
+guard map.mjs:550 (ownScript: PATH/alias/hash refusal removed) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:553 (ownScript: script match loosened to suffix) — survived: gap, `node <fx>/home/.grok/installed-plugins/jbit-grok-1/skills/verify/scripts/capture.mjs shot http://x --out docs/evidence/stage-1` allowed with the plant, denied by the builder's code (5 probe cases)
+guard map.mjs:555 (ownScript: report plan implied paths dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:455 (args: option skip widened (`=` part dropped)) — survived: gap, `cd ~ && foo --x=.grok` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:455 (args: option skip widened (`/` part dropped)) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:456 (args: echo/printf skip removed (stricter)) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard map.mjs:457 (args: git -m skip: `!fed` part dropped) — survived: gap, `echo a | xargs git commit -m ~/.grok/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:457 (args: git -m skip: base check dropped) — survived: gap, `tee -m ~/.grok/auth.json` allowed with the plant, denied by the builder's code (6 probe cases)
+guard map.mjs:458 (args: git -mX skip: base check dropped) — survived: gap, `foo --message=~/.grok/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:460 (args: into-folder deny removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+2 more)
+guard map.mjs:464 (args: main reach deny removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+11 more)
+guard map.mjs:464 (args: ancestor not counted) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:472 (into: source-in-folder deny removed) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:522 (into: `-t` part dropped) — survived: equivalent, `-t`'s folder is judged as an ordinary word with its ancestors either way (`cp -t ~ .grok`, `cp -t ~/.grok a` deny with the plant)
+guard map.mjs:449 (xargs: replace string not applied) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:449 (xargs: only own args judged) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard map.mjs:478 (subs: inner deny ignored) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard map.mjs:505 (candidates: `=` part not a candidate) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:511 (candidates: `:` parts not candidates) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard map.mjs:513 (candidates: glued option path not a candidate) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:514 (candidates: glued option path (non-literal) not a candidate) — survived: gap, `foo -o<fx>/g[h]/auth.json` allowed with the plant, denied by the builder's code (2 probe cases)
+guard map.mjs:191 (rootsOf: ~/.grok dropped) — survived: equivalent, spellings() of the same folder includes it
+guard map.mjs:191 (rootsOf: ~/.grok both spellings dropped) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard map.mjs:191 (rootsOf: GROK_HOME dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:191 (rootsOf: plugin data dropped) — survived: gap, `foo -o<fx>/p[d]/x` allowed with the plant, denied by the builder's code (2 probe cases)
+guard map.mjs:191 (rootsOf: plugin root dropped) — survived: gap, `echo x > <fx>/p[r]/x` allowed with the plant, denied by the builder's code
+guard map.mjs:196 (envVars: HOME not fixed (env HOME used)) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+3 more)
+guard map.mjs:197 (envVars: PWD not fixed) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:200 (envVars: unset reads as empty, not anything) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+4 more)
+guard map.mjs:214 (substitution: dirname/basename not read) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+1 more)
+guard map.mjs:216 (substitution: mktemp not read) — killed by `R2 F: ordinary commands are not refused; an unset variable where a path goes still is`
+guard map.mjs:218 (substitution: mktemp read as literal tmp (no glob)) — survived: gap, `cd "$(mktemp -d)"; echo x > a` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:210 (substitution: redirects ignored) — survived: equivalent, the substitution's text is judged as a line of its own, redirect included
+guard map.mjs:215 (substitution: pwd read whatever its args) — survived: gap, `echo x > $(pwd x)/..` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:635 (mapTool shell cwd: deny removed) — killed by `verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node` (+1 more)
+guard map.mjs:635 (mapTool shell cwd: protectedPath part dropped) — survived: equivalent, inRoots() and the `.grok` test cover every folder protectedPath() does
+guard map.mjs:635 (mapTool shell cwd: inRoots part dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:635 (mapTool shell cwd: .grok regex part dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:629 (mapTool shell cwd: working dir keys ignored) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (+3 more)
+guard map.mjs:631 (mapTool shell cwd: not home-expanded) — survived: gap, `wd working_directory=~/../gh npx foo` allowed with the plant, denied by the builder's code (18 probe cases)
+guard map.mjs:621 (at(): protected path deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (+3 more)
+guard map.mjs:623 (at(): resolvedPath deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan`
+guard map.mjs:623 (at(): resolvedPath real path not read) — survived: gap, `write abs resolvedPath g/auth.json` allowed with the plant, denied by the builder's code (6 probe cases)
+guard map.mjs:619 (at(): ~ not expanded) — survived: gap, `write $HOME/../gh/config.toml` allowed with the plant, denied by the builder's code (12 probe cases)
+guard map.mjs:572 (homeExpanded: `$HOME` alternatives dropped) — survived: gap, `write $HOME/../gh/config.toml` allowed with the plant, denied by the builder's code (8 probe cases)
+guard map.mjs:588 (inRoots: always false) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard map.mjs:684 (unknown tool: protected-name deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (+2 more)
+guard map.mjs:604 (namesProtected: protectedPath part dropped) — survived: gap, `unknown {"path":"/a/.grok/auth.json"}` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:604 (namesProtected: inRoots part dropped) — survived: gap, `unknown {"path":"${GROK_HOME}/x"}` allowed with the plant, denied by the builder's code (6 probe cases)
+guard map.mjs:604 (namesProtected: .grok part dropped) — survived: gap, `unknown {"path":"/a/.grok"}` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:598 (namesProtected: ~ not expanded) — survived: gap, `unknown {"path":"~/../gh/auth.json"}` allowed with the plant, denied by the builder's code
+guard map.mjs:598 (namesProtected: $VARS not expanded) — killed by `verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node`
+guard map.mjs:599 (namesProtected: words not split) — survived: gap, `unknown {"text":"cp a <fx>/gh"}` allowed with the plant, denied by the builder's code
+guard map.mjs:601 (namesProtected: `=` part not read) — survived: gap, `unknown {"file":"x=<fx>/gh/a"}` allowed with the plant, denied by the builder's code (2 probe cases)
+guard map.mjs:601 (namesProtected: `:` parts not read) — survived: gap, `unknown {"p":"a:~/.grok/config.toml"}` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:602 (namesProtected: Windows skip removed) — survived: equivalent, a skip: dropping it only lets a Windows-looking string be resolved, never allows more
+guard map.mjs:130 (strings: depth limit raised to 1) — survived: gap, `unknown {"a":{"b":{"c":{"d":{"e":"~/.grok/auth.json"}}}}}` allowed with the plant, denied by the builder's code (6 probe cases)
+guard map.mjs:701 (COMMAND_KEYS: only `command`) — killed by `S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)`
+guard shellwords.mjs:18 (ansiC: hex/unicode escapes not decoded) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way`
+guard shellwords.mjs:19 (ansiC: octal escapes not decoded) — survived: gap, `echo x > ~/$'\056'grok/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard shellwords.mjs:20 (ansiC: \c escapes not decoded) — survived: equivalent, `\c` escapes give control characters, which can't spell a protected name
+guard shellwords.mjs:30 (balanced: backslash not skipped) — survived: equivalent, no exposing input found (probes: `echo $(echo \)) > ~/.grok/auth.json` and the brace/quote set); the substitution text is judged again as a line of its own
+guard shellwords.mjs:34 (balanced: single quotes not skipped) — survived: gap, `echo $(echo ')') > ~/.grok/auth.json` allowed with the plant, denied by the builder's code (6 probe cases)
+guard shellwords.mjs:40 (balanced: double quotes not skipped) — survived: gap, `echo $(echo ")") > ~/.grok/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard shellwords.mjs:60 (braceOptions: backslash not skipped) — survived: equivalent, no exposing input found (`~/.gr{\o,a}k` denies with the plant)
+guard shellwords.mjs:63 (braceOptions: nested depth ignored) — survived: gap, `echo x > ~/.{g{r,x}ok,a}/auth.json` allowed with the plant, denied by the builder's code (6 probe cases)
+guard shellwords.mjs:144 (heredoc body not skipped (stricter)) — survived: gap (stricter), `cat <<EOF > out.txt\n$(echo x > ~/.grok/auth.json)\nEOF` denied with the plant, allowed by the builder's code
+guard shellwords.mjs:164 (comment: `!word` part dropped) — survived: gap, `echo a#b > ~/.grok/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard shellwords.mjs:169 (separator: `&>` exception dropped) — survived: equivalent, `&>` read as `&` then `>` still gives a write redirect
+guard shellwords.mjs:176 (redirect: fd-digit word not dropped) — survived: equivalent, the descriptor digit becomes an argument; the redirect target is still judged
+guard shellwords.mjs:184 (redirect: `>&file` read as descriptor) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:192 (redirect: `>` writes read as reads) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+7 more)
+guard shellwords.mjs:189 (redirect: `<<<` read as heredoc) — survived: gap, `cat <<< x > o` + newline + `echo x > ~/.grok/auth.json` (and `cat <<< x | cat` + newline + `grok plugin uninstall y`): allowed with the plant, denied by the builder's code
+guard shellwords.mjs:180 (redirect: op length 3 limit dropped) — survived: equivalent, bash has no redirect operator longer than 3 characters; the target is still judged
+guard shellwords.mjs:197 (continuation: unquoted backslash-newline not joined) — killed by `R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)`
+guard shellwords.mjs:214 (continuation: in double quotes not joined (F1)) — killed by `R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)`
+guard shellwords.mjs:215 (dquote: escapes not read) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan`
+guard shellwords.mjs:218 (dquote: $ not expanded) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+5 more)
+guard shellwords.mjs:224 (dquote: backquote not a substitution) — survived: gap, `echo x > "`echo ~/.grok`/auth.json"` allowed with the plant, denied by the builder's code (3 probe cases)
+guard shellwords.mjs:237 (unquoted: backslash escape not plain=false) — survived: equivalent, only the normalized line changes, and the core reads backslash escapes itself: `gi\t push origin main`, `\git push` stay held under armed autopilot with the plant in (hook probe)
+guard shellwords.mjs:245 (unquoted: $ not plain=false) — killed by `R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold`
+guard shellwords.mjs:250 (unquoted: backquote not a substitution) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:250 (unquoted: backquote reads as literal) — killed by `R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused`
+guard shellwords.mjs:260 (glob `*`/`?` read as literal) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+6 more)
+guard shellwords.mjs:268 (glob `[…]` read as literal) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard shellwords.mjs:277 (brace options not expanded) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard shellwords.mjs:283 (brace sequence not a glob) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:292 (tilde: not expanded) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard shellwords.mjs:291 (tilde: only at word start) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard shellwords.mjs:296 (tilde: ~user read as own home) — survived: gap, `echo x > ~nobody/x` allowed with the plant, denied by the builder's code (3 probe cases)
+guard shellwords.mjs:108 (dollar: $(( )) read as literal) — survived: gap, `echo x > ~/.grok/$((1))` allowed with the plant, denied by the builder's code (6 probe cases)
+guard shellwords.mjs:113 (dollar: $( ) not collected as a substitution) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way`
+guard shellwords.mjs:125 (dollar: ${X:-default} — set value always taken) — survived: gap, `X=; echo x > ~/${X:-.grok}/auth.json` allowed with the plant, denied by the builder's code (3 probe cases)
+guard shellwords.mjs:126 (dollar: ${X:-default} — default never taken) — survived: gap (stricter), `git ${X:-commit} -m x` denied with the plant, allowed by the builder's code
+guard shellwords.mjs:130 (dollar: $'…' unquoted not decoded) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way`
+guard shellwords.mjs:138 (dollar: special params read as literal) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:128 (dollar: unknown ${…} read as empty) — survived: gap, `X=.grak; echo x > ~/${X/a/o}/auth.json` allowed with the plant, denied by the builder's code (9 probe cases)
+guard shellwords.mjs:311 (tokensOf: default ~ not home) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not`
+guard shellwords.mjs:344 (expansions: inner null not propagated) — survived: equivalent, no exposing input found: an inner brace past the limit is skipped, but every other option is still judged and the outer limit stands
+guard shellwords.mjs:346 (expansions: limit not enforced) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script` (`{a,b}` x22 no longer denied; first sweep hit the 300 s cap, re-run in rerun-290)
+guard shellwords.mjs:383 (segmentRe: ANY not multi) — survived: gap, `echo x > ~/${X}.json` allowed with the plant, denied by the builder's code (9 probe cases)
+guard shellwords.mjs:391 (segmentRe: case-sensitive) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+2 more)
+guard shellwords.mjs:393 (segmentRe: bad class matches nothing) — survived: equivalent, no exposing input found: a class JavaScript can't compile (`[z-a]`) matches nothing in bash either
+guard shellwords.mjs:386 (segmentRe: `?` matches nothing) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+5 more)
+guard shellwords.mjs:387 (segmentRe: negated class not negated) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:408 (pathPattern: leading ANY not any-absolute) — killed by `R2 A: any command whose word could reach a protected place is refused; read-only commands are not` (+3 more)
+guard shellwords.mjs:408 (pathPattern: unknown cwd not any) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:415 (pathPattern: `..` pops past multi) — survived: gap, `echo x > ~/$X/../x` allowed with the plant, denied by the builder's code (6 probe cases)
+guard shellwords.mjs:415 (pathPattern: `..` ignored) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:430 (couldReach: ancestor part dropped) — killed by `R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script`
+guard shellwords.mjs:431 (couldReach: inside-root return false) — killed by `S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way` (+1 more)
+guard shellwords.mjs:433 (couldReach: multi not a match) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (+2 more)

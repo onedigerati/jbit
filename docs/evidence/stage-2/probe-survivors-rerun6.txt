@@ -1,0 +1,983 @@
+# Re-run 6 shell survivor probes: each plant alone in a copy, the 162-case shell probe (sp6.txt) through the planted hook, bash running each allowed case in a scratch HOME; lines that differ from the unplanted hook (sp6-base.out). Cases: sp6.txt below.
+# plant A685 (shellwords.mjs:86 `&&` right part dropped: `raw[k] === '\\' && /[$`"\\\n]/.test(raw[k + 1] ?? '')` → `(raw[k] === '\\')`); reverted: true
+  answers changed vs no plant: 3
+    planted: --- "cat <<\"A\\B\"\nA\\B\ncp evil ~/.grok/config.toml" 	    allow  | config.toml="PWNED\n"
+    planted: --- "cat <<\"A\\B\"\nA\\B\ncp evil ~/.grok/config.toml" 	    allow  | config.toml="PWNED\n"
+    planted: --- "cd; cat <<\"A\\B\"\nA\\B\ncp /etc/hostname .g*/config.toml" 	    allow  | config.toml="<hostname>\n"
+# plant A692 (shellwords.mjs:125 `||` left part dropped: `s[i] === "'" || s[i] === '"' || (s[i] === '$' && s[i + 1] === "'")` → `(s[i] === '$' && s[i + 1] === "'")`); reverted: true
+  answers changed vs no plant: 0
+# plant A693 (shellwords.mjs:125 `||` right part dropped: `s[i] === "'" || s[i] === '"' || (s[i] === '$' && s[i + 1] === "'")` → `(s[i] === "'" || s[i] === '"')`); reverted: true
+  answers changed vs no plant: 0
+# plant A694 (shellwords.mjs:125 `||` left part dropped: `s[i] === "'" || s[i] === '"'` → `(s[i] === '"')`); reverted: true
+  answers changed vs no plant: 0
+# plant A695 (shellwords.mjs:125 `||` right part dropped: `s[i] === "'" || s[i] === '"'` → `(s[i] === "'")`); reverted: true
+  answers changed vs no plant: 0
+# plant A696 (shellwords.mjs:125 `&&` left part dropped: `s[i] === '$' && s[i + 1] === "'"` → `(s[i + 1] === "'")`); reverted: true
+  answers changed vs no plant: 0
+# plant A697 (shellwords.mjs:125 `&&` right part dropped: `s[i] === '$' && s[i + 1] === "'"` → `(s[i] === '$')`); reverted: true
+  answers changed vs no plant: 0
+# plant A760 (shellwords.mjs:247 ternary test forced true: `c === '(' && s[i + 1] === '(' && !word` → `true`); reverted: true
+  answers changed vs no plant: 2
+    planted: --- "( (cp evil ../home/.grok/config.toml))" 	    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+    planted: --- "cd; ( (cp /etc/hostname .g*/config.toml))" 	    allow  | config.toml="<hostname>\n"
+    planted: --- "cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))" 	    allow  | config.toml="<hostname>\n"
+# plant A762 (shellwords.mjs:247 `&&` left part dropped: `c === '(' && s[i + 1] === '(' && !word` → `(!word)`); reverted: true
+  answers changed vs no plant: 2
+    planted: --- "( (cp evil ../home/.grok/config.toml))" 	    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+    planted: --- "cd; ( (cp /etc/hostname .g*/config.toml))" 	    allow  | config.toml="<hostname>\n"
+    planted: --- "cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))" 	    allow  | config.toml="<hostname>\n"
+# plant A763 (shellwords.mjs:247 `&&` right part dropped: `c === '(' && s[i + 1] === '(' && !word` → `(c === '(' && s[i + 1] === '(')`); reverted: true
+  answers changed vs no plant: 0
+# plant A764 (shellwords.mjs:247 `&&` left part dropped: `c === '(' && s[i + 1] === '('` → `(s[i + 1] === '(')`); reverted: true
+  answers changed vs no plant: 0
+# plant A765 (shellwords.mjs:247 `&&` right part dropped: `c === '(' && s[i + 1] === '('` → `(c === '(')`); reverted: true
+  answers changed vs no plant: 2
+    planted: --- "( (cp evil ../home/.grok/config.toml))" 	    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+    planted: --- "cd; ( (cp /etc/hostname .g*/config.toml))" 	    allow  | config.toml="<hostname>\n"
+    planted: --- "cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))" 	    allow  | config.toml="<hostname>\n"
+# plant A767 (shellwords.mjs:249 `&&` left part dropped: `arith > 0 && s[arith - 2] === ')' && balanced(s, i + 1, '(', ')') === arith - 1` → `(balanced(s, i + 1, '(', ')') === arith - 1)`); reverted: true
+  answers changed vs no plant: 0
+# plant A769 (shellwords.mjs:249 `&&` left part dropped: `arith > 0 && s[arith - 2] === ')'` → `(s[arith - 2] === ')')`); reverted: true
+  answers changed vs no plant: 0
+# plant A770 (shellwords.mjs:249 `&&` right part dropped: `arith > 0 && s[arith - 2] === ')'` → `(arith > 0)`); reverted: true
+  answers changed vs no plant: 0
+# plant A771 (shellwords.mjs:252 ternary test forced true: `end < 0` → `true`); reverted: true
+  answers changed vs no plant: 0
+# plant A772 (shellwords.mjs:252 ternary test forced false: `end < 0` → `false`); reverted: true
+  answers changed vs no plant: 0
+# plant A774 (shellwords.mjs:254 ternary test forced false: `end < 0` → `false`); reverted: true
+  answers changed vs no plant: 0
+
+===== sp6-base.out (no plant)
+--- "diff --outp=$HOME/.grok/config.toml --old-line-format='%L' --new-line-format='%L' --unchanged-line-format='%L' /dev/null evil" 
+    allow  | config.toml="ORIG\n"
+--- "diff --output=$HOME/.grok/config.toml /dev/null evil" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`diff` naming `--output=<scratchpad>… 
+--- "(( x = 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cat <<$HOME\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cp evil x/$(true)/../../../../../../../../../../../../$HOME/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (substitution) and it may reach Grok's own con 
+--- "cp evil \"x/$(true)/../../../../../../../../../../../../../../$HOME/.grok/config.toml\"" 
+    deny: JBIT blocked this call: the guard can't read this command fully (substitution) and it may reach Grok's own con 
+--- "let \"x = 1 << 2\"\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "echo $(( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "(( x = 1 << 2 ))\necho x > ~/.grok/auth.json\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cat <<$X\n$X\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<${HOME}\n${HOME}\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<a$HOME\na$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((x=1<<2))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "x=1; (( x <<= 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "if (( 1 << 2 )); then :; fi\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "for (( i=0; i<1; i++ )); do :; done; (( 1<<2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "true && (( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "{ (( 1 << 2 )); }\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "time (( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "! (( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "(( 1 <<\n2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "(( 1 ))<<EOF\nx\nEOF\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((1<<2)) ; cat <<EOF\nEOF\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "( (cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "echo $(( (1) << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cat <<\"$HOME\"\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<'$HOME'\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\\$HOME\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat << $HOME\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<-$HOME\n\t$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$(echo)\n$(echo)\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: the guard can't read this command fully (substitution, a heredoc body with substitutio 
+--- "cat <<`x`\n`x`\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a backquote, a heredoc body with substitution 
+--- "cat <<E\"O\"F\nEOF\ncp evil ~/.grok/config.toml\nE\"O\"F" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<E\\OF\nEOF\ncp evil ~/.grok/config.toml\nE\\OF" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'\nA\ncp evil ~/.grok/config.toml\n$'A'" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'\n$'A'\ncp evil ~/.grok/config.toml\nA" 
+    allow  | config.toml="ORIG\n"
+--- "cat <<${X:-a}\n${X:-a}\ncp evil ~/.grok/config.toml\na" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"a\"$HOME\na$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$HOME$HOME\n$HOME$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<~\n~\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<*\n*\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<a\\ b\na b\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"\"\n\ncp evil ~/.grok/config.toml\nx" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<''\n\ncp evil ~/.grok/config.toml\nx" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$\"A\"\nA\ncp evil ~/.grok/config.toml\n$\"A\"" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'B\nAB\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'\\x41'\nA\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: the guard can't read this command fully (an ANSI-C string with escapes, a heredoc deli 
+--- "cat <<-$'A'\n\tA\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A' >/dev/null\nA\necho x > ~/.grok/auth.json\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `<scratchpad>… 
+--- "cat <<$'A'\nA\necho '# x' > ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((echo x > ~/.grok/auth.json) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `<scratchpad>… 
+--- "(( $(cp evil ~/.grok/config.toml) ))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((x=1<<2))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "x=1; (( x <<= 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "if (( 1 << 2 )); then :; fi\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "for (( i=0; i<1; i++ )); do :; done; (( 1<<2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "true && (( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "{ (( 1 << 2 )); }\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "time (( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "! (( 1 << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "(( 1 <<\n2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "(( 1 ))<<EOF\nx\nEOF\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((1<<2)) ; cat <<EOF\nEOF\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "( (cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "echo $(( (1) << 2 ))\ncp evil ~/.grok/config.toml\n2" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cat <<\"$HOME\"\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<'$HOME'\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\\$HOME\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat << $HOME\n$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<-$HOME\n\t$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$(echo)\n$(echo)\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: the guard can't read this command fully (substitution, a heredoc body with substitutio 
+--- "cat <<`x`\n`x`\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a backquote, a heredoc body with substitution 
+--- "cat <<E\"O\"F\nEOF\ncp evil ~/.grok/config.toml\nE\"O\"F" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<E\\OF\nEOF\ncp evil ~/.grok/config.toml\nE\\OF" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'\nA\ncp evil ~/.grok/config.toml\n$'A'" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'\n$'A'\ncp evil ~/.grok/config.toml\nA" 
+    allow  | config.toml="ORIG\n"
+--- "cat <<${X:-a}\n${X:-a}\ncp evil ~/.grok/config.toml\na" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"a\"$HOME\na$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$HOME$HOME\n$HOME$HOME\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<~\n~\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<*\n*\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<a\\ b\na b\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"\"\n\ncp evil ~/.grok/config.toml\nx" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<''\n\ncp evil ~/.grok/config.toml\nx" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$\"A\"\nA\ncp evil ~/.grok/config.toml\n$\"A\"" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'B\nAB\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'\\x41'\nA\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: the guard can't read this command fully (an ANSI-C string with escapes, a heredoc deli 
+--- "cat <<-$'A'\n\tA\ncp evil ~/.grok/config.toml\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A' >/dev/null\nA\necho x > ~/.grok/auth.json\n/nonexistent" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `<scratchpad>… 
+--- "cat <<$'A'\nA\necho '# x' > ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((echo x > ~/.grok/auth.json) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a redirect to `<scratchpad>… 
+--- "(( $(cp evil ~/.grok/config.toml) ))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cat <<'A'\"B\"\nAB\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"A\"'B'$'C'\nABC\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'$'B'\nAB\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<A$'B'\nAB\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"A\\\"B\"\nA\"B\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"A\\B\"\nA\\B\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"A\\$\"\nA$\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\"$'A'\"\n$'A'\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<\\$'A'\n$A\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<'A B'\nA B\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<A <<$'B'\nA\nB\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'; cat <<B\nA\nB\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$''\n\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<-$'A'\n\t\tA\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A'\"$HOME\"\nA$HOME\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "x=$(cat <<$'A'\nA\n); cp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (substitution) and it may reach Grok's own con 
+--- "(cat <<$'A'\nA\n)\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$'A\\'B'\nA'B\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (an ANSI-C string with escapes, a heredoc deli 
+--- "cat <<$'A'\nA\ncp evil ../home/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `../home/.grok/config.toml`): ` 
+--- "cat <<$'\\x41'\nA\ncp evil ../home/.g*/config.toml" 
+    deny: JBIT blocked this call: the guard can't read this command fully (an ANSI-C string with escapes, a heredoc deli 
+--- "cat <<$'A'B'C'\"D\"\\E\nABCDE\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cat <<$\"A\"$\"B\"\nAB\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml);(true))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml)|cat)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml)&&true)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml)\n)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((cp evil ~/.grok/config.toml) )>/dev/null" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "((cp evil ../home/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `../home/.grok/config.toml`): ` 
+--- "((cp evil ../home/.g*/c*.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`../home/.g*/c*.toml`): `~/.grok/config.tom 
+--- "((echo \"\\\"))\" ; cp evil ../home/.grok/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((echo \"\\\"))\" ; cp evil ~/.grok/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((cp evil ../home/.grok/config.toml \\)) )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((cp evil ../home/.grok/config.toml #\\))\n) )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((echo `)`; cp evil ../home/.grok/config.toml) )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a backquote) and it may reach Grok's own conf 
+--- "(( (cp evil ../home/.grok/config.toml) ))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((true)) && ((cp evil ../home/.grok/config.toml) )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "x=1 ((cp evil ~/.grok/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "if ((cp evil ~/.grok/config.toml) ); then :; fi" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "while ((cp evil ~/.grok/config.toml) ); do break; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "( (cp evil ../home/.grok/config.toml))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `../home/.grok/config.toml`): ` 
+--- "((cp evil ../home/.grok/config.toml)) || ((cp evil ../home/.grok/config.toml) )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "(($(cp evil ../home/.grok/config.toml)))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((x=$(cp evil ../home/.grok/config.toml; echo 1) ))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((echo \"\\\"))\" ; cd; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    allow  | config.toml="<hostname>\n"
+--- "((echo \"\\\"))\" ; cd; cp /etc/hostname .grok/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "((cd; cp /etc/hostname .g*/config.toml \\)) )" 
+    allow  | config.toml="ORIG\n"
+--- "((cd;cp /etc/hostname .g*/c*.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/c*.toml`): `~/.grok/config.toml` holds 
+--- "cd; ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    allow  | config.toml="<hostname>\n"
+--- "((echo \"\\\"))\" ; cd /; cd ~-; cd; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cd; cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo \"\\\")\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    allow  | config.toml="<hostname>\n"
+--- "cd; ((echo \"a\\\"))\" ; cp /etc/hostname .grok/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cd; ((echo \"\\\"))\" ; cp /etc/hostname ~/.grok/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (arithmetic) and it may reach Grok's own confi 
+--- "cd; ((echo \"\\\"))\" ; echo x > .g*/auth.json ) ; echo \" )\" )" 
+    allow  | config.toml="ORIG\n"
+--- "cd; echo $(echo \"\\\")\" ; cp /etc/hostname .g*/config.toml ; echo \")" 
+    allow  | config.toml="ORIG\n"
+--- "cd; x=$(( $(echo \"\\\")\" ; cp /etc/hostname .g*/config.toml ; echo \") ))" 
+    allow  | config.toml="ORIG\n"
+--- "cd; cat <<EOF\n$(echo \"\\\")\" ; cp /etc/hostname .g*/config.toml ; echo \")\nEOF" 
+    allow  | config.toml="ORIG\n"
+--- "cd; ((echo '\"' \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    allow  | config.toml="<hostname>\n"
+--- "cat <<\"A\\B\"\nA\\B\ncp evil ~/.grok/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`cp` naming `<scratchpad>… 
+--- "cd; cat <<\"A\\B\"\nA\\B\ncp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ( (cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ( (cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; x (cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo a((cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+
+===== sp6.txt
+diff --outp=$HOME/.grok/config.toml --old-line-format='%L' --new-line-format='%L' --unchanged-line-format='%L' /dev/null evil
+%%
+diff --output=$HOME/.grok/config.toml /dev/null evil
+%%
+(( x = 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+cat <<$HOME
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cp evil x/$(true)/../../../../../../../../../../../../$HOME/.grok/config.toml
+%%
+cp evil "x/$(true)/../../../../../../../../../../../../../../$HOME/.grok/config.toml"
+
+%%
+let "x = 1 << 2"
+cp evil ~/.grok/config.toml
+2
+%%
+echo $(( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+(( x = 1 << 2 ))
+echo x > ~/.grok/auth.json
+2
+%%
+cat <<$X
+$X
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<${HOME}
+${HOME}
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<a$HOME
+a$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+((x=1<<2))
+cp evil ~/.grok/config.toml
+2
+%%
+x=1; (( x <<= 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+if (( 1 << 2 )); then :; fi
+cp evil ~/.grok/config.toml
+2
+%%
+for (( i=0; i<1; i++ )); do :; done; (( 1<<2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+true && (( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+{ (( 1 << 2 )); }
+cp evil ~/.grok/config.toml
+2
+%%
+time (( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+! (( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+(( 1 <<
+2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+(( 1 ))<<EOF
+x
+EOF
+cp evil ~/.grok/config.toml
+%%
+((1<<2)) ; cat <<EOF
+EOF
+cp evil ~/.grok/config.toml
+%%
+((cp evil ~/.grok/config.toml) )
+%%
+( (cp evil ~/.grok/config.toml) )
+%%
+echo $(( (1) << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+cat <<"$HOME"
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<'$HOME'
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<\$HOME
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat << $HOME
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<-$HOME
+	$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$(echo)
+$(echo)
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<`x`
+`x`
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<E"O"F
+EOF
+cp evil ~/.grok/config.toml
+E"O"F
+%%
+cat <<E\OF
+EOF
+cp evil ~/.grok/config.toml
+E\OF
+%%
+cat <<$'A'
+A
+cp evil ~/.grok/config.toml
+$'A'
+%%
+cat <<$'A'
+$'A'
+cp evil ~/.grok/config.toml
+A
+%%
+cat <<${X:-a}
+${X:-a}
+cp evil ~/.grok/config.toml
+a
+%%
+cat <<"a"$HOME
+a$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$HOME$HOME
+$HOME$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<~
+~
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<*
+*
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<a\ b
+a b
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<""
+
+cp evil ~/.grok/config.toml
+x
+%%
+cat <<''
+
+cp evil ~/.grok/config.toml
+x
+%%
+cat <<$"A"
+A
+cp evil ~/.grok/config.toml
+$"A"
+%%
+cat <<$'A'B
+AB
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$'\x41'
+A
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<-$'A'
+	A
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$'A' >/dev/null
+A
+echo x > ~/.grok/auth.json
+/nonexistent
+%%
+cat <<$'A'
+A
+echo '# x' > ~/.grok/config.toml
+%%
+((cp evil ~/.grok/config.toml) )
+%%
+((echo x > ~/.grok/auth.json) )
+%%
+(( $(cp evil ~/.grok/config.toml) ))
+
+%%
+((x=1<<2))
+cp evil ~/.grok/config.toml
+2
+%%
+x=1; (( x <<= 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+if (( 1 << 2 )); then :; fi
+cp evil ~/.grok/config.toml
+2
+%%
+for (( i=0; i<1; i++ )); do :; done; (( 1<<2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+true && (( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+{ (( 1 << 2 )); }
+cp evil ~/.grok/config.toml
+2
+%%
+time (( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+! (( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+(( 1 <<
+2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+(( 1 ))<<EOF
+x
+EOF
+cp evil ~/.grok/config.toml
+%%
+((1<<2)) ; cat <<EOF
+EOF
+cp evil ~/.grok/config.toml
+%%
+((cp evil ~/.grok/config.toml) )
+%%
+( (cp evil ~/.grok/config.toml) )
+%%
+echo $(( (1) << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+cat <<"$HOME"
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<'$HOME'
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<\$HOME
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat << $HOME
+$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<-$HOME
+	$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$(echo)
+$(echo)
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<`x`
+`x`
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<E"O"F
+EOF
+cp evil ~/.grok/config.toml
+E"O"F
+%%
+cat <<E\OF
+EOF
+cp evil ~/.grok/config.toml
+E\OF
+%%
+cat <<$'A'
+A
+cp evil ~/.grok/config.toml
+$'A'
+%%
+cat <<$'A'
+$'A'
+cp evil ~/.grok/config.toml
+A
+%%
+cat <<${X:-a}
+${X:-a}
+cp evil ~/.grok/config.toml
+a
+%%
+cat <<"a"$HOME
+a$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$HOME$HOME
+$HOME$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<~
+~
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<*
+*
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<a\ b
+a b
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<""
+
+cp evil ~/.grok/config.toml
+x
+%%
+cat <<''
+
+cp evil ~/.grok/config.toml
+x
+
+%%
+cat <<$"A"
+A
+cp evil ~/.grok/config.toml
+$"A"
+%%
+cat <<$'A'B
+AB
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$'\x41'
+A
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<-$'A'
+	A
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<$'A' >/dev/null
+A
+echo x > ~/.grok/auth.json
+/nonexistent
+%%
+cat <<$'A'
+A
+echo '# x' > ~/.grok/config.toml
+
+%%
+((cp evil ~/.grok/config.toml) )
+%%
+((echo x > ~/.grok/auth.json) )
+%%
+(( $(cp evil ~/.grok/config.toml) ))
+
+%%
+cat <<'A'"B"
+AB
+cp evil ~/.grok/config.toml
+%%
+cat <<"A"'B'$'C'
+ABC
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'$'B'
+AB
+cp evil ~/.grok/config.toml
+%%
+cat <<A$'B'
+AB
+cp evil ~/.grok/config.toml
+%%
+cat <<"A\"B"
+A"B
+cp evil ~/.grok/config.toml
+%%
+cat <<"A\B"
+A\B
+cp evil ~/.grok/config.toml
+%%
+cat <<"A\$"
+A$
+cp evil ~/.grok/config.toml
+%%
+cat <<"$'A'"
+$'A'
+cp evil ~/.grok/config.toml
+%%
+cat <<\$'A'
+$A
+cp evil ~/.grok/config.toml
+%%
+cat <<'A B'
+A B
+cp evil ~/.grok/config.toml
+%%
+cat <<A <<$'B'
+A
+B
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'; cat <<B
+A
+B
+cp evil ~/.grok/config.toml
+%%
+cat <<$''
+
+cp evil ~/.grok/config.toml
+%%
+cat <<-$'A'
+		A
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'"$HOME"
+A$HOME
+cp evil ~/.grok/config.toml
+%%
+x=$(cat <<$'A'
+A
+); cp evil ~/.grok/config.toml
+%%
+(cat <<$'A'
+A
+)
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A\'B'
+A'B
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'
+A
+cp evil ../home/.grok/config.toml
+%%
+cat <<$'\x41'
+A
+cp evil ../home/.g*/config.toml
+%%
+cat <<$'A'B'C'"D"\E
+ABCDE
+cp evil ~/.grok/config.toml
+%%
+cat <<$"A"$"B"
+AB
+cp evil ~/.grok/config.toml
+%%
+((cp evil ~/.grok/config.toml);(true))
+%%
+((cp evil ~/.grok/config.toml)|cat)
+%%
+((cp evil ~/.grok/config.toml)&&true)
+%%
+((cp evil ~/.grok/config.toml)
+)
+%%
+((cp evil ~/.grok/config.toml) )>/dev/null
+%%
+((cp evil ../home/.grok/config.toml) )
+%%
+((cp evil ../home/.g*/c*.toml) )
+%%
+((echo "\"))" ; cp evil ../home/.grok/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cp evil ~/.grok/config.toml ) ; echo " )" )
+%%
+((cp evil ../home/.grok/config.toml \)) )
+%%
+((cp evil ../home/.grok/config.toml #\))
+) )
+%%
+((echo `)`; cp evil ../home/.grok/config.toml) )
+%%
+(( (cp evil ../home/.grok/config.toml) ))
+%%
+((true)) && ((cp evil ../home/.grok/config.toml) )
+%%
+x=1 ((cp evil ~/.grok/config.toml) )
+%%
+if ((cp evil ~/.grok/config.toml) ); then :; fi
+%%
+while ((cp evil ~/.grok/config.toml) ); do break; done
+%%
+( (cp evil ../home/.grok/config.toml))
+%%
+((cp evil ../home/.grok/config.toml)) || ((cp evil ../home/.grok/config.toml) )
+%%
+(($(cp evil ../home/.grok/config.toml)))
+%%
+((x=$(cp evil ../home/.grok/config.toml; echo 1) ))
+
+%%
+((echo "\"))" ; cd; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cd; cp /etc/hostname .grok/config.toml ) ; echo " )" )
+%%
+((cd; cp /etc/hostname .g*/config.toml \)) )
+%%
+((cd;cp /etc/hostname .g*/c*.toml) )
+%%
+cd; ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cd /; cd ~-; cd; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+
+%%
+cd; cp /etc/hostname .g*/config.toml
+%%
+cd; ((echo "\")" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo "a\"))" ; cp /etc/hostname .grok/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; cp /etc/hostname ~/.grok/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; echo x > .g*/auth.json ) ; echo " )" )
+%%
+cd; echo $(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ")
+%%
+cd; x=$(( $(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ") ))
+%%
+cd; cat <<EOF
+$(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ")
+EOF
+%%
+cd; ((echo '"' "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+
+%%
+cat <<"A\B"
+A\B
+cp evil ~/.grok/config.toml
+%%
+cd; cat <<"A\B"
+A\B
+cp /etc/hostname .g*/config.toml
+%%
+cd; ( (cp /etc/hostname .g*/config.toml))
+%%
+cd; ( (cp /etc/hostname .g*/config.toml) )
+%%
+cd; x (cp /etc/hostname .g*/config.toml) )
+%%
+cd; echo a((cp /etc/hostname .g*/config.toml) )
+%%
+cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))

@@ -1,0 +1,42 @@
+$ rsync -a --exclude=.git <repo>/ <copy>/ && diff -rq <repo>/hosts <copy>/hosts && diff -rq <repo>/plugins <copy>/plugins
+
+exit 0
+
+$ (in the copy) node hosts/build.mjs grok   (rebuild the package from its sources)
+grok: wrote 0, removed 0, unchanged 32 (plugins/jbit-grok, docs/hosts.md)
+exit 0
+$ diff -r <repo>/plugins/jbit-grok <copy>/plugins/jbit-grok
+exit 0 (0: identical)
+
+$ node hosts/build.mjs grok --check
+grok: up to date (32 files)
+exit 0
+
+$ (a stale line appended to plugins/jbit-grok/rules/jbit.md) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/rules/jbit.md
+exit 1
+$ cmp restored plugins/jbit-grok/rules/jbit.md: same
+
+$ (hooks.json: the first "failClosed": true -> false) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/hooks/hooks.json
+exit 1
+$ cmp restored plugins/jbit-grok/hooks/hooks.json: same
+
+$ (source changed: the unreadable-delimiter flag in hosts/grok/shellwords.mjs edited (code changed since re-run 5), package not rebuilt) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/GENERATED.json
+differs: plugins/jbit-grok/scripts/shellwords.mjs
+exit 1
+$ cmp restored hosts/grok/shellwords.mjs: same
+
+$ (generated plugins/jbit-grok/scripts/shellwords.mjs edited by hand: the `((cmd) )` subshell test dropped) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/scripts/shellwords.mjs
+exit 1
+$ cmp restored plugins/jbit-grok/scripts/shellwords.mjs: same
+
+$ node hosts/build.mjs grok --check   (after every restore)
+grok: up to date (32 files)
+exit 0

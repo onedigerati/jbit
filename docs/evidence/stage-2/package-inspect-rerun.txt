@@ -1,0 +1,43 @@
+$ node -e (inspect generated plugins/jbit-grok: manifest, hooks.json matchers/failClosed/timeout, rules, skills, scripts)
+manifest name: jbit-grok version: 2.4.0 skills: ./skills/
+PostToolUse no matcher type=command timeout=30 failClosed=false
+PreToolUse no matcher type=command timeout=30 failClosed=true
+Stop no matcher type=command timeout=30 failClosed=false
+SubagentStart no matcher type=command timeout=30 failClosed=false
+UserPromptSubmit no matcher type=command timeout=30 failClosed=false
+rules names docs/PLAN.md: true CLAUDE.md: true
+skills: approve,autopilot,charter,fix,plan,resume,review,stage,verify
+verify scripts: capture.mjs,report.mjs
+hook scripts: copilot,core,handler.mjs,hook.mjs,hooks,map.mjs,package.json,shellwords.mjs
+scripts/hook.mjs same as hosts/grok/hook.mjs: true
+scripts/handler.mjs same as hosts/grok/handler.mjs: false
+scripts/map.mjs same as hosts/grok/map.mjs: false
+scripts/shellwords.mjs same as hosts/grok/shellwords.mjs: true
+exit 0
+
+# which events can answer deny: handler.mjs denies only in PreToolUse; hook.mjs line() turns any deny on a non-guarded event into {}
+hosts/grok/handler.mjs:143:  if (!str(tool)) return deny(NO_TOOL)
+hosts/grok/handler.mjs:147:  if (input.toolInputTruncated === true || input.tool_input_truncated === true) return deny(TRUNCATED(tool))
+hosts/grok/handler.mjs:148:  if (r.kind === 'deny') return deny(r.reason)
+hosts/grok/handler.mjs:149:  if (!project) return deny(NO_PROJECT(tool))
+hosts/grok/handler.mjs:150:  if (!dataDir()) return deny(NO_DATA(tool))
+hosts/grok/handler.mjs:155:    if (broken.length) return deny(BROKEN_STATE(broken))
+hosts/grok/handler.mjs:193:      if (!res.reason) return deny(CRASH)
+hosts/grok/handler.mjs:194:      return deny([res.reason, r.unknown ? UNKNOWN_NOTE(r.unknown) : '', strict ? STRICT : ''].filter(Boolean).join('\n\n'))
+hosts/grok/hook.mjs:41:  if (guarded(event, payload)) return deny(message)
+hosts/grok/hook.mjs:51:    return `${JSON.stringify(deny(reason))}\n`
+hosts/grok/hook.mjs:78:  const failed = reason => finish(deny(reason ?? CRASH))
+hosts/grok/hook.mjs:93:    finish(err?.code === 'JBIT_NODE' ? nodeTooOld(event, payload, err.message) : guarded(event, payload) ? deny(CRASH) : {})
+
+$ diff hosts/grok/handler.mjs plugins/jbit-grok/scripts/handler.mjs; diff hosts/grok/map.mjs plugins/jbit-grok/scripts/map.mjs   (only the import paths are rewritten by the build)
+72c72
+<   const { createCore } = await import('../core/index.mjs')
+---
+>   const { createCore } = await import('./core/index.mjs')
+15,16c15,16
+< import { resolveInProject } from '../copilot/map.mjs'
+< import { parsePatch } from '../core/patch.mjs'
+---
+> import { resolveInProject } from './copilot/map.mjs'
+> import { parsePatch } from './core/patch.mjs'
+exit 1

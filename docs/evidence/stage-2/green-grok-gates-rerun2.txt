@@ -1,0 +1,169 @@
+$ node --test hosts/grok/hook.test.mjs   (after reverting the red plant: cp <copy> hosts/grok/hook.mjs)
+$ cmp <copy> hosts/grok/hook.mjs
+cmp exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+status matches
+
+$ node --test hosts/grok/hook.test.mjs
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 14 - autopilot: an outward command is denied in the main session
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 19 - \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 20 - \#\# Now: the approving prompt's first PostToolUse no longer says held
+ok 21 - \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 28 - S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+ok 29 - S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+ok 30 - S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+ok 31 - S2: the guard compares paths in any letter case
+ok 32 - S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+ok 33 - S4: a call whose input Grok cut short is refused unless the tool is read-only
+ok 34 - C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+ok 35 - C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+ok 36 - C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+ok 37 - C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+ok 38 - C7: capability.json names Grok's skill form
+ok 39 - verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+ok 40 - verify: bad calls are denied with their own reasons
+ok 41 - verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+ok 42 - verify: a linked child's call with no subagent marks is still judged in the parent's session
+ok 43 - verify: a chain of subagents deeper than the hook follows is judged strictly
+ok 44 - verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+ok 45 - R2 A: any command whose word could reach a protected place is refused; read-only commands are not
+ok 46 - R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused
+ok 47 - R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)
+ok 48 - R2 D: git pointed at a protected place through its environment is refused
+ok 49 - R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold
+ok 50 - R2 F: ordinary commands are not refused; an unset variable where a path goes still is
+ok 51 - R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command
+ok 52 - R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call
+ok 53 - R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks
+ok 54 - R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script
+# tests 54
+# pass 54
+# fail 0
+exit 0
+
+# guards, one plant each, run in a byte-identical copy of the repo (8 copies in parallel; hosts/grok/*.mjs compared with the builder's before every plant, restored and compared after): node --test hosts/grok/hook.test.mjs, then hosts/parity/grok.test.mjs for a survivor
+# 64 plants: 46 killed, 1 survived with an exposing input (gap), 16 survived as equivalent, 1 other
+guard hook.mjs:27 (payloadOf: `!Array.isArray(v)` dropped) — survived: equivalent, an array payload still denies: handle() throws on it and the crash path denies (probe P0)
+guard hook.mjs:27 (payloadOf: `v !== null` dropped) — survived: equivalent, `null` is falsy, so `!payload` still holds (probe P0)
+guard hook.mjs:34 (namesPre: `hook_event_name` part dropped) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call`
+guard hook.mjs:34 (namesPre: `hookEventName === 'pre_tool_use'` part dropped) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call`
+guard hook.mjs:34 (namesPre: `hookEventName === 'PreToolUse'` part dropped) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call`
+guard hook.mjs:37 (guarded: `event === 'PreToolUse'` part dropped) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (+3 more)
+guard hook.mjs:37 (guarded: `namesPre` part dropped) — killed by `verify: bad calls are denied with their own reasons` (+1 more)
+guard hook.mjs:37 (guarded: `!KNOWN.has` part dropped) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call`
+guard hook.mjs:41 (nodeTooOld: guarded deny removed) — killed by `on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs`
+guard hook.mjs:49 (line: allow fallthrough (every guarded answer allows)) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (+39 more)
+guard hook.mjs:50 (line: reason `out?.decision === 'deny'` part dropped) — survived: equivalent, handler.deny() already gives a PreToolUse deny a non-empty string reason; nothing else reaches line() on a guarded call
+guard hook.mjs:50 (line: reason `typeof === string` part dropped) — survived: equivalent, handler.deny() already turns a non-string reason into CRASH
+guard hook.mjs:50 (line: reason non-empty part dropped) — survived: equivalent, handler.deny() already turns an empty reason into CRASH
+guard hook.mjs:54 (line: non-gate deny→{} removed) — killed by `C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies`
+guard hook.mjs:73 (finish: `if (done) return` removed) — survived: equivalent, a second line needs the watchdog to fire inside the write callback; probe P14 (watchdog 1 ms, 5 runs) printed one line each time
+guard hook.mjs:80 (watchdog removed) — killed: the run stops at `the watchdog denies a PreToolUse that hangs` (the hook never exits), exit 1
+guard hook.mjs:81 (uncaughtException handler removed) — survived: equivalent, no path throws outside the try/catch; a crash inside the handler still denies with a reason (probe P16/P22)
+guard hook.mjs:86 (unknown-event deny removed) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (+1 more)
+guard hook.mjs:87 (bad-stdin deny removed) — killed by `verify: bad calls are denied with their own reasons`
+guard hook.mjs:87 (bad-stdin deny: `!payload` part dropped) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (+38 more)
+guard hook.mjs:87 (bad-stdin deny: `guarded` part dropped) — survived: equivalent, on an event that gates no tool, line() turns the deny into {} anyway
+guard hook.mjs:90 (payload event name no longer wins over argv) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (+1 more)
+guard hook.mjs:93 (catch: guarded crash → {}) — survived: equivalent, line() turns any non-allow answer on a guarded call into a CRASH deny
+guard hook.mjs:93 (catch: JBIT_NODE branch removed) — killed by `on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs`
+guard handler.mjs:40 (deny(): `typeof reason === string` part dropped) — survived: equivalent, line() in hook.mjs repeats the same fallback
+guard handler.mjs:40 (deny(): non-empty part dropped) — survived: equivalent, line() in hook.mjs repeats the same fallback
+guard handler.mjs:48 (projectDir: `!str(dir)` part dropped) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason`
+guard handler.mjs:48 (projectDir: `!isAbsolute` part dropped) — killed by `verify: bad calls are denied with their own reasons`
+guard handler.mjs:51 (projectDir: isDirectory check dropped) — killed by `verify: bad calls are denied with their own reasons`
+guard handler.mjs:145 (PreToolUse: no-tool deny removed) — killed by `verify: bad calls are denied with their own reasons`
+guard handler.mjs:149 (PreToolUse: truncated deny removed) — killed by `S4: a call whose input Grok cut short is refused unless the tool is read-only` (+1 more)
+guard handler.mjs:149 (PreToolUse: truncated `=== true` part dropped) — killed by `S4: a call whose input Grok cut short is refused unless the tool is read-only`
+guard handler.mjs:149 (PreToolUse: truncated `=== 'true'` part dropped) — killed by `R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command`
+guard handler.mjs:149 (PreToolUse: truncated `toolInputTruncated` key dropped) — killed by `S4: a call whose input Grok cut short is refused unless the tool is read-only` (+1 more)
+guard handler.mjs:149 (PreToolUse: truncated `tool_input_truncated` key dropped) — killed by `S4: a call whose input Grok cut short is refused unless the tool is read-only`
+guard handler.mjs:150 (PreToolUse: map deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (+14 more)
+guard handler.mjs:151 (PreToolUse: no-project deny removed) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (+1 more)
+guard handler.mjs:152 (PreToolUse: no-data deny removed) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason`
+guard handler.mjs:157 (PreToolUse: broken-state deny removed) — killed by `C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete`
+guard handler.mjs:193 (judgeCalls: core deny ignored) — killed by `commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied` (+20 more)
+guard handler.mjs:195 (judgeCalls: reasonless deny → CRASH removed) — survived: equivalent, the core gives every deny a reason; deny('') would fall back to CRASH
+guard handler.mjs:191 (judgeCalls: only the first call judged (normalized line ignored)) — killed by `S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)` (+2 more)
+guard handler.mjs:367 (handle: unknown event throw removed) — survived: equivalent, hook.mjs refuses an unknown event before handle(); quiet events return {} first
+guard handler.mjs:369 (handle: non-object throw removed) — survived: equivalent, hook.mjs refuses a non-object payload on a guarded call before handle(); elsewhere the answer is {} either way
+guard handler.mjs:369 (handle: `Array.isArray` part dropped) — survived: equivalent, as above
+guard map.mjs:627 (shell: `!isObj(input)` part dropped) — survived: equivalent, a non-object input has no `command` string, so the remaining part denies it the same
+guard map.mjs:627 (shell: no-command deny removed) — survived: gap, `badshell {"command":""}` allowed with the plant, denied by the builder's code (3 probe cases)
+guard map.mjs:641 (write: no-file_path deny removed) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:646 (write: no-content deny removed) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:653 (search_replace: `old_string` part dropped) — killed by `verify: bad calls are denied with their own reasons`
+guard map.mjs:653 (search_replace: `new_string` part dropped) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:661 (patch: unreadable patch deny removed) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:674 (agent: non-object deny removed) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:683 (unknown tool: raw-text deny removed) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:697 (unknown tool: not held as an edit) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (+1 more)
+guard map.mjs:688 (unknown tool: carried command not judged) — killed by `S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)`
+guard map.mjs:690 (unknown tool: argv not judged) — killed by `R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command`
+guard map.mjs:694 (unknown tool: shell deny ignored) — killed by `S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)`
+guard map.mjs:582 (shell(): normalized line never passed to the core) — killed by `R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold`
+guard map.mjs:485 (judgeShell: obscured → never normalized) — killed by `R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold`
+guard map.mjs:618 (at(): Windows path deny removed) — killed by `verify: bad calls are denied with their own reasons`
+guard map.mjs:620 (at(): unresolvable path deny removed) — killed by `verify: bad calls are denied with their own reasons`
+guard map.mjs:633 (shell: unusable working_directory deny removed) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse`
+guard map.mjs:616 (mapTool: READ_ONLY allow broadened to any tool starting read) — survived: not a guard (an added mutation): an unknown tool named `readme_writer` in a held stage is allowed (probe P63); the hold on unknown tools is pinned for one name only. Not counted

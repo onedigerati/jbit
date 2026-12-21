@@ -1,0 +1,30 @@
+$ node -e (inspect generated plugins/jbit-grok: manifest, hooks.json matchers/failClosed/timeout, rules, skills, scripts)
+manifest name: jbit-grok version: 2.4.0 skills: ./skills/
+PostToolUse no matcher type=command timeout=30 failClosed=false
+PreToolUse no matcher type=command timeout=30 failClosed=true
+Stop no matcher type=command timeout=30 failClosed=false
+SubagentStart no matcher type=command timeout=30 failClosed=false
+UserPromptSubmit no matcher type=command timeout=30 failClosed=false
+rules names docs/PLAN.md: true CLAUDE.md: true
+skills: approve,autopilot,charter,fix,plan,resume,review,stage,verify
+verify scripts: capture.mjs,report.mjs
+capture.mjs same as plugins/jbit: true
+hook scripts: copilot,core,handler.mjs,hook.mjs,hooks,map.mjs,package.json,shellwords.mjs
+scripts/hook.mjs same as hosts/grok/hook.mjs: true
+scripts/handler.mjs same as hosts/grok/handler.mjs: false
+scripts/map.mjs same as hosts/grok/map.mjs: false
+scripts/shellwords.mjs same as hosts/grok/shellwords.mjs: true
+exit 0
+
+$ diff hosts/grok/handler.mjs plugins/jbit-grok/scripts/handler.mjs; diff hosts/grok/map.mjs plugins/jbit-grok/scripts/map.mjs   (only the import paths are rewritten by the build)
+72c72
+<   const { createCore } = await import('../core/index.mjs')
+---
+>   const { createCore } = await import('./core/index.mjs')
+15,16c15,16
+< import { resolveInProject } from '../copilot/map.mjs'
+< import { parsePatch } from '../core/patch.mjs'
+---
+> import { resolveInProject } from './copilot/map.mjs'
+> import { parsePatch } from './core/patch.mjs'
+exit 1

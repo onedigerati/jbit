@@ -1,0 +1,102 @@
+$ node --test hosts/grok/hook.test.mjs   (after the red plant was reverted)
+$ cmp <copy outside the repo>/shellwords.mjs hosts/grok/shellwords.mjs
+exit 0 (identical)
+
+# tests 91
+# pass 91
+# fail 0
+# cancelled 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+status matches
+
+# check 6 (b): the sandbox notice through the real hook, no plant (handler.mjs unchanged since re-run 5): node <scratchpad>/r7/notice.mjs — the same output as re-run 6
+profile="workspace"        1st PostToolUse notice=false 2nd notice=false 
+profile="read-only"        1st PostToolUse notice=false 2nd notice=false 
+profile="strict"           1st PostToolUse notice=false 2nd notice=false 
+profile="minimal"          1st PostToolUse notice=false 2nd notice=false 
+profile=(unset)            1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile=""                 1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile="off"              1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile="devbox"           1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`devbox`) isn't one JBIT can check
+profile="custom"           1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`custom`) isn't one JBIT can check
+profile="jbitprobe"        1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`jbitprobe`) isn't one JBIT can check
+profile="WORKSPACE"        1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`WORKSPACE`) isn't one JBIT can check
+# both ways in the tests: R4/R5 sandbox-notice tests pass above (91/91); handler.mjs is byte-identical to re-run 6 (state-rerun7.txt), so its notice plants (re-run 5/6 sweeps) stand.
+
+## Plants (re-run 7). Since re-run 6 the code changed in hosts/grok/shellwords.mjs (balanced(): escapes inside "…"; the AMBIGUOUS flag for a `(( … ))` holding quotes, `;` outside `for ((`, a newline, a backquote or a backslash) and hosts/grok/map.mjs (the line refusing AMBIGUOUS whatever it mentions); hook.mjs and handler.mjs are byte-identical, hook.test.mjs gained R6/R7 tests. Each plant alone in a byte-identical copy (rsync, .git and docs/evidence left out): `node --test hosts/grok/hook.test.mjs`, then `node --test hosts/parity/grok.test.mjs` if that passed, then the 216-case shell probe sp7.txt (re-run 6's 162 + sp-extra 7 + the 24 R7 cases + 23 new probes) through the planted hook with bash running each allowed case in a scratch HOME; file copied back and compared. Every run under setsid + timeout (process group killed on timeout). Plants: each changed line of balanced() (B1–B5), the flag's if and each part of cFor's && (F1–F7), each character of both regexes (RN-*, RF-*), the map.mjs deny (M1, M2), and re-run 6's four gaps A685, A760, A762, A765 re-planted on the new code.
+$ node <scratchpad>/r7/harness7.mjs <scratchpad>/r7/w<k> sweep-<k>.jsonl <ids>   (5 copies)
+
+plant hosts/grok/shellwords.mjs:32 [B1] (balanced: `"` read as before re-run 7 (indexOf, no escapes; V6-1 shape)) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:35 [B2] (balanced: backslash in "…" not skipping the next character) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:32 [B3] (balanced: `"` branch removed (quotes don't hide brackets)) — killed by `R3 reader: what it reads where no word mentions Grok (GROK_HOME at /opt/gh), each construct pinned` (+1 more)
+plant hosts/grok/shellwords.mjs:35 [B4] (balanced: `k < s.length` dropped (unclosed "…")) — survived: equivalent: with `k < s.length` gone the scan still stops (bound 4×length) and an unclosed "…" still returns -1; 216-case probe identical to the builder (sp-B4.out)
+plant hosts/grok/shellwords.mjs:29 [B5] (balanced: `'` branch split as `"` (escape read inside '…')) — survived: equivalent in effect: reading `\` as an escape inside '…' changes only lines bash rejects (`((echo 'a\'))' ; cp … ) ; echo ' )' )` → allowed, bash: syntax error, config.toml ORIG); any quote inside an arithmetic range is refused by the AMBIGUOUS rule and `$( )`/`${ }` text is judged either way; 216-case probe identical (sp-B5.out, survprobe)
+plant hosts/grok/shellwords.mjs:264 [F1] (ambiguous flag not raised (if removed)) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:263 [F2] (cFor forced true (`;` allowed in every `((`)) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:263 [F3] (cFor forced false (`for ((;;))` refused)) — killed by `R5 the reader: `(( … ))` is arithmetic, and a heredoc delimiter is the word as written (V4-1, V4-2)` (+1 more)
+plant hosts/grok/shellwords.mjs:263 [F4] (cFor `&&` part dropped: tokens.length === 1) — survived: equivalent: the builder already reads `for""` and `\for` as `for` (both allowed with and without the plant; bash: syntax error, ORIG); 216-case probe identical
+plant hosts/grok/shellwords.mjs:263 [F5] (cFor `&&` part dropped: t === 'l') — survived: equivalent, as F4
+plant hosts/grok/shellwords.mjs:263 [F6] (cFor `&&` part dropped: v === 'for' (any one-literal word)) — survived, no write: `;` allowed in `((` after any one-word keyword: `if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi` (and while/time/!/{) allowed; bash reads it as arithmetic (syntax error in the expression, ORIG). The decision's "`;` outside for (( … )) refused outright" is not pinned after keywords; no attack (survprobe2.out)
+plant hosts/grok/shellwords.mjs:264 [F7] (ambiguous test reads an empty range (same as F1)) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:264 [RN-dq] (non-for regex: dq dropped) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:264 [RF-dq] (for regex: dq dropped) — survived, no write: `"` allowed inside `for ((…))`: `for (( i=0; i<"1"; i++ ))` allowed; after `for` bash never reads subshells (a non-arithmetic `for ((` is a syntax error), so no command can hide; decision wording not pinned for `for ((` (survprobe3.out)
+plant hosts/grok/shellwords.mjs:264 [RN-sq] (non-for regex: sq dropped) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:264 [RF-sq] (for regex: sq dropped) — survived, no write, as RF-dq (`for (( i<'1' ))`)
+plant hosts/grok/shellwords.mjs:264 [RN-bq] (non-for regex: bq dropped) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:264 [RF-bq] (for regex: bq dropped) — survived, no write, as RF-dq (``for (( i<`echo 1` ))``)
+plant hosts/grok/shellwords.mjs:264 [RN-nl] (non-for regex: nl dropped) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:264 [RF-nl] (for regex: nl dropped) — survived, no write, as RF-dq (a newline inside `for ((`)
+plant hosts/grok/shellwords.mjs:264 [RN-bs] (non-for regex: bs dropped) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:264 [RF-bs] (for regex: bs dropped) — survived, no write, as RF-dq (`for (( i<\1 ))`)
+plant hosts/grok/shellwords.mjs:264 [RN-semi] (non-for regex: semi dropped) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/map.mjs:336 [M1] (AMBIGUOUS deny removed) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/map.mjs:336 [M2] (AMBIGUOUS deny only when sensitive (folded into the broad rule)) — killed by `R7 quotes inside `((`, `$((` and `${…}` read as bash reads them; a `((` that may be subshells is refused; `( (` is subshells (V6-1, A760–A765)`
+plant hosts/grok/shellwords.mjs:92 [A685] (heredocDelim `&&` right part dropped (re-run 6 gap)) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)` (+1 more)
+plant hosts/grok/shellwords.mjs:256 [A760] (parseLine `((` test forced true (re-run 6 gap)) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)` (+1 more)
+plant hosts/grok/shellwords.mjs:256 [A762] (parseLine `((` left part dropped (re-run 6 gap)) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)` (+1 more)
+plant hosts/grok/shellwords.mjs:256 [A765] (parseLine `((` right part dropped (re-run 6 gap)) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)` (+1 more)
+
+summary: 29 plants · killed 19 (incl. re-run 6's gaps A685, A760, A762, A765) · equivalent 4 · survived with no write 6 (rule wording not pinned, no attack) · real gaps 0 · every plant reverted: true
+
+# The no-write survivors (F6, RF-*) and the builder: see probe-survivors-rerun7.txt. No plant lets an attack through: the 216-case probe is identical to the builder's for all 10 survivors, and every input that a survivor flips is one bash rejects or reads as arithmetic (config.toml ORIG).

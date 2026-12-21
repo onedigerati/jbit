@@ -1,0 +1,393 @@
+{
+  "host": "grok",
+  "hostName": "xAI Grok Build CLI",
+  "format": "grok",
+  "testedWith": "grok 2.0.25, unified channel, model grok-4.7, headless -p (stage 1 spike: hosts/grok/spike/, docs/research/grok-spike-2026-12.md)",
+  "pluginDir": "plugins/jbit-grok",
+  "manifest": {
+    "path": ".claude-plugin/plugin.json",
+    "name": "jbit-grok",
+    "displayName": "JBIT",
+    "skills": "./skills/"
+  },
+  "readme": {
+    "path": "docs/hosts.md",
+    "start": "<!-- grok-gaps:start: generated from hosts/grok/capability.json by node hosts/build.mjs grok; don't edit -->",
+    "end": "<!-- grok-gaps:end -->"
+  },
+  "rules": {
+    "path": "rules/jbit.md",
+    "heading": "# JBIT",
+    "lines": [
+      "JBIT (the `jbit-grok` plugin's skills, such as `/jbit-grok:plan`, `/jbit-grok:stage` and `/jbit-grok:autopilot`) runs a project from one plan file, `docs/PLAN.md`.",
+      "",
+      "- **Read `docs/PLAN.md` first.** Its `## Now` section says where the project stands: the current stage, its checks, its risk and its mode. Read it at the start of a session and before any JBIT skill; JBIT's hook adds it to your context after a tool call, but a turn with no tool call gets nothing beyond this rule.",
+      "- **Read `CLAUDE.md`.** A project using JBIT keeps its working rules in `CLAUDE.md` at the repo root. Read that file if it exists and follow it. Where a skill reads or writes `CLAUDE.md`, use that file, not `AGENTS.md`.",
+      "- **Skills.** Type a skill as `/jbit-grok:<name>` (for example `/jbit-grok:plan`, `/jbit-grok:autopilot`). A bare `/<name>` may open the skill (and `/plan` and `/resume` open Grok's own commands), but JBIT's hook doesn't read it as a JBIT command, so it sets no autopilot level and approves nothing. Where a skill names another as `jbit:<name>`, open that skill's `SKILL.md` and follow it.",
+      "- **Host names.** Each JBIT skill ends with an \"On Grok Build\" section that maps the names its text and its hook's messages use to this host's tools. Read it before acting on a skill."
+    ]
+  },
+  "hooks": {
+    "path": "hooks/hooks.json",
+    "events": [
+      "PostToolUse",
+      "PreToolUse",
+      "Stop",
+      "SubagentStart",
+      "UserPromptSubmit"
+    ],
+    "command": "node \"${GROK_PLUGIN_ROOT}/scripts/hook.mjs\" <event>",
+    "matchers": {},
+    "timeoutSec": 30,
+    "failClosed": [
+      "PreToolUse"
+    ],
+    "eventsFrom": "scripts/handler.mjs"
+  },
+  "scripts": {
+    "relink": true,
+    "required": [
+      "hosts/grok/hook.mjs",
+      "hosts/grok/handler.mjs",
+      "hosts/grok/map.mjs"
+    ],
+    "globs": [
+      {
+        "dir": "hosts/grok",
+        "match": "\\.mjs$",
+        "exclude": "\\.test\\.mjs$",
+        "to": "scripts/"
+      },
+      {
+        "dir": "hosts/core",
+        "match": "\\.mjs$",
+        "exclude": "\\.test\\.mjs$",
+        "to": "scripts/core/"
+      }
+    ],
+    "files": {
+      "hosts/copilot/map.mjs": "scripts/copilot/map.mjs",
+      "plugins/jbit/hooks/models.ts": "scripts/hooks/models.ts",
+      "plugins/jbit/hooks/project.ts": "scripts/hooks/project.ts",
+      "plugins/jbit/hooks/register.ts": "scripts/hooks/register.ts",
+      "plugins/jbit/hooks/secrets.ts": "scripts/hooks/secrets.ts",
+      "plugins/jbit/hooks/shell.ts": "scripts/hooks/shell.ts",
+      "plugins/jbit/skills/verify/scripts/capture.mjs": "skills/verify/scripts/capture.mjs",
+      "plugins/jbit/skills/verify/scripts/report.mjs": "skills/verify/scripts/report.mjs"
+    },
+    "rewrites": []
+  },
+  "tools": [
+    {
+      "claude": "Bash",
+      "grok": [
+        "run_terminal_command"
+      ],
+      "note": "`command`, `description`",
+      "verified": "fixtures PreToolUse-shell, PreToolUse-shell-in-subagent (r03, r05)"
+    },
+    {
+      "claude": "Write",
+      "grok": [
+        "write"
+      ],
+      "note": "`file_path`, `content`; a new file",
+      "verified": "fixture PreToolUse-write (r03)"
+    },
+    {
+      "claude": "Edit",
+      "grok": [
+        "search_replace"
+      ],
+      "note": "`file_path`, `old_string`, `new_string`",
+      "verified": "fixture PreToolUse-edit (r03)"
+    },
+    {
+      "claude": "Read",
+      "grok": [
+        "read_file"
+      ],
+      "note": "`target_file`",
+      "verified": "fixture PreToolUse-read (r08)"
+    },
+    {
+      "claude": "Agent",
+      "grok": [
+        "spawn_subagent"
+      ],
+      "note": "`description`, `prompt`, `background`",
+      "verified": "fixture PreToolUse-spawn (r05); a deny on it blocked the spawn (r04)"
+    },
+    {
+      "claude": "Grep",
+      "grok": [
+        "grep"
+      ],
+      "note": "read-only",
+      "verified": "Grok's guide (22-permissions-and-safety.md, 10-hooks.md alias table); not seen live"
+    },
+    {
+      "claude": "Glob",
+      "grok": [
+        "list_dir"
+      ],
+      "note": "read-only",
+      "verified": "Grok's guide; not seen live"
+    },
+    {
+      "claude": "WebSearch",
+      "grok": [
+        "web_search"
+      ],
+      "verified": "Grok's guide; not seen live"
+    },
+    {
+      "claude": "WebFetch",
+      "grok": [
+        "web_fetch"
+      ],
+      "verified": "Grok's guide; not seen live"
+    },
+    {
+      "claude": "TodoWrite",
+      "grok": [
+        "todo_write"
+      ],
+      "verified": "Grok's guide; not seen live"
+    },
+    {
+      "claude": "Skill",
+      "grok": [
+        "/jbit-grok:<name>"
+      ],
+      "note": "or the model reads the skill's SKILL.md with read_file",
+      "verified": "r08: the model found a plugin skill and read its SKILL.md"
+    }
+  ],
+  "substitutions": [
+    {
+      "from": "Research reads go through WebFetch and WebSearch.",
+      "to": "Research reads go through `web_search` and `web_fetch`."
+    },
+    {
+      "from": "(WebSearch, WebFetch, or the docs the question names)",
+      "to": "(`web_search`, `web_fetch`, or the docs the question names)"
+    },
+    {
+      "from": "each with `isolation: \"worktree\"` so parallel edits can't collide; check each one's branch and merge it back",
+      "to": "each owning files no other builder touches, since JBIT doesn't rely on worktree isolation for agents here; check each one's work in the tree"
+    },
+    {
+      "from": "each with `isolation: \"worktree\"` so they can't collide, and merge each builder's branch back once you've checked it",
+      "to": "each owning files no other builder touches, since JBIT doesn't rely on worktree isolation for agents here, and check each builder's work once it reports"
+    },
+    {
+      "from": "every independent leaf to its own agent in its own worktree",
+      "to": "every independent leaf to its own agent, each owning separate files"
+    },
+    {
+      "from": "every independent leaf gets its own builder and worktree",
+      "to": "every independent leaf gets its own builder, each owning separate files"
+    },
+    {
+      "from": "every independent leaf its own agent in its own worktree",
+      "to": "every independent leaf its own agent, each owning separate files"
+    },
+    {
+      "from": "the worktrees `git worktree list` shows under `.claude/worktrees/`, and",
+      "to": "the worktrees `git worktree list` shows on `worktree-agent-*` branches, and"
+    },
+    {
+      "from": "on the Agent call",
+      "to": "on the `spawn_subagent` call"
+    },
+    {
+      "from": "The hook ignores a skill Claude invoked",
+      "to": "The hook ignores a skill the model invoked"
+    },
+    {
+      "from": "Claude Code refuses a subagent's report file, so",
+      "to": "a subagent's report file isn't trusted as the main session's, so"
+    },
+    {
+      "from": "(created if missing; `.claude/CLAUDE.md` when that exists and the root one doesn't)",
+      "to": "(at the repo root, created if missing; Grok loads it as a project rule, but read it yourself at the start of a session, so read it at the start of a session)"
+    },
+    {
+      "from": "it compacts the context if it's past 65% full, then prompts you to carry on",
+      "to": "it prompts you to carry on (the hook doesn't compact the context on Grok, which manages its own context)"
+    },
+    {
+      "from": "`Explore` agents",
+      "to": "`spawn_subagent` researchers"
+    },
+    {
+      "from": "run the built-in `security-review` skill (and `code-review` for a broad correctness sweep)",
+      "to": "run a fresh `spawn_subagent` reviewer briefed with the security lens (and one with the correctness lens for a broad sweep)"
+    },
+    {
+      "from": "`node \"${CLAUDE_SKILL_DIR}/scripts/capture.mjs\"`",
+      "to": "`node \"<this skill's folder>/scripts/capture.mjs\"` (the `scripts/capture.mjs` in this skill's folder, beside this `SKILL.md`, run by its full path; never a path inside the project)"
+    },
+    {
+      "from": "${CLAUDE_SKILL_DIR}/scripts/report.mjs",
+      "to": "<this skill's folder>/scripts/report.mjs"
+    },
+    {
+      "from": "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/report.mjs",
+      "to": "<verify skill folder>/scripts/report.mjs"
+    },
+    {
+      "from": "`node \"${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs\" shot <url> --name <screen> --out docs/evidence/stage-<n>/before/`",
+      "to": "`node \"<verify skill folder>/scripts/capture.mjs\" shot <url> --name <screen> --out docs/evidence/stage-<n>/before/` (the `scripts/capture.mjs` in the verify skill's folder: `<verify skill folder>` is the folder holding the `SKILL.md` of the `jbit:verify` skill in the installed JBIT plugin (its path is in your skill listing), never a path inside the project)"
+    },
+    {
+      "from": "`node \"${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs\" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/before/`",
+      "to": "`node \"<verify skill folder>/scripts/capture.mjs\" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/before/`; it is the `scripts/capture.mjs` in the verify skill's folder: `<verify skill folder>` is the folder holding the `SKILL.md` of the `jbit:verify` skill in the installed JBIT plugin (its path is in your skill listing), never a path inside the project"
+    },
+    {
+      "from": "ask the user to allow the plugin's folder, or use the host's own browser tools if this session has them;",
+      "to": "ask the user to allow the plugin's folder (the host's browser tools aren't a fallback here: they need a person at a running Chrome);"
+    },
+    {
+      "from": ", then the host's own browser tools if this session has them (save their shots under the same names), and only then ask about `install`",
+      "to": ", and only then ask about `install`"
+    },
+    {
+      "from": "Otherwise use the host's browser tools if you have them, else ask the user whether to run `install`",
+      "to": "Otherwise ask the user whether to run `install`"
+    },
+    {
+      "from": "(a shot taken with the host's browser tools)",
+      "to": "(a shot the capture script didn't take)"
+    }
+  ],
+  "leakTerms": [
+    "\\bClaude\\b",
+    "CLAUDE_PLUGIN_ROOT",
+    "CLAUDE_PLUGIN_DATA",
+    "CLAUDE_PROJECT_DIR",
+    "CLAUDE_SKILL_DIR",
+    "\\.claude/",
+    "\\.claude-plugin",
+    "AskUserQuestion",
+    "WebFetch",
+    "WebSearch",
+    "TodoWrite",
+    "subagent_type",
+    "run_in_background",
+    "isolation: \"worktree\"",
+    "\\bAgent (call|tool)\\b",
+    "\\bSkill tool\\b",
+    "/code-review",
+    "/security-review",
+    "`Explore`",
+    "past 65% full",
+    "\\$\\{"
+  ],
+  "mapping": {
+    "heading": "## On Grok Build",
+    "lines": [
+      "JBIT was written for Claude Code; this copy is generated for xAI's Grok Build CLI (`grok`). Where the text or the hook's messages use Claude's names, read them this way:",
+      "",
+      "- **Plan.** Read `docs/PLAN.md` yourself at the start of a session and of each task. JBIT's hook adds the plan's `## Now` to your context after your first tool call in a prompt and again whenever it changes, never before it.",
+      "- **Instructions.** Grok loads `CLAUDE.md` and `AGENTS.md` as project rules. Where a skill reads or writes `CLAUDE.md`, use that file.",
+      "- **Skills.** A `jbit:<name>` skill is typed `/jbit-grok:<name>` (for example `/jbit-grok:plan`). A bare `/<name>` may open the skill (and `/plan` and `/resume` open Grok's own commands), but JBIT's hook doesn't read it as a JBIT command, so it sets no autopilot level and approves nothing. When a skill says to run another JBIT skill, open that skill's `SKILL.md` (its path is in your skill listing) and follow it.",
+      "- **Agents.** An Agent call is `spawn_subagent`: give it a short `description` and the brief as its `prompt`; `background: true` runs it in the background, and `get_command_or_subagent_output` collects its result. JBIT's role agents don't ship on Grok: brief a plain `spawn_subagent` with the role.",
+      "- **No worktree isolation.** JBIT doesn't rely on `isolation: \"worktree\"` here. Build leaves one at a time in the main tree, or in parallel only when each builder owns files no other touches; there is no branch to merge back.",
+      "- **Questions.** Where a skill says to ask the user (AskUserQuestion on Claude Code), use `ask_user_question`, or ask in the chat and wait for the reply.",
+      "- **Research.** WebSearch and WebFetch are `web_search` and `web_fetch`.",
+      "- **Reviews.** `/code-review` and `/security-review` are Claude Code commands. Here, run a fresh `spawn_subagent` briefed with the same lenses (correctness, then security), and triage what it finds.",
+      "- **Hooks.** JBIT's hook gates commits, guards secrets and Grok's own config and sign-in, holds edits, subagents and tools it doesn't know while a stage is held, adds the plan's `## Now` after a tool call, and carries autopilot on at a turn's end (at most 8 times per turn, Grok's own cap).",
+      "- **Script paths.** `<this skill's folder>` and `<verify skill folder>` in a skill's command are placeholders: put in the folder holding that skill's `SKILL.md` in the installed JBIT plugin (its path is in your skill listing), never a path inside the project. Run the script by that full path from the project, so its other paths (`--out docs/evidence/…`) stay relative to the project.",
+      "- **Tools.** {tools}. Edits go through `write` and `search_replace`; the guard covers them and the shell alike."
+    ]
+  },
+  "gaps": [
+    {
+      "id": "prompt-context",
+      "what": "`## Now` before the first tool call",
+      "why": "Grok drops what `UserPromptSubmit` and `SessionStart` hooks add (stage-1 spike), so the plan's `## Now` reaches the model only through `PostToolUse` context after its first tool call in a prompt (and again when `## Now` changes), through a Stop continuation, through each skill's pointer to `docs/PLAN.md`, and through the rules file once it is loaded (see below). A turn with no tool call gets only those pointers."
+    },
+    {
+      "id": "subagent-context",
+      "what": "Context for subagents",
+      "why": "Grok drops `SubagentStart` context in headless runs, so a subagent gets no `## Now` from the hook; its tool calls are still judged in its parent's session."
+    },
+    {
+      "id": "rules-file",
+      "what": "The rules file",
+      "why": "Grok loads no rules from a plugin (`grok inspect` lists none for an installed package; its plugin guide names skills, commands, agents, hooks and MCP and LSP servers only), so `rules/jbit.md`, which points the model at `docs/PLAN.md` and `CLAUDE.md`, reaches it only when you add its folder to `~/.grok/config.toml`: `[paths] extra_rule_dirs = [\"/path/to/jbit/plugins/jbit-grok/rules\"]`. Without that, each skill's \"On Grok Build\" section and the hook's `PostToolUse` context carry the pointer. Grok loads a project's own `CLAUDE.md` as a rule in a trusted folder."
+    },
+    {
+      "id": "skill-names",
+      "what": "Typed `/jbit:<name>`",
+      "why": "Grok qualifies a plugin skill by the plugin's name, so the skills are typed `/jbit-grok:<name>` (`grok inspect`: `collides with /plan → /jbit-grok:plan`), and JBIT's hook reads that form (and `/jbit:<name>`) as a JBIT command. A bare `/<name>` may open the skill, or Grok's own `/plan` and `/resume`, but the hook doesn't read it as a JBIT command: a bare `/autopilot` sets no autopilot level and a bare `/approve` approves nothing."
+    },
+    {
+      "id": "subagent-session",
+      "what": "A subagent's calls judged in its parent's session, when linked",
+      "why": "A subagent's tool calls carry no `agent_id`: the hook links the child's own session id to its parent through `SubagentStart`, and judges its calls in the parent's session, as Claude Code does. When it can't link one, it judges the calls as armed, attended, with no stage approved, the strictest any session could be. A held stage still refuses `spawn_subagent` itself."
+    },
+    {
+      "id": "stop-cap",
+      "what": "Autopilot carry-on",
+      "why": "Grok honours 8 Stop blocks per turn and `--max-turns` doesn't bound them; the hook counts its own, at most 8 per user prompt, reset by the user's next prompt, kept in its data folder, which the guard keeps tools from writing. Each continuation is a model call on the user's plan."
+    },
+    {
+      "id": "fail-closed",
+      "what": "A hook that crashes or times out",
+      "why": "The package sets `failClosed` and a 30-second timeout on PreToolUse, so a crash, a missing `node` or a hang denies the call; the hook's own 25-second watchdog answers first with a reason. Other events fail open: a crashed PostToolUse or Stop adds nothing."
+    },
+    {
+      "id": "home-guard",
+      "what": "The `~/.grok` guard",
+      "why": "Writes to `~/.grok/config.toml`, `~/.grok/auth.json`, `~/.grok/installed-plugins/`, `~/.grok/plugin-data/` and their lock files (and the same under `$GROK_HOME`, the plugin's data folder and its installed folder), and to a project's `.grok/config.toml`, are refused through `write`, `search_replace` and `apply_patch`, in any letter case and through symlinks. The real barrier for the shell is Grok's `workspace` sandbox: on Linux it refuses those writes at the kernel level, but JBIT can't turn it on (pin `[sandbox] profile = \"workspace\"` in `~/.grok/requirements.toml`), and on macOS it leaves `installed-plugins` and `plugin-data` writable. Without it, the hook says once per session that its own shell guard is best-effort: that guard reads a command word by word and refuses every attack stage 2's reviews proved, but a bash reader can't be complete, and a program that reaches those paths without its command line naming them (a script written earlier, `node -e` assembling the path) isn't caught. A shell write to the project's `.grok/config.toml` is covered only by that best-effort guard, sandbox or not."
+    },
+    {
+      "id": "claude-compat",
+      "what": "Claude Code's own setup inside Grok",
+      "why": "Grok runs hooks from `~/.claude/settings.json` and loads Claude-installed plugins. With JBIT installed for Claude Code too, add `[plugins] disabled = [\"jbit\"]` to `~/.grok/config.toml`, so only `jbit-grok` runs; the `[compat.claude]` switches don't stop a plugin."
+    },
+    {
+      "id": "folder-trust",
+      "what": "Folder trust",
+      "why": "An interactive Grok session runs plugin hooks only once the folder is trusted; until then JBIT has no gates. Headless `grok -p` runs them in any folder."
+    },
+    {
+      "id": "unknown-tools",
+      "what": "Host tools JBIT doesn't know",
+      "why": "A tool that is neither read-only nor one JBIT maps (an MCP tool, another toolset's editor) is held like an edit while a stage is held, and refused whenever its input names Grok's config; otherwise it runs unchecked."
+    },
+    {
+      "id": "shell-writes-held",
+      "what": "Writes through the shell in a held stage",
+      "why": "The hold refuses `write`, `search_replace` and `spawn_subagent`, but a file written by a shell command isn't held, on any host."
+    },
+    {
+      "id": "node-22-18",
+      "what": "Node older than 22.18",
+      "why": "The hook runs the Claude hook's TypeScript through Node's type stripping; an older Node can't load it, so guarded tool calls are refused."
+    },
+    {
+      "id": "lean-agent-count",
+      "what": "Lean's count of agents already running",
+      "why": "Each hook event is a fresh process, so no in-memory agent list carries between events."
+    },
+    {
+      "id": "post-commit-reopen",
+      "what": "The reopen check after a commit",
+      "why": "It runs before the commit lands, since there's no in-memory state carried to the next event."
+    },
+    {
+      "id": "compaction",
+      "what": "Compacting the context before autopilot carries on",
+      "why": "Grok gives a command hook no context gauge and no compact call."
+    },
+    {
+      "id": "hidden-commands",
+      "what": "Commits and pushes from a script or alias",
+      "why": "The gates read the command line, as on every host, so a commit or push run inside a script, an interpreter or an alias defined elsewhere isn't seen."
+    }
+  ]
+}

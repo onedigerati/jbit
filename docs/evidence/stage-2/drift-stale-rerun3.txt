@@ -1,0 +1,50 @@
+$ rsync -a --exclude=.git <repo>/ <scratchpad>/v5/w16/ && diff -rq <repo>/hosts <scratchpad>/v5/w16/hosts && diff -rq <repo>/plugins <scratchpad>/v5/w16/plugins
+exit 0
+
+$ (in the copy) node hosts/build.mjs grok   (rebuild the package from its sources)
+grok: wrote 0, removed 0, unchanged 32 (plugins/jbit-grok, docs/hosts.md)
+exit 0
+$ diff -r <repo>/plugins/jbit-grok <copy>/plugins/jbit-grok   (the rebuilt package against the one in the tree)
+exit 0 (0: identical)
+
+$ node hosts/build.mjs grok --check
+grok: up to date (32 files)
+exit 0
+
+$ echo "stale line" >> plugins/jbit-grok/rules/jbit.md && node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/rules/jbit.md
+exit 1
+$ cmp restored rules/jbit.md: same
+
+$ (hooks.json: the first "failClosed": true -> false) node hosts/build.mjs grok --check
+@@ -18,7 +18,7 @@
+             "type": "command",
+             "command": "node \"${GROK_PLUGIN_ROOT}/scripts/hook.mjs\" PreToolUse",
+             "timeout": 30,
+-            "failClosed": true
++            "failClosed": false
+           }
+         ]
+       }
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/hooks/hooks.json
+exit 1
+$ cmp restored hooks.json: same
+
+$ (source changed: a comment appended to hosts/grok/shellwords.mjs, package not rebuilt) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/GENERATED.json
+differs: plugins/jbit-grok/scripts/shellwords.mjs
+exit 1
+$ cmp restored shellwords.mjs: same
+
+$ (generated plugins/jbit-grok/scripts/map.mjs edited by hand) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/scripts/map.mjs
+exit 1
+$ cmp restored scripts/map.mjs: same
+
+$ node hosts/build.mjs grok --check   (after every restore)
+grok: up to date (32 files)
+exit 0

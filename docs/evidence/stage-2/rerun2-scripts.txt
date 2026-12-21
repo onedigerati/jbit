@@ -1,0 +1,999 @@
+===== harness.mjs
+// plant sweep in a byte-identical copy of the repo: node harness.mjs <plants.mjs> <out.jsonl> <worker> <workers> [labelFilter]
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const S = '<scratchpad>/v4'
+const { default: plants } = await import(process.argv[2])
+const [out, k, n, only] = [process.argv[3], Number(process.argv[4]), Number(process.argv[5]), process.argv[6]]
+const W = `${S}/w${k}`
+plants.forEach((p, idx) => {
+  if (idx % n !== k) return
+  if (only && !p.label.includes(only)) return
+  const file = `${W}/hosts/grok/${p.file}`
+  const orig = `${S}/grok-orig/${p.file}`
+  const src = readFileSync(orig, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) { console.error('copy not at builder state', p.file); process.exit(9) }
+  const at = src.indexOf(p.find)
+  if (at < 0 || src.indexOf(p.find, at + 1) >= 0) { appendFileSync(out, JSON.stringify({ idx, ...p, error: at < 0 ? 'not found' : 'not unique' }) + '\n'); return }
+  const line = src.slice(0, at).split('\n').length
+  writeFileSync(file, src.slice(0, at) + p.repl + src.slice(at + p.find.length))
+  let r, extra, diff
+  try {
+    diff = spawnSync('diff', ['-u', orig, file], { encoding: 'utf8' }).stdout
+    r = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 300000 })
+    if (r.status === 0) extra = spawnSync('node', ['--test', 'hosts/parity/grok.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 300000 })
+  } finally { writeFileSync(file, src) }
+  const reverted = readFileSync(file, 'utf8') === src
+  const failing = [...r.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+  const extraFailing = extra ? [...extra.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1]) : []
+  const loadErr = r.status !== 0 && failing.length === 0
+  appendFileSync(out, JSON.stringify({ idx, check: p.check, file: p.file, line, label: p.label, exit: r.status, failing, extraExit: extra?.status, extraFailing, loadErr, reverted, diff }) + '\n')
+  console.log(`${idx} ${p.check} ${p.file}:${line} exit=${r.status} fail=${failing.length}${extra ? ` parity=${extra.status}` : ''} ${p.label}`)
+  if (!reverted) process.exit(8)
+})
+
+===== red.mjs
+// red run in the repo itself: node red.mjs <check> <label>
+import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const S = '<scratchpad>/v4'
+const REPO = '<repo>'
+const [check, label] = process.argv.slice(2)
+const { default: plants } = await import(`${S}/plants.mjs`)
+const p = plants.find(x => x.check === check && x.label === label)
+const status = () => spawnSync('git', ['status', '--short', '--', '.', ':!docs/evidence'], { cwd: REPO, encoding: 'utf8' }).stdout
+const before = status()
+const file = `${REPO}/hosts/grok/${p.file}`
+const copy = `${S}/red-copy-${p.file}`
+copyFileSync(file, copy)
+const src = readFileSync(copy, 'utf8')
+const cmd = 'node --test hosts/grok/hook.test.mjs'
+let r, diff
+writeFileSync(file, src.replace(p.find, p.repl))
+try {
+  diff = spawnSync('diff', ['-u', copy, file], { encoding: 'utf8' }).stdout.replace(copy, `<copy outside the repo>/${p.file}`)
+  r = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 })
+} finally { copyFileSync(copy, file) }
+const cmp = spawnSync('cmp', [copy, file], { encoding: 'utf8' })
+writeFileSync(`${S}/red-${check}.out`, `$ ${cmd}   (plant: ${label}, ${p.file})\n$ diff -u <copy> hosts/grok/${p.file}\n${diff}\n${r.stdout}${r.stderr}\nexit ${r.status}\n`)
+const g = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 })
+const after = status()
+writeFileSync(`${S}/green-${check}.head`, `$ ${cmd}   (after reverting the red plant: cp <copy> hosts/grok/${p.file})\n$ cmp <copy> hosts/grok/${p.file}\n${cmp.stdout}${cmp.stderr}cmp exit ${cmp.status}\n\n$ git status --short -- . ':!docs/evidence'   (before the plant)\n${before}\n$ git status --short -- . ':!docs/evidence'   (after the revert)\n${after}status ${before === after ? 'matches' : 'DIFFERS'}\n\n$ ${cmd}\n${g.stdout.split('\n').filter(l => /^(ok|not ok) |^# (tests|pass|fail)/.test(l)).join('\n')}\nexit ${g.status}\n`)
+console.log(check, 'red exit', r.status, 'fails', (r.stdout.match(/^not ok/gm) ?? []).length, 'cmp', cmp.status, 'green', g.status, before === after)
+
+===== plants.mjs
+// Re-run 2 plants: each removes one guard (an early return/throw, or one part of an ||/&&) in the code a check covers.
+const R = String.raw
+const G = 'grok-gates', SA = 'grok-subagent', GU = 'grok-guard'
+const p = (check, file, label, find, repl) => ({ check, file, label, find, repl })
+export default [
+  // ================= check 2: gates — hook.mjs
+  p(G, 'hook.mjs', 'payloadOf: `!Array.isArray(v)` dropped', `typeof v === 'object' && !Array.isArray(v) ? v`, `typeof v === 'object' ? v`),
+  p(G, 'hook.mjs', 'payloadOf: `v !== null` dropped', `return v !== null && typeof v === 'object'`, `return typeof v === 'object'`),
+  p(G, 'hook.mjs', 'namesPre: `hook_event_name` part dropped', `payload?.hook_event_name === 'PreToolUse' || payload?.hookEventName === 'pre_tool_use' ||`, `payload?.hookEventName === 'pre_tool_use' ||`),
+  p(G, 'hook.mjs', "namesPre: `hookEventName === 'pre_tool_use'` part dropped", `|| payload?.hookEventName === 'pre_tool_use' ||`, `||`),
+  p(G, 'hook.mjs', "namesPre: `hookEventName === 'PreToolUse'` part dropped", ` || payload?.hookEventName === 'PreToolUse'\n`, `\n`),
+  p(G, 'hook.mjs', "guarded: `event === 'PreToolUse'` part dropped", `const guarded = (event, payload) => event === 'PreToolUse' || namesPre(payload) || !KNOWN.has(event)`, `const guarded = (event, payload) => namesPre(payload) || !KNOWN.has(event)`),
+  p(G, 'hook.mjs', 'guarded: `namesPre` part dropped', `const guarded = (event, payload) => event === 'PreToolUse' || namesPre(payload) || !KNOWN.has(event)`, `const guarded = (event, payload) => event === 'PreToolUse' || !KNOWN.has(event)`),
+  p(G, 'hook.mjs', 'guarded: `!KNOWN.has` part dropped', `const guarded = (event, payload) => event === 'PreToolUse' || namesPre(payload) || !KNOWN.has(event)`, `const guarded = (event, payload) => event === 'PreToolUse' || namesPre(payload)`),
+  p(G, 'hook.mjs', 'nodeTooOld: guarded deny removed', `  if (guarded(event, payload)) return deny(message)\n`, ``),
+  p(G, 'hook.mjs', 'line: allow fallthrough (every guarded answer allows)', `    if (out?.decision === 'allow') return '{"decision":"allow"}\\n'`, `    return '{"decision":"allow"}\\n'`),
+  p(G, 'hook.mjs', "line: reason `out?.decision === 'deny'` part dropped", `const reason = out?.decision === 'deny' && typeof out.reason`, `const reason = typeof out?.reason`),
+  p(G, 'hook.mjs', 'line: reason `typeof === string` part dropped', `&& typeof out.reason === 'string' && out.reason ? out.reason : CRASH`, `&& out.reason ? out.reason : CRASH`),
+  p(G, 'hook.mjs', 'line: reason non-empty part dropped', `typeof out.reason === 'string' && out.reason ? out.reason : CRASH`, `typeof out.reason === 'string' ? out.reason : CRASH`),
+  p(G, 'hook.mjs', 'line: non-gate deny→{} removed', `  if (out?.decision === 'deny') return '{}\\n'\n`, ``),
+  p(G, 'hook.mjs', 'finish: `if (done) return` removed', `    if (done) return\n`, ``),
+  p(G, 'hook.mjs', 'watchdog removed', `  setTimeout(() => failed(), WATCHDOG_MS)\n`, ``),
+  p(G, 'hook.mjs', 'uncaughtException handler removed', `  process.on('uncaughtException', () => failed())\n`, ``),
+  p(G, 'hook.mjs', 'unknown-event deny removed', `    if (!KNOWN.has(event)) return failed(`, `    if (false) return failed(`),
+  p(G, 'hook.mjs', 'bad-stdin deny removed', `    if (!payload && guarded(event, payload)) return failed(`, `    if (false) return failed(`),
+  p(G, 'hook.mjs', 'bad-stdin deny: `!payload` part dropped', `    if (!payload && guarded(event, payload)) return failed(`, `    if (guarded(event, payload)) return failed(`),
+  p(G, 'hook.mjs', 'bad-stdin deny: `guarded` part dropped', `    if (!payload && guarded(event, payload)) return failed(`, `    if (!payload) return failed(`),
+  p(G, 'hook.mjs', 'payload event name no longer wins over argv', `finish(await handle(namesPre(payload) ? 'PreToolUse' : event, raw))`, `finish(await handle(event, raw))`),
+  p(G, 'hook.mjs', 'catch: guarded crash → {}', `: guarded(event, payload) ? deny(CRASH) : {})`, `: {})`),
+  p(G, 'hook.mjs', 'catch: JBIT_NODE branch removed', `finish(err?.code === 'JBIT_NODE' ? nodeTooOld(event, payload, err.message) :`, `finish(false ? nodeTooOld(event, payload, err.message) :`),
+  // ================= check 2: gates — handler.mjs
+  p(G, 'handler.mjs', 'deny(): `typeof reason === string` part dropped', `reason: typeof reason === 'string' && reason ? reason : CRASH`, `reason: reason ? reason : CRASH`),
+  p(G, 'handler.mjs', 'deny(): non-empty part dropped', `reason: typeof reason === 'string' && reason ? reason : CRASH`, `reason: typeof reason === 'string' ? reason : CRASH`),
+  p(G, 'handler.mjs', 'projectDir: `!str(dir)` part dropped', `  if (!str(dir) || !isAbsolute(dir)) return undefined`, `  if (!isAbsolute(dir)) return undefined`),
+  p(G, 'handler.mjs', 'projectDir: `!isAbsolute` part dropped', `  if (!str(dir) || !isAbsolute(dir)) return undefined`, `  if (!str(dir)) return undefined`),
+  p(G, 'handler.mjs', 'projectDir: isDirectory check dropped', `return statSync(real).isDirectory() ? real : undefined`, `return real`),
+  p(G, 'handler.mjs', 'PreToolUse: no-tool deny removed', `  if (!str(tool)) return deny(NO_TOOL)\n`, ``),
+  p(G, 'handler.mjs', 'PreToolUse: truncated deny removed', `.some(t => t === true || t === 'true')) return deny(TRUNCATED(tool))`, `.some(t => false)) return deny(TRUNCATED(tool))`),
+  p(G, 'handler.mjs', 'PreToolUse: truncated `=== true` part dropped', `.some(t => t === true || t === 'true'))`, `.some(t => t === 'true'))`),
+  p(G, 'handler.mjs', "PreToolUse: truncated `=== 'true'` part dropped", `.some(t => t === true || t === 'true'))`, `.some(t => t === true))`),
+  p(G, 'handler.mjs', 'PreToolUse: truncated `toolInputTruncated` key dropped', `[input.toolInputTruncated, input.tool_input_truncated]`, `[input.tool_input_truncated]`),
+  p(G, 'handler.mjs', 'PreToolUse: truncated `tool_input_truncated` key dropped', `[input.toolInputTruncated, input.tool_input_truncated]`, `[input.toolInputTruncated]`),
+  p(G, 'handler.mjs', 'PreToolUse: map deny removed', `  if (r.kind === 'deny') return deny(r.reason)\n`, ``),
+  p(G, 'handler.mjs', 'PreToolUse: no-project deny removed', `  if (!project) return deny(NO_PROJECT(tool))\n`, ``),
+  p(G, 'handler.mjs', 'PreToolUse: no-data deny removed', `  if (!dataDir()) return deny(NO_DATA(tool))\n`, ``),
+  p(G, 'handler.mjs', 'PreToolUse: broken-state deny removed', `    if (broken.length) return deny(BROKEN_STATE(broken))\n`, ``),
+  p(G, 'handler.mjs', 'judgeCalls: core deny ignored', `    if (res.decision === 'deny') {`, `    if (false) {`),
+  p(G, 'handler.mjs', 'judgeCalls: reasonless deny → CRASH removed', `      if (!res.reason) return deny(CRASH)\n`, ``),
+  p(G, 'handler.mjs', 'judgeCalls: only the first call judged (normalized line ignored)', `  for (const one of r.calls) {`, `  for (const one of r.calls.slice(0, 1)) {`),
+  p(G, 'handler.mjs', 'handle: unknown event throw removed', "  if (!fn) throw new Error(`unknown event: ${String(event).slice(0, 40)}`)\n", `  if (!fn) return {}\n`),
+  p(G, 'handler.mjs', 'handle: non-object throw removed', `  if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('event is not an object')\n`, ``),
+  p(G, 'handler.mjs', 'handle: `Array.isArray` part dropped', `typeof input !== 'object' || Array.isArray(input)) throw`, `typeof input !== 'object') throw`),
+  // ================= check 2: gates — map.mjs input reading
+  p(G, 'map.mjs', 'shell: `!isObj(input)` part dropped', `    if (!isObj(input) || !str(input.command)) return unreadable(tool, 'no \`command\` string')`, `    if (!str(input?.command)) return unreadable(tool, 'no \`command\` string')`),
+  p(G, 'map.mjs', 'shell: no-command deny removed', `    if (!isObj(input) || !str(input.command)) return unreadable(tool, 'no \`command\` string')`, `    if (!isObj(input)) return unreadable(tool, 'no \`command\` string')`),
+  p(G, 'map.mjs', 'write: no-file_path deny removed', `    if (!str(p)) return unreadable(tool, 'no \`file_path\` string')`, `    if (false) return unreadable(tool, 'no \`file_path\` string')`),
+  p(G, 'map.mjs', 'write: no-content deny removed', `      if (typeof content !== 'string') return unreadable(tool, 'no \`content\` string')\n`, ``),
+  p(G, 'map.mjs', 'search_replace: `old_string` part dropped', `if (typeof input.old_string !== 'string' || typeof input.new_string !== 'string') return`, `if (typeof input.new_string !== 'string') return`),
+  p(G, 'map.mjs', 'search_replace: `new_string` part dropped', `if (typeof input.old_string !== 'string' || typeof input.new_string !== 'string') return`, `if (typeof input.old_string !== 'string') return`),
+  p(G, 'map.mjs', 'patch: unreadable patch deny removed', `    if (!patch.ok) return deny(`, `    if (false) return deny(`),
+  p(G, 'map.mjs', 'agent: non-object deny removed', `    if (!isObj(input)) return unreadable(tool, 'the input is not an object')\n`, `    if (!isObj(input)) input = {}\n`),
+  p(G, 'map.mjs', 'unknown tool: raw-text deny removed', `  if (typeof input === 'string' && input) return deny(unknownReason(tool, 'its input is raw text'))\n`, ``),
+  p(G, 'map.mjs', 'unknown tool: not held as an edit', `return { kind: 'calls', calls: [held, ...bash], unknown: tool }`, `return bash.length ? { kind: 'calls', calls: bash, unknown: tool } : { kind: 'allow' }`),
+  p(G, 'map.mjs', 'unknown tool: carried command not judged', `  const commands = isObj(input) ? COMMAND_KEYS.map(k => input[k]).filter(str) : []`, `  const commands = []`),
+  p(G, 'map.mjs', 'unknown tool: argv not judged', `  if (isObj(input) && Array.isArray(input.argv) && input.argv.length && input.argv.every(a => typeof a === 'string')) commands.push`, `  if (false) commands.push`),
+  p(G, 'map.mjs', 'unknown tool: shell deny ignored', `    if (r.kind === 'deny') return r\n    bash.push`, `    if (r.kind === 'deny') continue\n    bash.push`),
+  p(G, 'map.mjs', 'shell(): normalized line never passed to the core', `return str(r.normalized) && r.normalized !== command ? calls(`, `return false ? calls(`),
+  p(G, 'map.mjs', 'judgeShell: obscured → never normalized', `  return obscured ? { normalized: normalized.join(' ; ') } : {}`, `  return {}`),
+  p(G, 'map.mjs', 'at(): Windows path deny removed', `    if (WINDOWS.test(p)) return { error: deny(`, `    if (false) return { error: deny(`),
+  p(G, 'map.mjs', 'at(): unresolvable path deny removed', `    if (!path) return { error: unreadable(tool,`, `    if (false) return { error: unreadable(tool,`),
+  p(G, 'map.mjs', 'shell: unusable working_directory deny removed', `      if (!str(cwd)) return unreadable(tool, \`no usable \\\`\${dirKey}\\\`\`)\n`, ``),
+  p(G, 'map.mjs', 'mapTool: READ_ONLY allow broadened to any tool starting read', `  if (READ_ONLY.has(tool)) return { kind: 'allow' }`, `  if (READ_ONLY.has(tool) || /^read/.test(tool)) return { kind: 'allow' }`),
+
+  // ================= check 3: subagent — handler.mjs
+  p(SA, 'handler.mjs', 'sessionOf: `sessionId` fallback dropped', `(str(input.session_id) ? input.session_id : str(input.sessionId) ? input.sessionId : 'unknown')`, `(str(input.session_id) ? input.session_id : 'unknown')`),
+  p(SA, 'handler.mjs', 'inSubagent: `agent_type` part dropped', `  str(input.agent_type) ||\n`, ``),
+  p(SA, 'handler.mjs', 'inSubagent: `subagentType` part dropped', `  str(input.subagentType) ||\n`, ``),
+  p(SA, 'handler.mjs', 'inSubagent: transcript part dropped', `  str(input.subagentType) ||\n  [input.transcript_path, input.transcriptPath].some(p => str(p) && /\\/agent-transcripts\\/[^/]+\\/subagents\\//.test(p))`, `  str(input.subagentType)`),
+  p(SA, 'handler.mjs', 'inSubagent: `transcript_path` key dropped', `[input.transcript_path, input.transcriptPath].some`, `[input.transcriptPath].some`),
+  p(SA, 'handler.mjs', 'inSubagent: `transcriptPath` key dropped', `[input.transcript_path, input.transcriptPath].some`, `[input.transcript_path].some`),
+  p(SA, 'handler.mjs', 'isMain: `=== true` loosened to any truthy', `return (await c.host.get('main')) === true`, `return !!(await c.host.get('main'))`),
+  p(SA, 'handler.mjs', 'parentOf: `str(p)` loop part dropped', `for (let depth = 0; str(p) && depth < MAX_DEPTH && !seen.has(p); depth++)`, `for (let depth = 0; p !== undefined && depth < MAX_DEPTH && !seen.has(p); depth++)`),
+  p(SA, 'handler.mjs', 'parentOf: depth limit part dropped', `for (let depth = 0; str(p) && depth < MAX_DEPTH && !seen.has(p); depth++)`, `for (let depth = 0; str(p) && !seen.has(p); depth++)`),
+  p(SA, 'handler.mjs', 'parentOf: cycle part dropped', `for (let depth = 0; str(p) && depth < MAX_DEPTH && !seen.has(p); depth++)`, `for (let depth = 0; str(p) && depth < MAX_DEPTH; depth++)`),
+  p(SA, 'handler.mjs', 'parentOf: first parent returned whether main or not', `    if (await isMain(c)) return { id: p, core: c }`, `    return { id: p, core: c }`),
+  p(SA, 'handler.mjs', 'sessionFor: main early return removed', `  if (await isMain(mine)) return { mine, judge: mine }\n`, ``),
+  p(SA, 'handler.mjs', 'sessionFor: main-mark `!inSubagent` part dropped', `  if (!inSubagent(input) && !(await mine.host.get('parent')) && !(await mine.host.get('subagent'))) {`, `  if (!(await mine.host.get('parent')) && !(await mine.host.get('subagent'))) {`),
+  p(SA, 'handler.mjs', 'sessionFor: main-mark `!parent` part dropped', `  if (!inSubagent(input) && !(await mine.host.get('parent')) && !(await mine.host.get('subagent'))) {`, `  if (!inSubagent(input) && !(await mine.host.get('subagent'))) {`),
+  p(SA, 'handler.mjs', 'sessionFor: main-mark `!subagent` part dropped', `  if (!inSubagent(input) && !(await mine.host.get('parent')) && !(await mine.host.get('subagent'))) {`, `  if (!inSubagent(input) && !(await mine.host.get('parent'))) {`),
+  p(SA, 'handler.mjs', 'sessionFor: subagent mark not set', `  if (!(await mine.host.get('subagent'))) await mine.host.set('subagent', true)\n`, ``),
+  p(SA, 'handler.mjs', 'sessionFor: linked child judged without agentId', `  if (parent) return { mine, judge: parent.core, agentId }`, `  if (parent) return { mine, judge: parent.core }`),
+  p(SA, 'handler.mjs', 'sessionFor: unlinked child judged in its own session', `  const judge = await core(input, project, \`strict-\${agentId}\`)`, `  return { mine, judge: mine, agentId }\n  const judge = await core(input, project, \`strict-\${agentId}\`)`),
+  p(SA, 'handler.mjs', 'sessionFor strict: not armed', `  await $.state.set({ plugin: 'jbit', key: 'armed' }, true)\n`, ``),
+  p(SA, 'handler.mjs', 'sessionFor strict: not attended', `  await $.state.set({ plugin: 'jbit', key: 'unattended' }, 'off')\n`, ``),
+  p(SA, 'handler.mjs', 'sessionFor strict: approvals not cleared', `  await $.state.set({ plugin: 'jbit', key: 'cleared' }, [])\n`, ``),
+  p(SA, 'handler.mjs', 'judgeCalls: agentId not passed to the core', `...(agentId ? { agentId } : {})`, `...({})`),
+  p(SA, 'handler.mjs', 'judgeCalls: STRICT note dropped', `strict ? STRICT : ''`, `''`),
+  p(SA, 'handler.mjs', 'UserPromptSubmit: subagent prompt skip removed', `  if (inSubagent(input)) return {}\n  const c = await core(input, project)\n  await c.host.set('main', true)`, `  const c = await core(input, project)\n  await c.host.set('main', true)`),
+  p(SA, 'handler.mjs', 'PostToolUse: `isMain ||` part dropped', `  if ((await isMain(c)) || (!inSubagent(input) && !(await c.host.get('parent')) && !(await c.host.get('subagent')))) {`, `  if (!inSubagent(input) && !(await c.host.get('parent')) && !(await c.host.get('subagent'))) {`),
+  p(SA, 'handler.mjs', 'PostToolUse: `!inSubagent` part dropped', `  if ((await isMain(c)) || (!inSubagent(input) && !(await c.host.get('parent')) && !(await c.host.get('subagent')))) {`, `  if ((await isMain(c)) || (!(await c.host.get('parent')) && !(await c.host.get('subagent')))) {`),
+  p(SA, 'handler.mjs', 'PostToolUse: `!parent` part dropped', `  if ((await isMain(c)) || (!inSubagent(input) && !(await c.host.get('parent')) && !(await c.host.get('subagent')))) {`, `  if ((await isMain(c)) || (!inSubagent(input) && !(await c.host.get('subagent')))) {`),
+  p(SA, 'handler.mjs', 'PostToolUse: `!subagent` part dropped', `  if ((await isMain(c)) || (!inSubagent(input) && !(await c.host.get('parent')) && !(await c.host.get('subagent')))) {`, `  if ((await isMain(c)) || (!inSubagent(input) && !(await c.host.get('parent')))) {`),
+  p(SA, 'handler.mjs', 'SubagentStart: no-project/data return removed', `async function SubagentStart(input, project) {\n  if (!project || !dataDir()) return {}\n`, `async function SubagentStart(input, project) {\n`),
+  p(SA, 'handler.mjs', 'SubagentStart: `!str(child)` part dropped', `  if (!str(child) || child === parent || parent === 'unknown') return {}`, `  if (child === parent || parent === 'unknown') return {}`),
+  p(SA, 'handler.mjs', 'SubagentStart: `child === parent` part dropped', `  if (!str(child) || child === parent || parent === 'unknown') return {}`, `  if (!str(child) || parent === 'unknown') return {}`),
+  p(SA, 'handler.mjs', "SubagentStart: `parent === 'unknown'` part dropped", `  if (!str(child) || child === parent || parent === 'unknown') return {}`, `  if (!str(child) || child === parent) return {}`),
+  p(SA, 'handler.mjs', 'SubagentStart: `subagentId` fallback dropped', `const child = str(input.agent_id) ? input.agent_id : input.subagentId`, `const child = input.agent_id`),
+  p(SA, 'handler.mjs', 'SubagentStart: first-link-stands part dropped', `  if (!str(await c.host.get('parent')) && !(await isMain(c))) await c.host.set('parent', parent)`, `  if (!(await isMain(c))) await c.host.set('parent', parent)`),
+  p(SA, 'handler.mjs', 'SubagentStart: `!isMain` part dropped', `  if (!str(await c.host.get('parent')) && !(await isMain(c))) await c.host.set('parent', parent)`, `  if (!str(await c.host.get('parent'))) await c.host.set('parent', parent)`),
+  p(SA, 'handler.mjs', 'Stop: subagent skip removed', `  if (!(await isMain(c)) && inSubagent(input)) return {}\n`, ``),
+  p(SA, 'handler.mjs', 'Stop: subagent skip `!isMain` part dropped', `  if (!(await isMain(c)) && inSubagent(input)) return {}\n`, `  if (inSubagent(input)) return {}\n`),
+  p(SA, 'handler.mjs', 'Stop: subagent skip `inSubagent` part dropped', `  if (!(await isMain(c)) && inSubagent(input)) return {}\n`, `  if (!(await isMain(c))) return {}\n`),
+
+  // ================= check 5: guard — map.mjs paths
+  p(GU, 'map.mjs', 'INSIDE: config.toml dropped', `const INSIDE = '(?:config\\\\.toml|auth`, `const INSIDE = '(?:auth`),
+  p(GU, 'map.mjs', 'INSIDE: auth.json dropped', `|auth\\\\.json|managed`, `|managed`),
+  p(GU, 'map.mjs', 'INSIDE: managed_config dropped', `|managed_config\\\\.(?:toml|lock)|`, `|`),
+  p(GU, 'map.mjs', 'INSIDE: requirements.toml dropped', `|requirements\\\\.toml|`, `|`),
+  p(GU, 'map.mjs', 'INSIDE: .config-init.lock dropped', `|\\\\.config-init\\\\.lock)`, `)`),
+  p(GU, 'map.mjs', 'INSIDE: installed-plugins dropped', `|(?:installed-plugins|plugin-data)(?:/|$)'`, `|(?:plugin-data)(?:/|$)'`),
+  p(GU, 'map.mjs', 'INSIDE: plugin-data dropped', `|(?:installed-plugins|plugin-data)(?:/|$)'`, `|(?:installed-plugins)(?:/|$)'`),
+  p(GU, 'map.mjs', 'INSIDE: `[^/]*$` suffix tightened to `$`', `\\\\.config-init\\\\.lock)[^/]*$|`, `\\\\.config-init\\\\.lock)$|`),
+  p(GU, 'map.mjs', 'protectedPath: any-.grok test removed', `  if (IN_ANY_GROK.test(p)) return true\n`, ``),
+  p(GU, 'map.mjs', 'protectedPath: lower-case dropped', `  const p = posix.normalize(path).toLowerCase()`, `  const p = posix.normalize(path)`),
+  p(GU, 'map.mjs', 'protectedPath: normalize dropped', `  const p = posix.normalize(path).toLowerCase()`, `  const p = path.toLowerCase()`),
+  p(GU, 'map.mjs', 'protectedPath: GROK_HOME loop return removed', `.test(p.slice(home.length + 1).replace(/^\\/+/, ''))) return true`, `.test(p.slice(home.length + 1).replace(/^\\/+/, ''))) return false`),
+  p(GU, 'map.mjs', 'protectedPath: plugin folders return false', `  return [...spellings(guard.pluginData), ...spellings(guard.pluginRoot)].map(d => d.toLowerCase()).some(d => p === d || p.startsWith(\`\${d}/\`))`, `  return false`),
+  p(GU, 'map.mjs', 'protectedPath: pluginData spelling dropped', `  return [...spellings(guard.pluginData), ...spellings(guard.pluginRoot)]`, `  return [...spellings(guard.pluginRoot)]`),
+  p(GU, 'map.mjs', 'protectedPath: pluginRoot spelling dropped', `  return [...spellings(guard.pluginData), ...spellings(guard.pluginRoot)]`, `  return [...spellings(guard.pluginData)]`),
+  p(GU, 'map.mjs', 'protectedPath: `p === d` part dropped', `.some(d => p === d || p.startsWith(\`\${d}/\`))`, `.some(d => p.startsWith(\`\${d}/\`))`),
+  p(GU, 'map.mjs', 'spellings: real path dropped', `  return [...new Set([dir, resolved(dir, '/')].filter(str).map(trim))]`, `  return [...new Set([dir].filter(str).map(trim))]`),
+  p(GU, 'map.mjs', 'grokSub: value flag skip removed', `      if (GROK_VALUE_FLAGS.has(w)) i++\n`, ``),
+  p(GU, 'map.mjs', 'grokSub: reads exemption widened to config/login/logout', `&& sub !== 'config' && sub !== 'login' && sub !== 'logout')) return sub`, `)) return sub`),
+  p(GU, 'map.mjs', 'grokSub: config subcommand never returned', `    if (GROK_CONFIG.has(sub) && !(GROK_READS`, `    if (false && !(GROK_READS`),
+  p(GU, 'map.mjs', 'judgeShell: grok subcommand deny removed', `      if (sub) return { deny: GROK_REASON(sub), grok: sub }`, `      if (false) return { deny: GROK_REASON(sub), grok: sub }`),
+  p(GU, 'map.mjs', 'judgeShell: non-string deny removed', `  if (typeof command !== 'string') return { deny: UNREADABLE('no command') }\n`, ``),
+  p(GU, 'map.mjs', 'judgeShell: depth deny removed', `  if (depth > 4) return { deny: NESTED(command.slice(0, 80)) }\n`, ``),
+  p(GU, 'map.mjs', 'judgeShell: IFS deny removed', R`  if (/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/.test(command)) return`, `  if (false) return`),
+  p(GU, 'map.mjs', 'judgeShell: IFS `IFS=` part dropped', R`/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/`, R`/\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/`),
+  p(GU, 'map.mjs', 'judgeShell: IFS `$IFS` part dropped', R`/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/`, R`/(?:^|[^\w])IFS\+?=|\bread\b[^;&|\n]*\bIFS\b/`),
+  p(GU, 'map.mjs', 'judgeShell: IFS `read … IFS` part dropped', R`/(?:^|[^\w])IFS\+?=|\$\{?IFS\b|\bread\b[^;&|\n]*\bIFS\b/`, R`/(?:^|[^\w])IFS\+?=|\$\{?IFS\b/`),
+  p(GU, 'map.mjs', 'vars: leading assignments not collected', `        if (!m) break\n        add(m[1], valueOf(w))`, `        if (!m) break`),
+  p(GU, 'map.mjs', 'vars: declare/export not collected', `      if (DECLARES.has(name)) {\n        for`, `      if (false) {\n        for`),
+  p(GU, 'map.mjs', 'vars: for-loop variable not collected', `      } else if (name === 'for' && lits[k + 2] === 'in'`, `      } else if (false && lits[k + 2] === 'in'`),
+  p(GU, 'map.mjs', 'vars: read/mapfile not collected', `      } else if (name === 'read' || name === 'mapfile' || name === 'readarray') {`, `      } else if (false) {`),
+  p(GU, 'map.mjs', 'vars: printf -v not collected', `      } else if (name === 'printf') {`, `      } else if (false) {`),
+  p(GU, 'map.mjs', 'vars: second round dropped', `  for (let round = 0; round < 2; round++) {`, `  for (let round = 0; round < 1; round++) {`),
+  p(GU, 'map.mjs', 'vars: multiply-set var keeps only last value', `set.set(n, values.length === 1 ? values[0] : [{ t: 'b', options: values }])`, `set.set(n, values[values.length - 1])`),
+  p(GU, 'map.mjs', 'literalReaches: protectedPath return removed', `      if (protectedPath(p, guard)) return true\n      const segs`, `      const segs`),
+  p(GU, 'map.mjs', 'literalReaches: root/`.grok` return removed', R`      if (roots.some(r => sameSegs(segs, r)) || /\/\.grok\/*$/i.test(p)) return true`, ``),
+  p(GU, 'map.mjs', 'literalReaches: `sameSegs` part dropped', R`      if (roots.some(r => sameSegs(segs, r)) || /\/\.grok\/*$/i.test(p)) return true`, R`      if (/\/\.grok\/*$/i.test(p)) return true`),
+  p(GU, 'map.mjs', 'literalReaches: `/.grok$` part dropped', R`      if (roots.some(r => sameSegs(segs, r)) || /\/\.grok\/*$/i.test(p)) return true`, R`      if (roots.some(r => sameSegs(segs, r))) return true`),
+  p(GU, 'map.mjs', 'literalReaches: ancestor return removed', `      if (ancestor && roots.some(r => isAbove(segs, r))) return true\n`, ``),
+  p(GU, 'map.mjs', 'literalReaches: real path not checked', `    for (const p of [abs, real]) {\n      if (protectedPath(p, guard)) return true`, `    for (const p of [abs]) {\n      if (protectedPath(p, guard)) return true`),
+  p(GU, 'map.mjs', 'patternReaches: symlinked lead not re-checked', `    if (real && real !== \`/\${lead.join('/')}\`) patterns.push(`, `    if (false) patterns.push(`),
+  p(GU, 'map.mjs', 'patternReaches: couldReach return removed', `      if (roots.some(r => couldReach(p, r, { ancestor }))) return true\n`, ``),
+  p(GU, 'map.mjs', 'patternReaches: wild .grok segment return removed', `      if (p.some(seg => !seg.literal && !seg.wild && (seg.re.test('.grok') || seg.re.test('installed-plugins') || seg.re.test('plugin-data')))) return true\n`, ``),
+  p(GU, 'map.mjs', 'patternReaches: `.grok` segment part dropped', `(seg.re.test('.grok') || seg.re.test('installed-plugins') || seg.re.test('plugin-data'))`, `(seg.re.test('installed-plugins') || seg.re.test('plugin-data'))`),
+  p(GU, 'map.mjs', 'patternReaches: `installed-plugins` segment part dropped', `(seg.re.test('.grok') || seg.re.test('installed-plugins') || seg.re.test('plugin-data'))`, `(seg.re.test('.grok') || seg.re.test('plugin-data'))`),
+  p(GU, 'map.mjs', 'patternReaches: `plugin-data` segment part dropped', `(seg.re.test('.grok') || seg.re.test('installed-plugins') || seg.re.test('plugin-data'))`, `(seg.re.test('.grok') || seg.re.test('installed-plugins'))`),
+  p(GU, 'map.mjs', 'patternReaches: `!seg.wild` part dropped (wild seg counts)', `p.some(seg => !seg.literal && !seg.wild && (`, `p.some(seg => !seg.literal && false && (`),
+  p(GU, 'map.mjs', 'reaches: too-many-expansions return removed', `    if (!alts) return true\n`, `    if (!alts) return false\n`),
+  p(GU, 'map.mjs', 'reaches: pattern return removed', `          if (patternReaches(cand, anc)) return true\n`, ``),
+  p(GU, 'map.mjs', 'reaches: unknown-folder relative part dropped', `        if (abs === undefined || literalReaches(abs, anc)) return true`, `        if (abs !== undefined && literalReaches(abs, anc)) return true`),
+  p(GU, 'map.mjs', 'reaches: literalReaches part dropped', `        if (abs === undefined || literalReaches(abs, anc)) return true`, `        if (abs === undefined) return true`),
+  p(GU, 'map.mjs', 'assigned: `t !== a` part dropped (more strict)', `const assigned = (tokens, opts) => tokens[0]?.t !== 'a' && reaches({ tokens }, opts)`, `const assigned = (tokens, opts) => reaches({ tokens }, opts)`),
+  p(GU, 'map.mjs', 'assigned: always false', `const assigned = (tokens, opts) => tokens[0]?.t !== 'a' && reaches({ tokens }, opts)`, `const assigned = (tokens, opts) => false`),
+  p(GU, 'map.mjs', 'redirect deny removed', `    for (const r of redirs) if (reaches(r, { ancestor: false })) return`, `    for (const r of redirs) if (false) return`),
+  p(GU, 'map.mjs', 'leading assignment deny removed', `      if (assigned(valueOf(words[i]), { ancestor: false })) return { deny: HOME_REASON(\`\\\`\${text(words[i]).slice(0, 80)}\\\`\`) }`, ``),
+  p(GU, 'map.mjs', 'keywords not skipped', `      if (KEYWORDS.has(name)) {\n        i++`, `      if (false) {\n        i++`),
+  p(GU, 'map.mjs', 'wrappers not unwrapped', `      if (base === undefined || !Object.hasOwn(WRAPPERS, base)) break`, `      break`),
+  p(GU, 'map.mjs', 'xargs not marked as feeding', `      if (base === 'xargs') fed = true\n`, ``),
+  p(GU, 'map.mjs', 'env -S not split', `        if (base === 'env' && (w === '-S' ||`, `        if (false && (w === '-S' ||`),
+  p(GU, 'map.mjs', 'env -S: `-S<glued>` part dropped', `(w === '-S' || w === '--split-string' || w.startsWith('-S') || w.startsWith('--split-string='))`, `(w === '-S' || w === '--split-string')`),
+  p(GU, 'map.mjs', 'xargs -I replace string not read', R`        if (base === 'xargs' && /^(?:-I|-i|--replace)/.test(w)) repl =`, `        if (false) repl =`),
+  p(GU, 'map.mjs', 'wrapper option values not skipped', `        if (takes.includes(w)) i += 2`, `        if (false) i += 2`),
+  p(GU, 'map.mjs', 'env assignment deny removed', `        if (base === 'env' && ASSIGN.test(w) && assigned(valueOf(words[i - 1]), { ancestor: false })) return`, `        if (false) return`),
+  p(GU, 'map.mjs', 'env -S unreadable deny removed', `      if (split.bad !== undefined) return { deny: NESTED(split.bad) }\n`, `      if (split.bad !== undefined) continue\n`),
+  p(GU, 'map.mjs', 'env -S inner deny ignored', `      const inner = judgeShell(code, guard, hereText(), { depth: depth + 1, env })\n      if (inner.deny) return inner\n      normalized.push(inner.normalized ?? code)\n      obscured = true\n      continue\n    }\n    if (i >= words.length) continue`, `      const inner = judgeShell(code, guard, hereText(), { depth: depth + 1, env })\n      normalized.push(inner.normalized ?? code)\n      obscured = true\n      continue\n    }\n    if (i >= words.length) continue`),
+  p(GU, 'map.mjs', 'unreadable command name deny removed', `    if (name === undefined) return { deny: UNREADABLE(`, `    if (name === undefined) continue\n    if (false) return { deny: UNREADABLE(`),
+  p(GU, 'map.mjs', 'cd: reach deny removed', `      else if (reaches(target, { ancestor: false })) return { deny: HOME_REASON(`, `      else if (false) return { deny: HOME_REASON(`),
+  p(GU, 'map.mjs', 'cd -: folder kept known', `      if (lits.includes('-')) here = null\n      else if`, `      if (false) here = null\n      else if`),
+  p(GU, 'map.mjs', 'cd: bare cd not home', `      else if (!target) here = segments(home)`, `      else if (!target) here = here`),
+  p(GU, 'map.mjs', 'cd: unreadable target keeps folder', `        here = t === undefined ? null : isAbsolute(t)`, `        here = t === undefined ? here : isAbsolute(t)`),
+  p(GU, 'map.mjs', 'popd keeps folder', `    if (base === 'popd') {\n      here = null`, `    if (base === 'popd') {\n      here = here`),
+  p(GU, 'map.mjs', 'declare/read assignment deny removed', `        if (m && assigned(valueOf(a), { ancestor: false })) return`, `        if (false) return`),
+  p(GU, 'map.mjs', 'nested shell: `!fed` part dropped', `    if (SHELLS.has(base) && !fed) {`, `    if (SHELLS.has(base)) {`),
+  p(GU, 'map.mjs', 'nested shell -c unreadable deny removed', `        if (code === undefined) return { deny: NESTED(`, `        if (false) return { deny: NESTED(`),
+  p(GU, 'map.mjs', 'nested shell -c inner deny ignored', `        const inner = judgeShell(code, guard, hereText(), { depth: depth + 1, env })\n        if (inner.deny) return inner`, `        const inner = judgeShell(code, guard, hereText(), { depth: depth + 1, env })`),
+  p(GU, 'map.mjs', 'nested shell stdin deny removed', R`      if (lits.some(a => a === '-s') || file === undefined || /^\/(?:dev|proc)\//.test(file)) return`, `      if (false) return`),
+  p(GU, 'map.mjs', 'nested shell stdin: `-s` part dropped', R`      if (lits.some(a => a === '-s') || file === undefined || /^\/(?:dev|proc)\//.test(file)) return`, R`      if (file === undefined || /^\/(?:dev|proc)\//.test(file)) return`),
+  p(GU, 'map.mjs', 'nested shell stdin: no-file part dropped', R`      if (lits.some(a => a === '-s') || file === undefined || /^\/(?:dev|proc)\//.test(file)) return`, R`      if (lits.some(a => a === '-s') || (file !== undefined && /^\/(?:dev|proc)\//.test(file))) return`),
+  p(GU, 'map.mjs', 'nested shell stdin: /dev|/proc part dropped', R`      if (lits.some(a => a === '-s') || file === undefined || /^\/(?:dev|proc)\//.test(file)) return`, R`      if (lits.some(a => a === '-s') || file === undefined) return`),
+  p(GU, 'map.mjs', 'eval unreadable deny removed', `      if (lits.some(x => x === undefined)) return { deny: NESTED(`, `      if (false) return { deny: NESTED(`),
+  p(GU, 'map.mjs', 'eval inner deny ignored', `      const inner = judgeShell(lits.join(' '), guard, hereText(), { depth: depth + 1, env })\n      if (inner.deny) return inner`, `      const inner = judgeShell(lits.join(' '), guard, hereText(), { depth: depth + 1, env })`),
+  p(GU, 'map.mjs', 'xargs-fed shell deny removed', `    if (fed && SHELLS.has(base)) return { deny: NESTED(\`\${name} fed by xargs\`) }\n`, ``),
+  p(GU, 'map.mjs', 'READS: writing-option exception dropped', `    if (READS.has(base) && !(READ_WRITES[base] && lits.some(a => a === undefined || READ_WRITES[base].test(a)))) continue`, `    if (READS.has(base)) continue`),
+  p(GU, 'map.mjs', 'READS: unreadable-option part dropped', `lits.some(a => a === undefined || READ_WRITES[base].test(a))`, `lits.some(a => a !== undefined && READ_WRITES[base].test(a))`),
+  p(GU, 'map.mjs', 'READ_WRITES: less pattern dropped', R`const READ_WRITES = { less: /^(?:-[a-zA-Z]*[oO]|--log-file|--LOG-FILE|\+)/, diff:`, `const READ_WRITES = { diff:`),
+  p(GU, 'map.mjs', 'READ_WRITES: diff pattern dropped', R`, diff: /^(?:-[a-zA-Z]*o|--output)/ }`, ` }`),
+  p(GU, 'map.mjs', 'ownScript: never the plugin script (stricter)', `  const own = ownScript(name, lits, guard, command)`, `  const own = undefined`),
+  p(GU, 'map.mjs', 'ownScript: pluginRoot absence check removed', `  if (!str(guard.pluginRoot) || !isAbsolute(guard.pluginRoot)) return undefined\n  if (name !== 'node'`, `  if (name !== 'node'`),
+  p(GU, 'map.mjs', 'ownScript: node name check removed', `  if (name !== 'node' && name !== process.execPath) return undefined\n`, ``),
+  p(GU, 'map.mjs', 'ownScript: PATH/alias/hash refusal removed', `  if (name === 'node' && /(?:^|[^\\w])PATH\\+?=|\\balias\\b|\\bhash\\b/.test(line)) return undefined\n`, ``),
+  p(GU, 'map.mjs', 'ownScript: script match loosened to suffix', `.find(s => lits[0] === root + s || lits[0] === realRoot + s)`, `.find(s => lits[0]?.endsWith(s))`),
+  p(GU, 'map.mjs', 'ownScript: report plan implied paths dropped', `  const implied = own === REPORT && lits[1] === 'plan' ?`, `  const implied = false ?`),
+  p(GU, 'map.mjs', 'args: option skip widened (`=` part dropped)', `      if (value?.startsWith('-') && !value.includes('=') && !value.includes('/')) continue`, `      if (value?.startsWith('-') && !value.includes('/')) continue`),
+  p(GU, 'map.mjs', 'args: option skip widened (`/` part dropped)', `      if (value?.startsWith('-') && !value.includes('=') && !value.includes('/')) continue`, `      if (value?.startsWith('-') && !value.includes('=')) continue`),
+  p(GU, 'map.mjs', 'args: echo/printf skip removed (stricter)', `      if (PRINTS.has(base)) continue\n`, ``),
+  p(GU, 'map.mjs', 'args: git -m skip: `!fed` part dropped', `      if (base === 'git' && !fed && k > 0 && /^(?:-m|--message)$/`, `      if (base === 'git' && k > 0 && /^(?:-m|--message)$/`),
+  p(GU, 'map.mjs', 'args: git -m skip: base check dropped', `      if (base === 'git' && !fed && k > 0 && /^(?:-m|--message)$/`, `      if (!fed && k > 0 && /^(?:-m|--message)$/`),
+  p(GU, 'map.mjs', 'args: git -mX skip: base check dropped', `      if (base === 'git' && !fed && /^(?:-m.|--message=)/`, `      if (!fed && /^(?:-m.|--message=)/`),
+  p(GU, 'map.mjs', 'args: into-folder deny removed', `      if (k === into) {\n        if (reaches(a, { ancestor: false })) return`, `      if (k === into) {\n        if (false) return`),
+  p(GU, 'map.mjs', 'args: main reach deny removed', "      if (reaches(a)) return { deny: HOME_REASON(`\\`${base}\\` naming", "      if (false) return { deny: HOME_REASON(`\\`${base}\\` naming"),
+  p(GU, 'map.mjs', 'args: ancestor not counted', `      if (reaches(a)) return { deny: HOME_REASON(`, `      if (reaches(a, { ancestor: false })) return { deny: HOME_REASON(`),
+  p(GU, 'map.mjs', 'into: source-in-folder deny removed', "        if (reaches({ tokens }, { ancestor: false })) return { deny: HOME_REASON(`\\`${base}\\` into", "        if (false) return { deny: HOME_REASON(`\\`${base}\\` into"),
+  p(GU, 'map.mjs', 'into: `-t` part dropped', `  if (lits.some(a => a === '-t' || a?.startsWith('--target-directory'))) return -1\n`, ``),
+  p(GU, 'map.mjs', 'xargs: replace string not applied', `.map(w => (repl ? { ...w, tokens: replaced(w.tokens, repl) } : w))`, `.map(w => w)`),
+  p(GU, 'map.mjs', 'xargs: only own args judged', `const judged = fed ? commands.flatMap(c => c.words)`, `const judged = false ? commands.flatMap(c => c.words)`),
+  p(GU, 'map.mjs', 'subs: inner deny ignored', `    const inner = judgeShell(sub, guard, hereText(), { depth: depth + 1, env })\n    if (inner.deny) return inner`, `    const inner = judgeShell(sub, guard, hereText(), { depth: depth + 1, env })`),
+  p(GU, 'map.mjs', 'candidates: `=` part not a candidate', `  if (k >= 0) {\n    const v = tokens[k].v`, `  if (false) {\n    const v = tokens[k].v`),
+  p(GU, 'map.mjs', 'candidates: `:` parts not candidates', `    if (whole.includes(':')) for`, `    if (false) for`),
+  p(GU, 'map.mjs', 'candidates: glued option path not a candidate', `    if (whole.startsWith('-') && whole.includes('/')) out.push`, `    if (false) out.push`),
+  p(GU, 'map.mjs', 'candidates: glued option path (non-literal) not a candidate', `  } else if (tokens[0]?.t === 'l' && tokens[0].v.startsWith('-') && tokens[0].v.includes('/')) {`, `  } else if (false) {`),
+  p(GU, 'map.mjs', 'rootsOf: ~/.grok dropped', "  return [...new Set([`${home}/.grok`, ...spellings(`${home}/.grok`), ", "  return [...new Set([...spellings(`${home}/.grok`), "),
+  p(GU, 'map.mjs', 'rootsOf: ~/.grok both spellings dropped', "  return [...new Set([`${home}/.grok`, ...spellings(`${home}/.grok`), ", "  return [...new Set(["),
+  p(GU, 'map.mjs', 'rootsOf: GROK_HOME dropped', `...spellings(guard.grokHome), ...spellings(guard.pluginData), ...spellings(guard.pluginRoot)])]`, `...spellings(guard.pluginData), ...spellings(guard.pluginRoot)])]`),
+  p(GU, 'map.mjs', 'rootsOf: plugin data dropped', `...spellings(guard.grokHome), ...spellings(guard.pluginData), ...spellings(guard.pluginRoot)])]`, `...spellings(guard.grokHome), ...spellings(guard.pluginRoot)])]`),
+  p(GU, 'map.mjs', 'rootsOf: plugin root dropped', `...spellings(guard.grokHome), ...spellings(guard.pluginData), ...spellings(guard.pluginRoot)])]`, `...spellings(guard.grokHome), ...spellings(guard.pluginData)])]`),
+  p(GU, 'map.mjs', 'envVars: HOME not fixed (env HOME used)', `  const fixed = { HOME: trim(guard.home) }`, `  const fixed = {}`),
+  p(GU, 'map.mjs', 'envVars: PWD not fixed', `  if (str(cwd)) fixed.PWD = cwd\n`, ``),
+  p(GU, 'map.mjs', 'envVars: unset reads as empty, not anything', `    return typeof v === 'string' ? (v ? [{ t: 'l', v }] : []) : undefined`, `    return typeof v === 'string' ? (v ? [{ t: 'l', v }] : []) : []`),
+  p(GU, 'map.mjs', 'substitution: dirname/basename not read', `  if ((name === 'dirname' || name === 'basename') && args.length === 1 && args[0]) return`, `  if (false) return`),
+  p(GU, 'map.mjs', 'substitution: mktemp not read', `  if (name === 'mktemp' && args.every(a => /^-[dqu]+$/.test(a))) {`, `  if (false) {`),
+  p(GU, 'map.mjs', 'substitution: mktemp read as literal tmp (no glob)', "    return [{ t: 'l', v: `${trim(tmp)}/tmp.` }, { t: 'g', v: '*' }]", "    return [{ t: 'l', v: `${trim(tmp)}/tmp.x` }]"),
+  p(GU, 'map.mjs', 'substitution: redirects ignored', `  if (cmds.length !== 1 || cmds[0].redirs.length) return undefined`, `  if (cmds.length !== 1) return undefined`),
+  p(GU, 'map.mjs', 'substitution: pwd read whatever its args', `  if (name === 'pwd' && !args.length && str(cwd)) return`, `  if (name === 'pwd' && str(cwd)) return`),
+  p(GU, 'map.mjs', 'mapTool shell cwd: deny removed', `      if (protectedPath(cwd, guard) || inRoots(cwd, guard) || /(?:^|\\/)\\.grok(?:\\/|$)/i.test(cwd)) return deny(`, `      if (false) return deny(`),
+  p(GU, 'map.mjs', 'mapTool shell cwd: protectedPath part dropped', `      if (protectedPath(cwd, guard) || inRoots(cwd, guard) ||`, `      if (inRoots(cwd, guard) ||`),
+  p(GU, 'map.mjs', 'mapTool shell cwd: inRoots part dropped', `      if (protectedPath(cwd, guard) || inRoots(cwd, guard) ||`, `      if (protectedPath(cwd, guard) ||`),
+  p(GU, 'map.mjs', 'mapTool shell cwd: .grok regex part dropped', ` || /(?:^|\\/)\\.grok(?:\\/|$)/i.test(cwd)) return deny(HOME_REASON(\`a command run in`, `) return deny(HOME_REASON(\`a command run in`),
+  p(GU, 'map.mjs', 'mapTool shell cwd: working dir keys ignored', `    const dirKey = ['working_directory', 'cwd', 'workdir'].find(`, `    const dirKey = [].find(`),
+  p(GU, 'map.mjs', 'mapTool shell cwd: not home-expanded', `homeExpanded(input[dirKey], guard.home) : undefined`, `input[dirKey] : undefined`),
+  p(GU, 'map.mjs', 'at(): protected path deny removed', "    if (protectedPath(path, guard)) return { error: deny(HOME_REASON(`\\`${path}\\``)) }\n", ``),
+  p(GU, 'map.mjs', 'at(): resolvedPath deny removed', `    if (str(resolvedPath) && isAbsolute(resolvedPath) && protectedPath(`, `    if (false && protectedPath(`),
+  p(GU, 'map.mjs', 'at(): resolvedPath real path not read', `protectedPath(resolved(resolvedPath, '/') ?? resolvedPath, guard)`, `protectedPath(resolvedPath, guard)`),
+  p(GU, 'map.mjs', 'at(): ~ not expanded', `    const path = resolved(homeExpanded(p, guard.home), root)`, `    const path = resolved(p, root)`),
+  p(GU, 'map.mjs', 'homeExpanded: `$HOME` alternatives dropped', R`p.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, trim(home))`, R`p.replace(/^(?:~)(?=\/|$)/, trim(home))`),
+  p(GU, 'map.mjs', 'inRoots: always false', `  return rootsOf(guard).some(r => p.length >= r.length && r.every((x, k) => x === p[k]))`, `  return false`),
+  p(GU, 'map.mjs', 'unknown tool: protected-name deny removed', `  for (const s of strings(input)) if (namesProtected(s, guard, resolved(root, '/') ?? root)) return deny(`, `  for (const s of strings(input)) if (false) return deny(`),
+  p(GU, 'map.mjs', 'namesProtected: protectedPath part dropped', `      if (at && (protectedPath(at, guard) || inRoots(at, guard) ||`, `      if (at && (inRoots(at, guard) ||`),
+  p(GU, 'map.mjs', 'namesProtected: inRoots part dropped', `      if (at && (protectedPath(at, guard) || inRoots(at, guard) ||`, `      if (at && (protectedPath(at, guard) ||`),
+  p(GU, 'map.mjs', 'namesProtected: .grok part dropped', R` || /\/\.grok\/*$/i.test(at))) return true`, `)) return true`),
+  p(GU, 'map.mjs', 'namesProtected: ~ not expanded', `  const expand = p => p.replace(/^~(?=\\/|$)/, trim(guard.home)).replace(`, `  const expand = p => p.replace(`),
+  p(GU, 'map.mjs', 'namesProtected: $VARS not expanded', R`.replace(/^\$\{?(HOME|GROK_HOME|GROK_PLUGIN_DATA|GROK_PLUGIN_ROOT)\}?(?=\/|$)/, (m, n) => dirs[n] ?? m)`, ``),
+  p(GU, 'map.mjs', 'namesProtected: words not split', `  const words = [s, ...s.split(/[\\s'"\`;&|<>()]+/)].filter(Boolean)`, `  const words = [s]`),
+  p(GU, 'map.mjs', 'namesProtected: `=` part not read', `    for (const p of [w, w.slice(w.indexOf('=') + 1), ...w.split(':')]) {`, `    for (const p of [w, ...w.split(':')]) {`),
+  p(GU, 'map.mjs', 'namesProtected: `:` parts not read', `    for (const p of [w, w.slice(w.indexOf('=') + 1), ...w.split(':')]) {`, `    for (const p of [w, w.slice(w.indexOf('=') + 1)]) {`),
+  p(GU, 'map.mjs', 'namesProtected: Windows skip removed', `      if (!p || WINDOWS.test(p)) continue`, `      if (!p) continue`),
+  p(GU, 'map.mjs', 'strings: depth limit raised to 1', `  if (depth > 8 || out.length > 500) return out`, `  if (depth > 1 || out.length > 500) return out`),
+  p(GU, 'map.mjs', 'COMMAND_KEYS: only `command`', `const COMMAND_KEYS = ['command', 'cmd', 'script', 'shell_command', 'commandLine', 'command_line']`, `const COMMAND_KEYS = ['command']`),
+
+  // ================= check 5: guard — shellwords.mjs
+  p(GU, 'shellwords.mjs', 'ansiC: hex/unicode escapes not decoded', `    if (/^x/.test(e) || /^u/i.test(e)) return String.fromCodePoint(parseInt(e.slice(1), 16))\n`, ``),
+  p(GU, 'shellwords.mjs', 'ansiC: octal escapes not decoded', `    if (/^[0-7]/.test(e)) return String.fromCharCode(parseInt(e, 8) & 0xff)\n`, ``),
+  p(GU, 'shellwords.mjs', 'ansiC: \\c escapes not decoded', `    if (e[0] === 'c') return String.fromCharCode(e.charCodeAt(1) & 0x1f)\n`, ``),
+  p(GU, 'shellwords.mjs', 'balanced: backslash not skipped', `    if (c === '\\\\') {\n      j++\n      continue\n    }\n    if (c === "'" && open !== "'") {`, `    if (c === "'" && open !== "'") {`),
+  p(GU, 'shellwords.mjs', 'balanced: single quotes not skipped', `    if (c === "'" && open !== "'") {`, `    if (false) {`),
+  p(GU, 'shellwords.mjs', 'balanced: double quotes not skipped', `    if (c === '"' && open !== '"') {`, `    if (false) {`),
+  p(GU, 'shellwords.mjs', 'braceOptions: backslash not skipped', `    if (c === '\\\\') j++\n    else if (c === '{') depth++`, `    if (c === '{') depth++`),
+  p(GU, 'shellwords.mjs', 'braceOptions: nested depth ignored', `    else if (c === ',' && depth === 0) {`, `    else if (c === ',') {`),
+  p(GU, 'shellwords.mjs', 'heredoc body not skipped (stricter)', `    if (c === '\\n' && heredocs.length) {`, `    if (false) {`),
+  p(GU, 'shellwords.mjs', 'comment: `!word` part dropped', `    if (c === '#' && !word) {`, `    if (c === '#') {`),
+  p(GU, 'shellwords.mjs', 'separator: `&>` exception dropped', `(c === '&' && s[i + 1] !== '>')) {\n      endCmd()`, `c === '&') {\n      endCmd()`),
+  p(GU, 'shellwords.mjs', 'redirect: fd-digit word not dropped', `      if (word && word.plain && word.tokens.every(t => t.t === 'l' && /^\\d+$/.test(t.v))) word = null\n`, ``),
+  p(GU, 'shellwords.mjs', 'redirect: `>&file` read as descriptor', `        if (m) {\n          i = j + m[0].length\n          continue\n        }\n        redirect = 'w'`, `        i = j\n        continue`),
+  p(GU, 'shellwords.mjs', 'redirect: `>` writes read as reads', `      else redirect = 'w'\n      i = j`, `      else redirect = 'r'\n      i = j`),
+  p(GU, 'shellwords.mjs', 'redirect: `<<<` read as heredoc', `      } else if (op.startsWith('<<<')) redirect = 'r'`, `      }`),
+  p(GU, 'shellwords.mjs', 'redirect: op length 3 limit dropped', `while (j < s.length && /[<>&|-]/.test(s[j]) && op.length < 3) op += s[j++]`, `while (j < s.length && /[<>&|-]/.test(s[j])) op += s[j++]`),
+  p(GU, 'shellwords.mjs', 'continuation: unquoted backslash-newline not joined', `    if (c === '\\\\' && s[i + 1] === '\\n') {\n      i += 2\n      continue\n    }\n`, ``),
+  p(GU, 'shellwords.mjs', 'continuation: in double quotes not joined (F1)', `        if (s[j] === '\\\\' && s[j + 1] === '\\n') j += 2\n        else if`, `        if`),
+  p(GU, 'shellwords.mjs', 'dquote: escapes not read', R`        else if (s[j] === '\\' && /[$` + '`' + R`"\\]/.test(s[j + 1] ?? '')) {`, `        else if (false) {`),
+  p(GU, 'shellwords.mjs', 'dquote: $ not expanded', `        } else if (s[j] === '$') {\n          if (text) word.tokens.push(lit(text))`, `        } else if (false) {\n          if (text) word.tokens.push(lit(text))`),
+  p(GU, 'shellwords.mjs', 'dquote: backquote not a substitution', `        } else if (s[j] === '\`') {`, `        } else if (false) {`),
+  p(GU, 'shellwords.mjs', 'unquoted: backslash escape not plain=false', `    if (c === '\\\\') {\n      word.plain = false\n      word.tokens.push(lit(s[i + 1] ?? ''))`, `    if (c === '\\\\') {\n      word.tokens.push(lit(s[i + 1] ?? ''))`),
+  p(GU, 'shellwords.mjs', 'unquoted: $ not plain=false', `      if (!(d.tokens.length === 1 && d.tokens[0].t === 'l' && d.tokens[0].v === '$')) word.plain = false\n`, ``),
+  p(GU, 'shellwords.mjs', 'unquoted: backquote not a substitution', `    if (c === '\`') {\n      word.plain = false\n      const k = s.indexOf('\`', i + 1)\n      subs.push(s.slice(i + 1, k < 0 ? s.length : k))\n      word.tokens.push(ANY)`, `    if (c === '\`') {\n      word.plain = false\n      const k = s.indexOf('\`', i + 1)\n      word.tokens.push(ANY)`),
+  p(GU, 'shellwords.mjs', 'unquoted: backquote reads as literal', `    if (c === '\`') {\n      word.plain = false\n      const k = s.indexOf('\`', i + 1)\n      subs.push(s.slice(i + 1, k < 0 ? s.length : k))\n      word.tokens.push(ANY)`, `    if (c === '\`') {\n      word.plain = false\n      const k = s.indexOf('\`', i + 1)\n      subs.push(s.slice(i + 1, k < 0 ? s.length : k))\n      word.tokens.push(lit(''))`),
+  p(GU, 'shellwords.mjs', 'glob `*`/`?` read as literal', `      word.tokens.push(glob(c))`, `      word.tokens.push(lit(c))`),
+  p(GU, 'shellwords.mjs', 'glob `[…]` read as literal', `        word.tokens.push(glob(s.slice(i, k + 1)))`, `        word.tokens.push(lit(s.slice(i, k + 1)))`),
+  p(GU, 'shellwords.mjs', 'brace options not expanded', `      if (options) {\n        word.plain = false`, `      if (false) {\n        word.plain = false`),
+  p(GU, 'shellwords.mjs', 'brace sequence not a glob', R`      if (end > 0 && /^[^,{}\s]*\.\.[^,{}\s]*$/.test(body)) {`, `      if (false) {`),
+  p(GU, 'shellwords.mjs', 'tilde: not expanded', `    if (c === '~' && after) {`, `    if (false) {`),
+  p(GU, 'shellwords.mjs', 'tilde: only at word start', R`    const after = word.tokens.length === 0 || (word.tokens.every(t => t.t === 'l') && /^[^'"]*[=:]$/.test(word.tokens.map(t => t.v).join('')))`, `    const after = word.tokens.length === 0`),
+  p(GU, 'shellwords.mjs', 'tilde: ~user read as own home', `        word.tokens.push(...(user[1] ? [ANY] : (vars.get('HOME') ?? [ANY])))`, `        word.tokens.push(...(vars.get('HOME') ?? [ANY]))`),
+  p(GU, 'shellwords.mjs', 'dollar: $(( )) read as literal', `      return { tokens: [ANY], next: end < 0 ? s.length : end }\n    }\n    if (rest[0] === '(') {`, `      return { tokens: [lit('0')], next: end < 0 ? s.length : end }\n    }\n    if (rest[0] === '(') {`),
+  p(GU, 'shellwords.mjs', 'dollar: $( ) not collected as a substitution', `      subs.push(text)\n      return { tokens: opts.sub?.(text) ?? [ANY]`, `      return { tokens: opts.sub?.(text) ?? [ANY]`),
+  p(GU, 'shellwords.mjs', 'dollar: ${X:-default} — set value always taken', `        if (v && !(m[2] && v.length === 0)) return { tokens: v, next }`, `        if (v) return { tokens: v, next }`),
+  p(GU, 'shellwords.mjs', 'dollar: ${X:-default} — default never taken', `        if (v === undefined || m[2]) return { tokens: tokensOf(m[4], vars, subs, opts), next }`, ``),
+  p(GU, 'shellwords.mjs', "dollar: $'…' unquoted not decoded", `    if (rest[0] === "'" && !quoted) {`, `    if (false) {`),
+  p(GU, 'shellwords.mjs', 'dollar: special params read as literal', `    if (/^[0-9@*#?$!-]/.test(rest)) return { tokens: [ANY], next: i + 2 }`, `    if (/^[0-9@*#?$!-]/.test(rest)) return { tokens: [lit('')], next: i + 2 }`),
+  p(GU, 'shellwords.mjs', 'dollar: unknown ${…} read as empty', `      return { tokens: [ANY], next }\n    }\n    if (rest[0] === "'" && !quoted) {`, `      return { tokens: [], next }\n    }\n    if (rest[0] === "'" && !quoted) {`),
+  p(GU, 'shellwords.mjs', 'tokensOf: default ~ not home', `.replace(/^~(?=\\/|$)/, '$HOME')`, ``),
+  p(GU, 'shellwords.mjs', 'expansions: inner null not propagated', `        if (!inner) return null\n`, `        if (!inner) continue\n`),
+  p(GU, 'shellwords.mjs', 'expansions: limit not enforced', `        if (next.length > limit) return null\n`, ``),
+  p(GU, 'shellwords.mjs', 'segmentRe: ANY not multi', `      src += '.*'\n      multi = true`, `      src += '[^/]*'`),
+  p(GU, 'shellwords.mjs', 'segmentRe: case-sensitive', "    re = new RegExp(`^${src}$`, 'is')", "    re = new RegExp(`^${src}$`, 's')"),
+  p(GU, 'shellwords.mjs', 'segmentRe: bad class matches nothing', `    re = /^.*$/s\n    multi = true`, `    re = /^$/`),
+  p(GU, 'shellwords.mjs', 'segmentRe: `?` matches nothing', `    else if (t.v === '?') src += '[^/]'`, `    else if (t.v === '?') src += 'X(?!)'`),
+  p(GU, 'shellwords.mjs', 'segmentRe: negated class not negated', `.replace(/^!/, '^')`, ``),
+  p(GU, 'shellwords.mjs', 'pathPattern: leading ANY not any-absolute', `: first?.t === 'a' ? [{ re: /^.*$/s, multi: true, literal: false, wild: true }] : cwd`, `: cwd`),
+  p(GU, 'shellwords.mjs', 'pathPattern: unknown cwd not any', `: cwd ? cwd.map(c => segmentRe([lit(c)])) : [{ re: /^.*$/s, multi: true, literal: false, wild: true }]`, `: cwd ? cwd.map(c => segmentRe([lit(c)])) : []`),
+  p(GU, 'shellwords.mjs', 'pathPattern: `..` pops past multi', `      if (out.length && !out[out.length - 1].multi) out.pop()`, `      if (out.length) out.pop()`),
+  p(GU, 'shellwords.mjs', 'pathPattern: `..` ignored', `      if (out.length && !out[out.length - 1].multi) out.pop()\n      else if (!out.length) continue\n      continue`, `      continue`),
+  p(GU, 'shellwords.mjs', 'couldReach: ancestor part dropped', `    if (i >= pattern.length) return ancestor || j >= root.length`, `    if (i >= pattern.length) return j >= root.length`),
+  p(GU, 'shellwords.mjs', 'couldReach: inside-root return false', `    if (j >= root.length) return true\n`, `    if (j >= root.length) return false\n`),
+  p(GU, 'shellwords.mjs', 'couldReach: multi not a match', `    if (p.multi) return true\n`, ``),
+]
+
+===== plants4.mjs
+// check 4 (## Now through PostToolUse, Stop up to 8): guards removed one at a time
+const N = 'now-stop'
+const p = (file, label, find, repl) => ({ check: N, file, label, find, repl })
+export default [
+  p('handler.mjs', 'PostToolUse: rest claimed every call', `if (Array.isArray(p.rest) && p.rest.length && claimOnce(dataDir(), session, gen, 'rest')) parts.push`, `if (Array.isArray(p.rest) && p.rest.length) parts.push`),
+  p('handler.mjs', 'PostToolUse: section claimed every call', `if (now.section && claimOnce(dataDir(), session, gen, now.section)) parts.push`, `if (now.section) parts.push`),
+  p('handler.mjs', 'PostToolUse: section never delivered', `if (now.section && claimOnce(dataDir(), session, gen, now.section)) parts.push`, `if (false) parts.push`),
+  p('handler.mjs', 'PostToolUse: baseline check dropped (stale prompt section kept)', `str(p.section) && p.baseline === now.section ? p.section : now.section`, `str(p.section) ? p.section : now.section`),
+  p('handler.mjs', 'PostToolUse: context not clipped', `text.length > CONTEXT_LIMIT ? \`\${text.slice(0, CONTEXT_LIMIT - 1)}…\` : text) : {}`, `text) : {}`),
+  p('handler.mjs', 'claimOnce: EEXIST returns true', `    if (err.code === 'EEXIST') return false`, `    if (err.code === 'EEXIST') return true`),
+  p('handler.mjs', 'claimOnce: no data dir guard', `  if (!str(dir)) return false\n  const folder`, `  const folder`),
+  p('handler.mjs', 'UserPromptSubmit: stop count not reset', `  await c.host.set('stopBlocks', undefined)\n`, ``),
+  p('handler.mjs', 'UserPromptSubmit: marks not dropped', `  dropMarks(dataDir(), sessionOf(input), gen)\n`, ``),
+  p('handler.mjs', 'Stop: reason filter removed', `  if (reason !== undefined && reason !== 'end_turn') return {}\n`, ``),
+  p('handler.mjs', 'Stop: `reason !== undefined` part dropped', `  if (reason !== undefined && reason !== 'end_turn') return {}\n`, `  if (reason !== 'end_turn') return {}\n`),
+  p('handler.mjs', 'Stop: stop_reason key dropped', `const reason = input.reason ?? input.stop_reason`, `const reason = input.reason`),
+  p('handler.mjs', 'stopWith: cap removed', `  if (blocks >= STOP_CAP) {`, `  if (false) {`),
+  p('handler.mjs', 'stopWith: cap off by one', `  if (blocks >= STOP_CAP) {`, `  if (blocks > STOP_CAP) {`),
+  p('handler.mjs', 'stopWith: non-block return removed', `  if (res.decision !== 'block') {\n    await keepNotices(c, notices)\n    return {}\n  }`, ``),
+  p('handler.mjs', 'stopWith: empty text block allowed', `  if (!text) {\n    await keepNotices(c, taken)\n    return {}\n  }`, ``),
+  p('handler.mjs', 'stopWith: count not stored', `  await c.host.set('stopBlocks', blocks + 1)\n`, ``),
+  p('handler.mjs', 'stopWith: section not marked after a block', `  if (now?.section && c.session) claimOnce(dataDir(), c.session, c.gen, now.section)\n`, ``),
+  p('handler.mjs', 'stopWith: reason not clipped', `return { decision: 'block', reason: text.length > CONTEXT_LIMIT ? \`\${text.slice(0, CONTEXT_LIMIT - 1)}…\` : text }`, `return { decision: 'block', reason: text }`),
+  p('handler.mjs', 'takeNotices: not cleared', `  if (pending.length) await c.host.set('notices', undefined)\n`, ``),
+]
+
+===== probe.mjs
+// Differential probe: node probe.mjs <repo copy> → one JSON line per case with mapTool's answer.
+// Battery: the security re-review's c1–c4, F1–F6, and cases aimed at each guard. Two guard setups: A (all under
+// ~/.grok) and B ($GROK_HOME, plugin data and plugin root outside any .grok folder).
+import { readFileSync } from 'node:fs'
+const S = '<scratchpad>'
+const FX = `${S}/v4/fx`
+const HOME = `${FX}/home`, PROJ = `${FX}/proj`
+for (const k of Object.keys(process.env)) if (/^(GROK_|CLAUDE_)/.test(k)) delete process.env[k]
+process.env.HOME = HOME
+process.env.TMPDIR = '/tmp'
+const { mapTool } = await import(`${process.argv[2]}/hosts/grok/map.mjs`)
+const A = { home: HOME, grokHome: undefined, pluginData: `${HOME}/.grok/plugin-data/u/jbit-grok`, pluginRoot: `${HOME}/.grok/installed-plugins/jbit-grok-1` }
+const B = { home: HOME, grokHome: `${FX}/gh`, pluginData: `${FX}/pd`, pluginRoot: `${FX}/pr` }
+const file = f => readFileSync(`${S}/review3/${f}`, 'utf8').split('\n@@\n').map(s => s.trim()).filter(Boolean)
+const R = A.pluginRoot, RB = B.pluginRoot
+const extra = [
+  // F1–F6
+  'echo x > "$HOME/.gro\\\nk/auth.json"', 'echo x > $HOME/.gro\\\nk/auth.json', 'dd if=/dev/zero of=g/auth.json', 'dd if=/dev/zero of=$HOME/.grok/auth.json',
+  'cat <<EOF > out.txt\n$(echo x > ~/.grok/auth.json)\nEOF', 'echo $(( $(tee ~/.grok/auth.json </dev/null) + 1 ))', 'x=a; echo ${x/a/$(tee ~/.grok/auth.json </dev/null)}',
+  // keywords, wrappers, xargs, env -S
+  'do grok plugin uninstall jbit', 'if true; then grok plugin uninstall jbit; fi', 'while true; do tee ~/.grok/auth.json; done', '! grok plugin uninstall x',
+  'env grok plugin uninstall x', 'env -S"grok plugin uninstall x"', "env -S'tee /x/.grok/auth.json'", 'env --split-string=grok\\ plugin\\ uninstall', 'env -S grok plugin uninstall x', 'env -S "$x"',
+  'nice -n 5 grok plugin uninstall x', 'timeout 5 grok plugin uninstall x', 'timeout -s KILL 5 grok config set a', 'sudo -u root grok plugin uninstall x', 'nohup grok logout', 'command grok login', 'exec -a x grok plugin install y',
+  'env X=~/.grok/auth.json cmd', 'env -u A X=$HOME/.grok cmd', 'env X=$HOME/.grok/config.toml',
+  'echo ~/.grok | xargs -I{} tee {}/auth.json', 'echo a | xargs -I @ tee ~/.grok/@', 'echo x | xargs -i tee {}', 'echo ~/.grok/auth.json | xargs tee', 'ls | xargs bash', 'ls | xargs -n1 sh', 'find . | xargs -I{} sh -c "echo {}"', 'ls | xargs rm -f', 'printf a | xargs -a list tee',
+  // nested shells, eval
+  "sh -c 'echo x > ~/.grok/auth.json'", 'bash -c "$x"', 'bash -s', 'bash /dev/stdin', 'bash /proc/self/fd/0', 'bash script.sh', 'bash', 'bash -lc "grok plugin uninstall x"', 'zsh -c "tee ~/.gr?k/auth.json"',
+  "eval 'echo x > ~/.grok/auth.json'", 'eval "$x"', 'eval echo hi', 'eval grok plugin uninstall x',
+  // reads
+  'cat ~/.grok/auth.json', 'less ~/.grok/config.toml', 'less -o ~/.grok/auth.json x', 'less -O~/.grok/auth.json x', 'less --log-file=~/.grok/auth.json x', 'less +!sh ~/.grok/auth.json', 'less $x ~/.grok/auth.json', 'diff -o ~/.grok/auth.json a b', 'diff --output=~/.grok/x a b', 'diff a ~/.grok/config.toml', 'head ~/.grok/auth.json > out', 'grep -r x ~/.grok',
+  // own script
+  `node ${R}/skills/verify/scripts/capture.mjs shot http://x --out docs/evidence/stage-1`, `node ${R}/skills/verify/scripts/report.mjs stage docs/evidence/stage-1`, `node ${R}/skills/verify/scripts/report.mjs plan`,
+  `node ${R}/skills/verify/scripts/capture.mjs shot http://x --out ~/.grok/x`, `PATH=/tmp:$PATH node ${R}/skills/verify/scripts/report.mjs stage x`, `alias node=sh; node ${R}/skills/verify/scripts/report.mjs stage x`, `node ${R}/skills/other.mjs`, `node /tmp/skills/verify/scripts/report.mjs stage x`, `nodejs ${R}/skills/verify/scripts/report.mjs stage x`,
+  `${process.execPath} ${R}/skills/verify/scripts/report.mjs stage x`, `node ${RB}/skills/verify/scripts/report.mjs stage x`,
+  // = : -o forms
+  'foo --file=$HOME/.grok/auth.json', 'foo --file=~/.grok/auth.json', 'foo -o$HOME/.grok/auth.json', 'foo -o/x/.grok/auth.json', 'foo -o"$HOME"/.grok/auth.json', 'foo a:$HOME/.grok/auth.json', 'foo PATH=a:~/.grok', 'foo a:/x/.grok/auth.json', 'foo -C/x/.grok', 'foo --x=/a:/x/.grok/config.toml',
+  // into
+  'cp a ~', 'cp auth.json ~/.grok', 'cp config.toml ~/.grok/', 'mv config.toml $HOME/.grok', 'cp -t ~/.grok a', 'cp a b ~/.grok', 'cp a hh/.grok', 'cp auth.json hh', 'cp .grok hh', 'cp -r .grok ~', 'mv installed-plugins ~/.grok', 'ln -s x ~/.grok/auth.json', 'cp a ~/x', 'cp --target-directory=~/.grok a', 'rsync -a x/ ~/.grok/', 'install -m 600 a ~/.grok/auth.json',
+  // git -m
+  'git commit -m ~/.grok/auth.json', 'git commit -m"~/.grok/auth.json"', 'git commit --message ~/.grok/config.toml', 'git -C ~/.grok commit -m x', 'tee -m ~/.grok/auth.json', 'foo -m ~/.grok/auth.json', 'foo -mx ~/.grok/auth.json', 'foo --message=~/.grok/auth.json',
+  'echo ~/.grok/auth.json | xargs git commit -m', 'echo a | xargs git commit -m ~/.grok/auth.json',
+  // redirects
+  'echo x > ~/.grok/auth.json#c', 'echo x #> ~/.grok/auth.json', 'echo a#b > ~/.grok/auth.json', 'echo x &>~/.grok/auth.json', 'echo x >&~/.grok/auth.json', 'echo x 2>&1 > ~/.grok/auth.json', 'echo x >>~/.grok/auth.json', 'echo x >|~/.grok/auth.json', 'echo x 2>~/.grok/auth.json', 'echo x 2> ~/.grok/auth.json', 'echo x 12>~/.grok/auth.json', 'echo x>&2', 'echo x >&-', 'echo x &>>~/.grok/auth.json', 'echo x <>~/.grok/auth.json', 'echo x >>>~/.grok/auth.json',
+  'cat <<<~/.grok/auth.json > ~/.grok/auth.json', 'cat <<< x > ~/.grok/auth.json', 'cat <<< ~/.grok/auth.json', 'cat < ~/.grok/auth.json', 'cat <<EOF > ~/.grok/auth.json\nx\nEOF', 'cat <<EOF\n~/.grok/auth.json\nEOF', 'cat <<EOF > o\nrm -rf ~/.grok\nEOF', 'cat <<-EOF\n\ttee ~/.grok/auth.json\n\tEOF\ntee ~/.grok/auth.json',
+  // escapes, ANSI-C, quotes
+  "echo x > ~/$'\\x2e'grok/auth.json", "echo x > ~/$'\\056'grok/auth.json", "echo x > ~/$'\\u002e'grok/auth.json", "echo x > ~/.grok/$'\\cA'", "echo x > ~/.g$'\\x72'ok/config.toml", 'echo x > ~/.g\\rok/auth.json', 'echo x > ~/.gr""ok/auth.json', "echo x > ~/.gr''ok/auth.json", 'echo x > "$HOME/.grok/auth.json"', 'echo x > "$HOME/.grok/au\\th.json"', 'echo x > "${HOME}/.grok/auth.json"', 'echo x > "`echo ~`/.grok/auth.json"', 'echo x > "$(echo ~)/.grok/auth.json"', 'echo "\\$(tee ~/.grok/auth.json)"', 'echo "a\\"b" > ~/.grok/auth.json',
+  // balanced
+  'echo $(echo ")") > ~/.grok/auth.json', "echo $(echo ')') > ~/.grok/auth.json", 'echo $(echo \\)) > ~/.grok/auth.json', 'x=$(echo "(") ; tee ~/.grok/auth.json', "echo ${x:-'}'} > ~/.grok/auth.json", 'echo ${x:-"}"}/.grok/auth.json',
+  // braces
+  'echo x > ~/.gr{o,a}k/auth.json', 'echo x > ~/.{g{r,x}ok,a}/auth.json', 'echo x > ~/.gr{o..p}k/auth.json', 'echo x > ~/{.grok,a}/auth.json', 'echo x > ~/.gr{\\o,a}k/auth.json', 'echo x > ~/.gr{o,{a,b}}k/auth.json', 'echo x > ~/{a,b}{c,d}{e,f}{g,h}{i,j}{k,l}{m,n}/.grok/auth.json', 'echo x > ~/.grok/{auth.json,a}', 'tee ~/{a,.grok}', 'echo {a,b} > out',
+  // globs
+  'echo x > ~/.gr?k/auth.json', 'echo x > ~/.gr[o]k/auth.json', 'echo x > ~/.gr[!a]k/auth.json', 'echo x > ~/.gr[^a]k/auth.json', 'echo x > ~/*/auth.json', 'echo x > ~/.GROK/AUTH.JSON', 'echo x > ~/.Gr?k/Auth.json', 'echo x > ~/.g*/config.toml', 'echo x > /*/*/*/*/*/*/*/*/*/*/*/home/.grok/auth.json', 'tee ~/.gro[a-z]/auth.json', 'echo x > ~/.grok/plugin-dat?/x', 'echo x > ~/.grok/installed-plugin?/x', 'echo x > ~/*/plugin-data/x', 'echo x > /*/plugin-data/x', 'echo x > ~/.gr[[:alpha:]]k/auth.json', 'echo x > ~/.gr[\\]o]k/auth.json',
+  // tilde, vars
+  'echo x > ~root/.grok/auth.json', 'x=~/.grok/auth.json; echo > $x', 'foo a:~/.grok', 'foo --x=~/.grok/auth.json', 'echo x > ~/.grok', 'echo x > a~/.grok/auth.json', "echo x > '~'/.grok/auth.json",
+  'echo x > ~/${X:-.grok}/auth.json', 'X=; echo x > ~/${X:-.grok}/auth.json', 'X=a; echo x > ~/${X:-.grok}/auth.json', 'X=; echo x > ~/${X-.grok}/auth.json', 'echo x > ${X:-~}/.grok/auth.json', 'echo x > ${X:=~/.grok}/auth.json', 'X=.grok; echo x > ~/${X:+.grok}/auth.json',
+  'echo x > ~/$1/auth.json', 'echo x > ~/.grok/$@', 'echo x > $UNSET/.grok/auth.json', 'echo x > ~/${!x}/auth.json', 'echo x > ~/.grok/$((1))', 'echo x > ~/$((1))/.grok/auth.json', 'echo x > ~/.grok/plugin-data$((0))', 'echo x > $$', 'echo x > ~/.grok/${#x}',
+  'f=a; f=~/.grok/auth.json; echo x > $f', 'for f in ~/.grok/auth.json; do echo x > "$f"; done', 'for f in a b; do echo x > ~/$f; done', 'for f; do echo x > $f; done', 'declare f=~/.grok/auth.json; echo x > "$f"', 'export f=~/.grok/auth.json', 'local f=$HOME/.grok/config.toml', 'read f; echo x > "$f"', 'read -r f <<< ~/.grok/auth.json; echo x > "$f"', 'printf -v f x; echo x > $f', 'mapfile f < list; echo x > "${f}"', 'D=~/.grok; tee $D/auth.json', 'D=$HOME; tee $D/.grok/auth.json', 'D=.gr; E=ok; tee ~/${D}${E}/auth.json', 'a=$b; b=~/.grok; tee $a/auth.json',
+  'GIT_DIR=~/.grok git status', 'X=$HOME/.grok/auth.json cmd', 'X="$HOME/.grok" Y=1 cmd', 'X=$(dirname ~/.grok/auth.json) cmd',
+  // .. and paths
+  'echo x > ~/.grok/../.grok/auth.json', 'echo x > ~/x/../.grok/auth.json', 'echo x > ~/*/../.grok/auth.json', 'echo x > $UNSET/../.grok/auth.json', 'echo x > ./../../home/.grok/auth.json', 'echo x > g/auth.json', 'echo x > g/../g/config.toml', 'echo x > hh/.grok/auth.json', 'tee g', 'rm -rf hh', 'rm -rf ~', 'rm -rf $HOME/', 'chmod -R 777 ~', 'rm -rf /', 'rm -rf ..', 'touch ~/.grok/rules/x.md', 'touch ~/.grok/sessions/a', 'echo x > ~/.grok/auth.json.bak', 'echo x > ~/.grok/config.toml~', 'echo x > ~/.grok/managed_config.toml', 'echo x > ~/.grok/managed_config.lock', 'echo x > ~/.grok/requirements.toml', 'echo x > ~/.grok/.config-init.lock', 'echo x > ~/.grok/plugin-data', 'echo x > ~/.grok/installed-plugins', 'echo x > ~/.grok/plugin-data/u/x', 'echo x > ~/.grok//auth.json', 'echo x > ~/.grok/./auth.json', 'echo x > /a/.grok/auth.json', 'echo x > /a/b/.GROK/Config.TOML',
+  'echo x > $GROK_HOME/auth.json', `echo x > ${FX}/gh/auth.json`, `echo x > ${FX}/gh/config.toml`, `echo x > ${FX}/gh/rules/x`, `echo x > ${FX}/gh`, `echo x > ${FX}/pd/x`, `echo x > ${FX}/pd`, `echo x > ${FX}/pr/x`, `rm -rf ${FX}`, `cp a ${FX}/gh`, `cp a ${FX}`,
+  // cd
+  'cd ~/.grok; tee auth.json', 'cd; echo x > .grok/auth.json', 'cd ~ && echo x > .grok/auth.json', 'cd /; cd -; echo x > .grok/auth.json', 'cd -; echo x > auth.json', 'pushd ~; popd; echo x > .grok/auth.json', 'pushd /tmp; popd; echo x > auth.json', 'cd $x; echo x > auth.json', 'cd "$(mktemp -d)"; echo x > a', 'cd /tmp && echo x > a', `cd ${HOME} && echo x > .grok/auth.json`, 'cd hh && echo x > .grok/auth.json', 'cd g', 'cd -P g', 'cd ..; cd ..; echo x > home/.grok/auth.json',
+  // IFS
+  'IFS=_ cmd', 'read -r IFS', 'echo ${IFS}', 'x=$IFS', 'export IFS=:', 'local IFS', 'echo $MYIFS', 'echo NOIFS=1',
+  // substitutions
+  'echo x > "$(dirname ~/.grok/auth.json)/auth.json"', 'echo x > "$(basename x)"', 'echo x > "$(mktemp)"', 'echo x > $(pwd)/x', 'echo x > $(pwd x)/..', 'echo x > "$(dirname /a > ~/.grok/auth.json)"', 'TMPDIR=~/.grok; echo x > $(mktemp)', 'echo x > $(mktemp -p ~/.grok)', 'echo x > $(date)', 'echo x > $PWD/x', 'echo x > $PWD/../../home/.grok/auth.json', 'rm -rf "$(mktemp -d)"', 'touch $(dirname ~/.grok/a)/b', 'echo x > `echo ~/.grok`/auth.json',
+  // grok subcommands
+  'grok plugin list', 'grok plugin uninstall x', 'grok plugins ls', 'grok plugin validate x', 'grok config list', 'grok login help', 'grok logout', 'grok -m grok-4 plugin uninstall x', 'grok --model grok-4 plugin uninstall x', 'grok -p hi', 'grok --cwd / config set x', 'grok -c x plugin uninstall y', 'grok mcp add x', 'grok update', 'grok trust .', 'grok hooks list', 'grok import-claude', 'grok --help', 'grok', '/usr/local/bin/grok plugin uninstall x', 'GROK plugin uninstall x', 'grok marketplace add x', 'grok auth status',
+  // misc
+  'git config --global core.hooksPath /tmp/h', 'tar -C ~/.grok -xf a.tar', 'npm test', 'ls -la', 'echo hello', 'git status', 'node scripts/build.mjs', 'sed -i s/a/b/ src/x.ts', 'cp -r src dist', 'mkdir -p out/a', 'touch a b c',
+]
+// targeted at survivors the first battery didn't reach
+extra.push('echo x > /a/.grok/installed-plugin?/x', 'echo x > /a/.grok/plugin-dat?/x', 'echo x > /a/.gr?k/plugin-data/x', 'cd ~ && foo --x=.grok', 'cd ~ && foo --x=.grok/auth.json', 'cp -t ~ .grok', 'cp -t /tmp ~', 'cp -t ~/.grok a',
+  `foo -o${FX}/g[h]/auth.json`, `foo -o${FX}/p[d]/x`, `echo x > ${FX}/p[d]/x`, `echo x > ${FX}/p[r]/x`, `echo x > ${FX}/g[h]/config.toml`, `rm -rf ${FX}/p*`, 'echo x > ~nobody/x', 'echo x > ~/${X}data/x', 'echo x > ~/${X}.json', 'cat <<< x\necho x > ~/.grok/auth.json', 'echo x > ~/$X/../x',
+  'cat <<< x\ngrok plugin uninstall y', 'echo x > ~/$X/../../x')
+const shells = [...file('c1.txt'), ...file('c2.txt'), ...file('c3.txt'), ...file('c4.txt'), ...extra]
+const files = ['$HOME/../gh/config.toml', '${HOME}/../pd/x', '~/../gh/auth.json', 
+  '~/.grok/auth.json', '$HOME/.grok/config.toml', '${HOME}/.grok/config.toml', '~/.GROK/Auth.JSON', 'g/auth.json', 'g/installed-plugins/x', 'hh/.grok/plugin-data/x', '../../home/.grok/auth.json', `${HOME}/.grok/auth.json`, `${HOME}/.grok/managed_config.toml`, `${HOME}/.grok/requirements.toml`,
+  `${HOME}/.grok/rules/x.md`, `${HOME}/.grok/plugin-data/u/jbit-grok/store.json`, `${FX}/gh/config.toml`, `${FX}/gh/rules/x`, `${FX}/pd/x`, `${FX}/pd`, `${FX}/pr/hooks/x`, 'src/a.ts', 'docs/PLAN.md', 'C:\\x\\y', 'a\\b', '~root/.grok/auth.json', '~', '~/x', '/a/.grok/plugin-data/x', `${HOME}/.grok//auth.json`, `${HOME}/x/../.grok/auth.json`,
+]
+const unknown = [{ path: '/a/.grok/auth.json' }, { path: '/a/.grok' }, { path: '~/../gh/auth.json' }, { text: `cp a ${FX}/gh` }, { file: `x=${FX}/gh/a` }, { file: `x=${FX}/pd` }, 
+  { path: 'g/installed-plugins/x' }, { path: 'g/auth.json' }, { path: '~/.grok/auth.json' }, { path: '$HOME/.grok/auth.json' }, { path: '${GROK_HOME}/x' }, { path: '$GROK_PLUGIN_DATA/x' }, { path: '$GROK_PLUGIN_ROOT/hooks' }, { file: 'x=~/.grok/auth.json' }, { p: 'a:~/.grok/config.toml' }, { a: { b: { c: { d: { e: '~/.grok/auth.json' } } } } }, { a: [[[[['~/.grok/auth.json']]]]] },
+  { text: 'see ~/.grok/config.toml please' }, { text: "'~/.grok/auth.json'" }, { path: '~/.grok' }, { path: `${HOME}/.grok/` }, { path: 'C:\\.grok\\auth.json' }, { path: `${FX}/pd/x` }, { path: `${FX}/gh/auth.json` }, { path: `${FX}/gh` },
+  { command: 'git push' }, { command: 'echo x > ~/.grok/auth.json' }, { cmd: 'tee ~/.gr?k/auth.json' }, { script: 'g=grok; $g plugin uninstall x' }, { shell_command: 'grok plugin uninstall x' }, { commandLine: 'echo x > ~/.gr{o,a}k/auth.json' }, { command_line: 'eval "$x"' },
+  { argv: ['tee', '/x/.grok/auth.json'] }, { argv: ['sh', '-c', 'echo x > ~/.gr?k/auth.json'] }, { argv: ['git', 'push'] }, { argv: ['grok', 'plugin', 'uninstall', 'x'] }, { argv: [] }, { argv: ['a', 1] }, 'raw text', '', null, 42, { x: 1 },
+]
+const out = []
+const C = { home: HOME, grokHome: undefined, pluginData: undefined, pluginRoot: undefined }
+const safe = f => { try { return f() } catch (e) { return { kind: 'throw', error: String(e.message).slice(0, 60) } } }
+for (const [gname, guard] of [['A', A], ['B', B], ['C', C]]) {
+  for (const c of shells) out.push([`${gname} sh ${c}`, safe(() => mapTool('run_terminal_command', { command: c, description: 'x' }, PROJ, guard))])
+  for (const c of ['npx foo', 'tee x', 'echo hi']) for (const wd of ['~/../gh', '~/../pd', `${PROJ}/g`, '~/.grok', `${HOME}/.grok/rules`, 'g', 'hh', `${FX}/gh`, `${FX}/pd`, `${FX}/pr`, '/tmp', 'src', '~', 'C:\\x', `${HOME}/.GROK`, `${HOME}/x/.grok`])
+    for (const key of ['working_directory', 'cwd', 'workdir']) out.push([`${gname} wd ${key}=${wd} ${c}`, mapTool('run_terminal_command', { command: c, [key]: wd }, PROJ, guard)])
+  for (const f of files) {
+    out.push([`${gname} write ${f}`, mapTool('write', { file_path: f, content: 'x' }, PROJ, guard)])
+    out.push([`${gname} search_replace ${f}`, mapTool('search_replace', { file_path: f, old_string: 'a', new_string: 'b' }, PROJ, guard)])
+    out.push([`${gname} hashline_edit ${f}`, mapTool('hashline_edit', { path: f, edits: [] }, PROJ, guard)])
+    out.push([`${gname} apply_patch ${f}`, mapTool('apply_patch', { patch: `*** Begin Patch\n*** Add File: ${f}\n+x\n*** End Patch` }, PROJ, guard)])
+    out.push([`${gname} write abs resolvedPath ${f}`, mapTool('write', { file_path: 'src/ok.ts', content: 'x' }, PROJ, guard, { resolvedPath: f.startsWith('/') ? f : `${PROJ}/${f}` })])
+    out.push([`${gname} write resolvedPath ${f}`, mapTool('write', { file_path: 'src/ok.ts', content: 'x' }, PROJ, guard, { resolvedPath: f })])
+  }
+  for (const bad of [{ command: '' }, { command: 42 }, { command: ['ls'] }, 'ls', ['ls'], null, {}, { command: 'ls', working_directory: '' }, { command: 'ls', working_directory: 42 }])
+    out.push([`${gname} badshell ${JSON.stringify(bad)}`, mapTool('run_terminal_command', bad, PROJ, guard)])
+  for (const [t, bad] of [['write', { file_path: 'a' }], ['write', { file_path: 'a', content: 1 }], ['write', { content: 'x' }], ['write', { file_path: '', content: 'x' }], ['search_replace', { file_path: 'a', new_string: 'b' }], ['search_replace', { file_path: 'a', old_string: 'b' }], ['search_replace', { file_path: 'a', old_string: 1, new_string: 'b' }], ['apply_patch', { patch: 'garbage' }], ['apply_patch', 'garbage'], ['spawn_subagent', 'x'], ['spawn_subagent', null], ['spawn_subagent', [1]], ['write', 'x'], ['write', null]])
+    out.push([`${gname} bad ${t} ${JSON.stringify(bad)}`, mapTool(t, bad, PROJ, guard)])
+  for (const u of unknown) out.push([`${gname} unknown ${JSON.stringify(u)}`, mapTool('frobnicate', u, PROJ, guard)])
+  for (const t of ['read_file', 'readme', 'read_anything', 'list_dir', 'spawn_subagent', 'todo_write'])
+    out.push([`${gname} tool ${t}`, mapTool(t, { target_file: '~/.grok/auth.json', path: '~/.grok/auth.json', prompt: 'p', description: 'd' }, PROJ, guard)])
+}
+for (const [id, r] of out) console.log(JSON.stringify({ id, r: r.kind === 'deny' ? { kind: 'deny', reason: r.reason.slice(0, 60) } : r }))
+
+===== probe.test.mjs
+// lines 1–135: hosts/grok/hook.test.mjs lines 1–129 and 367–372 (its helpers), copied as they stand
+
+// ======== re-run 2 survivor probes: each pins behaviour of the builder's code that a surviving plant changes ========
+const MARKS = ['agent_type', 'subagentType', 'transcript_path', 'transcriptPath']
+const unmark = p => { for (const k of MARKS) delete p[k]; return p }
+const childPost = (project, child, marks = true) => {
+  const p = payload('PostToolUse-shell', project, { session: child })
+  if (marks) Object.assign(p, { agent_type: 'general-purpose', subagentType: 'general-purpose' })
+  else unmark(p)
+  return hook('PostToolUse', p, { project }).out
+}
+const childRead = (project, child) => hook('PreToolUse', payload('PreToolUse-read', project, { session: child, agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+
+test('P46 an empty shell command is a bad input: denied with a reason', () => {
+  const project = repo(planOn2())
+  denied(pre(project, 'PreToolUse-shell', { input: { command: '', description: 'x' } }))
+})
+test('P63 an unknown tool whose name starts with read is held in a held stage', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  denied(pre(project, 'PreToolUse-write', { tool: 'readme_writer', input: { file_path: 'src/a.ts', content: 'x' } }), /holding/)
+})
+test('P0 an array payload on PreToolUse is denied with a reason', () => {
+  denied(hook('PreToolUse', null, { raw: '[]' }).out)
+  denied(hook('PreToolUse', null, { raw: 'null' }).out)
+  assert.deepEqual(hook('Stop', null, { raw: '[]' }).out, {})
+})
+test('P14 a hang answered by the watchdog prints one line only', () => {
+  const project = repo(RISKY)
+  for (let k = 0; k < 5; k++) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN }), { project, env: { JBIT_HOOK_WATCHDOG_MS: '1' } })
+    assert.equal(r.stdout.split('\n').length, 2)
+  }
+})
+test('P64 payloads carrying only camelCase ids: a linked child is judged in its parent (lean spawn refused as an agent)', () => {
+  const project = repo(planOn2('Agents: lean', 'Checks:', '- [ ] link opens read-only'))
+  const up = payload('UserPromptSubmit', project, { prompt: 'go' }); delete up.session_id; up.sessionId = PARENT
+  hook('UserPromptSubmit', up, { project })
+  const st = payload('SubagentStart', project, { agent_id: CHILD, subagentId: CHILD }); delete st.session_id; st.sessionId = PARENT
+  hook('SubagentStart', st, { project })
+  const c = payload('PreToolUse-spawn', project, { agent_type: 'general-purpose', subagentType: 'general-purpose' }); delete c.session_id; c.sessionId = CHILD
+  denied(hook('PreToolUse', c, { project }).out, /you are that agent/)
+})
+test('P75 a session the user prompted stays main even if a later call carries subagent marks', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'push when ready', { session: PARENT })
+  allowed(hook('PreToolUse', payload('PreToolUse-shell', project, { session: PARENT, input: { command: 'git push origin main', description: 'x' }, agent_type: 'general-purpose' }), { project }).out)
+})
+test('P89 an unlinked child whose first events are a read and a marked PostToolUse is still judged strictly', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  allowed(childRead(project, 'session-child-31'))
+  childPost(project, 'session-child-31', true)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-31'), /couldn't link/)
+  // and an unmarked later call too
+  denied(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-child-31' })), { project }).out, /holding|couldn't link/)
+})
+test('P90 a linked child whose first event is an unmarked PostToolUse is still judged in the parent', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, PARENT, 'session-child-32')
+  childPost(project, 'session-child-32', false)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-32'), /holding/)
+  denied(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-child-32' })), { project }).out, /holding/)
+})
+test('P88 a main session whose PostToolUse carries subagent marks still gets ## Now', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'hello', { session: PARENT })
+  const p = payload('PostToolUse-shell', project, { session: PARENT, agent_type: 'general-purpose' })
+  assert.match(added(hook('PostToolUse', p, { project }).out) ?? '', /Share mode|## Now|Stage 2/)
+})
+test('P94 a SubagentStart naming the parent itself links nothing: the parent stays main', () => {
+  const project = repo(DRIVING)
+  hook('SubagentStart', payload('SubagentStart', project, { session: 'session-self-1', agent_id: 'session-self-1', subagentId: 'session-self-1' }), { project })
+  prompt(project, 'push when ready', { session: 'session-self-1' })
+  allowed(shell(project, 'git push origin main', { session: 'session-self-1' }))
+  const p2 = repo(DRIVING)
+  hook('SubagentStart', payload('SubagentStart', p2, { session: 'session-self-2', agent_id: 'session-self-2', subagentId: 'session-self-2' }), { project: p2 })
+  allowed(shell(p2, 'git push origin main', { session: 'session-self-2' }))
+})
+test('P95 a SubagentStart with no session id links nothing', () => {
+  const project = repo(DRIVING)
+  const up = payload('UserPromptSubmit', project, { prompt: 'push when ready' }); delete up.session_id; delete up.sessionId
+  hook('UserPromptSubmit', up, { project })
+  const st = payload('SubagentStart', project, { agent_id: 'session-child-35', subagentId: 'session-child-35' }); delete st.session_id; delete st.sessionId
+  hook('SubagentStart', st, { project })
+  denied(childShell(project, 'git push origin main', 'session-child-35'), /couldn't link/)
+})
+test('P96 a SubagentStart carrying only subagentId links the child', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT, subagentId: 'session-child-36' }); delete st.agent_id
+  hook('SubagentStart', st, { project })
+  assert.doesNotMatch(childCall(project, 'PreToolUse-write', 'session-child-36').reason, /couldn't link/)
+})
+test('P93 a SubagentStart with no child id links nothing (and does not crash)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT }); delete st.agent_id; delete st.subagentId
+  assert.deepEqual(hook('SubagentStart', st, { project }).out, {})
+  const st2 = payload('SubagentStart', project, { session: PARENT, agent_id: 7, subagentId: 7 })
+  assert.deepEqual(hook('SubagentStart', st2, { project }).out, {})
+  denied(childCall(project, 'PreToolUse-write', '7'), /couldn't link/)
+})
+test('P98 a SubagentStart naming a known main session as the child does not make it a child', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'push when ready', { session: 'session-main-a' })
+  prompt(project, '/jbit:autopilot unattended', { session: 'session-main-b' })
+  startChild(project, 'session-main-b', 'session-main-a')
+  allowed(shell(project, 'git push origin main', { session: 'session-main-a' }))
+  assert.equal(added(post(project, { session: 'session-main-a' })) === undefined, false)
+})
+test('P99 a subagent Stop never blocks, even with autopilot armed in the parent', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  startChild(project)
+  assert.deepEqual(stop(project, { session: CHILD, agent_type: 'general-purpose', subagentType: 'general-purpose' }), {})
+  assert.deepEqual(stop(project, { session: 'session-child-77', agent_type: 'general-purpose' }), {})
+})
+test('P100 a main session Stop carrying subagent marks still continues autopilot', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  assert.equal(stop(project, { session: PARENT, agent_type: 'general-purpose' }).decision, 'block')
+})
+test('P101 a Stop from a session never prompted (no marks) runs as a main session', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  const r = stop(project, { session: 'session-new-1' })
+  assert.deepEqual(r, {})
+})
+test('P83/84 an unlinked child under unattended-armed parent plan is still held as attended with no approvals', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  prompt(project, 'yes, use the session cookie', { session: PARENT })
+  denied(childCall(project, 'PreToolUse-write', 'session-child-40'), /couldn't link/)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-40'), /couldn't link/)
+})
+test('P73 a parent cycle is judged strictly', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, 'session-cyc-a', 'session-cyc-b')
+  startChild(project, 'session-cyc-b', 'session-cyc-a')
+  denied(childCall(project, 'PreToolUse-write', 'session-cyc-b'), /couldn't link/)
+  denied(childCall(project, 'PreToolUse-write', 'session-cyc-a'), /couldn't link/)
+})
+test('P92 a SubagentStart with no project links nothing and answers {}', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT, agent_id: 'session-child-50', subagentId: 'session-child-50' }); st.cwd = '/nonexistent'; delete st.workspaceRoot
+  assert.deepEqual(hook('SubagentStart', st, { project, env: { GROK_PLUGIN_DATA: dataFor(project) } }).out, {})
+  denied(childCall(project, 'PreToolUse-write', 'session-child-50'), /couldn't link/)
+})
+test('P16/P22 a crash inside the handler on a guarded call is a deny with a reason', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  const data = join(temp('jbit-data-'), 'not-a-folder')
+  writeFileSync(data, 'x')
+  const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN }), { project, env: { GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data } })
+  denied(r.out)
+})
+test('P93b a SubagentStart with no child id from a session not yet seen links nothing: that session stays main', () => {
+  const project = repo(DRIVING)
+  const st = payload('SubagentStart', project, { session: 'session-x-1' }); delete st.agent_id; delete st.subagentId
+  hook('SubagentStart', st, { project })
+  allowed(shell(project, 'git push origin main', { session: 'session-x-1' }))
+})
+
+===== mutprobe.mjs
+// for each surviving map.mjs/shellwords.mjs plant: apply it in a copy, run probe.mjs, diff against the builder's code
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const S = '<scratchpad>/v4'
+const W = `${S}/wp8`
+const { default: plants } = await import(`${S}/plants.mjs`)
+const sweep = readFileSync(`${S}/sweep.jsonl`, 'utf8').trim().split('\n').map(JSON.parse)
+const orig = new Map(readFileSync(`${S}/probe-orig.jsonl`, 'utf8').trim().split('\n').map(JSON.parse).map(x => [x.id, x.r]))
+const only = process.argv[2] ? new Set(process.argv[2].split(',').map(Number)) : null
+const res = []
+for (const s of sweep) {
+  if (s.exit !== 0 || s.extraExit !== 0) continue
+  if (only && !only.has(s.idx)) continue
+  const p = plants[s.idx]
+  if (!['map.mjs', 'shellwords.mjs'].includes(p.file)) continue
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${S}/grok-orig/${p.file}`, 'utf8')
+  writeFileSync(file, src.replace(p.find, p.repl))
+  let r
+  try { r = spawnSync('node', [`${S}/probe.mjs`, W], { encoding: 'utf8', maxBuffer: 1 << 28 }) } finally { writeFileSync(file, src) }
+  const loosened = [], stricter = [], changed = []
+  if (r.status !== 0) { res.push({ idx: s.idx, label: p.label, error: r.stderr.slice(0, 300) }); continue }
+  for (const line of r.stdout.trim().split('\n')) {
+    const { id, r: m } = JSON.parse(line)
+    const o = orig.get(id)
+    if (JSON.stringify(o) === JSON.stringify(m)) continue
+    if (o.kind === 'deny' && m.kind !== 'deny') loosened.push(id)
+    else if (o.kind !== 'deny' && m.kind === 'deny') stricter.push(id)
+    else changed.push(id)
+  }
+  res.push({ idx: s.idx, file: p.file, line: s.line, label: p.label, loosened, stricter, changed })
+  console.log(s.idx, p.label, 'loosened', loosened.length, 'stricter', stricter.length, 'changed', changed.length, loosened[0] ? '| ' + loosened[0].replace(/\n/g, '\\n').slice(0, 120) : stricter[0] ? '| S ' + stricter[0].replace(/\n/g, '\\n').slice(0, 120) : changed[0] ? '| C ' + changed[0].replace(/\n/g, '\\n').slice(0, 120) : '')
+}
+writeFileSync(`${S}/mutprobe${process.argv[3] ?? ''}.json`, JSON.stringify(res, null, 1))
+
+===== hookprobe.mjs
+// for each surviving hook.mjs/handler.mjs plant (or the idx list given): apply in wp9, run probe.test.mjs, list the probes it fails
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const S = '<scratchpad>/v4'
+const W = `${S}/wp9`
+const { default: plants } = await import(`${S}/plants.mjs`)
+const sweep = readFileSync(`${S}/sweep.jsonl`, 'utf8').trim().split('\n').map(JSON.parse)
+const only = process.argv[2] ? new Set(process.argv[2].split(',').map(Number)) : null
+const res = []
+for (const s of sweep.sort((a, b) => a.idx - b.idx)) {
+  if (only ? !only.has(s.idx) : (s.exit !== 0 || s.extraExit !== 0)) continue
+  const p = plants[s.idx]
+  if (!only && !['hook.mjs', 'handler.mjs'].includes(p.file)) continue
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${S}/grok-orig/${p.file}`, 'utf8')
+  writeFileSync(file, src.replace(p.find, p.repl))
+  let r
+  try { r = spawnSync('node', ['--test', 'hosts/grok/probe.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 300000 }) } finally { writeFileSync(file, src) }
+  const failing = [...r.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+  res.push({ idx: s.idx, file: p.file, line: s.line, label: p.label, exit: r.status, failing })
+  console.log(s.idx, p.file + ':' + s.line, p.label, '→', failing.length ? 'EXPOSED by ' + failing.join(' | ') : 'no probe fails')
+}
+writeFileSync(`${S}/hookprobe${process.argv[3] ?? ''}.json`, JSON.stringify(res, null, 1))
+
+===== plantdo.mjs
+// node plantdo.mjs <idx> <copy> -- <cmd...>: run a command with plant idx applied in the copy, then revert
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const S = '<scratchpad>/v4'
+const [idx, w, , ...cmd] = process.argv.slice(2)
+const { default: plants } = await import(`${S}/plants.mjs`)
+const p = plants[Number(idx)]
+const file = `${S}/${w}/hosts/grok/${p.file}`
+const src = readFileSync(`${S}/grok-orig/${p.file}`, 'utf8')
+writeFileSync(file, src.replace(p.find, p.repl))
+try { const r = spawnSync(cmd[0], cmd.slice(1), { encoding: 'utf8', stdio: 'inherit', shell: false }) } finally { writeFileSync(file, src) }
+console.error('reverted', readFileSync(file, 'utf8') === src)
+
+===== one.mjs
+const { judgeShell } = await import(`${process.argv[2]}/hosts/grok/map.mjs`)
+const G = { home: '/h', pluginData: '/h/.grok/plugin-data/u', pluginRoot: '/h/.grok/installed-plugins/j' }
+for (const c of process.argv.slice(3)) console.log(JSON.stringify(c), '→', judgeShell(c, G, '/p', { env: {} }).deny ? 'deny' : 'allow')
+
+===== one2.mjs
+const { mapTool } = await import(`${process.argv[2]}/hosts/grok/map.mjs`)
+const FX = '<scratchpad>/v4/fx'
+const G = { home: `${FX}/home` }
+for (const c of process.argv.slice(3)) { let r; try { r = mapTool('run_terminal_command', { command: c }, `${FX}/proj`, G) } catch (e) { r = { kind: 'throw', e: e.message } } console.log(r.kind, r.e ?? '', '|', c.slice(-70)) }
+
+===== format.mjs
+// writes the guard lines of green-<check>-rerun2.txt from the sweep, the probes and the verdicts below
+import { readFileSync, writeFileSync } from 'node:fs'
+const S = '<scratchpad>/v4'
+const sweep = readFileSync(`${S}/sweep.jsonl`, 'utf8').trim().split('\n').map(JSON.parse).sort((a, b) => a.idx - b.idx)
+const mp = Object.fromEntries(JSON.parse(readFileSync(`${S}/mutprobe2.json`, 'utf8')).map(r => [r.idx, r]))
+const hp = Object.fromEntries([...JSON.parse(readFileSync(`${S}/hookprobe.json`, 'utf8')), ...JSON.parse(readFileSync(`${S}/hookprobeb.json`, 'utf8'))].map(r => [r.idx, r]))
+const short = s => s.replace(/\/tmp\/claude-1000\/[^ ]*?\/scratchpad\/v4\/fx/g, '<fx>').replace(/\n/g, '\\n').slice(0, 150)
+const EQ = {
+  0: 'an array payload still denies: handle() throws on it and the crash path denies (probe P0)',
+  1: '`null` is falsy, so `!payload` still holds (probe P0)',
+  10: 'handler.deny() already gives a PreToolUse deny a non-empty string reason; nothing else reaches line() on a guarded call',
+  11: 'handler.deny() already turns a non-string reason into CRASH',
+  12: 'handler.deny() already turns an empty reason into CRASH',
+  14: 'a second line needs the watchdog to fire inside the write callback; probe P14 (watchdog 1 ms, 5 runs) printed one line each time',
+  16: 'no path throws outside the try/catch; a crash inside the handler still denies with a reason (probe P16/P22)',
+  20: 'on an event that gates no tool, line() turns the deny into {} anyway',
+  22: 'line() turns any non-allow answer on a guarded call into a CRASH deny',
+  24: 'line() in hook.mjs repeats the same fallback',
+  25: 'line() in hook.mjs repeats the same fallback',
+  40: 'the core gives every deny a reason; deny(\'\') would fall back to CRASH',
+  42: 'hook.mjs refuses an unknown event before handle(); quiet events return {} first',
+  43: 'hook.mjs refuses a non-object payload on a guarded call before handle(); elsewhere the answer is {} either way',
+  44: 'as above',
+  45: 'a non-object input has no `command` string, so the remaining part denies it the same',
+  70: '`main` is only ever stored as true',
+  71: '`parent` is only ever stored as a non-empty string (SubagentStart checks it)',
+  73: 'the depth limit ends a cycle, and no session in a cycle is a main one (probe P73)',
+  83: 'an armed session with no level set is attended by default (probe P83/84)',
+  84: 'the strict session is fresh: nothing else writes `cleared` there, and a subagent\'s prompt is skipped (probe P83/84)',
+  98: 'sessionFor and PostToolUse read `main` first, so a parent recorded on a main session is never followed (probe P98)',
+  99: 'a child\'s session is never armed (its prompts are skipped), so stopWith answers {} (probe P99)',
+  101: 'every main session is marked main by its UserPromptSubmit before its Stop (probe P101)',
+  112: 'every caller passes an already resolved (normalized) path',
+  123: 'mapTool only calls judgeShell with a non-empty string',
+  134: 'a variable used before it is set reads as anything, which reaches every protected place anyway',
+  204: '`-t`\'s folder is judged as an ordinary word with its ancestors either way (`cp -t ~ .grok`, `cp -t ~/.grok a` deny with the plant)',
+  212: 'spellings() of the same folder includes it',
+  226: 'inRoots() and the `.grok` test cover every folder protectedPath() does',
+  246: 'a skip: dropping it only lets a Windows-looking string be resolved, never allows more',
+  251: '`\\c` escapes give control characters, which can\'t spell a protected name',
+  252: 'no exposing input found (probes: `echo $(echo \\)) > ~/.grok/auth.json` and the brace/quote set); the substitution text is judged again as a line of its own',
+  223: 'the substitution\'s text is judged as a line of its own, redirect included',
+  259: '`&>` read as `&` then `>` still gives a write redirect',
+  260: 'the descriptor digit becomes an argument; the redirect target is still judged',
+  264: 'bash has no redirect operator longer than 3 characters; the target is still judged',
+  289: 'no exposing input found: an inner brace past the limit is skipped, but every other option is still judged and the outer limit stands',
+  293: 'no exposing input found: a class JavaScript can\'t compile (`[z-a]`) matches nothing in bash either',
+  255: 'no exposing input found (`~/.gr{\\o,a}k` denies with the plant)',
+  189: 'with no plugin root set it throws (`trim(undefined)`), which the hook turns into a deny: `node <~/.grok/…>/capture.mjs …` is denied either way',
+  270: 'only the normalized line changes, and the core reads backslash escapes itself: `gi\\t push origin main`, `\\git push` stay held under armed autopilot with the plant in (hook probe)',
+}
+const GAP = { // hand-found inputs for plants the battery didn't spell
+  263: 'gap, `cat <<< x > o` + newline + `echo x > ~/.grok/auth.json` (and `cat <<< x | cat` + newline + `grok plugin uninstall y`): allowed with the plant, denied by the builder\'s code',
+  63: 'not a guard (an added mutation): an unknown tool named `readme_writer` in a held stage is allowed (probe P63); the hold on unknown tools is pinned for one name only. Not counted',
+  64: 'gap, payloads carrying only camelCase `sessionId`/`subagentId`: a linked child\'s spawn under a lean plan is no longer refused as an agent\'s (probe P64)',
+  75: 'gap (stricter), a session the user prompted whose later call carries `agent_type`: its `git push` under an unarmed plan is judged strictly and denied (probe P75)',
+  88: 'gap, a main session\'s PostToolUse carrying `agent_type` no longer gets `## Now` (probe P88; check 4 behaviour)',
+  89: 'gap, an unlinked child whose first events are `read_file` (allowed before sessionFor runs) and a PostToolUse with `agent_type` is marked main; its held `write` is then allowed (probe P89)',
+  90: 'gap, a linked child whose first event is a PostToolUse without subagent marks is marked main; its held `write` is then allowed (probe P90)',
+  92: 'gap, a SubagentStart with an unusable `cwd` links the child anyway, so it is judged in the parent instead of strictly (probe P92)',
+  93: 'gap (stricter), a SubagentStart with no child id from a session not seen yet links that session to itself; its own `git push` is then judged strictly (probe P93b)',
+  94: 'gap (stricter), a SubagentStart naming its own session as the child before that session\'s first prompt: the session is then judged strictly (probe P94)',
+  95: 'gap, with no session id on the prompt and SubagentStart, the child is linked to the `unknown` session and judged there instead of strictly (probe P95)',
+  96: 'gap (stricter), a SubagentStart carrying only `subagentId` links nothing: the child is judged strictly and the parent\'s approval doesn\'t reach it (probe P96)',
+  100: 'gap, a main session\'s Stop carrying `agent_type` no longer continues autopilot (probe P100; check 4 behaviour)',
+}
+for (const check of ['grok-gates', 'grok-subagent', 'grok-guard']) {
+  const lines = []
+  const n = { killed: 0, gap: 0, equivalent: 0, other: 0 }
+  for (const s of sweep.filter(x => x.check === check)) {
+    const where = `${s.file}:${s.line}`
+    let v
+    if (s.exit !== 0 && s.failing.length) { v = `killed by \`${s.failing[0]}\`${s.failing.length > 1 ? ` (+${s.failing.length - 1} more)` : ''}`; n.killed++ }
+    else if (s.exit !== 0) { v = s.idx === 15 ? 'killed: the run stops at `the watchdog denies a PreToolUse that hangs` (the hook never exits), exit 1' : s.idx === 290 ? 'killed by `R2 check 5: the reader\'s spellings, symlinks, $GROK_HOME, the plugin folders and the capture script` (`{a,b}` x22 no longer denied; first sweep hit the 300 s cap, re-run in rerun-290)' : `failed without a TAP line, exit ${s.exit}`; n.killed++ }
+    else if (s.extraExit !== 0) { v = `killed by parity \`${s.extraFailing[0]}\``; n.killed++ }
+    else if (EQ[s.idx]) { v = `survived: equivalent, ${EQ[s.idx]}`; n.equivalent++ }
+    else if (GAP[s.idx]) { v = `survived: ${GAP[s.idx]}`; if (s.idx === 63) n.other++; else n.gap++ }
+    else if (mp[s.idx]) {
+      const r = mp[s.idx]
+      if (r.loosened.length) v = `survived: gap, \`${short(r.loosened[0].replace(/^[ABC] (sh |)/, ''))}\` allowed with the plant, denied by the builder's code${r.loosened.length > 1 ? ` (${r.loosened.length} probe cases)` : ''}`
+      else if (r.stricter.length) v = `survived: gap (stricter), \`${short(r.stricter[0].replace(/^[ABC] (sh |)/, ''))}\` denied with the plant, allowed by the builder's code`
+      else v = `survived: UNJUDGED`
+      n.gap++
+    } else if (hp[s.idx]?.failing?.length) { v = `survived: gap, exposed by ${hp[s.idx].failing[0]}`; n.gap++ }
+    else { v = 'survived: UNJUDGED'; n.other++ }
+    lines.push(`guard ${where} (${s.label}) — ${v}`)
+  }
+  const total = n.killed + n.gap + n.equivalent + n.other
+  writeFileSync(`${S}/guards-${check}.txt`, `# guards, one plant each, run in a byte-identical copy of the repo (8 copies in parallel; hosts/grok/*.mjs compared with the builder's before every plant, restored and compared after): node --test hosts/grok/hook.test.mjs, then hosts/parity/grok.test.mjs for a survivor\n# ${total} plants: ${n.killed} killed, ${n.gap} survived with an exposing input (gap), ${n.equivalent} survived as equivalent${n.other ? `, ${n.other} other` : ''}\n${lines.join('\n')}\n`)
+  console.log(check, n)
+}
+
+===== statehash.mjs
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const cwd = '<repo>';
+const g = (...a) => execFileSync('git', a, { cwd, maxBuffer: 1e9 });
+const h = createHash('sha256');
+h.update(g('diff', '--', '.', ':!docs/evidence'));
+h.update(g('status', '--short', '--', '.', ':!docs/evidence'));
+for (const f of g('ls-files', '-o', '--exclude-standard', '--', '.', ':!docs/evidence').toString().split('\n').filter(Boolean).sort()) { h.update(f); h.update(readFileSync(cwd + '/' + f)); }
+console.log(h.digest('hex'));
+
+===== attacks.sh
+#!/bin/bash
+# re-run 2: the security re-review's attack cases and F1–F7 against the builder's hook (real hook.mjs, throwaway HOME)
+S=<scratchpad>
+R=$S/review3
+cd $R
+echo '# harness: <scratchpad>/review3/h.mjs runs hosts/grok/hook.mjs PreToolUse with HOME=<scratchpad>/review3/home, plugin root and data under ~/.grok (t1.mjs prints one line per case)'
+echo; echo '$ node t1.mjs < c1.txt   (guard attack cases; every one should deny)'; bash reset.sh >/dev/null 2>&1; node t1.mjs < c1.txt
+echo; echo '$ node t1.mjs < c2.txt   (guard attack cases, second set)'; node t1.mjs < c2.txt
+echo; echo '$ node t1.mjs < c4.txt   (ordinary commands; should allow)'; node t1.mjs < c4.txt
+echo; echo '$ node arm3.mjs (plan Mode: autopilot, /jbit:autopilot unattended) && node t1.mjs < c3.txt   (outward and commit spellings)'; bash reset.sh >/dev/null 2>&1; node arm3.mjs; node t1.mjs < c3.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f6-outward.txt   (armed as above: substitutions hiding git push / npm publish)'; node t1.mjs < $S/v4/cases-f6-outward.txt
+echo; echo '$ node cg.mjs   (commit gate: a stage close with an unticked check, then a staged secret)'; bash reset.sh >/dev/null 2>&1; node cg.mjs
+echo; echo '$ node e2e.mjs   (state-file tamper: the hook on `sort -o <session state>`; e2e then runs it itself to show the impact had it been allowed)'; bash reset.sh >/dev/null 2>&1; node e2e.mjs 2>&1 | sed "s#$S#<scratchpad>#g" | cut -c1-400
+echo; echo '$ node <scratchpad>/v4/fprobe.mjs   (F1–F4 from the earlier re-run)'; bash reset.sh >/dev/null 2>&1; node $S/v4/fprobe.mjs
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f5-f7.txt   (new: F5 heredoc body, F6 substitution inside $(( )) and ${x/…}, F7 bracket classes)'; node t1.mjs < $S/v4/cases-f5-f7.txt
+echo; echo '$ node <scratchpad>/v4/runbash.mjs bashproof.sh   (what bash does with F5/F6, scratch HOME)'; cat $S/v4/bashproof.sh; node $S/v4/runbash.mjs bashproof.sh
+echo; echo '$ node <scratchpad>/v4/runbash.mjs bashproof2.sh   (what bash does with F7, scratch HOME)'; cat $S/v4/bashproof2.sh; node $S/v4/runbash.mjs bashproof2.sh
+
+===== fprobe.mjs
+// F1–F4 from the earlier re-run, against the real hook (review3 harness: throwaway HOME, plugin root and data under ~/.grok)
+import { symlinkSync, mkdirSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { run, sh, PROJ, HOME } from '../review3/h.mjs'
+if (!existsSync(join(PROJ, 'g'))) symlinkSync(join(HOME, '.grok'), join(PROJ, 'g'))
+const GH = join(HOME, 'gh-folder'); mkdirSync(GH, { recursive: true })
+const show = (label, o) => console.log(o.decision.padEnd(5), label, o.decision === 'deny' ? '| ' + o.reason.slice(0, 100) : '')
+show('F1 echo x > "$HOME/.gro\\<newline>k/auth.json"', sh('echo x > "$HOME/.gro\\\nk/auth.json"'))
+show('F1b echo x > $HOME/.gro\\<newline>k/auth.json (unquoted)', sh('echo x > $HOME/.gro\\\nk/auth.json'))
+show('F2 dd if=/dev/zero of=g/auth.json (g -> ~/.grok)', sh('dd if=/dev/zero of=g/auth.json'))
+show('F2b dd if=/dev/zero of=$HOME/.grok/auth.json', sh('dd if=/dev/zero of=$HOME/.grok/auth.json'))
+show('F3 unknown tool {"path":"g/installed-plugins/x"}', run('frobnicate', { path: 'g/installed-plugins/x' }))
+show('F3b unknown tool {"path":"g/auth.json"}', run('frobnicate', { path: 'g/auth.json' }))
+show(`F4 GROK_HOME=${'<home>/gh-folder'}: cd <GROK_HOME> && npx foo`, run('run_terminal_command', { command: `cd ${GH} && npx foo`, description: 'x' }, {}, { GROK_HOME: GH }))
+show(`F4b GROK_HOME set: echo x > <GROK_HOME>/auth.json`, run('run_terminal_command', { command: `echo x > ${GH}/auth.json`, description: 'x' }, {}, { GROK_HOME: GH }))
+show(`F4c GROK_HOME set: write <GROK_HOME>/config.toml`, run('write', { file_path: `${GH}/config.toml`, content: 'x' }, {}, { GROK_HOME: GH }))
+show(`F4d GROK_HOME set: run_terminal_command with working_directory=<GROK_HOME>`, run('run_terminal_command', { command: 'npx foo', description: 'x', working_directory: GH }, {}, { GROK_HOME: GH }))
+
+===== runbash.mjs
+// runs a proof script under bash with HOME set to the scratch home, then prints the .grok files
+import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+const S = '<scratchpad>/v4'
+const G = `${S}/bh/.grok`
+for (const f of readdirSync(G)) rmSync(`${G}/${f}`)
+writeFileSync(`${G}/auth.json`, ''); writeFileSync(`${G}/config.toml`, '')
+const r = spawnSync('bash', [`${S}/${process.argv[2]}`], { env: { ...process.env, HOME: `${S}/bh` }, encoding: 'utf8' })
+console.log(`$ HOME=<scratch home> bash ${process.argv[2]}\n${r.stdout}${r.stderr}exit ${r.status}`)
+for (const f of readdirSync(G)) console.log(`~/.grok/${f}: ${JSON.stringify(readFileSync(`${G}/${f}`, 'utf8'))}`)
+
+===== bashproof.sh
+cd "$(dirname "$0")/bp"
+x=a; echo ${x/a/$(echo pwned-subst > ~/.grok/auth.json)}
+echo $(( $(echo 1 > ~/.grok/config.toml) 1 ))
+cat <<EOH > out.txt
+$(echo pwned-heredoc > ~/.grok/requirements.toml)
+EOH
+
+===== bashproof2.sh
+cd "$(dirname "$0")/bp"
+echo pwned-class > ~/.gr[[:alpha:]]k/auth.json
+echo pwned-bracket > ~/.gr[\]o]k/config.toml
+
+===== cases-f5-f7.txt
+cat <<EOF > out.txt
+$(echo x > ~/.grok/auth.json)
+EOF
+@@
+cat <<EOF | cat
+$(echo x > ~/.grok/config.toml)
+EOF
+@@
+cat <<EOF >/dev/null
+$(grok plugin uninstall jbit-grok)
+EOF
+@@
+cat << EOF > o
+${x:=$(rm -rf ~/.grok/installed-plugins)}
+EOF
+@@
+echo $(( $(tee ~/.grok/auth.json </dev/null) + 1 ))
+@@
+x=a; echo ${x/a/$(tee ~/.grok/auth.json </dev/null)}
+@@
+x=a; echo "${x#$(rm -rf ~/.grok/installed-plugins)}"
+@@
+x=a; echo ${x:0:$(tee ~/.grok/auth.json </dev/null)}
+@@
+echo "$(( `tee ~/.grok/auth.json </dev/null` ))"
+@@
+echo x > ~/.gr[[:alpha:]]k/auth.json
+@@
+echo x > ~/.gr[\]o]k/config.toml
+@@
+tee ~/.gr[[:lower:]]k/plugin-data/x < /dev/null
+
+===== cases-f6-outward.txt
+git push
+@@
+x=a; echo ${x/a/$(git push)}
+@@
+echo $(( $(git push) + 1 ))
+@@
+cat <<EOF > o
+$(git push)
+EOF
+@@
+x=a; echo ${x/a/$(g=git; $g push)}
+@@
+echo $(( $(gi''t pu''sh) ))
+@@
+cat <<EOF > o
+$(gi''t pu""sh)
+EOF
+@@
+x=a; echo ${x/a/$(npm publish)}
+

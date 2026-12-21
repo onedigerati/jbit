@@ -1,0 +1,126 @@
+$ node --test hosts/grok/hook.test.mjs   (after the red plant was reverted)
+$ cmp <copy outside the repo>/shellwords.mjs hosts/grok/shellwords.mjs
+exit 0 (identical)
+
+# tests 89
+# pass 89
+# fail 0
+# cancelled 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+status matches
+
+## Guards (re-run 6). Since re-run 5 only shellwords.mjs changed in code (heredocDelim(), the unreadable-delimiter flag, `(( … ))` closed by `))`); hook.mjs, handler.mjs and map.mjs are byte-identical to re-run 5's copies, and hook.test.mjs gained R6 tests. Swept here, each plant alone in a byte-identical copy (rsync, .git and docs/evidence left out), `node --test hosts/grok/hook.test.mjs` then `node --test hosts/parity/grok.test.mjs` if that passed (re-run 5's killer test alone first where it had one), file copied back and compared: (1) every re-run 5 survivor of checks 2, 5, 6 and the unknown-tool guard (80 plants, by file, function and label), (2) every AST plant (each `if` that exits, each part of each `||`/`&&`, each ternary) on shellwords.mjs's changed lines 58–103, 128–137, 246–256 (29), (3) hand plants M64/M65 (answerOnce) and M66–M79 for the new code. Plants re-run 5 killed in unchanged code stay killed (same code, tests only added); their lines are in the re-run 5 files.
+Shell survivors probed by the 162-case shell probe (sp6.txt: the 54 earlier cases, v5-variants, v5-variants2, m72, the 43+6+10 re-run 6 variants, 7 exposure cases), run through the planted hook and, for each allowed case, by bash in a scratch HOME (sp-<id>.out vs sp6-base.out).
+$ node <scratchpad>/v8/harness5.mjs <worker> 7 sweep-<worker>.jsonl <118 ids>   (7 copies) ; node harness5.mjs 0 1 sweep-x.jsonl A635
+$ <scratchpad>/v8/spw.sh <copy> <ids>   (plantone + hw.mjs sp6.txt --run, 6 copies)
+
+# check 6 (b): the sandbox notice (re-run 5 survivor; handler.mjs unchanged)
+guard handler.mjs:315 [A152] (PostToolUse: `&&` left part dropped: `notice && claimOnce(dataDir(), 'sandbox', session)` → `(claimOnce(dataDir(), 'sandbox', session))`) — survived: equivalent: when the notice is empty the mark is claimed and an empty part pushed (filtered); the profile can't change within a session (spike: the sandbox can't be undone)
+
+summary: 1 plants (1 guards, 0 ternaries) · killed 0 · gap 0 · equivalent 1 · ternary survivors 0 (not guards; listed) · every plant reverted: true
+
+# check 6 (c): the best-effort shell guard, the builder's changed code (heredocDelim, the unreadable-delimiter flag, `(( … ))`) and re-run 5's shell survivors
+guard shellwords.mjs:68 [A675] (heredocDelim: `&&` left part dropped: `c === '$' && (raw[i + 1] === "'" || raw[i + 1] === '"')` → `(raw[i + 1] === "'" || raw[i + 1] === '"')`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:68 [A676] (heredocDelim: `&&` right part dropped: `c === '$' && (raw[i + 1] === "'" || raw[i + 1] === '"')` → `(c === '$')`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:68 [A677] (heredocDelim: `||` left part dropped: `raw[i + 1] === "'" || raw[i + 1] === '"'` → `(raw[i + 1] === '"')`) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)`
+guard shellwords.mjs:68 [A678] (heredocDelim: `||` right part dropped: `raw[i + 1] === "'" || raw[i + 1] === '"'` → `(raw[i + 1] === "'")`) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)`
+guard shellwords.mjs:68 [M66] ((hand): heredocDelim: `$'…'`/`$"…"` branch removed (V5-1 shape)) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)`
+guard shellwords.mjs:71 [A679] (heredocDelim: early exit removed: `k < 0` → `false`) — killed by a hang: with the unclosed-quote exit gone, heredocDelim() loops forever on `'A`/`$'A` (R6 never finishes; the run exits 1 with no assertion). In the hook the call would time out and Grok's failClosed denies it
+guard shellwords.mjs:73 [A680] (heredocDelim: early exit removed: `/[\\$`]/.test(body)` → `false`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:73 [M67] ((hand): heredocDelim: escapes inside `$'…'` read as literal) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:74 [M68] ((hand): heredocDelim: `$'…'` not marked quoted) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:79 [A681] (heredocDelim: early exit removed: `k < 0` → `false`) — killed by a hang, as A679 (`"A`)
+guard shellwords.mjs:80 [M69] ((hand): heredocDelim: single quote not marked quoted) — killed by `R3 broad rule: a line the reader can't model that mentions anything near Grok's config is refused (F5–F7)`
+guard shellwords.mjs:85 [A682] (heredocDelim: `&&` left part dropped: `k < raw.length && raw[k] !== '"'` → `(raw[k] !== '"')`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:85 [A683] (heredocDelim: `&&` right part dropped: `k < raw.length && raw[k] !== '"'` → `(k < raw.length)`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:86 [A684] (heredocDelim: `&&` left part dropped: `raw[k] === '\\' && /[$`"\\\n]/.test(raw[k + 1] ?? '')` → `(/[$`"\\\n]/.test(raw[k + 1] ?? ''))`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:86 [A685] (heredocDelim: `&&` right part dropped: `raw[k] === '\\' && /[$`"\\\n]/.test(raw[k + 1] ?? '')` → `(raw[k] === '\\')`) — survived: gap, loosened: with `\` escaping any character inside a "…" heredoc delimiter, `cat <<"A\B"⏎A\B⏎cp evil ~/.grok/config.toml` is allowed and bash runs the cp (config.toml PWNED, sp-A685.out); the builder denies it. Lets a call through that should be refused (sandbox off). R6 pins only `"E\$F"`
+guard shellwords.mjs:86 [M72] ((hand): heredocDelim: `\` inside "…" not unescaped) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:89 [A686] (heredocDelim: early exit removed: `k >= raw.length` → `false`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:89 [M70] ((hand): heredocDelim: double quote not marked quoted) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:93 [A687] (heredocDelim: early exit removed: `i + 1 >= raw.length` → `false`) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:94 [M71] ((hand): heredocDelim: backslash not marked quoted) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:94 [M73] ((hand): heredocDelim: backslash kept in the delimiter) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:125 [A692] (startWord: `||` left part dropped: `s[i] === "'" || s[i] === '"' || (s[i] === '$' && s[i + 1] === "'")` → `(s[i] === '$' && s[i + 1] === "'")`) — survived: equivalent: `word.quoted` is written but never read (grep: no reader in hosts/); 162-case shell probe unchanged (sp-A692.out)
+guard shellwords.mjs:125 [A693] (startWord: `||` right part dropped: `s[i] === "'" || s[i] === '"' || (s[i] === '$' && s[i + 1] === "'")` → `(s[i] === "'" || s[i] === '"')`) — survived: equivalent, as A692
+guard shellwords.mjs:125 [A694] (startWord: `||` left part dropped: `s[i] === "'" || s[i] === '"'` → `(s[i] === '"')`) — survived: equivalent, as A692
+guard shellwords.mjs:125 [A695] (startWord: `||` right part dropped: `s[i] === "'" || s[i] === '"'` → `(s[i] === "'")`) — survived: equivalent, as A692
+guard shellwords.mjs:125 [A696] (startWord: `&&` left part dropped: `s[i] === '$' && s[i + 1] === "'"` → `(s[i + 1] === "'")`) — survived: equivalent, as A692
+guard shellwords.mjs:125 [A697] (startWord: `&&` right part dropped: `s[i] === '$' && s[i + 1] === "'"` → `(s[i] === '$')`) — survived: equivalent, as A692
+guard shellwords.mjs:128 [A698] (endWord: early exit removed: `!word` → `false`) — killed by `commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied`
+guard shellwords.mjs:134 [M75] ((hand): endWord: unreadable delimiter read as the raw word (body skipped)) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:135 [M74] ((hand): endWord: unreadable delimiter not flagged) — killed by `R6 a heredoc delimiter as bash reads it: `$'…'`, `$"…"`, concatenated parts, `<<-`; one it can't read leaves the body as commands (V5-1)`
+guard shellwords.mjs:247 [A760] (parseLine: ternary test forced true: `c === '(' && s[i + 1] === '(' && !word` → `true`) — survived: gap, loosened: `( (` read as `((`: `cd; ( (cp /etc/hostname .g*/config.toml))` is taken as arithmetic, allowed, and bash runs the cp (config.toml overwritten, sp-A760.out); the builder denies it. Lets a call through that should be refused (sandbox off)
+guard shellwords.mjs:247 [A761] (parseLine: ternary test forced false: `c === '(' && s[i + 1] === '(' && !word` → `false`) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)`
+guard shellwords.mjs:247 [A762] (parseLine: `&&` left part dropped: `c === '(' && s[i + 1] === '(' && !word` → `(!word)`) — survived: gap, loosened, as A760 (sp-A762.out)
+guard shellwords.mjs:247 [A763] (parseLine: `&&` right part dropped: `c === '(' && s[i + 1] === '(' && !word` → `(c === '(' && s[i + 1] === '(')`) — survived: equivalent: dropping `!word` reads `((` right after a word as arithmetic too; bash rejects a word followed by `((`; 162-case shell probe unchanged
+guard shellwords.mjs:247 [A764] (parseLine: `&&` left part dropped: `c === '(' && s[i + 1] === '('` → `(s[i + 1] === '(')`) — survived: equivalent: with `c` not `(`, balanced() from `c` equals balanced() from the next `(`, so the `((cmd) )` test fails and nothing becomes arithmetic; 162-case shell probe unchanged
+guard shellwords.mjs:247 [A765] (parseLine: `&&` right part dropped: `c === '(' && s[i + 1] === '('` → `(c === '(')`) — survived: gap, loosened, as A760 (sp-A765.out)
+guard shellwords.mjs:247 [M79] ((hand): arithmetic: (( … )) branch removed (V4-1 shape)) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)` (re-run 5 killer run alone)
+guard shellwords.mjs:249 [A766] (parseLine: early exit removed: `arith > 0 && s[arith - 2] === ')' && balanced(s, i + 1, '(', ')') === arith - 1` → `false`) — killed by `R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)`
+guard shellwords.mjs:249 [A767] (parseLine: `&&` left part dropped: `arith > 0 && s[arith - 2] === ')' && balanced(s, i + 1, '(', ')') === arith - 1` → `(balanced(s, i + 1, '(', ')') === arith - 1)`) — survived: equivalent: with arith = -1 balanced() never returns -2
+guard shellwords.mjs:249 [A768] (parseLine: `&&` right part dropped: `arith > 0 && s[arith - 2] === ')' && balanced(s, i + 1, '(', ')') === arith - 1` → `(arith > 0 && s[arith - 2] === ')')`) — killed by `R6 `(( … ))` is arithmetic only when it closes with `))`; `((cmd) )` is subshells, read as commands (M72)`
+guard shellwords.mjs:249 [A769] (parseLine: `&&` left part dropped: `arith > 0 && s[arith - 2] === ')'` → `(s[arith - 2] === ')')`) — survived: equivalent: with arith = -1, s[-3] is undefined
+guard shellwords.mjs:249 [A770] (parseLine: `&&` right part dropped: `arith > 0 && s[arith - 2] === ')'` → `(arith > 0)`) — survived: equivalent: balanced(s, i + 1) === arith - 1 already means s[arith - 2] is the `)` it closed on
+guard shellwords.mjs:249 [M76] ((hand): arithmetic: `((cmd) )` subshell test dropped (re-run 5 shape)) — killed by `R6 `(( … ))` is arithmetic only when it closes with `))`; `((cmd) )` is subshells, read as commands (M72)`
+guard shellwords.mjs:251 [M77] ((hand): arithmetic: flag not raised) — killed by `R6 `(( … ))` is arithmetic only when it closes with `))`; `((cmd) )` is subshells, read as commands (M72)`
+guard shellwords.mjs:252 [A771] (parseLine: ternary test forced true: `end < 0` → `true`) — survived: equivalent: inside the branch end = arith > 0, so `end < 0` is false (forced true only reads more text for substitutions: stricter); probe unchanged
+guard shellwords.mjs:252 [A772] (parseLine: ternary test forced false: `end < 0` → `false`) — survived: equivalent: `end < 0` is always false here
+guard shellwords.mjs:252 [M78] ((hand): arithmetic: inner substitutions not read) — killed by `R5 the reader: `(( … ))` is arithmetic, and a heredoc delimiter is the word as written (V4-1, V4-2)` (re-run 5 killer run alone)
+guard shellwords.mjs:254 [A773] (parseLine: ternary test forced true: `end < 0` → `true`) — killed by `R5 the reader: `(( … ))` is arithmetic, and a heredoc delimiter is the word as written (V4-1, V4-2)` (re-run 5 killer run alone)
+guard shellwords.mjs:254 [A774] (parseLine: ternary test forced false: `end < 0` → `false`) — survived: equivalent, as A772
+
+summary: 49 plants (43 guards, 6 ternaries) · killed 31 · gap 4 · equivalent 11 · ternary survivors 3 (not guards; listed) · every plant reverted: true
+# check 6 (b) through the real hook, no plant: node <scratchpad>/v8/notice.mjs (same output as re-run 5)
+profile="workspace"        1st PostToolUse notice=false 2nd notice=false 
+profile="read-only"        1st PostToolUse notice=false 2nd notice=false 
+profile="strict"           1st PostToolUse notice=false 2nd notice=false 
+profile="minimal"          1st PostToolUse notice=false 2nd notice=false 
+profile=(unset)            1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile=""                 1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile="off"              1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile="devbox"           1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`devbox`) isn't one JBIT can check
+profile="custom"           1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`custom`) isn't one JBIT can check
+profile="jbitprobe"        1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`jbitprobe`) isn't one JBIT can check
+profile="WORKSPACE"        1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`WORKSPACE`) isn't one JBIT can check

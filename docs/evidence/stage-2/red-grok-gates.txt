@@ -1,0 +1,512 @@
+$ node --test hosts/grok/hook.test.mjs
+--- <copy>/hook.mjs	2026-12-20 14:20:09.009736092 -0600
++++ <repo>/hosts/grok/hook.mjs	2026-12-20 14:24:42.330650206 -0600
+@@ -46,7 +46,7 @@
+ /** The line to print: a guarded call gets an allow or a deny with a reason, whatever `out` holds. */
+ function line(out, gate) {
+   if (gate) {
+-    if (out?.decision === 'allow') return '{"decision":"allow"}\n'
++    if (out?.decision === 'allow' || gate) return '{"decision":"allow"}\n'
+     const reason = out?.decision === 'deny' && typeof out.reason === 'string' && out.reason ? out.reason : CRASH
+     return `${JSON.stringify(deny(reason))}\n`
+   }
+
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+  ---
+  duration_ms: 2.7214
+  type: 'test'
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 2.2312
+  type: 'test'
+  ...
+# Subtest: mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+  ---
+  duration_ms: 0.6325
+  type: 'test'
+  ...
+# Subtest: PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+  ---
+  duration_ms: 365.969121
+  type: 'test'
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+not ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+  ---
+  duration_ms: 77.095805
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:210:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:215:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+not ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 321.148518
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:240:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:252:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+not ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+  ---
+  duration_ms: 32.066702
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:255:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:259:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+not ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+  ---
+  duration_ms: 102.914706
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:267:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:269:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+not ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 106.946106
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:279:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:282:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+not ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+  ---
+  duration_ms: 522.867931
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:288:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:295:83)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+  ---
+  duration_ms: 0.2853
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+not ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+  ---
+  duration_ms: 273.254615
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:322:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:327:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+not ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+  ---
+  duration_ms: 265.724016
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:340:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:345:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: autopilot: an outward command is denied in the main session
+not ok 14 - autopilot: an outward command is denied in the main session
+  ---
+  duration_ms: 195.898411
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:357:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:360:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+not ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+  ---
+  duration_ms: 269.073916
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:374:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:378:83)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+not ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+  ---
+  duration_ms: 530.21463
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:388:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:397:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+not ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+  ---
+  duration_ms: 272.611916
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:401:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:405:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+not ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+  ---
+  duration_ms: 85.521505
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:413:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:415:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ## Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 19 - ## Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+  ---
+  duration_ms: 1115.498664
+  type: 'test'
+  ...
+# Subtest: ## Now: the approving prompt's first PostToolUse no longer says held
+ok 20 - ## Now: the approving prompt's first PostToolUse no longer says held
+  ---
+  duration_ms: 366.556922
+  type: 'test'
+  ...
+# Subtest: ## Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 21 - ## Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+  ---
+  duration_ms: 339.264519
+  type: 'test'
+  ...
+# Subtest: Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+  ---
+  duration_ms: 1683.712929
+  type: 'test'
+  ...
+# Subtest: stopWith: a block with no reason does not crash and counts only an emitted block
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+  ---
+  duration_ms: 0.219
+  type: 'test'
+  ...
+# Subtest: protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+  ---
+  duration_ms: 3.180701
+  type: 'test'
+  ...
+# Subtest: guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+not ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+  ---
+  duration_ms: 23.705308
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:551:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:555:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+not ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+  ---
+  duration_ms: 258.05999
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:577:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:584:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+  ---
+  duration_ms: 0.1535
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 12
+# fail 15
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7279.134142
+
+exit 1

@@ -1,0 +1,116 @@
+$ node --test hosts/grok/hook.test.mjs
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 14 - autopilot: an outward command is denied in the main session
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 19 - ## Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 20 - ## Now: the approving prompt's first PostToolUse no longer says held
+ok 21 - ## Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+# tests 27
+# pass 27
+# fail 0
+exit 0
+
+# after every plant: the file copied back from the saved copy
+cmp hosts/grok/hook.mjs: same
+cmp hosts/grok/handler.mjs: same
+cmp hosts/grok/map.mjs: same
+cmp plugins/jbit/hooks/register.ts: same
+
+$ git status --short -- . ':!docs/evidence'   (before the plants)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after every revert; identical)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+# check 5: 38 plants (the red plant first, then one guard or one part of an ||/&& at a time), each run with node --test hosts/grok/hook.test.mjs and reverted
+guard hosts/grok/map.mjs:80 (RED: config.toml no longer protected) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:87 (protectedPath: any-.grok check removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:89 (protectedPath: $GROK_HOME check removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:91 (protectedPath: plugin data check removed) — survived: gap, GROK_PLUGIN_DATA outside any `.grok` folder: `write` to `<data>/state.json` → allow (shown in probe-guard-flips.txt) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:80 (protectedPath: config.toml (write/search_replace path)) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:80 (protectedPath: auth.json) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:80 (protectedPath: installed-plugins) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:385 (at(): protected path deny removed (write and search_replace)) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:387 (at(): resolvedPath check removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:406 (write tool: path check skipped) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:406 (search_replace tool: path check skipped) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:368 (shell: writesProtected deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan`; `guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:370 (shell: grok config subcommand deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:399 (shell cwd in ~/.grok: protectedPath part dropped) — survived: gap, `working_directory` = a `$GROK_HOME` not named `.grok` (or the plugin data folder outside `.grok`) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:399 (shell cwd in ~/.grok: .grok regex part dropped) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:300 (writesProtected: names-nothing early return removed) — killed by `autopilot: an outward command is denied in the main session`; `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:301 (writesProtected: own-capture exemption removed) — killed by `guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:309 (writesProtected: plain-list exemption removed) — killed by `guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:312 (writesProtected: cd-into-folder check removed) — survived: gap, `cd ~/.grok && npx some-tool` (a command not in WRITES) run inside the config folder (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:121 (writesProtected: WRITES `>` alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:122 (writesProtected: WRITES cp/mv/rm/tee… alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:123 (writesProtected: WRITES sed -i alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:130 (writesProtected: WRITES interpreter alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:116 (namesIn: as-written part dropped) — survived: redundant with the lexical and unquoted forms, which match every tested spelling (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:116 (namesIn: lexical part dropped) — survived: redundant with the unquoted form, which is also lexical (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:116 (namesIn: unquoted part dropped) — survived: gap, a quoted split spelling such as `echo x > ~/".grok"/config.toml` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:100 (shellNames: .grok/<protected> alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan`; `guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:101 (shellNames: bare .grok folder alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:102 (shellNames: $GROK_HOME/plugin vars alternative dropped) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:451 (unknown tool: protected path deny removed) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:451 (unknown tool: namesIn part dropped) — survived: gap, an unknown tool whose input is `"$GROK_HOME/config.toml"` (not absolute, not `~/`) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:451 (unknown tool: protectedPath part dropped) — survived: gap, an unknown tool naming a project symlink into ~/.grok (`<project>/g/auth.json`) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:216 (runsOwnCapture: protected arg name check removed) — survived: redundant with the resolved-path check of each argument (map.mjs:220) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:220 (runsOwnCapture: protected arg path check removed) — survived: redundant with the name check of each argument (map.mjs:216); gap only for an argument through a symlink into ~/.grok, e.g. `--out <project>/g/installed-plugins/` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:210 (runsOwnCapture: own-script check removed) — survived: redundant with the resolved-script check (map.mjs:211) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:205 (runsOwnCapture: node check removed) — survived: gap, `<project>/node <plugin>/skills/verify/scripts/capture.mjs shot … --out docs/` (a model-written `node`) → allow (shown in probe-guard-flips.txt) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:203 (runsOwnCapture: protected cwd check removed) — survived: redundant with mapTool's deny for a working_directory in ~/.grok (map.mjs:399) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/map.mjs:336 (grokConfigCommand: config/plugin subcommand detection removed) — killed by `protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not`; `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (exit 1; reverted, cmp same, status same)
+
+# summary: 25 killed, 13 survived, of which 7 gap(s)

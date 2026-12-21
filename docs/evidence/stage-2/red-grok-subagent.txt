@@ -1,0 +1,344 @@
+$ node --test hosts/grok/hook.test.mjs
+--- <copy>/handler.mjs	2026-12-20 14:20:09.009718492 -0600
++++ <repo>/hosts/grok/handler.mjs	2026-12-20 14:41:08.102662919 -0600
+@@ -232,7 +232,7 @@
+   if (!str(child) || child === parent || parent === 'unknown') return {}
+   const c = await core(input, project, child)
+   // the first link stands: a child's id names one child, started once
+-  if (!str(await c.host.get('parent')) && !(await isMain(c))) await c.host.set('parent', parent)
++  if (!str(await c.host.get('parent')) && !(await isMain(c))) await c.host.set('parent', child)
+   return {}
+ }
+ 
+
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+  ---
+  duration_ms: 1.0196
+  type: 'test'
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 2.4153
+  type: 'test'
+  ...
+# Subtest: mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+  ---
+  duration_ms: 0.6637
+  type: 'test'
+  ...
+# Subtest: PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+  ---
+  duration_ms: 317.359805
+  type: 'test'
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+  ---
+  duration_ms: 639.804611
+  type: 'test'
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 315.101506
+  type: 'test'
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+  ---
+  duration_ms: 65.900101
+  type: 'test'
+  ...
+# Subtest: commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+  ---
+  duration_ms: 503.825909
+  type: 'test'
+  ...
+# Subtest: secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 196.622403
+  type: 'test'
+  ...
+# Subtest: held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+  ---
+  duration_ms: 1832.117432
+  type: 'test'
+  ...
+# Subtest: userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+  ---
+  duration_ms: 0.2732
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+  ---
+  duration_ms: 1307.784422
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+not ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+  ---
+  duration_ms: 693.385612
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:340:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   decision: 'deny',
+    +   reason: 'JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn\'t built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve"). Commit what\'s finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.\n' +
+    +     '\n' +
+    +     "(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"
+    -   decision: 'allow'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    decision: 'allow'
+  actual:
+    decision: 'deny'
+    reason: |-
+      JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve"). Commit what's finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.
+      
+      (JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)
+  operator: 'deepStrictEqual'
+  stack: |-
+    allowed (file://<repo>/hosts/grok/hook.test.mjs:96:31)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:353:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: autopilot: an outward command is denied in the main session
+ok 14 - autopilot: an outward command is denied in the main session
+  ---
+  duration_ms: 275.983105
+  type: 'test'
+  ...
+# Subtest: subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+not ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+  ---
+  duration_ms: 696.203111
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:374:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   decision: 'deny',
+    +   reason: 'JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn\'t built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve"). Commit what\'s finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.\n' +
+    +     '\n' +
+    +     "(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"
+    -   decision: 'allow'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    decision: 'allow'
+  actual:
+    decision: 'deny'
+    reason: |-
+      JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve"). Commit what's finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.
+      
+      (JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)
+  operator: 'deepStrictEqual'
+  stack: |-
+    allowed (file://<repo>/hosts/grok/hook.test.mjs:96:31)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:384:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+not ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+  ---
+  duration_ms: 340.349205
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:388:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   decision: 'deny',
+    +   reason: "JBIT autopilot holds outward-facing steps for the user (git push). Commit what's finished, set the Mode line to `paused — <what you want to run and why>`, and ask the user.\n" +
+    +     '\n' +
+    +     "(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"
+    -   decision: 'allow'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    decision: 'allow'
+  actual:
+    decision: 'deny'
+    reason: |-
+      JBIT autopilot holds outward-facing steps for the user (git push). Commit what's finished, set the Mode line to `paused — <what you want to run and why>`, and ask the user.
+      
+      (JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)
+  operator: 'deepStrictEqual'
+  stack: |-
+    allowed (file://<repo>/hosts/grok/hook.test.mjs:96:31)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:394:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+not ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+  ---
+  duration_ms: 347.350405
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:401:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /couldn't link/. Input:
+    
+    "JBIT autopilot holds outward-facing steps for the user (git push). Commit what's finished, set the Mode line to `paused — <what you want to run and why>`, and ask the user.\n" +
+      '\n' +
+      "(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    JBIT autopilot holds outward-facing steps for the user (git push). Commit what's finished, set the Mode line to `paused — <what you want to run and why>`, and ask the user.
+    
+    (JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:406:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+not ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+  ---
+  duration_ms: 723.731811
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:413:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /couldn't link/. Input:
+    
+    'JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn\'t built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve"). Commit what\'s finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.\n' +
+      '\n' +
+      "(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with "yes", "go", "approve", "proceed" or "just build it", alone or followed by a line break or punctuation other than "?" (as in "yes, build it"), or `/jbit:approve` (or "JBIT approve"). Commit what's finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.
+    
+    (JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:425:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ## Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 19 - ## Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+  ---
+  duration_ms: 1119.124217
+  type: 'test'
+  ...
+# Subtest: ## Now: the approving prompt's first PostToolUse no longer says held
+ok 20 - ## Now: the approving prompt's first PostToolUse no longer says held
+  ---
+  duration_ms: 365.403505
+  type: 'test'
+  ...
+# Subtest: ## Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 21 - ## Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+  ---
+  duration_ms: 336.911505
+  type: 'test'
+  ...
+# Subtest: Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+  ---
+  duration_ms: 1667.310925
+  type: 'test'
+  ...
+# Subtest: stopWith: a block with no reason does not crash and counts only an emitted block
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+  ---
+  duration_ms: 0.2263
+  type: 'test'
+  ...
+# Subtest: protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+  ---
+  duration_ms: 3.1568
+  type: 'test'
+  ...
+# Subtest: guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+  ---
+  duration_ms: 1292.031719
+  type: 'test'
+  ...
+# Subtest: guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+  ---
+  duration_ms: 299.475005
+  type: 'test'
+  ...
+# Subtest: capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+  ---
+  duration_ms: 0.1563
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 22
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13400.211215
+
+exit 1

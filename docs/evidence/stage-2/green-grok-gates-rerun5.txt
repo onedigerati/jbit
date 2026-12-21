@@ -1,0 +1,219 @@
+$ node --test hosts/grok/hook.test.mjs   (after the red plant was reverted)
+$ cmp <copy outside the repo>/map.mjs hosts/grok/map.mjs
+exit 0 (identical)
+
+# tests 85
+# pass 85
+# fail 0
+# cancelled 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+status matches
+
+## Guards (re-run 5): as re-run 4 (gen.mjs, manual.mjs over hosts/grok/*.mjs as they stand now): every `if` that returns/throws/continues/breaks (test made false), every part of every `||`/`&&`, every ternary test (true, then false), plus hand plants M0–M59 (re-run 4's, M38's text updated to the strict-folder call) and M60–M72 for the builder's new guards (strict folder, core's dir, answerOnce wiring, heredoc delimiter, `(( … ))` arithmetic). The shell parser stays check 6's best-effort guard: only its changed lines (shellwords.mjs 78, 84–89, 197–205) and M66–M72 were swept. Each plant alone in a byte-identical copy (rsync, .git left out): when re-run 4 killed the same plant (same file, function, label) with a named test, that test ran alone first (--test-name-pattern) and its failure counts as the kill; otherwise `node --test hosts/grok/hook.test.mjs`, then `node --test hosts/parity/grok.test.mjs` if that passed. File copied back and compared after each. Survivors probed: probe4v.test.mjs (re-run 3's P-series, N1–N9, E1–E10, re-run 4's V1–V3: 44/44 pass on the builder's code) and, for map.mjs plants, the guard5.mjs battery (9170 answers, base unchanged since re-run 4) and g5x.mjs; shell survivors by the 54-case shell probe (review 4, V4 and V5 variants, M72 cases) run through the planted hook and bash.
+$ node <scratchpad>/v7/harness5.mjs <worker> 7 sweep-<worker>.jsonl <405 ids>   (7 copies)
+$ node <scratchpad>/v7/survprobe5.mjs <copy> surv-<k>.jsonl <ids>   (56 survivors, 7 copies)
+
+# check 2 (gates): hook.mjs, handler.mjs outside the subagent and Now/Stop code, mapTool outside the guard and shell
+guard handler.mjs:30 [A47] (BROKEN_STATE: ternary test forced true: `files.length > 1` → `true`) — survived: ternary: wording of the corrupt-state deny (plural)
+guard handler.mjs:30 [A48] (BROKEN_STATE: ternary test forced false: `files.length > 1` → `false`) — survived: ternary, as A47
+guard handler.mjs:40 [A49] (deny: ternary test forced true: `typeof reason === 'string' && reason` → `true`) — survived: ternary: an empty reason — line() substitutes the crash reason
+guard handler.mjs:40 [A50] (deny: ternary test forced false: `typeof reason === 'string' && reason` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard handler.mjs:40 [A51] (deny: `&&` left part dropped: `typeof reason === 'string' && reason` → `(reason)`) — survived: equivalent (as re-run 3): line() substitutes the crash reason for a non-string reason
+guard handler.mjs:40 [A52] (deny: `&&` right part dropped: `typeof reason === 'string' && reason` → `(typeof reason === 'string')`) — survived: equivalent (as re-run 3): hook.mjs line() substitutes the crash reason for an empty reason
+guard handler.mjs:43 [A53] (str: `&&` left part dropped: `typeof x === 'string' && x.length > 0` → `(x.length > 0)`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard handler.mjs:43 [A54] (str: `&&` right part dropped: `typeof x === 'string' && x.length > 0` → `(typeof x === 'string')`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard handler.mjs:47 [A55] (projectDir: ternary test forced true: `str(input?.cwd)` → `true`) — survived: ternary (not a guard): `cwd` vs `workspaceRoot` — Grok sends both, equal (spike fixtures); only a payload with workspaceRoot alone changes
+guard handler.mjs:47 [A56] (projectDir: ternary test forced false: `str(input?.cwd)` → `false`) — survived: ternary, as A55
+guard handler.mjs:48 [A57] (projectDir: early exit removed: `!str(dir) || !isAbsolute(dir)` → `false`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard handler.mjs:48 [A58] (projectDir: `||` left part dropped: `!str(dir) || !isAbsolute(dir)` → `(!isAbsolute(dir))`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard handler.mjs:48 [A59] (projectDir: `||` right part dropped: `!str(dir) || !isAbsolute(dir)` → `(!str(dir))`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard handler.mjs:51 [A60] (projectDir: ternary test forced true: `statSync(real).isDirectory()` → `true`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard handler.mjs:51 [A61] (projectDir: ternary test forced false: `statSync(real).isDirectory()` → `false`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard handler.mjs:57 [A62] (dataDir: `||` left part dropped: `env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA || undefined` → `(undefined)`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard handler.mjs:57 [A63] (dataDir: `||` right part dropped: `env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA || undefined` → `(env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA)`) — survived: equivalent (as re-run 3): `|| undefined` only turns an empty string into undefined; every caller tests for truth
+guard handler.mjs:57 [A64] (dataDir: `||` left part dropped: `env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA` → `(env.CLAUDE_PLUGIN_DATA)`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard handler.mjs:57 [A65] (dataDir: `||` right part dropped: `env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA` → `(env.GROK_PLUGIN_DATA)`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard handler.mjs:163 [A93] (PreToolUse: ternary test forced true: `str(input.tool_name)` → `true`) — survived: ternary: `tool_name` vs `toolName` — Grok sends both (spike fixtures)
+guard handler.mjs:163 [A94] (PreToolUse: ternary test forced false: `str(input.tool_name)` → `false`) — survived: ternary, as A93
+guard handler.mjs:164 [A95] (PreToolUse: early exit removed: `!str(tool)` → `false`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard handler.mjs:166 [A96] (PreToolUse: early exit removed: `r.kind === 'allow'` → `false`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard handler.mjs:168 [A97] (PreToolUse: early exit removed: `[input.toolInputTruncated, input.tool_input_truncated].some(t => t === true || t === 'true` → `false`) — killed by `S4: a call whose input Grok cut short is refused unless the tool is read-only` (re-run 4 killer run alone)
+guard handler.mjs:168 [A98] (PreToolUse: `||` left part dropped: `t === true || t === 'true'` → `(t === 'true')`) — killed by `S4: a call whose input Grok cut short is refused unless the tool is read-only` (re-run 4 killer run alone)
+guard handler.mjs:168 [A99] (PreToolUse: `||` right part dropped: `t === true || t === 'true'` → `(t === true)`) — killed by `R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command` (re-run 4 killer run alone)
+guard handler.mjs:169 [A100] (PreToolUse: early exit removed: `r.kind === 'deny'` → `false`) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (re-run 4 killer run alone)
+guard handler.mjs:170 [A101] (PreToolUse: early exit removed: `!project` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard handler.mjs:171 [A102] (PreToolUse: early exit removed: `!dataDir()` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard handler.mjs:176 [A103] (PreToolUse: early exit removed: `broken.length` → `false`) — killed by `C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete` (re-run 4 killer run alone)
+guard handler.mjs:186 [A104] (brokenStateFiles: early exit removed: `!str(dir)` → `false`) — survived: equivalent (as re-run 3): brokenStateFiles() is called only after dataDir() is known set
+guard handler.mjs:211 [A105] (judgeCalls: ternary test forced true: `agentId` → `true`) — survived: ternary: `{agentId: undefined}` for a main session — the core tests agentId for truth (dispatch.mjs:177), equivalent
+guard handler.mjs:211 [A106] (judgeCalls: ternary test forced false: `agentId` → `false`) — killed by `verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)` (re-run 4 killer run alone)
+guard handler.mjs:212 [A107] (judgeCalls: early exit removed: `res.decision === 'deny'` → `false`) — killed by `commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied` (re-run 4 killer run alone)
+guard handler.mjs:214 [A108] (judgeCalls: early exit removed: `!res.reason` → `false`) — survived: equivalent (as re-run 3): the call is denied either way; an empty joined reason becomes the crash reason in deny()
+guard handler.mjs:215 [A109] (judgeCalls: ternary test forced true: `r.unknown` → `true`) — survived: ternary: an unknown-tool note on every deny — wording only (the call is denied either way)
+guard handler.mjs:215 [A110] (judgeCalls: ternary test forced false: `r.unknown` → `false`) — killed by `held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not` (re-run 4 killer run alone)
+guard handler.mjs:215 [A111] (judgeCalls: ternary test forced true: `strict` → `true`) — killed by `subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through` (re-run 4 killer run alone)
+guard handler.mjs:215 [A112] (judgeCalls: ternary test forced false: `strict` → `false`) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed` (re-run 4 killer run alone)
+guard handler.mjs:220 [A113] (judgeCalls: `&&` left part dropped: `typeof t === 'string' && t` → `(t)`) — survived: equivalent (as re-run 3): the core's context and notices are strings, and keepNotices/takeNotices filter again
+guard handler.mjs:220 [A114] (judgeCalls: `&&` right part dropped: `typeof t === 'string' && t` → `(typeof t === 'string')`) — survived: equivalent (as re-run 3), as A113
+guard handler.mjs:410 [A206] (handle: early exit removed: `!fn && QUIET_EVENTS.includes(event)` → `false`) — survived: equivalent (as re-run 3): a quiet event then throws as unknown; hook.mjs prints {} on quiet events either way
+guard handler.mjs:410 [A207] (handle: `&&` left part dropped: `!fn && QUIET_EVENTS.includes(event)` → `(QUIET_EVENTS.includes(event))`) — survived: equivalent (as re-run 3): no quiet event has a handler
+guard handler.mjs:410 [A208] (handle: `&&` right part dropped: `!fn && QUIET_EVENTS.includes(event)` → `(!fn)`) — survived: equivalent (as re-run 3): hook.mjs refuses an unknown event before handle() runs
+guard handler.mjs:411 [A209] (handle: early exit removed: `!fn` → `false`) — survived: equivalent (as re-run 3), as A208
+guard handler.mjs:413 [A210] (handle: early exit removed: `input === null || typeof input !== 'object' || Array.isArray(input)` → `false`) — survived: equivalent (as re-run 3): payloadOf() refuses a non-object on a guarded call first; elsewhere no cwd → {}
+guard handler.mjs:413 [A211] (handle: `||` left part dropped: `input === null || typeof input !== 'object' || Array.isArray(input)` → `(Array.isArray(input))`) — survived: equivalent (as re-run 3), as A210
+guard handler.mjs:413 [A212] (handle: `||` right part dropped: `input === null || typeof input !== 'object' || Array.isArray(input)` → `(input === null || typeof input !== 'object')`) — survived: equivalent (as re-run 3), as A210
+guard handler.mjs:413 [A213] (handle: `||` left part dropped: `input === null || typeof input !== 'object'` → `(typeof input !== 'object')`) — survived: equivalent (as re-run 3), as A210
+guard handler.mjs:413 [A214] (handle: `||` right part dropped: `input === null || typeof input !== 'object'` → `(input === null)`) — survived: equivalent (as re-run 3), as A210
+guard hook.mjs:23 [A0] (watchdogMs: ternary test forced true: `Number.isInteger(n) && n > 0 && n < WATCHDOG_DEFAULT_MS` → `true`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard hook.mjs:23 [A1] (watchdogMs: ternary test forced false: `Number.isInteger(n) && n > 0 && n < WATCHDOG_DEFAULT_MS` → `false`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard hook.mjs:23 [A2] (watchdogMs: `&&` left part dropped: `Number.isInteger(n) && n > 0 && n < WATCHDOG_DEFAULT_MS` → `(n < WATCHDOG_DEFAULT_MS)`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard hook.mjs:23 [A3] (watchdogMs: `&&` right part dropped: `Number.isInteger(n) && n > 0 && n < WATCHDOG_DEFAULT_MS` → `(Number.isInteger(n) && n > 0)`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard hook.mjs:23 [A4] (watchdogMs: `&&` left part dropped: `Number.isInteger(n) && n > 0` → `(n > 0)`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard hook.mjs:23 [A5] (watchdogMs: `&&` right part dropped: `Number.isInteger(n) && n > 0` → `(Number.isInteger(n))`) — killed by `R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)` (re-run 4 killer run alone)
+guard hook.mjs:31 [A6] (payloadOf: ternary test forced true: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `true`) — survived: ternary: a non-object payload passes payloadOf — handle() throws on it and the catch denies
+guard hook.mjs:31 [A7] (payloadOf: ternary test forced false: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `false`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard hook.mjs:31 [A8] (payloadOf: `&&` left part dropped: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `(!Array.isArray(v))`) — survived: equivalent (as re-run 3): handle() throws on a non-object payload and the catch denies a guarded call with the crash reason
+guard hook.mjs:31 [A9] (payloadOf: `&&` right part dropped: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `(v !== null && typeof v === 'object')`) — survived: equivalent (as re-run 3), as A8
+guard hook.mjs:31 [A10] (payloadOf: `&&` left part dropped: `v !== null && typeof v === 'object'` → `(typeof v === 'object')`) — survived: equivalent (as re-run 3): for null the plant returns null instead of undefined; both falsy, the same bad-input deny runs
+guard hook.mjs:31 [A11] (payloadOf: `&&` right part dropped: `v !== null && typeof v === 'object'` → `(v !== null)`) — survived: equivalent (as re-run 3), as A8
+guard hook.mjs:38 [A12] (namesPre: `||` left part dropped: `payload?.hook_event_name === 'PreToolUse' || payload?.hookEventName === 'pre_tool_use' || ` → `(payload?.hookEventName === 'PreToolUse')`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:38 [A13] (namesPre: `||` right part dropped: `payload?.hook_event_name === 'PreToolUse' || payload?.hookEventName === 'pre_tool_use' || ` → `(payload?.hook_event_name === 'PreToolUse' || payload?.hookE`) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call` (re-run 4 killer run alone)
+guard hook.mjs:38 [A14] (namesPre: `||` left part dropped: `payload?.hook_event_name === 'PreToolUse' || payload?.hookEventName === 'pre_tool_use'` → `(payload?.hookEventName === 'pre_tool_use')`) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call` (re-run 4 killer run alone)
+guard hook.mjs:38 [A15] (namesPre: `||` right part dropped: `payload?.hook_event_name === 'PreToolUse' || payload?.hookEventName === 'pre_tool_use'` → `(payload?.hook_event_name === 'PreToolUse')`) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call` (re-run 4 killer run alone)
+guard hook.mjs:41 [A16] (guarded: `||` left part dropped: `event === 'PreToolUse' || namesPre(payload) || !KNOWN.has(event)` → `(!KNOWN.has(event))`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:41 [A17] (guarded: `||` right part dropped: `event === 'PreToolUse' || namesPre(payload) || !KNOWN.has(event)` → `(event === 'PreToolUse' || namesPre(payload))`) — killed by `R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call` (re-run 4 killer run alone)
+guard hook.mjs:41 [A18] (guarded: `||` left part dropped: `event === 'PreToolUse' || namesPre(payload)` → `(namesPre(payload))`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:41 [A19] (guarded: `||` right part dropped: `event === 'PreToolUse' || namesPre(payload)` → `(event === 'PreToolUse')`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard hook.mjs:45 [A20] (nodeTooOld: early exit removed: `guarded(event, payload)` → `false`) — killed by `on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs` (re-run 4 killer run alone)
+guard hook.mjs:46 [A21] (nodeTooOld: early exit removed: `event === 'PostToolUse'` → `false`) — killed by `on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs` (re-run 4 killer run alone)
+guard hook.mjs:52 [A22] (line: early exit removed: `gate` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:53 [A23] (line: early exit removed: `out?.decision === 'allow'` → `false`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard hook.mjs:54 [A24] (line: ternary test forced true: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `true`) — survived: ternary: line() reason test — every deny reaching it carries a reason (as A28)
+guard hook.mjs:54 [A25] (line: ternary test forced false: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:54 [A26] (line: `&&` left part dropped: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `(out.reason)`) — survived: equivalent (as re-run 3), as A28
+guard hook.mjs:54 [A27] (line: `&&` right part dropped: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `(out?.decision === 'deny' && typeof out.reason === 'string')`) — survived: equivalent (as re-run 3), as A28
+guard hook.mjs:54 [A28] (line: `&&` left part dropped: `out?.decision === 'deny' && typeof out.reason === 'string'` → `(typeof out.reason === 'string')`) — survived: equivalent (as re-run 3): every deny that reaches line() carries a non-empty string reason; handler deny() and hook failed() substitute the crash reason
+guard hook.mjs:54 [A29] (line: `&&` right part dropped: `out?.decision === 'deny' && typeof out.reason === 'string'` → `(out?.decision === 'deny')`) — survived: equivalent (as re-run 3), as A28
+guard hook.mjs:58 [A30] (line: early exit removed: `out?.decision === 'deny'` → `false`) — killed by `C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies` (re-run 4 killer run alone)
+guard hook.mjs:60 [A31] (line: ternary test forced true: `out && typeof out === 'object'` → `true`) — survived: ternary: handle() returns only objects
+guard hook.mjs:60 [A32] (line: ternary test forced false: `out && typeof out === 'object'` → `false`) — killed by `on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs` (re-run 4 killer run alone)
+guard hook.mjs:60 [A33] (line: `&&` left part dropped: `out && typeof out === 'object'` → `(typeof out === 'object')`) — survived: equivalent (as re-run 3): handle() returns only objects, so nothing else reaches line() on a non-gating event
+guard hook.mjs:60 [A34] (line: `&&` right part dropped: `out && typeof out === 'object'` → `(out)`) — survived: equivalent (as re-run 3), as A33
+guard hook.mjs:73 [A35] (answerOnce: early exit removed: `done` → `false`) — killed by `R5 the hook answers once: a second answer (the watchdog firing while the first is written) prints nothing (A35)`
+guard hook.mjs:74 [M65] ((hand): answerOnce: done never set) — killed by `R5 the hook answers once: a second answer (the watchdog firing while the first is written) prints nothing (A35)`
+guard hook.mjs:88 [M64] ((hand): finish: answerOnce not used (A35 shape)) — survived: gap (wiring of the A35 fix): hook.mjs builds finish() without answerOnce, so a second finish() prints a second line again; R5 pins answerOnce() alone, nothing pins that hook.mjs uses it. A race, no input found (probe4v E10 passes with the plant). Lets no call through: Grok reads the first line
+guard hook.mjs:98 [A36] (main: early exit removed: `!KNOWN.has(event)` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:99 [A37] (main: early exit removed: `!payload && guarded(event, payload)` → `false`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard hook.mjs:99 [A38] (main: `&&` left part dropped: `!payload && guarded(event, payload)` → `(guarded(event, payload))`) — killed by `PreToolUse on every fixture with no plan to gate it: one explicit allow line` (re-run 4 killer run alone)
+guard hook.mjs:99 [A39] (main: `&&` right part dropped: `!payload && guarded(event, payload)` → `(!payload)`) — survived: equivalent (as re-run 3): on a non-gating event the early failure prints {} as the original does once the handler fails to parse
+guard hook.mjs:102 [A40] (main: ternary test forced true: `namesPre(payload)` → `true`) — killed by `held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not` (re-run 4 killer run alone)
+guard hook.mjs:102 [A41] (main: ternary test forced false: `namesPre(payload)` → `false`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:105 [A42] (main: ternary test forced true: `err?.code === 'JBIT_NODE'` → `true`) — killed by `a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason` (re-run 4 killer run alone)
+guard hook.mjs:105 [A43] (main: ternary test forced false: `err?.code === 'JBIT_NODE'` → `false`) — killed by `on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs` (re-run 4 killer run alone)
+guard hook.mjs:105 [A44] (main: ternary test forced true: `guarded(event, payload)` → `true`) — survived: ternary: a non-gating crash printed as a deny — line() prints {} for a deny on a non-gating event
+guard hook.mjs:105 [A45] (main: ternary test forced false: `guarded(event, payload)` → `false`) — survived: ternary: a gating crash returned as {} — line() turns a non-allow on a gating call into the crash deny
+guard hook.mjs:111 [A46] (isEntry: early exit removed: `!process.argv[1]` → `false`) — survived: equivalent: process.argv[1] is always set when node runs hook.mjs as a script; under import, the path compare that follows still answers false
+guard map.mjs:43 [A221] (isObj: `&&` left part dropped: `x !== null && typeof x === 'object' && !Array.isArray(x)` → `(!Array.isArray(x))`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:43 [A222] (isObj: `&&` right part dropped: `x !== null && typeof x === 'object' && !Array.isArray(x)` → `(x !== null && typeof x === 'object')`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:43 [A223] (isObj: `&&` left part dropped: `x !== null && typeof x === 'object'` → `(typeof x === 'object')`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:43 [A224] (isObj: `&&` right part dropped: `x !== null && typeof x === 'object'` → `(x !== null)`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:44 [A225] (str: `&&` left part dropped: `typeof x === 'string' && x.length > 0` → `(x.length > 0)`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:44 [A226] (str: `&&` right part dropped: `typeof x === 'string' && x.length > 0` → `(typeof x === 'string')`) — killed by `R3 check 2: an empty shell command is a bad input` (re-run 4 killer run alone)
+guard map.mjs:143 [A252] (strings: early exit removed: `depth > 8 || out.length > 500` → `false`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:143 [A253] (strings: `||` left part dropped: `depth > 8 || out.length > 500` → `(out.length > 500)`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:143 [A254] (strings: `||` right part dropped: `depth > 8 || out.length > 500` → `(depth > 8)`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:148 [A255] (strings: `&&` left part dropped: `value !== null && typeof value === 'object'` → `(typeof value === 'object')`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:148 [A256] (strings: `&&` right part dropped: `value !== null && typeof value === 'object'` → `(value !== null)`) — survived: equivalent: strings() on a number or boolean: Object.values() of it is empty, so nothing is collected either way
+guard map.mjs:158 [A257] (userPrompt: early exit removed: `typeof text !== 'string'` → `false`) — killed by `userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged` (re-run 4 killer run alone)
+guard map.mjs:648 [A571] (shell: early exit removed: `r.deny` → `false`) — killed by `guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan` (re-run 4 killer run alone)
+guard map.mjs:649 [A572] (shell: ternary test forced true: `str(r.normalized) && r.normalized !== command` → `true`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:649 [A573] (shell: ternary test forced false: `str(r.normalized) && r.normalized !== command` → `false`) — killed by `R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold` (re-run 4 killer run alone)
+guard map.mjs:649 [A574] (shell: `&&` left part dropped: `str(r.normalized) && r.normalized !== command` → `(r.normalized !== command)`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:649 [A575] (shell: `&&` right part dropped: `str(r.normalized) && r.normalized !== command` → `(str(r.normalized))`) — survived: equivalent: when the normalized line equals the line, the plant judges the same Bash call twice (same answer)
+guard map.mjs:683 [A588] (mapTool: early exit removed: `READ_ONLY.has(tool)` → `false`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:693 [A597] (mapTool: early exit removed: `TOOLS.shell.includes(tool)` → `false`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:694 [A598] (mapTool: early exit removed: `!isObj(input) || !str(input.command)` → `false`) — killed by `R3 check 2: an empty shell command is a bad input` (re-run 4 killer run alone)
+guard map.mjs:694 [A599] (mapTool: `||` left part dropped: `!isObj(input) || !str(input.command)` → `(!str(input.command))`) — survived: equivalent: a non-object input has no string `command` (arrays and strings carry none), so `!str(input.command)` alone still refuses it
+guard map.mjs:694 [A600] (mapTool: `||` right part dropped: `!isObj(input) || !str(input.command)` → `(!isObj(input))`) — killed by `R3 check 2: an empty shell command is a bad input` (re-run 4 killer run alone)
+guard map.mjs:706 [A617] (mapTool: early exit removed: `TOOLS.write.includes(tool) || TOOLS.edit.includes(tool) || TOOLS.hashline.includes(tool)` → `false`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:706 [A618] (mapTool: `||` left part dropped: `TOOLS.write.includes(tool) || TOOLS.edit.includes(tool) || TOOLS.hashline.includes(tool)` → `(TOOLS.hashline.includes(tool))`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:706 [A619] (mapTool: `||` right part dropped: `TOOLS.write.includes(tool) || TOOLS.edit.includes(tool) || TOOLS.hashline.includes(tool)` → `(TOOLS.write.includes(tool) || TOOLS.edit.includes(tool))`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:706 [A620] (mapTool: `||` left part dropped: `TOOLS.write.includes(tool) || TOOLS.edit.includes(tool)` → `(TOOLS.edit.includes(tool))`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:706 [A621] (mapTool: `||` right part dropped: `TOOLS.write.includes(tool) || TOOLS.edit.includes(tool)` → `(TOOLS.write.includes(tool))`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:707 [A622] (mapTool: ternary test forced true: `isObj(input)` → `true`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:707 [A623] (mapTool: ternary test forced false: `isObj(input)` → `false`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:708 [A624] (mapTool: early exit removed: `!str(p)` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:711 [A626] (mapTool: early exit removed: `TOOLS.write.includes(tool)` → `false`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:713 [A627] (mapTool: early exit removed: `typeof content !== 'string'` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:716 [A628] (mapTool: early exit removed: `TOOLS.hashline.includes(tool)` → `false`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:720 [A629] (mapTool: early exit removed: `typeof input.old_string !== 'string' || typeof input.new_string !== 'string'` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:720 [A630] (mapTool: `||` left part dropped: `typeof input.old_string !== 'string' || typeof input.new_string !== 'string'` → `(typeof input.new_string !== 'string')`) — killed by `verify: bad calls are denied with their own reasons` (re-run 4 killer run alone)
+guard map.mjs:720 [A631] (mapTool: `||` right part dropped: `typeof input.old_string !== 'string' || typeof input.new_string !== 'string'` → `(typeof input.old_string !== 'string')`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:725 [A632] (mapTool: early exit removed: `TOOLS.patch.includes(tool)` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:726 [A633] (mapTool: ternary test forced true: `typeof input === 'string'` → `true`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:726 [A634] (mapTool: ternary test forced false: `typeof input === 'string'` → `false`) — survived: ternary: patch text from a string input dropped — a string input then fails parsePatch and is denied
+guard map.mjs:726 [A635] (mapTool: ternary test forced true: `isObj(input)` → `true`) — survived: ternary: a non-object patch input read as one — first() over a string/array finds no key, parsePatch denies
+guard map.mjs:726 [A636] (mapTool: ternary test forced false: `isObj(input)` → `false`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:728 [A637] (mapTool: early exit removed: `!patch.ok` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:734 [A639] (mapTool: `&&` left part dropped: `f.op === 'add' && p === f.path` → `(p === f.path)`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:734 [A640] (mapTool: `&&` right part dropped: `f.op === 'add' && p === f.path` → `(f.op === 'add')`) — survived: equivalent: an `Add File` has no `Move to`, so p is always f.path for op add
+guard map.mjs:740 [A641] (mapTool: early exit removed: `TOOLS.agent.includes(tool)` → `false`) — killed by `mapTool maps each fixture tool call to the Claude call the core judges` (re-run 4 killer run alone)
+guard map.mjs:741 [A642] (mapTool: early exit removed: `!isObj(input)` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:750 [A643] (mapTool: early exit removed: `typeof input === 'string' && input` → `false`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:750 [A644] (mapTool: `&&` left part dropped: `typeof input === 'string' && input` → `(input)`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:750 [A645] (mapTool: `&&` right part dropped: `typeof input === 'string' && input` → `(typeof input === 'string')`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:753 [A646] (mapTool: early exit removed: `found.cut` → `false`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:755 [A648] (mapTool: `||` left part dropped: `String(tool).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 80) || 'tool'` → `('tool')`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:755 [A649] (mapTool: `||` right part dropped: `String(tool).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 80) || 'tool'` → `(String(tool).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 80))`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:758 [A650] (mapTool: ternary test forced true: `isObj(input)` → `true`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:758 [A651] (mapTool: ternary test forced false: `isObj(input)` → `false`) — killed by `S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)` (re-run 4 killer run alone)
+guard map.mjs:760 [A652] (mapTool: `&&` left part dropped: `isObj(input) && Array.isArray(input.argv) && input.argv.length && input.argv.every(a => ty` → `(input.argv.every(a => typeof a === 'string'))`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:760 [A653] (mapTool: `&&` right part dropped: `isObj(input) && Array.isArray(input.argv) && input.argv.length && input.argv.every(a => ty` → `(isObj(input) && Array.isArray(input.argv) && input.argv.len`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:760 [A654] (mapTool: `&&` left part dropped: `isObj(input) && Array.isArray(input.argv) && input.argv.length` → `(input.argv.length)`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:760 [A655] (mapTool: `&&` right part dropped: `isObj(input) && Array.isArray(input.argv) && input.argv.length` → `(isObj(input) && Array.isArray(input.argv))`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:760 [A656] (mapTool: `&&` left part dropped: `isObj(input) && Array.isArray(input.argv)` → `(Array.isArray(input.argv))`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 4 killer run alone)
+guard map.mjs:760 [A657] (mapTool: `&&` right part dropped: `isObj(input) && Array.isArray(input.argv)` → `(isObj(input))`) — killed by `mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse` (re-run 4 killer run alone)
+guard map.mjs:764 [A658] (mapTool: early exit removed: `r.kind === 'deny'` → `false`) — killed by `S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)` (re-run 4 killer run alone)
+
+summary: 160 plants (120 guards, 40 ternaries) · killed 111 · gap 1 · equivalent 32 · ternary survivors 16 (not guards; listed) · every plant reverted: true

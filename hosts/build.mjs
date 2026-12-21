@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Builds a host's generated JBIT package from the Claude plugin (the source) and `hosts/`:
 //   node hosts/build.mjs <host> [--check] [--src DIR] [--out DIR]
-// `hosts/<host>/capability.json` drives it: the format (`copilot`, the default, `codex`, or `antigravity`, a native agy
-// plugin: manifest path, hooks.json and marketplace shapes), the package folder, the marketplace file (none for
-// antigravity, installed by path), the rules file (`rules`: always-on host guidance, antigravity), the hook events, the scripts to copy (listed or
+// `hosts/<host>/capability.json` drives it: the format (`copilot`, the default, `codex`, `antigravity`, a native agy
+// plugin, or `grok`: manifest path, hooks.json and marketplace shapes), the package folder, the marketplace file (none for
+// antigravity and grok, installed by path), the rules file (`rules`: host guidance), the hook events and the ones that
+// fail closed (`hooks.failClosed`, grok), the scripts to copy (listed or
 // globbed, some required) and the import rewrites (or `relink`) that keep them inside the package, frontmatter keys to
 // drop and the `agents/openai.yaml` for a skill the model mustn't invoke, the skill substitutions (each must still match its
 // source), the mapping section appended to every skill, and the leak terms: Claude-only names that must not be left
@@ -151,7 +152,9 @@ export function findLeaks(files, cap) {
     // the README is for people on every host, so it names Claude Code freely
     if (!/\.(md|json|yaml)$/.test(file) || /\/scripts\//.test(file) || file.endsWith('/GENERATED.json') || file === cap.readme?.path) continue
     const cut = file.endsWith('SKILL.md') ? content.indexOf(`\n${cap.mapping.heading}\n`) : -1
-    const text = cut === -1 ? content : content.slice(0, cut)
+    let text = cut === -1 ? content : content.slice(0, cut)
+    // the host expands the variables the capability's own hook command names (grok: `${GROK_PLUGIN_ROOT}`); the model never reads hooks.json
+    if (file === `${cap.pluginDir}/${cap.hooks?.path ?? 'hooks/hooks.json'}`) for (const v of cap.hooks?.command?.match(/\$\{\w+\}/g) ?? []) text = text.split(v).join('')
     text.split('\n').forEach((line, i) => {
       for (const [term, re] of terms) if (re.test(line)) leaks.push({ file, line: i + 1, term: term.replace(/\\b|\\/g, '') })
     })
@@ -237,11 +240,14 @@ function hooksFile(cap, events) {
     }
     return { [h.name ?? cap.manifest.name]: spec }
   }
-  if (cap.format === 'codex') {
+  if (cap.format === 'codex' || cap.format === 'grok') {
+    // matcher groups (no matcher: every tool); grok also takes `failClosed`, so a hook that crashes, times out or
+    // prints nothing denies instead of failing open (`hooks.failClosed` lists the events)
     const hooks = {}
     for (const e of events) {
       const handler = { type: 'command', command: h.command.replace('<event>', e), timeout: h.timeoutSec }
       if (h.additionalContextLimit?.[e]) handler.additionalContextLimit = h.additionalContextLimit[e]
+      if (h.failClosed?.includes(e)) handler.failClosed = true
       hooks[e] = [{ ...(h.matchers?.[e] ? { matcher: h.matchers[e] } : {}), hooks: [handler] }]
     }
     return { hooks }
@@ -338,6 +344,11 @@ export function generate({ src = REPO, host }) {
     if (unhandled.length || unlisted.length) {
       fail(`hooks.json events and the hook disagree: not handled by ${eventsTo.replace(/^scripts\//, '')}: ${unhandled.join(', ') || 'none'}; handled but not listed: ${unlisted.join(', ') || 'none'}`)
     }
+  }
+  if (cap.hooks.failClosed !== undefined) {
+    if (cap.format !== 'grok') fail(`hooks.failClosed is only read by the grok format, not ${cap.format ?? 'copilot'}`)
+    const bad = Array.isArray(cap.hooks.failClosed) ? cap.hooks.failClosed.filter(e => !events.includes(e)) : ['(not a list)']
+    if (bad.length) fail(`hooks.failClosed names events hooks.json doesn't run: ${bad.join(', ')}`)
   }
   files.set(`${pkg}/${cap.hooks.path ?? 'hooks/hooks.json'}`, json(hooksFile(cap, events)))
 

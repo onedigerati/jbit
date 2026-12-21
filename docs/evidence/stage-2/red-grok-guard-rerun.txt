@@ -1,0 +1,366 @@
+$ node --test hosts/grok/hook.test.mjs
+--- <copy>/map.mjs	2026-12-20 15:33:50.438918310 -0600
++++ <repo>/hosts/grok/map.mjs	2026-12-20 16:21:31.294661520 -0600
+@@ -78,7 +78,7 @@
+ }
+ 
+ /** The protected names inside a Grok home: config, sign-in, plugins, plugin data and their lock files. */
+-const INSIDE = '(?:config\\.toml|auth\\.json|managed_config\\.(?:toml|lock)|requirements\\.toml|\\.config-init\\.lock)[^/]*$|(?:installed-plugins|plugin-data)(?:/|$)'
++const INSIDE = '(?:config\\.tomlz|auth\\.json|managed_config\\.(?:toml|lock)|requirements\\.toml|\\.config-init\\.lock)[^/]*$|(?:installed-plugins|plugin-data)(?:/|$)'
+ const IN_ANY_GROK = new RegExp(`/\\.grok/+(?:${INSIDE})`)
+ 
+ /**
+
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+  ---
+  duration_ms: 1.7286
+  type: 'test'
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 2.59
+  type: 'test'
+  ...
+# Subtest: mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+  ---
+  duration_ms: 0.5447
+  type: 'test'
+  ...
+# Subtest: PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+  ---
+  duration_ms: 332.580701
+  type: 'test'
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+  ---
+  duration_ms: 661.093501
+  type: 'test'
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 318.8806
+  type: 'test'
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+  ---
+  duration_ms: 71.197301
+  type: 'test'
+  ...
+# Subtest: commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+  ---
+  duration_ms: 513.0344
+  type: 'test'
+  ...
+# Subtest: secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 202.877101
+  type: 'test'
+  ...
+# Subtest: held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+  ---
+  duration_ms: 1821.515703
+  type: 'test'
+  ...
+# Subtest: userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+  ---
+  duration_ms: 0.2937
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+  ---
+  duration_ms: 1332.949402
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+  ---
+  duration_ms: 1410.4393
+  type: 'test'
+  ...
+# Subtest: autopilot: an outward command is denied in the main session
+ok 14 - autopilot: an outward command is denied in the main session
+  ---
+  duration_ms: 267.6398
+  type: 'test'
+  ...
+# Subtest: subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+  ---
+  duration_ms: 797.722799
+  type: 'test'
+  ...
+# Subtest: subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+  ---
+  duration_ms: 619.652199
+  type: 'test'
+  ...
+# Subtest: subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+  ---
+  duration_ms: 628.966299
+  type: 'test'
+  ...
+# Subtest: subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+  ---
+  duration_ms: 1086.811999
+  type: 'test'
+  ...
+# Subtest: \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 19 - \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+  ---
+  duration_ms: 1117.648999
+  type: 'test'
+  ...
+# Subtest: \#\# Now: the approving prompt's first PostToolUse no longer says held
+ok 20 - \#\# Now: the approving prompt's first PostToolUse no longer says held
+  ---
+  duration_ms: 366.012799
+  type: 'test'
+  ...
+# Subtest: \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 21 - \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+  ---
+  duration_ms: 330.8697
+  type: 'test'
+  ...
+# Subtest: Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+  ---
+  duration_ms: 1685.560298
+  type: 'test'
+  ...
+# Subtest: stopWith: a block with no reason does not crash and counts only an emitted block
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+  ---
+  duration_ms: 0.2509
+  type: 'test'
+  ...
+# Subtest: protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+not ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+  ---
+  duration_ms: 0.4788
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:521:1'
+  failureType: 'testCodeFailure'
+  error: '.grok/config.toml'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:523:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+not ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+  ---
+  duration_ms: 78.5206
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:551:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"decision":"allow"}
+    
+    'allow' !== 'deny'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deny'
+  actual: 'allow'
+  operator: 'strictEqual'
+  stack: |-
+    denied (file://<repo>/hosts/grok/hook.test.mjs:98:10)
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:555:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+  ---
+  duration_ms: 307.796499
+  type: 'test'
+  ...
+# Subtest: capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+  ---
+  duration_ms: 0.14
+  type: 'test'
+  ...
+# Subtest: S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+not ok 28 - S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+  ---
+  duration_ms: 1.7175
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:637:1'
+  failureType: 'testCodeFailure'
+  error: "rm ~/$'\\x2e'grok/config.toml"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:638:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+ok 29 - S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+  ---
+  duration_ms: 297.245199
+  type: 'test'
+  ...
+# Subtest: S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+ok 30 - S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+  ---
+  duration_ms: 153.8713
+  type: 'test'
+  ...
+# Subtest: S2: the guard compares paths in any letter case
+not ok 31 - S2: the guard compares paths in any letter case
+  ---
+  duration_ms: 2.755899
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:674:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(protectedPath(join(HOME, '.GROK/Config.toml'), GUARD))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:675:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+ok 32 - S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+  ---
+  duration_ms: 493.467599
+  type: 'test'
+  ...
+# Subtest: S4: a call whose input Grok cut short is refused unless the tool is read-only
+ok 33 - S4: a call whose input Grok cut short is refused unless the tool is read-only
+  ---
+  duration_ms: 140.533699
+  type: 'test'
+  ...
+# Subtest: C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+ok 34 - C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+  ---
+  duration_ms: 1591.613995
+  type: 'test'
+  ...
+# Subtest: C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+ok 35 - C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+  ---
+  duration_ms: 248.619499
+  type: 'test'
+  ...
+# Subtest: C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+ok 36 - C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+  ---
+  duration_ms: 162.650799
+  type: 'test'
+  ...
+# Subtest: C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+ok 37 - C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+  ---
+  duration_ms: 87.263
+  type: 'test'
+  ...
+# Subtest: C7: capability.json names Grok's skill form
+ok 38 - C7: capability.json names Grok's skill form
+  ---
+  duration_ms: 0.0878
+  type: 'test'
+  ...
+# Subtest: verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+ok 39 - verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+  ---
+  duration_ms: 541.613398
+  type: 'test'
+  ...
+# Subtest: verify: bad calls are denied with their own reasons
+ok 40 - verify: bad calls are denied with their own reasons
+  ---
+  duration_ms: 209.427299
+  type: 'test'
+  ...
+# Subtest: verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+ok 41 - verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+  ---
+  duration_ms: 231.602199
+  type: 'test'
+  ...
+# Subtest: verify: a linked child's call with no subagent marks is still judged in the parent's session
+ok 42 - verify: a linked child's call with no subagent marks is still judged in the parent's session
+  ---
+  duration_ms: 274.871699
+  type: 'test'
+  ...
+# Subtest: verify: a chain of subagents deeper than the hook follows is judged strictly
+ok 43 - verify: a chain of subagents deeper than the hook follows is judged strictly
+  ---
+  duration_ms: 716.185598
+  type: 'test'
+  ...
+# Subtest: verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+ok 44 - verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+  ---
+  duration_ms: 265.904999
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 40
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19437.911181
+
+exit 1

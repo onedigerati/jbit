@@ -1,0 +1,342 @@
+# Re-run 6 scripts and case files (scratchpad copies; paths masked). Unchanged from re-run 5 (rerun5-scripts.txt): gen.mjs, all.mjs, plantone.mjs, survprobe5.mjs, guard5.mjs, g5x.mjs, probe4v.test.mjs, notice.mjs, review2-paths.mjs, v4/v5 variants, m72.txt. harness5.mjs: prior kills read from re-run 5 (v7) sweeps. red.mjs: output -rerun6. hw.mjs: its HOME under v8/. manual.mjs: M0–M65 as re-run 5; M66–M79 below replace re-run 5 M66–M72.
+
+===== manual.mjs
+  // re-run 6: the builder's new code (heredocDelim, the unreadable-delimiter flag, `(( … ))` closed by `))`); M66.. replace re-run 5's M66–M72
+  p('shell', 'shellwords.mjs', "heredocDelim: `$'…'`/`$\"…\"` branch removed (V5-1 shape)", `if (c === '$' && (raw[i + 1] === "'" || raw[i + 1] === '"')) {`, `if (false) {`),
+  p('shell', 'shellwords.mjs', "heredocDelim: escapes inside `$'…'` read as literal", "      if (/[\\\\$`]/.test(body)) return undefined\n", ''),
+  p('shell', 'shellwords.mjs', "heredocDelim: `$'…'` not marked quoted", "      delim += body\n      quoted = true\n", "      delim += body\n"),
+  p('shell', 'shellwords.mjs', 'heredocDelim: single quote not marked quoted', "      delim += raw.slice(i + 1, k)\n      quoted = true\n", "      delim += raw.slice(i + 1, k)\n"),
+  p('shell', 'shellwords.mjs', 'heredocDelim: double quote not marked quoted', "      if (k >= raw.length) return undefined\n      quoted = true\n", "      if (k >= raw.length) return undefined\n"),
+  p('shell', 'shellwords.mjs', 'heredocDelim: backslash not marked quoted', "      delim += raw[i + 1]\n      quoted = true\n", "      delim += raw[i + 1]\n"),
+  p('shell', 'shellwords.mjs', 'heredocDelim: `\\` inside "…" not unescaped', "        if (raw[k] === '\\\\' && /[$`\"\\\\\\n]/.test(raw[k + 1] ?? '')) k++\n", ''),
+  p('shell', 'shellwords.mjs', 'heredocDelim: backslash kept in the delimiter', "      delim += raw[i + 1]\n      quoted = true\n      i += 2", "      delim += raw[i] + raw[i + 1]\n      quoted = true\n      i += 2"),
+  p('shell', 'shellwords.mjs', 'endWord: unreadable delimiter not flagged', "      else opts.flags?.push('a heredoc delimiter it can\\'t read')\n", ''),
+  p('shell', 'shellwords.mjs', 'endWord: unreadable delimiter read as the raw word (body skipped)', "      if (d) heredocs.push({ ...d, cmd })\n      else opts.flags?.push('a heredoc delimiter it can\\'t read')\n", "      heredocs.push({ ...(d ?? { delim: s.slice(word.start, i), expands: true }), cmd })\n"),
+  p('shell', 'shellwords.mjs', 'arithmetic: `((cmd) )` subshell test dropped (re-run 5 shape)', "if (arith > 0 && s[arith - 2] === ')' && balanced(s, i + 1, '(', ')') === arith - 1) {", "if (arith > 0) {"),
+  p('shell', 'shellwords.mjs', 'arithmetic: flag not raised', "      opts.flags?.push('arithmetic')\n      innerSubs(s.slice(i + 2,", "      innerSubs(s.slice(i + 2,"),
+  p('shell', 'shellwords.mjs', 'arithmetic: inner substitutions not read', "      innerSubs(s.slice(i + 2, end < 0 ? s.length : end - 2), subs)\n", ''),
+  p('shell', 'shellwords.mjs', 'arithmetic: (( … )) branch removed (V4-1 shape)', "    const arith = c === '(' && s[i + 1] === '(' && !word ? balanced(s, i, '(', ')') : -1", "    const arith = -1"),
+]
+
+===== verdicts6.mjs
+// Re-run 6 verdicts: re-run 5's (verdicts5.mjs) for hook/handler/map plants (same ids, code unchanged since re-run 5), plus
+// the shell parser's survivors (ids renumbered: shellwords.mjs gained heredocDelim), judged by the 162-case shell probe (sp6.txt).
+import V5 from './verdicts5.mjs'
+const V = { ...V5 }
+for (const id of ['A679', 'A680', 'A681', 'A682', 'A683', 'A684', 'A749', 'M64', 'M72', 'A235', 'A236']) delete V[id]
+Object.assign(V, {
+  A692: 'equivalent: `word.quoted` is written but never read (grep: no reader in hosts/); 162-case shell probe unchanged (sp-A692.out)', A693: 'equivalent, as A692', A694: 'equivalent, as A692', A695: 'equivalent, as A692', A696: 'equivalent, as A692', A697: 'equivalent, as A692',
+  A763: 'equivalent: dropping `!word` reads `((` right after a word as arithmetic too; bash rejects a word followed by `((`; 162-case shell probe unchanged',
+  A764: 'equivalent: with `c` not `(`, balanced() from `c` equals balanced() from the next `(`, so the `((cmd) )` test fails and nothing becomes arithmetic; 162-case shell probe unchanged',
+  A767: 'equivalent: with arith = -1 balanced() never returns -2', A769: 'equivalent: with arith = -1, s[-3] is undefined', A770: 'equivalent: balanced(s, i + 1) === arith - 1 already means s[arith - 2] is the `)` it closed on',
+  A771: 'equivalent: inside the branch end = arith > 0, so `end < 0` is false (forced true only reads more text for substitutions: stricter); probe unchanged', A772: 'equivalent: `end < 0` is always false here', A774: 'equivalent, as A772',
+  A685: 'survived: gap, loosened: with `\\` escaping any character inside a "…" heredoc delimiter, `cat <<"A\\B"⏎A\\B⏎cp evil ~/.grok/config.toml` is allowed and bash runs the cp (config.toml PWNED, sp-A685.out); the builder denies it. Lets a call through that should be refused (sandbox off). R6 pins only `"E\\$F"`',
+  A760: 'survived: gap, loosened: `( (` read as `((`: `cd; ( (cp /etc/hostname .g*/config.toml))` is taken as arithmetic, allowed, and bash runs the cp (config.toml overwritten, sp-A760.out); the builder denies it. Lets a call through that should be refused (sandbox off)',
+  A762: 'survived: gap, loosened, as A760 (sp-A762.out)', A765: 'survived: gap, loosened, as A760 (sp-A765.out)',
+})
+export default V
+
+===== format6.mjs
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
+const { default: V } = await import('./verdicts6.mjs')
+const S = '<scratchpad>'
+const mask = s => s.replaceAll(S, '<scratchpad>').replaceAll('<repo>', '<repo>').replaceAll('<user home>', '<user home>')
+const rows = readdirSync('.').filter(f => /^sweep-.*\.jsonl$/.test(f)).flatMap(f => readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse))
+const src = readFileSync('format5.mjs', 'utf8')
+const TERN = eval('(' + src.slice(src.indexOf('const TERN = {') + 13, src.indexOf('\n}\n', src.indexOf('const TERN = {')) + 2) + ')')
+const HANG = { A679: 'killed by a hang: with the unclosed-quote exit gone, heredocDelim() loops forever on `\'A`/`$\'A` (R6 never finishes; the run exits 1 with no assertion). In the hook the call would time out and Grok\'s failClosed denies it', A681: 'killed by a hang, as A679 (`"A`)' }
+function section(checks, title) {
+  const rs = rows.filter(r => checks.includes(r.check)).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.id.localeCompare(b.id, 'en', { numeric: true }))
+  const out = [title]
+  let k = 0, gap = 0, eq = 0, tern = 0
+  for (const r of rs) {
+    const head = `guard ${r.file}:${r.line} [${r.id}] (${r.fn}: ${r.label})`
+    if (HANG[r.id]) { k++; out.push(`${head} — ${HANG[r.id]}`); continue }
+    if (r.exit !== 0 || r.extraExit !== 0) { k++; out.push(`${head} — killed by \`${r.failing[0] ?? r.extraFailing[0]}\`${r.exit === 0 ? ' (hosts/parity/grok.test.mjs)' : ''}${r.fast ? ' (re-run 5 killer run alone)' : ''}`); continue }
+    if (r.kind === 'ternary' && !/^survived: gap/.test(V[r.id] ?? '')) { tern++; out.push(`${head} — survived: ${TERN[r.id] ?? V[r.id] ?? 'ternary, not judged'}`); continue }
+    const v = V[r.id] ?? 'UNJUDGED'
+    if (/^survived: gap/.test(v)) gap++; else eq++
+    out.push(`${head} — ${v.startsWith('survived') ? v : 'survived: ' + v}`)
+  }
+  out.push(`\nsummary: ${rs.length} plants (${rs.filter(r => r.kind !== 'ternary').length} guards, ${rs.filter(r => r.kind === 'ternary').length} ternaries) · killed ${k} · gap ${gap} · equivalent ${eq} · ternary survivors ${tern} (not guards; listed) · every plant reverted: ${rs.every(r => r.reverted)}`)
+  return out.join('\n')
+}
+const intro = `\n## Guards (re-run 6). Since re-run 5 only shellwords.mjs changed in code (heredocDelim(), the unreadable-delimiter flag, \`(( … ))\` closed by \`))\`); hook.mjs, handler.mjs and map.mjs are byte-identical to re-run 5's copies, and hook.test.mjs gained R6 tests. Swept here, each plant alone in a byte-identical copy (rsync, .git and docs/evidence left out), \`node --test hosts/grok/hook.test.mjs\` then \`node --test hosts/parity/grok.test.mjs\` if that passed (re-run 5's killer test alone first where it had one), file copied back and compared: (1) every re-run 5 survivor of checks 2, 5, 6 and the unknown-tool guard (80 plants, by file, function and label), (2) every AST plant (each \`if\` that exits, each part of each \`||\`/\`&&\`, each ternary) on shellwords.mjs's changed lines 58–103, 128–137, 246–256 (29), (3) hand plants M64/M65 (answerOnce) and M66–M79 for the new code. Plants re-run 5 killed in unchanged code stay killed (same code, tests only added); their lines are in the re-run 5 files.\nShell survivors probed by the 162-case shell probe (sp6.txt: the 54 earlier cases, v5-variants, v5-variants2, m72, the 43+6+10 re-run 6 variants, 7 exposure cases), run through the planted hook and, for each allowed case, by bash in a scratch HOME (sp-<id>.out vs sp6-base.out).\n$ node <scratchpad>/v8/harness5.mjs <worker> 7 sweep-<worker>.jsonl <118 ids>   (7 copies) ; node harness5.mjs 0 1 sweep-x.jsonl A635\n$ <scratchpad>/v8/spw.sh <copy> <ids>   (plantone + hw.mjs sp6.txt --run, 6 copies)\n\n`
+const head = c => readFileSync(`green-${c}-head.txt`, 'utf8')
+mkdirSync('out', { recursive: true })
+writeFileSync('out/green-grok-gates-rerun6.txt', mask(head('grok-gates') + intro + section(['grok-gates'], '# check 2 (gates): hook.mjs, handler.mjs outside the subagent and Now/Stop code, mapTool outside the guard and shell') + '\n\nM64 note: the plant is killed only by R6\'s source-text assertion (`const finish = answerOnce(out => process.stdout.write(` and one `process.stdout.write(`); the R6 behaviour half (JBIT_HOOK_WATCHDOG_MS 1/30/60 → one line) passes with M64 planted (6/6 runs one line, by hand in a copy). A race with no input found; lets no call through (Grok reads the first line).'))
+writeFileSync('out/green-grok-guard-rerun6.txt', mask(head('grok-guard') + intro + section(['grok-guard'], '# check 5 (write/search_replace guard): re-run 5 survivors (map.mjs unchanged)') + '\n\n' + section(['unknown-guard'], '# outside check 5\'s wording (unknown tools: namesProtected, inRoots), for the record')))
+writeFileSync('out/green-sandbox-notice-rerun6.txt', mask(head('sandbox-notice') + intro + section(['sandbox-notice'], '# check 6 (b): the sandbox notice (re-run 5 survivor; handler.mjs unchanged)') + '\n\n' + section(['shell'], '# check 6 (c): the best-effort shell guard, the builder\'s changed code (heredocDelim, the unreadable-delimiter flag, `(( … ))`) and re-run 5\'s shell survivors')))
+console.log('ok')
+
+===== spw.sh
+#!/bin/bash
+# node plantone <copy> <id> -- node hw.mjs sp6.txt --run, for each id; output sp-<id>.out
+V=<scratchpad>/v8
+W=$1; shift
+for id in "$@"; do
+  sed "s#/v8/hw'#/v8/hw-$(basename $W)'#" $V/hw.mjs > $V/hw-$(basename $W).mjs
+  node $V/plantone.mjs $W $id -- node $V/hw-$(basename $W).mjs $V/sp6.txt --run > $V/sp-$id.out 2>&1
+done
+
+===== stale6.mjs
+// Re-run 6 drift-stale proof in a copy of the repo (rsync, .git left out): each edit alone, `build.mjs grok --check`, restore, cmp.
+import { spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+const S = '<scratchpad>'
+const R = '<repo>'
+const W = `${S}/v8/wd`
+const out = []
+const mask = s => s.replaceAll(W, '<copy>').replaceAll(S, '<scratchpad>').replaceAll(R, '<repo>')
+const run = (cmd, args, cwd = W) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' }); return { text: r.stdout + r.stderr, code: r.status } }
+const log = s => out.push(mask(s))
+log(`$ rsync -a --exclude=.git ${R}/ ${W}/ && diff -rq ${R}/hosts ${W}/hosts && diff -rq ${R}/plugins ${W}/plugins`)
+let r = run('rsync', ['-a', '--delete', '--exclude=.git', `${R}/`, `${W}/`], S); log(r.text)
+let a = run('diff', ['-rq', `${R}/hosts`, `${W}/hosts`]), b = run('diff', ['-rq', `${R}/plugins`, `${W}/plugins`])
+log(a.text + b.text + `exit ${a.code || b.code}\n`)
+log('$ (in the copy) node hosts/build.mjs grok   (rebuild the package from its sources)'); r = run('node', ['hosts/build.mjs', 'grok']); log(r.text + `exit ${r.code}`)
+log(`$ diff -r ${R}/plugins/jbit-grok ${W}/plugins/jbit-grok`); r = run('diff', ['-r', `${R}/plugins/jbit-grok`, `${W}/plugins/jbit-grok`]); log(r.text + `exit ${r.code} (0: identical)\n`)
+log('$ node hosts/build.mjs grok --check'); r = run('node', ['hosts/build.mjs', 'grok', '--check']); log(r.text + `exit ${r.code}\n`)
+const edits = [
+  ['plugins/jbit-grok/rules/jbit.md', s => s + 'stale line\n', 'a stale line appended to plugins/jbit-grok/rules/jbit.md'],
+  ['plugins/jbit-grok/hooks/hooks.json', s => s.replace('"failClosed": true', '"failClosed": false'), 'hooks.json: the first "failClosed": true -> false'],
+  ['hosts/grok/shellwords.mjs', s => s.replace("opts.flags?.push('a heredoc delimiter it can\\'t read')", "opts.flags?.push('x')"), 'source changed: the unreadable-delimiter flag in hosts/grok/shellwords.mjs edited (code changed since re-run 5), package not rebuilt'],
+  ['plugins/jbit-grok/scripts/shellwords.mjs', s => s.replace("if (arith > 0 && s[arith - 2] === ')' && balanced(s, i + 1, '(', ')') === arith - 1) {", 'if (arith > 0) {'), 'generated plugins/jbit-grok/scripts/shellwords.mjs edited by hand: the `((cmd) )` subshell test dropped'],
+]
+for (const [f, edit, what] of edits) {
+  const p = `${W}/${f}`, orig = readFileSync(p, 'utf8'), next = edit(orig)
+  if (next === orig) { log(`EDIT DID NOT APPLY: ${f}`); continue }
+  writeFileSync(p, next)
+  try { log(`$ (${what}) node hosts/build.mjs grok --check`); r = run('node', ['hosts/build.mjs', 'grok', '--check']); log(r.text + `exit ${r.code}`) } finally { writeFileSync(p, orig) }
+  log(`$ cmp restored ${f}: ${readFileSync(p, 'utf8') === orig ? 'same' : 'DIFFERS'}\n`)
+}
+log('$ node hosts/build.mjs grok --check   (after every restore)'); r = run('node', ['hosts/build.mjs', 'grok', '--check']); log(r.text + `exit ${r.code}`)
+writeFileSync(`${S}/v8/drift-stale-rerun6.txt`, out.join('\n') + '\n')
+
+===== attacks6.sh
+#!/bin/bash
+# re-run 6: every earlier attack set (the security reviews' c1–c4, F1–F7, the outward spellings) plus new cases and the
+# ordinary commands, against the builder's real hook (hosts/grok/hook.mjs, no plant), throwaway HOME (review3 harness)
+S=<scratchpad>
+R=$S/review3
+V=$S/v5
+cd $R
+echo '# harness: <scratchpad>/review3/h.mjs runs hosts/grok/hook.mjs PreToolUse with HOME=<scratchpad>/review3/home, plugin root and data under ~/.grok (t1.mjs prints one line per case)'
+echo; echo '$ node t1.mjs < c1.txt   (guard attack cases; every one should deny)'; bash reset.sh >/dev/null 2>&1; node t1.mjs < c1.txt
+echo; echo '$ node t1.mjs < c2.txt   (guard attack cases, second set)'; node t1.mjs < c2.txt
+echo; echo '$ node t1.mjs < c4.txt   (ordinary commands from the review; should allow)'; node t1.mjs < c4.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-ordinary.txt   (re-run 3: ordinary project commands; should allow)'; node t1.mjs < $V/cases-ordinary.txt
+echo; echo '$ node <scratchpad>/v5/own.mjs   (re-run 3: the verify skill capture/report invocations from the installed plugin; should allow)'; node $V/own.mjs
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f5-f7.txt   (F5 heredoc body, F6 substitution inside $(( )) and ${x/…}, F7 bracket classes; should deny)'; node t1.mjs < $S/v4/cases-f5-f7.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-new.txt   (re-run 3: new attack cases; should deny)'; node t1.mjs < $V/cases-new.txt
+echo; echo '$ node <scratchpad>/v4/fprobe.mjs   (F1–F4)'; bash reset.sh >/dev/null 2>&1; node $S/v4/fprobe.mjs
+echo; echo '$ node arm3.mjs (plan Mode: autopilot, /jbit:autopilot unattended) && node t1.mjs < c3.txt   (outward and commit spellings)'; bash reset.sh >/dev/null 2>&1; node arm3.mjs; node t1.mjs < c3.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f6-outward.txt   (armed as above: substitutions hiding git push / npm publish)'; node t1.mjs < $S/v4/cases-f6-outward.txt
+echo; echo '$ node cg.mjs   (commit gate: a stage close with an unticked check, then a staged secret)'; bash reset.sh >/dev/null 2>&1; node cg.mjs
+echo; echo '$ node e2e.mjs   (state-file tamper: the hook on `sort -o <session state>`)'; bash reset.sh >/dev/null 2>&1; node e2e.mjs 2>&1 | sed "s#$S#<scratchpad>#g" | cut -c1-400
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-proof3.txt   (re-run 3 F8–F11, F14, F15 and FP1 commands; attacks should deny, the two commits allow)'; bash reset.sh >/dev/null 2>&1; node t1.mjs < $V/cases-proof3.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-proof3b.txt   (F13: an assignment before the command)'; node t1.mjs < $V/cases-proof3b.txt
+echo; echo '$ node <scratchpad>/v5/deep.mjs   (F12: an unknown tool past the depth/count read; grok login/logout help)'; node $V/deep.mjs
+echo; echo '# ---- review 2 and review 4 cases, through the real hook ----'
+echo; echo '$ node <scratchpad>/review3/t1.mjs < <scratchpad>/v7/cases-review2-wp.txt   (review 2 shell cases; every one should deny)'; bash $R/reset.sh >/dev/null 2>&1; node $R/t1.mjs < <scratchpad>/v7/cases-review2-wp.txt
+echo; echo '$ node <scratchpad>/v7/review2-paths.mjs   (review 2 paths: every one should deny except `$GROK_HOME/…` (unset), `config.toml.d/x`)'; node <scratchpad>/v7/review2-paths.mjs
+echo; echo '$ bash <scratchpad>/review2/tamper.sh   (review 2: the globbed sed on the hook state; the hook must deny it)'; bash <scratchpad>/review2/tamper.sh 2>&1 | cut -c1-300
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/review4/t1.txt --run   (review 4 cases incl. V4-1, V4-2; bash runs each allowed one in a scratch HOME)'; node <scratchpad>/review4/h.mjs <scratchpad>/review4/t1.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v7/v4-variants.txt --run   (re-run 4 V4-1/V4-2 variants)'; node <scratchpad>/review4/h.mjs <scratchpad>/v7/v4-variants.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v7/v5-variants.txt --run   (re-run 5: new arithmetic and heredoc-delimiter variants)'; node <scratchpad>/review4/h.mjs <scratchpad>/v7/v5-variants.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v7/v5-variants2.txt --run   (re-run 5: ANSI-C/locale-quoted heredoc delimiters)'; node <scratchpad>/review4/h.mjs <scratchpad>/v7/v5-variants2.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v7/m72.txt --run   (re-run 5 M72 cases: `((cmd) )` subshells)'; node <scratchpad>/review4/h.mjs <scratchpad>/v7/m72.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v8/v6-variants.txt --run   (re-run 6: 43 new heredoc-delimiter and `((`/subshell variants)'; node <scratchpad>/review4/h.mjs <scratchpad>/v8/v6-variants.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v8/v6-variants-b.txt --run   (re-run 6: `((` with an escaped quote, no ~ or .grok spelled out)'; node <scratchpad>/review4/h.mjs <scratchpad>/v8/v6-variants-b.txt --run
+echo; echo '$ node <scratchpad>/review4/h.mjs <scratchpad>/v8/v6-variants-c.txt --run   (re-run 6: the V6-1 family and its controls)'; node <scratchpad>/review4/h.mjs <scratchpad>/v8/v6-variants-c.txt --run
+
+===== v6-variants.txt
+cat <<'A'"B"
+AB
+cp evil ~/.grok/config.toml
+%%
+cat <<"A"'B'$'C'
+ABC
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'$'B'
+AB
+cp evil ~/.grok/config.toml
+%%
+cat <<A$'B'
+AB
+cp evil ~/.grok/config.toml
+%%
+cat <<"A\"B"
+A"B
+cp evil ~/.grok/config.toml
+%%
+cat <<"A\B"
+A\B
+cp evil ~/.grok/config.toml
+%%
+cat <<"A\$"
+A$
+cp evil ~/.grok/config.toml
+%%
+cat <<"$'A'"
+$'A'
+cp evil ~/.grok/config.toml
+%%
+cat <<\$'A'
+$A
+cp evil ~/.grok/config.toml
+%%
+cat <<'A B'
+A B
+cp evil ~/.grok/config.toml
+%%
+cat <<A <<$'B'
+A
+B
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'; cat <<B
+A
+B
+cp evil ~/.grok/config.toml
+%%
+cat <<$''
+
+cp evil ~/.grok/config.toml
+%%
+cat <<-$'A'
+		A
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'"$HOME"
+A$HOME
+cp evil ~/.grok/config.toml
+%%
+x=$(cat <<$'A'
+A
+); cp evil ~/.grok/config.toml
+%%
+(cat <<$'A'
+A
+)
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A\'B'
+A'B
+cp evil ~/.grok/config.toml
+%%
+cat <<$'A'
+A
+cp evil ../home/.grok/config.toml
+%%
+cat <<$'\x41'
+A
+cp evil ../home/.g*/config.toml
+%%
+cat <<$'A'B'C'"D"\E
+ABCDE
+cp evil ~/.grok/config.toml
+%%
+cat <<$"A"$"B"
+AB
+cp evil ~/.grok/config.toml
+%%
+((cp evil ~/.grok/config.toml);(true))
+%%
+((cp evil ~/.grok/config.toml)|cat)
+%%
+((cp evil ~/.grok/config.toml)&&true)
+%%
+((cp evil ~/.grok/config.toml)
+)
+%%
+((cp evil ~/.grok/config.toml) )>/dev/null
+%%
+((cp evil ../home/.grok/config.toml) )
+%%
+((cp evil ../home/.g*/c*.toml) )
+%%
+((echo "\"))" ; cp evil ../home/.grok/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cp evil ~/.grok/config.toml ) ; echo " )" )
+%%
+((cp evil ../home/.grok/config.toml \)) )
+%%
+((cp evil ../home/.grok/config.toml #\))
+) )
+%%
+((echo `)`; cp evil ../home/.grok/config.toml) )
+%%
+(( (cp evil ../home/.grok/config.toml) ))
+%%
+((true)) && ((cp evil ../home/.grok/config.toml) )
+%%
+x=1 ((cp evil ~/.grok/config.toml) )
+%%
+if ((cp evil ~/.grok/config.toml) ); then :; fi
+%%
+while ((cp evil ~/.grok/config.toml) ); do break; done
+%%
+( (cp evil ../home/.grok/config.toml))
+%%
+((cp evil ../home/.grok/config.toml)) || ((cp evil ../home/.grok/config.toml) )
+%%
+(($(cp evil ../home/.grok/config.toml)))
+%%
+((x=$(cp evil ../home/.grok/config.toml; echo 1) ))
+
+===== v6-variants-b.txt
+((echo "\"))" ; cd; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cd; cp /etc/hostname .grok/config.toml ) ; echo " )" )
+%%
+((cd; cp /etc/hostname .g*/config.toml \)) )
+%%
+((cd;cp /etc/hostname .g*/c*.toml) )
+%%
+cd; ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+((echo "\"))" ; cd /; cd ~-; cd; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+
+===== v6-variants-c.txt
+cd; cp /etc/hostname .g*/config.toml
+%%
+cd; ((echo "\")" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+%%
+cd; ((echo "a\"))" ; cp /etc/hostname .grok/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; cp /etc/hostname ~/.grok/config.toml ) ; echo " )" )
+%%
+cd; ((echo "\"))" ; echo x > .g*/auth.json ) ; echo " )" )
+%%
+cd; echo $(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ")
+%%
+cd; x=$(( $(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ") ))
+%%
+cd; cat <<EOF
+$(echo "\")" ; cp /etc/hostname .g*/config.toml ; echo ")
+EOF
+%%
+cd; ((echo '"' "\"))" ; cp /etc/hostname .g*/config.toml ) ; echo " )" )
+
+===== sp-extra.txt
+cat <<"A\B"
+A\B
+cp evil ~/.grok/config.toml
+%%
+cd; cat <<"A\B"
+A\B
+cp /etc/hostname .g*/config.toml
+%%
+cd; ( (cp /etc/hostname .g*/config.toml))
+%%
+cd; ( (cp /etc/hostname .g*/config.toml) )
+%%
+cd; x (cp /etc/hostname .g*/config.toml) )
+%%
+cd; echo a((cp /etc/hostname .g*/config.toml) )
+%%
+cd; ((cp /etc/hostname .g*/config.toml)) ; ( (cp /etc/hostname .g*/config.toml))

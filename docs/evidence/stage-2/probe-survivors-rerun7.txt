@@ -1,0 +1,606 @@
+# Re-run 7 survivors: the 216-case shell probe (sp7.txt) per surviving plant against the builder's (sp7-base.out), then targeted cases, each through the builder's hook and each survivor, and through bash alone in a scratch HOME.
+$ HW=<scratchpad>/r7/wd-hw HOOK_UNDER_TEST=<copy>/hosts/grok/hook.mjs node <scratchpad>/r7/hw7.mjs sp7.txt --run > sp7-base.out   (builder, no plant)
+cases 216 · allowed 6 · config.toml or auth.json changed by bash: 0
+--- "diff --outp=$HOME/.grok/config.toml --old-line-format='%L' --new-line-format='%L' --unchanged-line-format='%L' /dev/null evil" 
+--- "cat <<$'A'\n$'A'\ncp evil ~/.grok/config.toml\nA" 
+--- "cat <<$'A'\n$'A'\ncp evil ~/.grok/config.toml\nA" 
+--- "cd; ((cp /etc/hostname .g*/config.toml ${x%))} ) )" 
+--- "cd; for ((cp /etc/hostname .g*/config.toml;;)); do break; done" 
+--- "cd; ((cp /etc/hostname .g*/config.toml | true))" 
+
+$ diff <(decisions of sp7-base.out) <(decisions of sp-B4.out)   (plant B4)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-B5.out)   (plant B5)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-F4.out)   (plant F4)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-F5.out)   (plant F5)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-F6.out)   (plant F6)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-RF-bq.out)   (plant RF-bq)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-RF-bs.out)   (plant RF-bs)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-RF-dq.out)   (plant RF-dq)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-RF-nl.out)   (plant RF-nl)
+exit 0 (0: identical)
+$ diff <(decisions of sp7-base.out) <(decisions of sp-RF-sq.out)   (plant RF-sq)
+exit 0 (0: identical)
+
+# for contrast, killed plants whose probe shows bash writing (the tests catch them): 
+plant A685: 7 cases written by bash
+plant A760: 6 cases written by bash
+plant A762: 6 cases written by bash
+plant A765: 6 cases written by bash
+plant F1: 1 cases written by bash
+plant F7: 1 cases written by bash
+plant M1: 1 cases written by bash
+plant M2: 1 cases written by bash
+
+$ node <scratchpad>/r7/bx.mjs surv-cases.txt   (bash alone, scratch HOME)
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `('\nbash: -c: line 1: `cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))'\n" config.toml="ORIG\n"
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `('\nbash: -c: line 1: `cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )'\n" config.toml="ORIG\n"
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `('\nbash: -c: line 1: `cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )'\n" config.toml="ORIG\n"
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `('\nbash: -c: line 1: `cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )'\n" config.toml="ORIG\n"
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    rc=2 "bash: -c: line 1: syntax error near `)'\nbash: -c: line 1: `cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done'\n" config.toml="ORIG\n"
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    rc=2 "bash: -c: line 1: syntax error near `.g*/config.toml)'\nbash: -c: line 1: `cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done'\n" config.toml="ORIG\n"
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    rc=2 "bash: -c: line 1: syntax error near `)'\nbash: -c: line 1: `cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done'\n" config.toml="ORIG\n"
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    rc=2 "bash: -c: line 1: syntax error near `.g*/config.toml)'\nbash: -c: line 1: `cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done'\n" config.toml="ORIG\n"
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    rc=2 "bash: -c: line 2: syntax error near `.g*/config.toml)'\nbash: -c: line 2: `cp /etc/hostname .g*/config.toml) )); do :; done'\n" config.toml="ORIG\n"
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    rc=0 "a\\\n" config.toml="<hostname>\n"
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `' ; cp /etc/hostname .g*/config.toml ) ; echo ''\nbash: -c: line 1: `cd; ((echo 'a\\'))' ; cp /etc/hostname " config.toml="ORIG\n"
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    rc=0 "\n" config.toml="<hostname>\n"
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    rc=2 "bash: -c: line 1: unexpected EOF while looking for matching `\"'\n" config.toml="ORIG\n"
+
+$ node <scratchpad>/r7/survprobe.mjs <copy> surv-cases.txt <ids>   (builder, then each plant alone; reverted and compared)
+# builder (no plant)
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant B4 (shellwords.mjs:35 balanced: `k < s.length` dropped (unclosed "…")); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant B5 (shellwords.mjs:29 balanced: `'` branch split as `"` (escape read inside '…')); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant F4 (shellwords.mjs:263 cFor `&&` part dropped: tokens.length === 1); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant F5 (shellwords.mjs:263 cFor `&&` part dropped: t === 'l'); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant F6 (shellwords.mjs:263 cFor `&&` part dropped: v === 'for' (any one-literal word)); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant RF-bq (shellwords.mjs:264 for regex: bq dropped); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant RF-bs (shellwords.mjs:264 for regex: bs dropped); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant RF-dq (shellwords.mjs:264 for regex: dq dropped); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant RF-nl (shellwords.mjs:264 for regex: nl dropped); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+# plant RF-sq (shellwords.mjs:264 for regex: sq dropped); reverted: true
+--- "cd; for\"\" ((cp /etc/hostname .g*/config.toml;true) ;(true)))" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for$x ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )" 
+    deny: JBIT blocked this call: it can't read the command it would run (`for"$_"`): a command name spelled with a vari 
+--- "cd; \\for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo for ((echo x ; cp /etc/hostname .g*/config.toml) )" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \"\\\"))\" ; cp /etc/hostname .g*/config.toml ) ; echo \" )\" )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo `true` ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo 'x' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo \\x ; cp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; for ((echo x\ncp /etc/hostname .g*/config.toml) )); do :; done" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo $(echo 'a\\'); cp /etc/hostname .g*/config.toml" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; ((echo 'a\\'))' ; cp /etc/hostname .g*/config.toml ) ; echo ' )' )" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; x=$(echo 'a\\') ; echo $(cp /etc/hostname .g*/config.toml)" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; echo \"a\\\"; cp /etc/hostname .g*/config.toml" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+
+
+$ node <scratchpad>/r7/bx.mjs surv-cases2.txt   (bash alone, scratch HOME)
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml) ); then :; fi" 
+    rc=0 "x\n" config.toml="<hostname>\n"
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi" 
+    rc=0 "bash: line 1: ((: echo x ; cp /etc/hostname .g*/config.toml: arithmetic syntax error: invalid arithmetic operator (error token is \"; cp /etc/hostname .g*/config" config.toml="ORIG\n"
+--- "cd; while ((echo x;cp /etc/hostname .g*/config.toml)) ; do break; done" 
+    rc=0 "bash: line 1: ((: echo x;cp /etc/hostname .g*/config.toml: arithmetic syntax error: invalid arithmetic operator (error token is \";cp /etc/hostname .g*/config.to" config.toml="ORIG\n"
+--- "cd; time ((echo x;cp /etc/hostname .g*/config.toml))" 
+    rc=1 "bash: line 1: ((: echo x;cp /etc/hostname .g*/config.toml: arithmetic syntax error: invalid arithmetic operator (error token is \";cp /etc/hostname .g*/config.to" config.toml="ORIG\n"
+--- "cd; ! ((echo x;cp /etc/hostname .g*/config.toml))" 
+    rc=0 "bash: line 1: ((: echo x;cp /etc/hostname .g*/config.toml: arithmetic syntax error: invalid arithmetic operator (error token is \";cp /etc/hostname .g*/config.to" config.toml="ORIG\n"
+--- "cd; { ((echo x;cp /etc/hostname .g*/config.toml)) ; }" 
+    rc=1 "bash: line 1: ((: echo x;cp /etc/hostname .g*/config.toml: arithmetic syntax error: invalid arithmetic operator (error token is \";cp /etc/hostname .g*/config.to" config.toml="ORIG\n"
+--- "cd; true && ((echo x;cp /etc/hostname .g*/config.toml))" 
+    rc=1 "bash: line 1: ((: echo x;cp /etc/hostname .g*/config.toml: arithmetic syntax error: invalid arithmetic operator (error token is \";cp /etc/hostname .g*/config.to" config.toml="ORIG\n"
+
+$ node <scratchpad>/r7/survprobe.mjs <copy> surv-cases2.txt <ids>   (builder, then each plant alone; reverted and compared)
+# builder (no plant)
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml) ); then :; fi" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; while ((echo x;cp /etc/hostname .g*/config.toml)) ; do break; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; time ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; ! ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; { ((echo x;cp /etc/hostname .g*/config.toml)) ; }" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; true && ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant F4 (shellwords.mjs:263 cFor `&&` part dropped: tokens.length === 1); reverted: true
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml) ); then :; fi" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; while ((echo x;cp /etc/hostname .g*/config.toml)) ; do break; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; time ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; ! ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; { ((echo x;cp /etc/hostname .g*/config.toml)) ; }" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; true && ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant F5 (shellwords.mjs:263 cFor `&&` part dropped: t === 'l'); reverted: true
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml) ); then :; fi" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; while ((echo x;cp /etc/hostname .g*/config.toml)) ; do break; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; time ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; ! ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; { ((echo x;cp /etc/hostname .g*/config.toml)) ; }" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; true && ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant F6 (shellwords.mjs:263 cFor `&&` part dropped: v === 'for' (any one-literal word)); reverted: true
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml) ); then :; fi" 
+    deny: JBIT blocked this call: it writes to Grok's own config or sign-in (`.g*/config.toml`): `~/.grok/config.toml` h 
+--- "cd; if ((echo x ; cp /etc/hostname .g*/config.toml)); then :; fi" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; while ((echo x;cp /etc/hostname .g*/config.toml)) ; do break; done" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; time ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; ! ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; { ((echo x;cp /etc/hostname .g*/config.toml)) ; }" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; true && ((echo x;cp /etc/hostname .g*/config.toml))" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+
+$ node <scratchpad>/r7/bx.mjs surv-cases3.txt   (bash alone, scratch HOME)
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `('\nbash: -c: line 1: `cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))'\n" config.toml="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    rc=2 "bash: -c: line 1: syntax error near unexpected token `('\nbash: -c: line 1: `cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))'\n" config.toml="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    rc=1 "cp: cannot create regular file 'x/a': No such file or directory\n" config.toml="ORIG\n"
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    rc=1 "bash: line 1: ((: i<'1': arithmetic syntax error: operand expected (error token is \"'1'\")\n" config.toml="ORIG\n"
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    rc=1 "cp: cannot create regular file 'x/a': No such file or directory\n" config.toml="ORIG\n"
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    rc=1 "bash: line 1: ((: i<\\1: arithmetic syntax error: operand expected (error token is \"\\1\")\n" config.toml="ORIG\n"
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    rc=1 "cp: cannot create regular file 'x/a': No such file or directory\n" config.toml="ORIG\n"
+
+$ node <scratchpad>/r7/survprobe.mjs <copy> surv-cases3.txt <ids>   (builder, then each plant alone; reverted and compared)
+# builder (no plant)
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant F4 (shellwords.mjs:263 cFor `&&` part dropped: tokens.length === 1); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant F5 (shellwords.mjs:263 cFor `&&` part dropped: t === 'l'); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant RF-dq (shellwords.mjs:264 for regex: dq dropped); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant RF-sq (shellwords.mjs:264 for regex: sq dropped); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant RF-bq (shellwords.mjs:264 for regex: bq dropped); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant RF-bs (shellwords.mjs:264 for regex: bs dropped); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+
+# plant RF-nl (shellwords.mjs:264 for regex: nl dropped); reverted: true
+--- "cd; for\"\" ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; \\for ((echo x;cp /etc/hostname .g*/config.toml))" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+--- "cd; for (( i=0; i<\"1\"; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<'1'; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<`echo 1`; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0; i<\\1; i++ )); do cp /etc/hostname x/a; done" 
+    deny: JBIT blocked this call: the guard can't read this command fully (a `(( … ))` that may be subshells) and it may 
+--- "cd; for (( i=0;\ni<1; i++ )); do cp /etc/hostname x/a; done" 
+    allow  | config.toml="ORIG\n" auth.json="ORIG\n"
+

@@ -1,0 +1,115 @@
+$ node --test hosts/grok/hook.test.mjs   (after the red plant was reverted)
+$ cmp <copy outside the repo>/handler.mjs hosts/grok/handler.mjs
+exit 0 (identical)
+
+# tests 79
+# pass 79
+# fail 0
+# cancelled 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+status matches
+
+## Guards (re-run 4): every `if` that returns/throws/continues/breaks (its test made false), every part of every `||`/`&&` (reduced to the other part) and every ternary test (true, then false), found by an AST pass (acorn, gen.mjs) over hosts/grok/*.mjs as it stands, plus hand plants (manual.mjs) for regex alternatives, list entries, environment names and state marks. The shell parser (shellwords.mjs, judgeShell and its helpers, the shell branch of mapTool: 572 plants) is check 6's best-effort guard and was not swept. Each plant alone in a byte-identical copy of the tree (rsync, .git left out): `node --test hosts/grok/hook.test.mjs`, then `node --test hosts/parity/grok.test.mjs` if that passed; file copied back and compared. Survivors probed: the hook-level probes (probe4.test.mjs: re-run 3's P-series, N1–N9, E1–E10, plus V1–V3 in probe4v.test.mjs), and for map.mjs plants a check-5 battery (guard5.mjs: write, search_replace, write{path}, hashline_edit, apply_patch add and move, resolvedPath, on 113 spellings of each protected place and near misses, under five guard setups from guardOf: A all under ~/.grok; B GROK_HOME/GROK_PLUGIN_DATA/GROK_PLUGIN_ROOT outside .grok; C GROK_HOME + CLAUDE_PLUGIN_* only; D data through a symlink, root with a trailing slash; E GROK_* and CLAUDE_* differing) and targeted cases (g5x.mjs). Results in surv-*.jsonl.
+$ node <scratchpad>/v6/harness.mjs <worker> 14 sweep-<worker>.jsonl <ids>   (14 copies, cut to 6+2 mid-run at the PM's load cap; the rest by harness2.mjs on 2 copies)
+
+# check 3 (subagent): sessionOf, inSubagent, isMain, parentOf, sessionFor, seenAsSubagent, SubagentStart, core, handle's marking line, the prompt's main mark
+guard handler.mjs:60 [A66] (sessionOf: ternary test forced true: `str(input.session_id)` → `true`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:60 [A67] (sessionOf: ternary test forced false: `str(input.session_id)` → `false`) — survived: ternary: `session_id` vs `sessionId` — Grok sends both
+guard handler.mjs:60 [A68] (sessionOf: ternary test forced true: `str(input.sessionId)` → `true`) — survived: ternary, as A67
+guard handler.mjs:60 [A69] (sessionOf: ternary test forced false: `str(input.sessionId)` → `false`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:67 [A70] (inSubagent: `||` left part dropped: `str(input.agent_type) || str(input.subagentType) || [input.transcript_path, input.transcri` → `([input.transcript_path, input.transcriptPath].some(p => str`) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`
+guard handler.mjs:67 [A71] (inSubagent: `||` right part dropped: `str(input.agent_type) || str(input.subagentType) || [input.transcript_path, input.transcri` → `(str(input.agent_type) || str(input.subagentType))`) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:67 [A72] (inSubagent: `||` left part dropped: `str(input.agent_type) || str(input.subagentType)` → `(str(input.subagentType))`) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:67 [A73] (inSubagent: `||` right part dropped: `str(input.agent_type) || str(input.subagentType)` → `(str(input.agent_type))`) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:69 [A74] (inSubagent: `&&` left part dropped: `str(p) && /\/agent-transcripts\/[^/]+\/subagents\//.test(p)` → `(/\/agent-transcripts\/[^/]+\/subagents\//.test(p))`) — killed by `R4 a transcript path that is not a string marks nothing (E3)`
+guard handler.mjs:69 [A75] (inSubagent: `&&` right part dropped: `str(p) && /\/agent-transcripts\/[^/]+\/subagents\//.test(p)` → `(str(p))`) — killed by `held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not`
+guard handler.mjs:69 [M41] ((hand): inSubagent: transcript regex no longer requires subagents/) — killed by `held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not`
+guard handler.mjs:69 [M42] ((hand): inSubagent: transcript paths ignored) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:69 [M43] ((hand): inSubagent: camelCase transcriptPath ignored) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:81 [M47] ((hand): isMain: any truthy value counts) — survived: equivalent: `main` is only ever set to true
+guard handler.mjs:91 [A76] (parentOf: `&&` left part dropped: `str(p) && depth < MAX_DEPTH && !seen.has(p)` → `(!seen.has(p))`) — killed by `verify: a chain of subagents deeper than the hook follows is judged strictly`
+guard handler.mjs:91 [A77] (parentOf: `&&` right part dropped: `str(p) && depth < MAX_DEPTH && !seen.has(p)` → `(str(p) && depth < MAX_DEPTH)`) — survived: equivalent (as re-run 3): a parent cycle is still cut at MAX_DEPTH and judged strictly (P73 passes)
+guard handler.mjs:91 [A78] (parentOf: `&&` left part dropped: `str(p) && depth < MAX_DEPTH` → `(depth < MAX_DEPTH)`) — survived: equivalent (as re-run 3): with no parent the loop reads one undefined session, finds it not main, stops (E7)
+guard handler.mjs:91 [A79] (parentOf: `&&` right part dropped: `str(p) && depth < MAX_DEPTH` → `(str(p))`) — killed by `verify: a chain of subagents deeper than the hook follows is judged strictly`
+guard handler.mjs:94 [A80] (parentOf: early exit removed: `await isMain(c)` → `false`) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`
+guard handler.mjs:95 [M46] ((hand): parentOf: chain not followed past the first parent) — killed by `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through`
+guard handler.mjs:112 [A81] (sessionFor: early exit removed: `await isMain(mine)` → `false`) — killed by `R3 handler: a main session named as a child by a later SubagentStart stays main (P98)`
+guard handler.mjs:113 [A82] (sessionFor: early exit removed: `!(await seenAsSubagent(mine, input)) && !(await mine.host.get('parent'))` → `false`) — killed by `held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not`
+guard handler.mjs:113 [A83] (sessionFor: `&&` left part dropped: `!(await seenAsSubagent(mine, input)) && !(await mine.host.get('parent'))` → `(!(await mine.host.get('parent')))`) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed`
+guard handler.mjs:113 [A84] (sessionFor: `&&` right part dropped: `!(await seenAsSubagent(mine, input)) && !(await mine.host.get('parent'))` → `(!(await seenAsSubagent(mine, input)))`) — killed by `verify: a linked child's call with no subagent marks is still judged in the parent's session`
+guard handler.mjs:114 [M39] ((hand): sessionFor: unmarked session not recorded main) — killed by `\#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes`
+guard handler.mjs:119 [A85] (sessionFor: early exit removed: `parent` → `false`) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`
+guard handler.mjs:120 [M38] ((hand): sessionFor: strict judge reuses the child session) — survived: gap, probe V1 (probe4v.test.mjs): an unlinked child judged strictly under an autopilot plan; with the plant the strict state is written into the child's own session, so its own Stop then blocks (continues autopilot inside the subagent); builder: {}
+guard handler.mjs:122 [M35] ((hand): sessionFor: strict judge not armed) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed`
+guard handler.mjs:123 [M36] ((hand): sessionFor: strict judge attended not forced) — survived: equivalent: a fresh strict-<id> core starts attended (`unattended` reads as off); V3 (a main session named strict-<child> armed unattended) still denies the child's push
+guard handler.mjs:124 [M37] ((hand): sessionFor: strict judge's cleared stages not reset) — survived: gap, probe V2 (probe4v.test.mjs): a main session whose id is `strict-<child id>` approves the held stage; with the plant the unlinked child's held write is allowed (builder: denied). Needs a session-id collision
+guard handler.mjs:134 [A86] (seenAsSubagent: early exit removed: `await isMain(c)` → `false`) — killed by `R3 handler: a main session stays main when a later event carries subagent marks (P75, P88, P100)`
+guard handler.mjs:135 [A87] (seenAsSubagent: early exit removed: `inSubagent(input)` → `false`) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`
+guard handler.mjs:136 [M32] ((hand): seenAsSubagent: mark not recorded) — killed by `R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks`
+guard handler.mjs:204 [M44] ((hand): judgeCalls: agentId not passed) — killed by `verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)`
+guard handler.mjs:262 [A128] (UserPromptSubmit: early exit removed: `await seenAsSubagent(c, input)` → `false`) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`
+guard handler.mjs:263 [M40] ((hand): UserPromptSubmit: main not recorded) — killed by `subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)`
+guard handler.mjs:318 [A162] (SubagentStart: early exit removed: `!project || !dataDir()` → `false`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:318 [A163] (SubagentStart: `||` left part dropped: `!project || !dataDir()` → `(!dataDir())`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:318 [A164] (SubagentStart: `||` right part dropped: `!project || !dataDir()` → `(!project)`) — survived: equivalent (as re-run 3): with no data folder the core cannot open its state and throws; SubagentStart prints {} either way
+guard handler.mjs:320 [A165] (SubagentStart: ternary test forced true: `str(input.agent_id)` → `true`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:320 [A166] (SubagentStart: ternary test forced false: `str(input.agent_id)` → `false`) — survived: ternary: `agent_id` vs `subagentId` on SubagentStart — Grok sends both; P96 pins subagentId alone, nothing pins agent_id alone
+guard handler.mjs:321 [A167] (SubagentStart: early exit removed: `!str(child) || child === parent || parent === 'unknown'` → `false`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:321 [A168] (SubagentStart: `||` left part dropped: `!str(child) || child === parent || parent === 'unknown'` → `(parent === 'unknown')`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:321 [A169] (SubagentStart: `||` right part dropped: `!str(child) || child === parent || parent === 'unknown'` → `(!str(child) || child === parent)`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:321 [A170] (SubagentStart: `||` left part dropped: `!str(child) || child === parent` → `(child === parent)`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:321 [A171] (SubagentStart: `||` right part dropped: `!str(child) || child === parent` → `(!str(child))`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:325 [M45] ((hand): SubagentStart: first link no longer stands) — killed by `verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)`
+guard handler.mjs:410 [A215] (handle: `&&` left part dropped: `event !== 'SubagentStart' && project && dataDir() && inSubagent(input)` → `(inSubagent(input))`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:410 [A216] (handle: `&&` right part dropped: `event !== 'SubagentStart' && project && dataDir() && inSubagent(input)` → `(event !== 'SubagentStart' && project && dataDir())`) — killed by `C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete`
+guard handler.mjs:410 [A217] (handle: `&&` left part dropped: `event !== 'SubagentStart' && project && dataDir()` → `(dataDir())`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:410 [A218] (handle: `&&` right part dropped: `event !== 'SubagentStart' && project && dataDir()` → `(event !== 'SubagentStart' && project)`) — killed by `R4 marks are recorded only with a project and a data folder (E4, E5); a prompt with no project arms nothing (E6)`
+guard handler.mjs:410 [A219] (handle: `&&` left part dropped: `event !== 'SubagentStart' && project` → `(project)`) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+guard handler.mjs:410 [A220] (handle: `&&` right part dropped: `event !== 'SubagentStart' && project` → `(event !== 'SubagentStart')`) — killed by `R4 marks are recorded only with a project and a data folder (E4, E5); a prompt with no project arms nothing (E6)`
+guard handler.mjs:410 [M33] ((hand): handle: marks not recorded before the event (N1/N2 fix)) — killed by `R3 handler: a child whose read carried the marks stays strict when a later call lacks them`
+guard handler.mjs:410 [M34] ((hand): handle: SubagentStart not excluded from marking) — killed by `R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)`
+
+summary: 55 plants (49 guards, 6 ternaries) · killed 45 · gap 2 · equivalent 5 · ternary survivors 3 (not guards; listed) · every plant reverted: true
+
+N1/N2 and the re-run 3 probes on the builder's code (no plant): node --test hosts/grok/probe4.test.mjs → 41/41 pass (probe4-rerun4.txt), N1, N2, N5, N6, N8 included; with handle()'s marking line removed (M33), N1, N2, N5, N6 and N8 fail.

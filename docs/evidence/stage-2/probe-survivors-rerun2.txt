@@ -1,0 +1,141 @@
+$ node probe.test.mjs on the builder's code (a copy of the repo; the hook.test.mjs helpers plus 22 probes, one per surviving hook.mjs/handler.mjs plant)
+ok 1 - P46 an empty shell command is a bad input: denied with a reason
+ok 2 - P63 an unknown tool whose name starts with read is held in a held stage
+ok 3 - P0 an array payload on PreToolUse is denied with a reason
+ok 4 - P14 a hang answered by the watchdog prints one line only
+ok 5 - P64 payloads carrying only camelCase ids: a linked child is judged in its parent (lean spawn refused as an agent)
+ok 6 - P75 a session the user prompted stays main even if a later call carries subagent marks
+ok 7 - P89 an unlinked child whose first events are a read and a marked PostToolUse is still judged strictly
+ok 8 - P90 a linked child whose first event is an unmarked PostToolUse is still judged in the parent
+ok 9 - P88 a main session whose PostToolUse carries subagent marks still gets \#\# Now
+ok 10 - P94 a SubagentStart naming the parent itself links nothing: the parent stays main
+ok 11 - P95 a SubagentStart with no session id links nothing
+ok 12 - P96 a SubagentStart carrying only subagentId links the child
+ok 13 - P93 a SubagentStart with no child id links nothing (and does not crash)
+ok 14 - P98 a SubagentStart naming a known main session as the child does not make it a child
+ok 15 - P99 a subagent Stop never blocks, even with autopilot armed in the parent
+ok 16 - P100 a main session Stop carrying subagent marks still continues autopilot
+ok 17 - P101 a Stop from a session never prompted (no marks) runs as a main session
+ok 18 - P83/84 an unlinked child under unattended-armed parent plan is still held as attended with no approvals
+ok 19 - P73 a parent cycle is judged strictly
+ok 20 - P92 a SubagentStart with no project links nothing and answers {}
+ok 21 - P16/P22 a crash inside the handler on a guarded call is a deny with a reason
+ok 22 - P93b a SubagentStart with no child id from a session not yet seen links nothing: that session stays main
+# tests 22
+# pass 22
+# fail 0
+
+$ node hookprobe.mjs   (each surviving hook.mjs/handler.mjs plant applied in the copy, probe.test.mjs run, plant reverted)
+0 hook.mjs:27 payloadOf: `!Array.isArray(v)` dropped → no probe fails
+1 hook.mjs:27 payloadOf: `v !== null` dropped → no probe fails
+10 hook.mjs:50 line: reason `out?.decision === 'deny'` part dropped → no probe fails
+11 hook.mjs:50 line: reason `typeof === string` part dropped → no probe fails
+12 hook.mjs:50 line: reason non-empty part dropped → no probe fails
+14 hook.mjs:73 finish: `if (done) return` removed → no probe fails
+16 hook.mjs:81 uncaughtException handler removed → no probe fails
+20 hook.mjs:87 bad-stdin deny: `guarded` part dropped → no probe fails
+22 hook.mjs:93 catch: guarded crash → {} → no probe fails
+24 handler.mjs:40 deny(): `typeof reason === string` part dropped → no probe fails
+25 handler.mjs:40 deny(): non-empty part dropped → no probe fails
+40 handler.mjs:195 judgeCalls: reasonless deny → CRASH removed → no probe fails
+42 handler.mjs:367 handle: unknown event throw removed → no probe fails
+43 handler.mjs:369 handle: non-object throw removed → no probe fails
+44 handler.mjs:369 handle: `Array.isArray` part dropped → no probe fails
+64 handler.mjs:60 sessionOf: `sessionId` fallback dropped → EXPOSED by P64 payloads carrying only camelCase ids: a linked child is judged in its parent (lean spawn refused as an agent)
+70 handler.mjs:81 isMain: `=== true` loosened to any truthy → no probe fails
+71 handler.mjs:91 parentOf: `str(p)` loop part dropped → no probe fails
+73 handler.mjs:91 parentOf: cycle part dropped → no probe fails
+75 handler.mjs:112 sessionFor: main early return removed → EXPOSED by P75 a session the user prompted stays main even if a later call carries subagent marks
+83 handler.mjs:125 sessionFor strict: not attended → no probe fails
+84 handler.mjs:126 sessionFor strict: approvals not cleared → no probe fails
+88 handler.mjs:284 PostToolUse: `isMain ||` part dropped → EXPOSED by P88 a main session whose PostToolUse carries subagent marks still gets \#\# Now
+89 handler.mjs:284 PostToolUse: `!inSubagent` part dropped → EXPOSED by P89 an unlinked child whose first events are a read and a marked PostToolUse is still judged strictly
+90 handler.mjs:284 PostToolUse: `!parent` part dropped → EXPOSED by P90 a linked child whose first event is an unmarked PostToolUse is still judged in the parent
+92 handler.mjs:303 SubagentStart: no-project/data return removed → EXPOSED by P92 a SubagentStart with no project links nothing and answers {}
+93 handler.mjs:307 SubagentStart: `!str(child)` part dropped → no probe fails
+94 handler.mjs:307 SubagentStart: `child === parent` part dropped → EXPOSED by P94 a SubagentStart naming the parent itself links nothing: the parent stays main
+95 handler.mjs:307 SubagentStart: `parent === 'unknown'` part dropped → EXPOSED by P95 a SubagentStart with no session id links nothing
+96 handler.mjs:306 SubagentStart: `subagentId` fallback dropped → EXPOSED by P96 a SubagentStart carrying only subagentId links the child
+98 handler.mjs:310 SubagentStart: `!isMain` part dropped → no probe fails
+99 handler.mjs:320 Stop: subagent skip removed → no probe fails
+100 handler.mjs:320 Stop: subagent skip `!isMain` part dropped → EXPOSED by P100 a main session Stop carrying subagent marks still continues autopilot
+101 handler.mjs:320 Stop: subagent skip `inSubagent` part dropped → no probe fails
+93 handler.mjs:307 SubagentStart: `!str(child)` part dropped → EXPOSED by P93b a SubagentStart with no child id from a session not yet seen links nothing: that session stays main
+
+$ node mutprobe.mjs   (each surviving map.mjs/shellwords.mjs plant applied in a copy; probe.mjs runs mapTool on 2,793 cases — c1–c4, F1–F7, and cases aimed at each guard — under three guard setups: A all under ~/.grok, B $GROK_HOME/plugin data/plugin root outside .grok, C none set; diffed against the builder's answers)
+45 shell: `!isObj(input)` part dropped loosened 0 stricter 0 changed 0 
+46 shell: no-command deny removed loosened 3 stricter 0 changed 9 | A badshell {"command":""}
+63 mapTool: READ_ONLY allow broadened to any tool starting read loosened 6 stricter 0 changed 0 | A tool readme
+106 INSIDE: .config-init.lock dropped loosened 3 stricter 0 changed 0 | A sh echo x > ~/.grok/.config-init.lock
+117 protectedPath: `p === d` part dropped loosened 6 stricter 0 changed 0 | B write <scratchpad>/v4/fx/pd
+123 judgeShell: non-string deny removed loosened 0 stricter 0 changed 0 
+112 protectedPath: normalize dropped loosened 0 stricter 0 changed 0 
+134 vars: second round dropped loosened 0 stricter 0 changed 0 
+147 patternReaches: `plugin-data` segment part dropped loosened 5 stricter 0 changed 0 | A sh echo x > /a/.grok/plugin-dat?/x
+146 patternReaches: `installed-plugins` segment part dropped loosened 3 stricter 0 changed 0 | A sh echo x > /a/.grok/installed-plugin?/x
+161 env -S: `-S<glued>` part dropped loosened 9 stricter 0 changed 0 | A sh env -S"grok plugin uninstall x"
+174 nested shell: `!fed` part dropped loosened 3 stricter 0 changed 0 | A sh find . | xargs -I{} sh -c "echo {}"
+171 cd: unreadable target keeps folder loosened 3 stricter 0 changed 0 | A sh cd "$(mktemp -d)"; echo x > a
+185 READS: unreadable-option part dropped loosened 3 stricter 0 changed 0 | A sh less $x ~/.grok/auth.json
+189 ownScript: pluginRoot absence check removed loosened 6 stricter 0 changed 4 | C sh node <scratchpad>/v4/fx/home/.grok/i
+197 args: git -m skip: `!fed` part dropped loosened 3 stricter 0 changed 0 | A sh echo a | xargs git commit -m ~/.grok/auth.json
+198 args: git -m skip: base check dropped loosened 6 stricter 0 changed 0 | A sh tee -m ~/.grok/auth.json
+194 args: option skip widened (`=` part dropped) loosened 3 stricter 0 changed 0 | A sh cd ~ && foo --x=.grok
+192 ownScript: script match loosened to suffix loosened 5 stricter 0 changed 0 | B sh node <scratchpad>/v4/fx/home/.grok/i
+204 into: `-t` part dropped loosened 0 stricter 0 changed 0 
+211 candidates: glued option path (non-literal) not a candidate loosened 2 stricter 0 changed 0 | B sh foo -o<scratchpad>/v4/fx/g[h]/auth.j
+212 rootsOf: ~/.grok dropped loosened 0 stricter 0 changed 0 
+222 substitution: mktemp read as literal tmp (no glob) loosened 3 stricter 0 changed 6 | A sh cd "$(mktemp -d)"; echo x > a
+216 rootsOf: plugin root dropped loosened 1 stricter 0 changed 0 | B sh echo x > <scratchpad>/v4/fx/p[r]/x
+233 at(): resolvedPath real path not read loosened 6 stricter 0 changed 0 | A write abs resolvedPath g/auth.json
+226 mapTool shell cwd: protectedPath part dropped loosened 0 stricter 0 changed 0 
+230 mapTool shell cwd: not home-expanded loosened 18 stricter 0 changed 0 | B wd working_directory=~/../gh npx foo
+199 args: git -mX skip: base check dropped loosened 3 stricter 0 changed 0 | A sh foo --message=~/.grok/auth.json
+224 substitution: pwd read whatever its args loosened 3 stricter 0 changed 0 | A sh echo x > $(pwd x)/..
+235 homeExpanded: `$HOME` alternatives dropped loosened 8 stricter 0 changed 16 | B write $HOME/../gh/config.toml
+241 namesProtected: ~ not expanded loosened 1 stricter 0 changed 0 | B unknown {"path":"~/../gh/auth.json"}
+234 at(): ~ not expanded loosened 12 stricter 0 changed 48 | B write $HOME/../gh/config.toml
+238 namesProtected: protectedPath part dropped loosened 3 stricter 0 changed 0 | A unknown {"path":"/a/.grok/auth.json"}
+245 namesProtected: `:` parts not read loosened 3 stricter 0 changed 0 | A unknown {"p":"a:~/.grok/config.toml"}
+243 namesProtected: words not split loosened 1 stricter 0 changed 0 | B unknown {"text":"cp a <scratchpad>/v4/f
+244 namesProtected: `=` part not read loosened 2 stricter 0 changed 0 | B unknown {"file":"x=<scratchpad>/v4/fx/g
+215 rootsOf: plugin data dropped loosened 2 stricter 0 changed 0 | B sh foo -o<scratchpad>/v4/fx/p[d]/x
+246 namesProtected: Windows skip removed loosened 0 stricter 0 changed 0 
+240 namesProtected: .grok part dropped loosened 3 stricter 0 changed 0 | A unknown {"path":"/a/.grok"}
+253 balanced: single quotes not skipped loosened 6 stricter 0 changed 0 | A sh echo $(echo ')') > ~/.grok/auth.json
+257 heredoc body not skipped (stricter) loosened 0 stricter 6 changed 3 | S A sh cat <<EOF > out.txt\n$(echo x > ~/.grok/auth.json)\nEOF
+251 ansiC: \c escapes not decoded loosened 0 stricter 0 changed 0 
+250 ansiC: octal escapes not decoded loosened 3 stricter 0 changed 0 | A sh echo x > ~/$'\056'grok/auth.json
+252 balanced: backslash not skipped loosened 0 stricter 0 changed 0 
+223 substitution: redirects ignored loosened 0 stricter 0 changed 0 
+254 balanced: double quotes not skipped loosened 3 stricter 0 changed 0 | A sh echo $(echo ")") > ~/.grok/auth.json
+259 separator: `&>` exception dropped loosened 0 stricter 0 changed 0 
+258 comment: `!word` part dropped loosened 3 stricter 0 changed 0 | A sh echo a#b > ~/.grok/auth.json
+260 redirect: fd-digit word not dropped loosened 0 stricter 0 changed 0 
+256 braceOptions: nested depth ignored loosened 6 stricter 0 changed 0 | A sh echo x > ~/.{g{r,x}ok,a}/auth.json
+269 dquote: backquote not a substitution loosened 3 stricter 0 changed 0 | A sh echo x > "`echo ~/.grok`/auth.json"
+270 unquoted: backslash escape not plain=false loosened 0 stricter 0 changed 3 | C A sh gi\t push origin main
+239 namesProtected: inRoots part dropped loosened 6 stricter 0 changed 0 | A unknown {"path":"${GROK_HOME}/x"}
+281 dollar: $(( )) read as literal loosened 6 stricter 0 changed 3 | A sh echo x > ~/.grok/$((1))
+264 redirect: op length 3 limit dropped loosened 0 stricter 0 changed 0 
+247 strings: depth limit raised to 1 loosened 6 stricter 0 changed 0 | A unknown {"a":{"b":{"c":{"d":{"e":"~/.grok/auth.json"}}}}}
+289 expansions: inner null not propagated loosened 0 stricter 0 changed 0 
+283 dollar: ${X:-default} — set value always taken loosened 3 stricter 0 changed 0 | A sh X=; echo x > ~/${X:-.grok}/auth.json
+284 dollar: ${X:-default} — default never taken loosened 0 stricter 6 changed 3 | S A sh git ${X:-commit} -m x
+293 segmentRe: bad class matches nothing loosened 0 stricter 0 changed 0 
+280 tilde: ~user read as own home loosened 3 stricter 0 changed 0 | A sh echo x > ~nobody/x
+255 braceOptions: backslash not skipped loosened 0 stricter 0 changed 0 
+291 segmentRe: ANY not multi loosened 9 stricter 0 changed 0 | A sh echo x > ~/${X}.json
+263 redirect: `<<<` read as heredoc loosened 0 stricter 0 changed 0 
+287 dollar: unknown ${…} read as empty loosened 9 stricter 0 changed 3 | A sh X=.grak; echo x > ~/${X/a/o}/auth.json
+298 pathPattern: `..` pops past multi loosened 6 stricter 0 changed 0 | A sh echo x > ~/$X/../x
+
+$ node plantdo.mjs 263 wp8 -- node one.mjs   (plant 263 by hand)
+"cat <<< x > o\necho x > ~/.grok/auth.json" → builder: deny, plant: allow
+"cat <<< x | cat\ngrok plugin uninstall y" → builder: deny, plant: allow
+
+$ node plantdo.mjs 270 wp9 -- node t1.mjs ...   (plant 270 at the hook, autopilot armed unattended)
+builder and plant alike: deny "gi\t push origin main", deny "g""it pu\sh", deny "\git push" (JBIT autopilot holds outward-facing steps … (git push))
+
+$ node plantdo.mjs 189 wp8 -- node one2.mjs   (plant 189, no plugin root set)
+builder: deny; plant: mapTool throws (Cannot read properties of undefined (reading 'length')), which the hook answers with its CRASH deny

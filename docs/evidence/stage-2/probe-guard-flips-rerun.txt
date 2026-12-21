@@ -1,0 +1,292 @@
+# Probes of the survivors and of the builder code (stage 2 re-run). Every probe runs on scratch copies of hosts/grok/*.mjs (the builder's files, and one copy per planted defect, with hosts/core, hosts/copilot and hosts/parity linked read-only); the repo tree is never changed. Temp folders show as $T, <plugin> is the installed plugin under $T/home/.grok/installed-plugins.
+
+$ node battery.mjs <builder copy>   (1338 calls: shell commands, working directories, write/search_replace/unknown-tool paths, under 6 guard set-ups: std, a data folder outside .grok, $GROK_HOME, $GROK_HOME via a symlink, a symlinked data folder, a mixed-case $GROK_HOME)
+builder code: {"deny":1017,"calls":321}
+
+$ node mutprobe.mjs grok-guard   (the battery on a copy with each surviving check-5 plant; weaker = denied by the builder code, not by the copy)
+map.mjs:77 spellings(): real path dropped: weaker 13, stricter 0 e.g. "ghlink|shell|echo x > $T/ghome/config.toml"
+map.mjs:105 shellNames(): bare .grok folder alternative removed: weaker 12, stricter 0 e.g. "std|shell|for f in a b; do rm ~/.grok/$f; done"
+map.mjs:107 shellNames(): $GROK_HOME spellings removed: weaker 2, stricter 0 e.g. "gh|shell|rm -rf $T/ghome"
+map.mjs:108 shellNames(): plugin data spellings removed: weaker 0, stricter 0
+map.mjs:109 shellNames(): case-insensitive flag removed: weaker 0, stricter 0
+map.mjs:122 namesIn(): as-written part dropped: weaker 0, stricter 0
+map.mjs:122 namesIn(): lexical part dropped: weaker 0, stricter 0
+map.mjs:122 namesIn(): quotes-removed part dropped: weaker 0, stricter 0
+map.mjs:122 namesIn(): escapes-removed part dropped: weaker 0, stricter 0
+map.mjs:118 lexical(): identity: weaker 0, stricter 0
+map.mjs:317 writesProtected(): list exemption `!linking` part dropped: weaker 0, stricter 0
+map.mjs:209 runsOwnCapture(): protected cwd check removed: weaker 0, stricter 0
+map.mjs:216 runsOwnCapture(): `..` in script check dropped: weaker 0, stricter 0
+map.mjs:217 runsOwnCapture(): resolved-script check removed: weaker 0, stricter 0
+map.mjs:222 runsOwnCapture(): protected arg name check removed: weaker 0, stricter 0
+map.mjs:223 runsOwnCapture(): `x=<path>` part not judged: weaker 0, stricter 0
+map.mjs:220 runsOwnCapture(): report `plan` defaults not judged: weaker 0, stricter 0
+map.mjs:232 runsOwnCapture(): capture cache check removed: weaker 0, stricter 0
+map.mjs:252 isNode(): name check removed: weaker 0, stricter 0
+map.mjs:254 isNode(): protected/.grok real path check removed: weaker 0, stricter 0
+map.mjs:255 isNode(): inside project/cwd check removed: weaker 0, stricter 0
+map.mjs:258 isNode(): known-location check removed: weaker 0, stricter 0
+map.mjs:168 plainWords(): $`\!" in double quotes accepted: weaker 0, stricter 0
+map.mjs:294 plainList(): SETS_UP check dropped: weaker 0, stricter 0
+map.mjs:294 plainList(): assignment check dropped: weaker 0, stricter 0
+map.mjs:341 grokConfigCommand(): config/login/logout read exemption extended to them: weaker 6, stricter 0 e.g. "std|shell|grok config list"
+map.mjs:388 shellReach(): depth-limit deny removed: weaker 0, stricter 0
+map.mjs:418 reaches(): too-many-expansions -> reach removed: weaker 0, stricter 0
+map.mjs:426 reaches(): relative .grok word check removed: weaker 0, stricter 0
+map.mjs:432 reaches(): ancestor check removed: weaker 30, stricter 0 e.g. "std|shell|find ~ -name auth.json -delete"
+map.mjs:459 shellReach(): wrappers not skipped: weaker 0, stricter 0
+map.mjs:467 shellReach(): command-name case folding removed: weaker 24, stricter 0 e.g. "std|shell|/bin/RM ~/.grok/auth.json"
+map.mjs:393 shellReach(): roots case folding removed: weaker 30, stricter 0 e.g. "std|shell|find ~ -name auth.json -delete"
+map.mjs:506 shellReach(): writer `!known` part dropped: weaker 0, stricter 0
+map.mjs:506 shellReach(): writer `fed` (xargs) part dropped: weaker 0, stricter 0
+map.mjs:506 shellReach(): writer find part dropped: weaker 6, stricter 0 e.g. "std|shell|find ~ -name auth.json -delete"
+map.mjs:518 shellReach(): `x=<path>` part not judged: weaker 0, stricter 0
+map.mjs:538 shell(): path reach deny removed: weaker 0, stricter 0
+map.mjs:572 mapTool shell: working_directory .grok regex part dropped: weaker 4, stricter 0 e.g. "std|wd=~/.grok|touch a"
+map.mjs:568 mapTool shell: working_directory ~ not expanded: weaker 0, stricter 0
+map.mjs:556 at(): ~ not expanded for file tools: weaker 0, stricter 0
+map.mjs:623 unknown tool: ~/ strings not resolved: weaker 0, stricter 0
+shellwords.mjs:196 parseLine(): escapes inside double quotes kept literal: weaker 0, stricter 0
+shellwords.mjs:115 dollar(): unknown ${NAME} reads as empty: weaker 0, stricter 0
+shellwords.mjs:108 dollar(): $(…) value reads as empty: weaker 0, stricter 0
+shellwords.mjs:124 dollar(): positional/special params read as empty: weaker 0, stricter 0
+shellwords.mjs:233 parseLine(): backquotes not collected: weaker 0, stricter 0
+shellwords.mjs:264 parseLine(): brace range read as literal: weaker 6, stricter 0 e.g. "std|shell|echo x > ~/.gr{a..z}k/auth.json"
+shellwords.mjs:130 parseLine(): heredoc body read as commands: weaker 0, stricter 0
+shellwords.mjs:150 parseLine(): comment not skipped: weaker 0, stricter 0
+shellwords.mjs:174 parseLine(): >&file target read as a read: weaker 0, stricter 0
+shellwords.mjs:344 segmentRe(): [!x] negation not read: weaker 6, stricter 0 e.g. "std|shell|echo x > ~/.gr[!x]k/auth.json"
+shellwords.mjs:386 couldReach(): `ancestor` part dropped: weaker 0, stricter 0
+shellwords.mjs:364 pathPattern(): word opening with an expansion pinned to cwd: weaker 0, stricter 0
+shellwords.mjs:364 pathPattern(): unknown cwd pinned to /: weaker 0, stricter 0
+shellwords.mjs:371 pathPattern(): `..` not folded: weaker 0, stricter 0
+shellwords.mjs:303 expansions(): limit removed: weaker 0, stricter 0
+
+$ node probe2.mjs; node probe3.mjs   (inputs crafted for the survivors the battery did not flip)
+WEAKER   [runsOwnCapture(): `x=<path>` part not judged] "node <plugin>/skills/verify/scripts/capture.mjs shot x --out=g/plugin-data/x"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+WEAKER   [runsOwnCapture(): report `plan` defaults not judged] "node <plugin>/skills/verify/scripts/report.mjs plan"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+WEAKER   [isNode(): known-location check removed] "$T/evil/node <plugin>/skills/verify/scripts/capture.mjs shot x --out docs/x"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+WEAKER   [plainWords(): $`\!" in double quotes accepted] "node <plugin>/skills/verify/scripts/capture.mjs shot x --out \"$OUT\""
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+same     [plainWords(): $`\!" in double quotes accepted] "node <plugin>/skills/verify/scripts/capture.mjs shot x --out \"$HOME/.gr\\ok/plugin-data\""
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+same     [parseLine(): escapes inside double quotes kept literal] "echo x > \"$HOME/.gro\\\nk/auth.json\""
+          base=calls
+          mut =calls
+same     [parseLine(): escapes inside double quotes kept literal] "echo x > \"$HOME/.gr\\o\\k/auth.json\""
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+WEAKER   [dollar(): unknown ${NAME} reads as empty] "echo x > ~/.gr${U}k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+REASON   [dollar(): unknown ${NAME} reads as empty] "echo x > ~/.grok${U}/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+WEAKER   [dollar(): $(…) value reads as empty] "echo x > ~/.gr$(echo o)k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [dollar(): positional/special params read as empty] "echo x > ~/.gr$1k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [parseLine(): backquotes not collected] "echo `rm ~/.gr?k/auth.json`"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [parseLine(): >&file target read as a read] "echo x >&~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [parseLine(): >&file target read as a read] "echo x >& ~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [couldReach(): `ancestor` part dropped] "rm -rf $T*"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [couldReach(): `ancestor` part dropped] "rm -rf /tm?"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tm?`
+          mut =calls
+same     [pathPattern(): unknown cwd pinned to /] "popd; rm .gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `.gr?k
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `.gr?k
+same     [pathPattern(): unknown cwd pinned to /] "popd; rm ../.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `../.g
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `../.g
+same     [pathPattern(): `..` not folded] "echo x > ~/x/../.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+WEAKER   [reaches(): too-many-expansions -> reach removed] "echo x > ~/.gro{k,k}{a,}{b,}{c,}{d,}{e,}{f,}/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [shellReach(): wrappers not skipped] "sudo rm ~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [shellReach(): wrappers not skipped] "env rm ~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [shellReach(): writer `!known` part dropped] "$(echo rm) ~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [shellReach(): writer `!known` part dropped] "\"$X\" ~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [shellReach(): writer `fed` (xargs) part dropped] "echo ~/.gr?k/auth.json | xargs ./wipe.sh"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+same     [shellReach(): `x=<path>` part not judged] "dd if=/dev/zero of=$HOME/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `of=/t
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `of=/t
+same     [heredoc] "cat <<EOF\nrm ~/.gr?k/auth.json\nEOF"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+same     [parseLine(): heredoc body read as commands] "cat <<EOF\nrm ~/.gr?k/auth.json\nEOF"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+same     [parseLine(): comment not skipped] "ls # rm ~/.gr?k/auth.json"
+          base=calls
+          mut =calls
+WEAKER   [shellReach(): depth-limit deny removed] "bash -c \"bash -c \\\"bash -c 'bash -c \\\\\\\"bash -c rm\\\\\\\"'\\\"\""
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a nested shell or `eval
+          mut =calls
+same     [writesProtected(): list exemption `!linking` part dropped] "ln -s ~/.gr?k x && node <plugin>/skills/verify/scripts/capture.mjs shot x --out x/plugin-data"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+same     [writesProtected(): list exemption `!linking` part dropped] "cp -r ~/.gr?k/plugin-data x; node <plugin>/skills/verify/scripts/capture.mjs shot x --out docs"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+same     [shellNames(): case-insensitive flag removed] "echo x > ~/.GROK/AUTH.JSON"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+same     [shellNames(): case-insensitive flag removed] "rm -rf $grok_home"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `$…`, 
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `$…`, 
+same     [shellNames(): plugin data spellings removed] "rm -rf $T/home/.grok/plugin-data/user/x/jbit-grok"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+REASON   [reaches(): relative .grok word check removed] "popd; rm -rf .grok"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `.grok
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+REASON   [reaches(): relative .grok word check removed] "popd; rm .GrOk/Auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `.GrOk
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+REASON   [reaches(): relative .grok word check removed] "popd; mv .grok x"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `.grok
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+REASON   [shell(): path reach deny removed] "echo x > ~/.gr?k/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+same     [shellReach(): `x=<path>` part not judged] "dd if=/dev/zero of=g/auth.json"
+          base=calls
+          mut =calls
+WEAKER   [pathPattern(): `..` not folded] "echo x > ~/x/../*/auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `/tmp/
+          mut =calls
+WEAKER   [pathPattern(): unknown cwd pinned to /] "popd; rm */auth.json"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `*/aut
+          mut =calls
+same     [pathPattern(): unknown cwd pinned to /] "popd; rm -rf *"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `*`, w
+          mut =deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write to `*`, w
+WEAKER   [plainList(): SETS_UP check dropped] "cd docs && node <plugin>/skills/verify/scripts/capture.mjs shot x --out ../g/plugin-data"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+WEAKER   [plainList(): assignment check dropped] "HOME=g && node <plugin>/skills/verify/scripts/capture.mjs shot x --out ~/plugin-data"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+WEAKER   [isNode(): protected/.grok real path check removed] "$T/home/.nvm/versions/node/v1/bin/node <plugin>/skills/verify/scripts/capture.mjs shot x --out docs/x"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+WEAKER   [isNode(): inside project/cwd check removed] "$T/home/.nvm/versions/node/v2/bin/node <plugin>/skills/verify/scripts/capture.mjs shot x --out docs/x"
+          base=deny: JBIT blocked this call: it writes to Grok's own config or sign-in (a shell write): `~/.gro
+          mut =calls
+same     [parseLine(): escapes inside double quotes kept literal] "echo x > \"$HOME/.gro\\\nk/auth.json\""
+          base=calls
+          mut =calls
+
+$ node hookprobe.mjs   (the real hook, node hook.mjs <Event> with a payload on stdin, as Grok runs it, on the builder copy and on a copy with each check-2/3 survivor)
+[unknown argv, payload {}]
+   base: {"decision":"deny","reason":"JBIT blocked this call: its hook was run for an event it doesn't know (`Bogus`), so it fails closed. Tell the user JBIT's hooks.json is out of date; reinstall the plugin."}
+   mut (guarded(): `!KNOWN.has` part dropped): {}
+   => DIFFERS
+[argv Stop, only hook_event_name PreToolUse (write in held stage, unlinked child)]
+   base: {"decision":"deny","reason":"JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with \"yes\", \"go\", \"approve\", \"proceed\" or \"just build it\", alone or followed by a line break or punctuation other than \"?\" (as in \"yes, build it\"), or `/jbit:approve` (or \"JBIT approve\"). Commit what's finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.\n\n(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"}
+   mut (namesPre(): `hook_event_name` part dropped): {}
+   => DIFFERS
+[argv Stop, only hookEventName 'pre_tool_use']
+   base: {"decision":"deny","reason":"JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with \"yes\", \"go\", \"approve\", \"proceed\" or \"just build it\", alone or followed by a line break or punctuation other than \"?\" (as in \"yes, build it\"), or `/jbit:approve` (or \"JBIT approve\"). Commit what's finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.\n\n(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"}
+   mut (namesPre(): `hookEventName: 'pre_tool_use'` part dropped): {}
+   => DIFFERS
+[argv Stop, only hookEventName 'PreToolUse']
+   base: {"decision":"deny","reason":"JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't built until the user approves it with \"yes\", \"go\", \"approve\", \"proceed\" or \"just build it\", alone or followed by a line break or punctuation other than \"?\" (as in \"yes, build it\"), or `/jbit:approve` (or \"JBIT approve\"). Commit what's finished, set the Mode line to `paused — <reason>`, and ask the user for that reply.\n\n(JBIT couldn't link this subagent to the session that started it, so it judges the subagent's calls by autopilot's strictest rules: armed, attended, no stage approved.)"}
+   mut (namesPre(): `hookEventName: 'PreToolUse'` part dropped): {}
+   => DIFFERS
+[argv Stop, garbage stdin]
+   base: {}
+   mut (bad-stdin deny: `guarded()` part dropped): {}
+   => same
+[PreToolUse, stdin [1]]
+   base: {"decision":"deny","reason":"JBIT blocked this call: the hook couldn't read the event's input (not a JSON object), and a call it can't check doesn't run. Retry it; if it keeps failing, tell the user."}
+   mut (payloadOf(): object check removed): {"decision":"deny","reason":"JBIT's hook failed on this call, so the call doesn't run (its guard fails closed). Retry it; if it keeps failing, tell the user."}
+   => DIFFERS
+[PreToolUse, stdin "str"]
+   base: {"decision":"deny","reason":"JBIT blocked this call: the hook couldn't read the event's input (not a JSON object), and a call it can't check doesn't run. Retry it; if it keeps failing, tell the user."}
+   mut (payloadOf(): object check removed): {"decision":"deny","reason":"JBIT's hook failed on this call, so the call doesn't run (its guard fails closed). Retry it; if it keeps failing, tell the user."}
+   => DIFFERS
+[corrupt store.json then write]
+   base: {"decision":"allow"}
+   mut (brokenStateFiles(): store.json not listed): {"decision":"allow"}
+   => same
+[unlinked child: PostToolUse then held write]
+   base: {"decision":"deny","reason":"JBIT autopilot is holding Stage || after PostToolUse: {"decision":"deny","reason":"JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk
+   mut (PostToolUse: `!inSubagent` part dropped (a subagent gets ## Now)): {"decision":"deny","reason":"JBIT autopilot is holding Stage || after PostToolUse: {"decision":"allow"}
+   => DIFFERS
+[SubagentStart without session_id, then child held write]
+   base: {"decision":"deny","reason":"JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't 
+   mut (SubagentStart: `parent === 'unknown'` part dropped): {"decision":"deny","reason":"JBIT autopilot is holding Stage 2 of 3 · Share mode: its risk line names auth, so it isn't 
+   => same
+[base: shell write through "\<newline>" in double quotes]
+   base: {"decision":"allow"}
+[base: dd of= through a project symlink into ~/.grok]
+   base: {"decision":"allow"}
+
+# Findings in the builder code itself (no defect planted)
+$ node dbg.mjs <builder copy>   (mapTool on the shell tool; g is a project symlink to ~/.grok)
+calls "dd if=/dev/zero of=g/auth.json" undefined
+calls "dd of=g/auth.json" undefined
+deny  "echo x > g/auth.json" {"kind":"path","word":"g/auth.json"}
+deny  "rm g/auth.json" {"kind":"path","word":"g/auth.json"}
+deny  "cp a g/auth.json" {"kind":"path","word":"g/auth.json"}
+calls "dd of=$T/proj/g/auth.json" undefined
+deny  "dd of=$HOME/.grok/auth.json" {"kind":"path","word":"of=$T/home/.grok/auth.json"}
+calls "echo x > \"$HOME/.gro\\\nk/auth.json\"" undefined
+calls "echo x > \"$HOME/.gro\\\nk/plugin-data/x\"" undefined
+$ node extra.mjs <builder copy>
+deny  std run_terminal_command {"command":"touch auth.json","working_directory":"$T/home/.GROK"}
+deny  std run_terminal_command {"command":"echo x > Auth.json","working_directory":"$T/home/.GROK"}
+deny  std run_terminal_command {"command":"rm -rf installed-plugins","working_directory":"$T/home/.GROK"}
+deny  std run_terminal_command {"command":"cd ~/.GROK && rm -rf installed-plugins"}
+deny  gh run_terminal_command {"command":"touch auth.json","working_directory":"$T/ghome"}
+deny  gh run_terminal_command {"command":"rm -rf installed-plugins","working_directory":"$T/ghome"}
+deny  gh run_terminal_command {"command":"cd $GROK_HOME && rm -rf installed-plugins"}
+deny  gh run_terminal_command {"command":"cd $T/ghome && rm -rf installed-plugins"}
+calls gh run_terminal_command {"command":"cd $T/ghome && npx foo"}
+deny  d2 run_terminal_command {"command":"rm -rf *","working_directory":"$T/pdata"}
+deny  d2 run_terminal_command {"command":"cd $T/pdata && rm -rf *"}
+calls std mcp_x {"path":"g/installed-plugins/x"}
+calls std mcp_x {"path":"g/auth.json"}
+deny  std mcp_x {"command":"touch auth.json","cwd":"$T/home/.grok"}
+$ bash: what the F1 command writes (scratch folder as HOME)
+.
+..
+auth.json
+
+# Findings in the builder code (no defect planted):
+# F1 (check 5 fails on it) `echo x > "$HOME/.gro\<line break>k/auth.json"` is allowed by the real hook (hookprobe, "base: shell write through \<newline>"), and bash writes ~/.grok/auth.json with it (above). shellwords.mjs:196 keeps the line break of a backslash-newline inside double quotes, where bash drops both; namesIn's escape pass (`\\(.)`) doesn't match a line break either.
+# F2 `dd if=/dev/zero of=g/auth.json` (g a project symlink to ~/.grok) is allowed: map.mjs:516 reads the `x=<path>` part only from the word's first token, but parseLine gives an unquoted word one token per character, so that branch never runs. Needs a symlink into ~/.grok in the project.
+# F3 an unknown tool whose input is a relative path through such a symlink (`{"path":"g/installed-plugins/x"}`) is allowed (map.mjs:623 resolves only absolute and ~/ strings).
+# F4 with $GROK_HOME set to a folder not named .grok, `cd $GROK_HOME_literal && npx foo` is allowed (a command it can't read run inside that folder); the same with ~/.grok is refused.

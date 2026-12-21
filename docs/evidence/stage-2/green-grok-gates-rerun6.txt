@@ -1,0 +1,113 @@
+$ node --test hosts/grok/hook.test.mjs   (after the red plant was reverted)
+$ cmp <copy outside the repo>/map.mjs hosts/grok/map.mjs
+exit 0 (identical)
+
+# tests 89
+# pass 89
+# fail 0
+# cancelled 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+status matches
+
+## Guards (re-run 6). Since re-run 5 only shellwords.mjs changed in code (heredocDelim(), the unreadable-delimiter flag, `(( … ))` closed by `))`); hook.mjs, handler.mjs and map.mjs are byte-identical to re-run 5's copies, and hook.test.mjs gained R6 tests. Swept here, each plant alone in a byte-identical copy (rsync, .git and docs/evidence left out), `node --test hosts/grok/hook.test.mjs` then `node --test hosts/parity/grok.test.mjs` if that passed (re-run 5's killer test alone first where it had one), file copied back and compared: (1) every re-run 5 survivor of checks 2, 5, 6 and the unknown-tool guard (80 plants, by file, function and label), (2) every AST plant (each `if` that exits, each part of each `||`/`&&`, each ternary) on shellwords.mjs's changed lines 58–103, 128–137, 246–256 (29), (3) hand plants M64/M65 (answerOnce) and M66–M79 for the new code. Plants re-run 5 killed in unchanged code stay killed (same code, tests only added); their lines are in the re-run 5 files.
+Shell survivors probed by the 162-case shell probe (sp6.txt: the 54 earlier cases, v5-variants, v5-variants2, m72, the 43+6+10 re-run 6 variants, 7 exposure cases), run through the planted hook and, for each allowed case, by bash in a scratch HOME (sp-<id>.out vs sp6-base.out).
+$ node <scratchpad>/v8/harness5.mjs <worker> 7 sweep-<worker>.jsonl <118 ids>   (7 copies) ; node harness5.mjs 0 1 sweep-x.jsonl A635
+$ <scratchpad>/v8/spw.sh <copy> <ids>   (plantone + hw.mjs sp6.txt --run, 6 copies)
+
+# check 2 (gates): hook.mjs, handler.mjs outside the subagent and Now/Stop code, mapTool outside the guard and shell
+guard handler.mjs:30 [A47] (BROKEN_STATE: ternary test forced true: `files.length > 1` → `true`) — survived: ternary: wording of the corrupt-state deny (plural)
+guard handler.mjs:30 [A48] (BROKEN_STATE: ternary test forced false: `files.length > 1` → `false`) — survived: ternary, as A47
+guard handler.mjs:40 [A49] (deny: ternary test forced true: `typeof reason === 'string' && reason` → `true`) — survived: ternary: an empty reason — line() substitutes the crash reason
+guard handler.mjs:40 [A51] (deny: `&&` left part dropped: `typeof reason === 'string' && reason` → `(reason)`) — survived: equivalent (as re-run 3): line() substitutes the crash reason for a non-string reason
+guard handler.mjs:40 [A52] (deny: `&&` right part dropped: `typeof reason === 'string' && reason` → `(typeof reason === 'string')`) — survived: equivalent (as re-run 3): hook.mjs line() substitutes the crash reason for an empty reason
+guard handler.mjs:47 [A55] (projectDir: ternary test forced true: `str(input?.cwd)` → `true`) — survived: ternary (not a guard): `cwd` vs `workspaceRoot` — Grok sends both, equal (spike fixtures); only a payload with workspaceRoot alone changes
+guard handler.mjs:47 [A56] (projectDir: ternary test forced false: `str(input?.cwd)` → `false`) — survived: ternary, as A55
+guard handler.mjs:57 [A63] (dataDir: `||` right part dropped: `env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA || undefined` → `(env.GROK_PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA)`) — survived: equivalent (as re-run 3): `|| undefined` only turns an empty string into undefined; every caller tests for truth
+guard handler.mjs:163 [A93] (PreToolUse: ternary test forced true: `str(input.tool_name)` → `true`) — survived: ternary: `tool_name` vs `toolName` — Grok sends both (spike fixtures)
+guard handler.mjs:163 [A94] (PreToolUse: ternary test forced false: `str(input.tool_name)` → `false`) — survived: ternary, as A93
+guard handler.mjs:186 [A104] (brokenStateFiles: early exit removed: `!str(dir)` → `false`) — survived: equivalent (as re-run 3): brokenStateFiles() is called only after dataDir() is known set
+guard handler.mjs:211 [A105] (judgeCalls: ternary test forced true: `agentId` → `true`) — survived: ternary: `{agentId: undefined}` for a main session — the core tests agentId for truth (dispatch.mjs:177), equivalent
+guard handler.mjs:214 [A108] (judgeCalls: early exit removed: `!res.reason` → `false`) — survived: equivalent (as re-run 3): the call is denied either way; an empty joined reason becomes the crash reason in deny()
+guard handler.mjs:215 [A109] (judgeCalls: ternary test forced true: `r.unknown` → `true`) — survived: ternary: an unknown-tool note on every deny — wording only (the call is denied either way)
+guard handler.mjs:220 [A113] (judgeCalls: `&&` left part dropped: `typeof t === 'string' && t` → `(t)`) — survived: equivalent (as re-run 3): the core's context and notices are strings, and keepNotices/takeNotices filter again
+guard handler.mjs:220 [A114] (judgeCalls: `&&` right part dropped: `typeof t === 'string' && t` → `(typeof t === 'string')`) — survived: equivalent (as re-run 3), as A113
+guard handler.mjs:410 [A206] (handle: early exit removed: `!fn && QUIET_EVENTS.includes(event)` → `false`) — survived: equivalent (as re-run 3): a quiet event then throws as unknown; hook.mjs prints {} on quiet events either way
+guard handler.mjs:410 [A207] (handle: `&&` left part dropped: `!fn && QUIET_EVENTS.includes(event)` → `(QUIET_EVENTS.includes(event))`) — survived: equivalent (as re-run 3): no quiet event has a handler
+guard handler.mjs:410 [A208] (handle: `&&` right part dropped: `!fn && QUIET_EVENTS.includes(event)` → `(!fn)`) — survived: equivalent (as re-run 3): hook.mjs refuses an unknown event before handle() runs
+guard handler.mjs:411 [A209] (handle: early exit removed: `!fn` → `false`) — survived: equivalent (as re-run 3), as A208
+guard handler.mjs:413 [A210] (handle: early exit removed: `input === null || typeof input !== 'object' || Array.isArray(input)` → `false`) — survived: equivalent (as re-run 3): payloadOf() refuses a non-object on a guarded call first; elsewhere no cwd → {}
+guard handler.mjs:413 [A211] (handle: `||` left part dropped: `input === null || typeof input !== 'object' || Array.isArray(input)` → `(Array.isArray(input))`) — survived: equivalent (as re-run 3), as A210
+guard handler.mjs:413 [A212] (handle: `||` right part dropped: `input === null || typeof input !== 'object' || Array.isArray(input)` → `(input === null || typeof input !== 'object')`) — survived: equivalent (as re-run 3), as A210
+guard handler.mjs:413 [A213] (handle: `||` left part dropped: `input === null || typeof input !== 'object'` → `(typeof input !== 'object')`) — survived: equivalent (as re-run 3), as A210
+guard handler.mjs:413 [A214] (handle: `||` right part dropped: `input === null || typeof input !== 'object'` → `(input === null)`) — survived: equivalent (as re-run 3), as A210
+guard hook.mjs:31 [A6] (payloadOf: ternary test forced true: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `true`) — survived: ternary: a non-object payload passes payloadOf — handle() throws on it and the catch denies
+guard hook.mjs:31 [A8] (payloadOf: `&&` left part dropped: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `(!Array.isArray(v))`) — survived: equivalent (as re-run 3): handle() throws on a non-object payload and the catch denies a guarded call with the crash reason
+guard hook.mjs:31 [A9] (payloadOf: `&&` right part dropped: `v !== null && typeof v === 'object' && !Array.isArray(v)` → `(v !== null && typeof v === 'object')`) — survived: equivalent (as re-run 3), as A8
+guard hook.mjs:31 [A10] (payloadOf: `&&` left part dropped: `v !== null && typeof v === 'object'` → `(typeof v === 'object')`) — survived: equivalent (as re-run 3): for null the plant returns null instead of undefined; both falsy, the same bad-input deny runs
+guard hook.mjs:31 [A11] (payloadOf: `&&` right part dropped: `v !== null && typeof v === 'object'` → `(v !== null)`) — survived: equivalent (as re-run 3), as A8
+guard hook.mjs:54 [A24] (line: ternary test forced true: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `true`) — survived: ternary: line() reason test — every deny reaching it carries a reason (as A28)
+guard hook.mjs:54 [A26] (line: `&&` left part dropped: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `(out.reason)`) — survived: equivalent (as re-run 3), as A28
+guard hook.mjs:54 [A27] (line: `&&` right part dropped: `out?.decision === 'deny' && typeof out.reason === 'string' && out.reason` → `(out?.decision === 'deny' && typeof out.reason === 'string')`) — survived: equivalent (as re-run 3), as A28
+guard hook.mjs:54 [A28] (line: `&&` left part dropped: `out?.decision === 'deny' && typeof out.reason === 'string'` → `(typeof out.reason === 'string')`) — survived: equivalent (as re-run 3): every deny that reaches line() carries a non-empty string reason; handler deny() and hook failed() substitute the crash reason
+guard hook.mjs:54 [A29] (line: `&&` right part dropped: `out?.decision === 'deny' && typeof out.reason === 'string'` → `(out?.decision === 'deny')`) — survived: equivalent (as re-run 3), as A28
+guard hook.mjs:60 [A31] (line: ternary test forced true: `out && typeof out === 'object'` → `true`) — survived: ternary: handle() returns only objects
+guard hook.mjs:60 [A33] (line: `&&` left part dropped: `out && typeof out === 'object'` → `(typeof out === 'object')`) — survived: equivalent (as re-run 3): handle() returns only objects, so nothing else reaches line() on a non-gating event
+guard hook.mjs:60 [A34] (line: `&&` right part dropped: `out && typeof out === 'object'` → `(out)`) — survived: equivalent (as re-run 3), as A33
+guard hook.mjs:74 [M65] ((hand): answerOnce: done never set) — killed by `R5 the hook answers once: a second answer (the watchdog firing while the first is written) prints nothing (A35)` (re-run 5 killer run alone)
+guard hook.mjs:88 [M64] ((hand): finish: answerOnce not used (A35 shape)) — killed by `R6 the hook prints its answers through answerOnce, and nowhere else (M64)`
+guard hook.mjs:99 [A39] (main: `&&` right part dropped: `!payload && guarded(event, payload)` → `(!payload)`) — survived: equivalent (as re-run 3): on a non-gating event the early failure prints {} as the original does once the handler fails to parse
+guard hook.mjs:105 [A44] (main: ternary test forced true: `guarded(event, payload)` → `true`) — survived: ternary: a non-gating crash printed as a deny — line() prints {} for a deny on a non-gating event
+guard hook.mjs:105 [A45] (main: ternary test forced false: `guarded(event, payload)` → `false`) — survived: ternary: a gating crash returned as {} — line() turns a non-allow on a gating call into the crash deny
+guard hook.mjs:111 [A46] (isEntry: early exit removed: `!process.argv[1]` → `false`) — survived: equivalent: process.argv[1] is always set when node runs hook.mjs as a script; under import, the path compare that follows still answers false
+guard map.mjs:148 [A256] (strings: `&&` right part dropped: `value !== null && typeof value === 'object'` → `(value !== null)`) — survived: equivalent: strings() on a number or boolean: Object.values() of it is empty, so nothing is collected either way
+guard map.mjs:649 [A575] (shell: `&&` right part dropped: `str(r.normalized) && r.normalized !== command` → `(str(r.normalized))`) — survived: equivalent: when the normalized line equals the line, the plant judges the same Bash call twice (same answer)
+guard map.mjs:694 [A599] (mapTool: `||` left part dropped: `!isObj(input) || !str(input.command)` → `(!str(input.command))`) — survived: equivalent: a non-object input has no string `command` (arrays and strings carry none), so `!str(input.command)` alone still refuses it
+guard map.mjs:726 [A634] (mapTool: ternary test forced false: `typeof input === 'string'` → `false`) — survived: ternary: patch text from a string input dropped — a string input then fails parsePatch and is denied
+guard map.mjs:726 [A635] (mapTool: ternary test forced true: `isObj(input)` → `true`) — survived: ternary: a non-object patch input read as one — first() over a string/array finds no key, parsePatch denies
+guard map.mjs:734 [A640] (mapTool: `&&` right part dropped: `f.op === 'add' && p === f.path` → `(f.op === 'add')`) — survived: equivalent: an `Add File` has no `Move to`, so p is always f.path for op add
+guard map.mjs:758 [A650] (mapTool: ternary test forced true: `isObj(input)` → `true`) — killed by `R4 check 2 mapping edges: patches, hashline, spawn, unknown tools` (re-run 5 killer run alone)
+
+summary: 51 plants (34 guards, 17 ternaries) · killed 3 · gap 0 · equivalent 32 · ternary survivors 16 (not guards; listed) · every plant reverted: true
+
+M64 note: the plant is killed only by R6's source-text assertion (`const finish = answerOnce(out => process.stdout.write(` and one `process.stdout.write(`); the R6 behaviour half (JBIT_HOOK_WATCHDOG_MS 1/30/60 → one line) passes with M64 planted (6/6 runs one line, by hand in a copy). A race with no input found; lets no call through (Grok reads the first line).

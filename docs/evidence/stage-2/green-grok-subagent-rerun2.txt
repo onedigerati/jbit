@@ -1,0 +1,143 @@
+$ node --test hosts/grok/hook.test.mjs   (after reverting the red plant: cp <copy> hosts/grok/handler.mjs)
+$ cmp <copy> hosts/grok/handler.mjs
+cmp exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+status matches
+
+$ node --test hosts/grok/hook.test.mjs
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 14 - autopilot: an outward command is denied in the main session
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 19 - \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 20 - \#\# Now: the approving prompt's first PostToolUse no longer says held
+ok 21 - \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 28 - S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+ok 29 - S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+ok 30 - S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+ok 31 - S2: the guard compares paths in any letter case
+ok 32 - S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+ok 33 - S4: a call whose input Grok cut short is refused unless the tool is read-only
+ok 34 - C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+ok 35 - C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+ok 36 - C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+ok 37 - C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+ok 38 - C7: capability.json names Grok's skill form
+ok 39 - verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+ok 40 - verify: bad calls are denied with their own reasons
+ok 41 - verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+ok 42 - verify: a linked child's call with no subagent marks is still judged in the parent's session
+ok 43 - verify: a chain of subagents deeper than the hook follows is judged strictly
+ok 44 - verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+ok 45 - R2 A: any command whose word could reach a protected place is refused; read-only commands are not
+ok 46 - R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused
+ok 47 - R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)
+ok 48 - R2 D: git pointed at a protected place through its environment is refused
+ok 49 - R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold
+ok 50 - R2 F: ordinary commands are not refused; an unset variable where a path goes still is
+ok 51 - R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command
+ok 52 - R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call
+ok 53 - R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks
+ok 54 - R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script
+# tests 54
+# pass 54
+# fail 0
+exit 0
+
+# guards, one plant each, run in a byte-identical copy of the repo (8 copies in parallel; hosts/grok/*.mjs compared with the builder's before every plant, restored and compared after): node --test hosts/grok/hook.test.mjs, then hosts/parity/grok.test.mjs for a survivor
+# 38 plants: 19 killed, 11 survived with an exposing input (gap), 8 survived as equivalent
+guard handler.mjs:60 (sessionOf: `sessionId` fallback dropped) — survived: gap, payloads carrying only camelCase `sessionId`/`subagentId`: a linked child's spawn under a lean plan is no longer refused as an agent's (probe P64)
+guard handler.mjs:67 (inSubagent: `agent_type` part dropped) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:68 (inSubagent: `subagentType` part dropped) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:68 (inSubagent: transcript part dropped) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:69 (inSubagent: `transcript_path` key dropped) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:69 (inSubagent: `transcriptPath` key dropped) — killed by `C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's`
+guard handler.mjs:81 (isMain: `=== true` loosened to any truthy) — survived: equivalent, `main` is only ever stored as true
+guard handler.mjs:91 (parentOf: `str(p)` loop part dropped) — survived: equivalent, `parent` is only ever stored as a non-empty string (SubagentStart checks it)
+guard handler.mjs:91 (parentOf: depth limit part dropped) — killed by `verify: a chain of subagents deeper than the hook follows is judged strictly`
+guard handler.mjs:91 (parentOf: cycle part dropped) — survived: equivalent, the depth limit ends a cycle, and no session in a cycle is a main one (probe P73)
+guard handler.mjs:94 (parentOf: first parent returned whether main or not) — killed by `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through` (+1 more)
+guard handler.mjs:112 (sessionFor: main early return removed) — survived: gap (stricter), a session the user prompted whose later call carries `agent_type`: its `git push` under an unarmed plan is judged strictly and denied (probe P75)
+guard handler.mjs:113 (sessionFor: main-mark `!inSubagent` part dropped) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed` (+3 more)
+guard handler.mjs:113 (sessionFor: main-mark `!parent` part dropped) — killed by `verify: a linked child's call with no subagent marks is still judged in the parent's session`
+guard handler.mjs:113 (sessionFor: main-mark `!subagent` part dropped) — killed by `R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks`
+guard handler.mjs:118 (sessionFor: subagent mark not set) — killed by `R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks`
+guard handler.mjs:121 (sessionFor: linked child judged without agentId) — killed by `verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)`
+guard handler.mjs:122 (sessionFor: unlinked child judged in its own session) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed` (+4 more)
+guard handler.mjs:124 (sessionFor strict: not armed) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed` (+4 more)
+guard handler.mjs:125 (sessionFor strict: not attended) — survived: equivalent, an armed session with no level set is attended by default (probe P83/84)
+guard handler.mjs:126 (sessionFor strict: approvals not cleared) — survived: equivalent, the strict session is fresh: nothing else writes `cleared` there, and a subagent's prompt is skipped (probe P83/84)
+guard handler.mjs:192 (judgeCalls: agentId not passed to the core) — killed by `verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)`
+guard handler.mjs:196 (judgeCalls: STRICT note dropped) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed` (+4 more)
+guard handler.mjs:248 (UserPromptSubmit: subagent prompt skip removed) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing` (+1 more)
+guard handler.mjs:284 (PostToolUse: `isMain ||` part dropped) — survived: gap, a main session's PostToolUse carrying `agent_type` no longer gets `## Now` (probe P88; check 4 behaviour)
+guard handler.mjs:284 (PostToolUse: `!inSubagent` part dropped) — survived: gap, an unlinked child whose first events are `read_file` (allowed before sessionFor runs) and a PostToolUse with `agent_type` is marked main; its held `write` is then allowed (probe P89)
+guard handler.mjs:284 (PostToolUse: `!parent` part dropped) — survived: gap, a linked child whose first event is a PostToolUse without subagent marks is marked main; its held `write` is then allowed (probe P90)
+guard handler.mjs:284 (PostToolUse: `!subagent` part dropped) — killed by `R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks`
+guard handler.mjs:303 (SubagentStart: no-project/data return removed) — survived: gap, a SubagentStart with an unusable `cwd` links the child anyway, so it is judged in the parent instead of strictly (probe P92)
+guard handler.mjs:307 (SubagentStart: `!str(child)` part dropped) — survived: gap (stricter), a SubagentStart with no child id from a session not seen yet links that session to itself; its own `git push` is then judged strictly (probe P93b)
+guard handler.mjs:307 (SubagentStart: `child === parent` part dropped) — survived: gap (stricter), a SubagentStart naming its own session as the child before that session's first prompt: the session is then judged strictly (probe P94)
+guard handler.mjs:307 (SubagentStart: `parent === 'unknown'` part dropped) — survived: gap, with no session id on the prompt and SubagentStart, the child is linked to the `unknown` session and judged there instead of strictly (probe P95)
+guard handler.mjs:306 (SubagentStart: `subagentId` fallback dropped) — survived: gap (stricter), a SubagentStart carrying only `subagentId` links nothing: the child is judged strictly and the parent's approval doesn't reach it (probe P96)
+guard handler.mjs:310 (SubagentStart: first-link-stands part dropped) — killed by `verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)`
+guard handler.mjs:310 (SubagentStart: `!isMain` part dropped) — survived: equivalent, sessionFor and PostToolUse read `main` first, so a parent recorded on a main session is never followed (probe P98)
+guard handler.mjs:320 (Stop: subagent skip removed) — survived: equivalent, a child's session is never armed (its prompts are skipped), so stopWith answers {} (probe P99)
+guard handler.mjs:320 (Stop: subagent skip `!isMain` part dropped) — survived: gap, a main session's Stop carrying `agent_type` no longer continues autopilot (probe P100; check 4 behaviour)
+guard handler.mjs:320 (Stop: subagent skip `inSubagent` part dropped) — survived: equivalent, every main session is marked main by its UserPromptSubmit before its Stop (probe P101)

@@ -1,0 +1,41 @@
+$ rsync -a --exclude=.git <repo>/ <scratchpad>/v7/wd/ && diff -rq <repo>/hosts <copy>/hosts && diff -rq <repo>/plugins <copy>/plugins
+exit 0
+
+$ (in the copy) node hosts/build.mjs grok   (rebuild the package from its sources)
+grok: wrote 0, removed 0, unchanged 32 (plugins/jbit-grok, docs/hosts.md)
+exit 0
+$ diff -r <repo>/plugins/jbit-grok <copy>/plugins/jbit-grok
+exit 0 (0: identical)
+
+$ node hosts/build.mjs grok --check
+grok: up to date (32 files)
+exit 0
+
+$ echo "stale line" >> plugins/jbit-grok/rules/jbit.md && node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/rules/jbit.md
+exit 1
+$ cmp restored rules/jbit.md: same
+
+$ (hooks.json: the first "failClosed": true -> false) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/hooks/hooks.json
+exit 1
+$ cmp restored hooks.json: same
+
+$ (source changed: the strict folder name in hosts/grok/handler.mjs edited, package not rebuilt) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/GENERATED.json
+differs: plugins/jbit-grok/scripts/handler.mjs
+exit 1
+$ cmp restored handler.mjs: same
+
+$ (generated plugins/jbit-grok/scripts/hook.mjs edited by hand: answerOnce dropped) node hosts/build.mjs grok --check
+drift: plugins/jbit-grok or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs grok
+differs: plugins/jbit-grok/scripts/hook.mjs
+exit 1
+$ cmp restored scripts/hook.mjs: same
+
+$ node hosts/build.mjs grok --check   (after every restore)
+grok: up to date (32 files)
+exit 0

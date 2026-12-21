@@ -1,0 +1,82 @@
+$ node --test hosts/grok/hook.test.mjs   (after the red plant was reverted)
+$ cmp <copy outside the repo>/map.mjs hosts/grok/map.mjs
+exit 0 (identical)
+
+# tests 89
+# pass 89
+# fail 0
+# cancelled 0
+exit 0
+
+$ git status --short -- . ':!docs/evidence'   (before the plant)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after the revert)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? docs/research/grok-sandbox-2026-12.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+status matches
+
+## Guards (re-run 6). Since re-run 5 only shellwords.mjs changed in code (heredocDelim(), the unreadable-delimiter flag, `(( … ))` closed by `))`); hook.mjs, handler.mjs and map.mjs are byte-identical to re-run 5's copies, and hook.test.mjs gained R6 tests. Swept here, each plant alone in a byte-identical copy (rsync, .git and docs/evidence left out), `node --test hosts/grok/hook.test.mjs` then `node --test hosts/parity/grok.test.mjs` if that passed (re-run 5's killer test alone first where it had one), file copied back and compared: (1) every re-run 5 survivor of checks 2, 5, 6 and the unknown-tool guard (80 plants, by file, function and label), (2) every AST plant (each `if` that exits, each part of each `||`/`&&`, each ternary) on shellwords.mjs's changed lines 58–103, 128–137, 246–256 (29), (3) hand plants M64/M65 (answerOnce) and M66–M79 for the new code. Plants re-run 5 killed in unchanged code stay killed (same code, tests only added); their lines are in the re-run 5 files.
+Shell survivors probed by the 162-case shell probe (sp6.txt: the 54 earlier cases, v5-variants, v5-variants2, m72, the 43+6+10 re-run 6 variants, 7 exposure cases), run through the planted hook and, for each allowed case, by bash in a scratch HOME (sp-<id>.out vs sp6-base.out).
+$ node <scratchpad>/v8/harness5.mjs <worker> 7 sweep-<worker>.jsonl <118 ids>   (7 copies) ; node harness5.mjs 0 1 sweep-x.jsonl A635
+$ <scratchpad>/v8/spw.sh <copy> <ids>   (plantone + hw.mjs sp6.txt --run, 6 copies)
+
+# check 5 (write/search_replace guard): re-run 5 survivors (map.mjs unchanged)
+guard map.mjs:72 [A227] (trim: ternary test forced true: `p.length > 1` → `true`) — survived: ternary: trim on a one-character path — only `/`, equivalent
+guard map.mjs:72 [A228] (trim: ternary test forced false: `p.length > 1` → `false`) — survived: ternary, as A227
+guard map.mjs:76 [A229] (spellings: early exit removed: `!str(dir) || !isAbsolute(dir)` → `false`) — survived: not a real gap (input Grok does not send): stricter only — GROK_PLUGIN_DATA=pd (relative) makes `write /pd/x` denied with the plant (g5x.out); Grok sets an absolute GROK_PLUGIN_DATA (spike fixtures)
+guard map.mjs:76 [A231] (spellings: `||` right part dropped: `!str(dir) || !isAbsolute(dir)` → `(!str(dir))`) — survived: not a real gap, as A229
+guard map.mjs:77 [M17] ((hand): spellings: set value dropped (real path only)) — survived: equivalent for the battery (no answer changes): the folders as set and their real paths coincide unless a set value is itself a symlink, which setup D (pdlink) covers through the real path
+guard map.mjs:82 [M18] ((hand): IN_ANY_GROK: one slash only) — survived: equivalent: the path is normalized first, so `//` never survives to the regex
+guard map.mjs:89 [A232] (protectedPath: early exit removed: `!str(path)` → `false`) — survived: equivalent (as re-run 3): every caller passes a non-empty string
+guard map.mjs:90 [M10] ((hand): protectedPath: path not normalized) — survived: equivalent: every path reaching protectedPath on these tools comes from resolved(), already normalized (no battery answer changes)
+guard map.mjs:93 [A235] (protectedPath: `&&` left part dropped: `p.startsWith(`${home}/`) && new RegExp(`^(?:${INSIDE})`).test(p.slice(home.length + 1).rep` → `(new RegExp(`^(?:${INSIDE})`).test(p.slice(home.length + 1).`) — killed by `R6 the guard's boundary with GROK_HOME set: a folder beside it and its `rules/` are written as usual (A235, A236)`
+guard map.mjs:93 [A236] (protectedPath: `&&` right part dropped: `p.startsWith(`${home}/`) && new RegExp(`^(?:${INSIDE})`).test(p.slice(home.length + 1).rep` → `(p.startsWith(`${home}/`))`) — killed by `R6 the guard's boundary with GROK_HOME set: a folder beside it and its `rules/` are written as usual (A235, A236)`
+guard map.mjs:690 [A593] (at: `&&` left part dropped: `str(resolvedPath) && isAbsolute(resolvedPath) && protectedPath(resolved(resolvedPath, '/')` → `(protectedPath(resolved(resolvedPath, '/') ?? resolvedPath, `) — survived: not a real gap (input Grok does not send): stricter only — a relative resolvedPath is judged with the plant (415 battery answers); Grok sends absolute ones (spike fixtures)
+guard map.mjs:690 [A596] (at: `&&` right part dropped: `str(resolvedPath) && isAbsolute(resolvedPath)` → `(str(resolvedPath))`) — survived: not a real gap, as A593
+guard map.mjs:707 [M30] ((hand): write/edit: target key `path` not read) — survived: not a real gap (input Grok does not send): stricter only — `write {path: …}` (no file_path) becomes unreadable and is denied with the plant (358 stricter); Grok sends file_path (spike PreToolUse-write/edit)
+
+summary: 13 plants (11 guards, 2 ternaries) · killed 2 · gap 0 · equivalent 9 · ternary survivors 2 (not guards; listed) · every plant reverted: true
+
+# outside check 5's wording (unknown tools: namesProtected, inRoots), for the record
+guard map.mjs:655 [A576] (inRoots: `&&` left part dropped: `p.length >= r.length && r.every((x, k) => x === p[k])` → `(r.every((x, k) => x === p[k]))`) — survived: equivalent: p[k] past p's end is undefined, so a shorter p never matches every segment
+guard map.mjs:669 [A578] (namesProtected: early exit removed: `!p || WINDOWS.test(p)` → `false`) — survived: not probed beyond the write battery (unknown tools only; outside check 5): Windows-style words are resolved instead of skipped
+guard map.mjs:669 [A579] (namesProtected: `||` left part dropped: `!p || WINDOWS.test(p)` → `(WINDOWS.test(p))`) — survived: equivalent (as re-run 3)
+guard map.mjs:669 [A580] (namesProtected: `||` right part dropped: `!p || WINDOWS.test(p)` → `(!p)`) — survived: as A578
+guard map.mjs:671 [A582] (namesProtected: `&&` left part dropped: `at && (protectedPath(at, guard) || inRoots(at, guard) || /\/\.grok\/*$/i.test(at))` → `(protectedPath(at, guard) || inRoots(at, guard) || /\/\.grok`) — survived: not probed (unknown tools only): with no resolved path inRoots(undefined) throws, which the hook turns into a deny
+
+summary: 5 plants (5 guards, 0 ternaries) · killed 0 · gap 0 · equivalent 5 · ternary survivors 0 (not guards; listed) · every plant reverted: true

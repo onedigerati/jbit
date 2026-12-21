@@ -1,0 +1,26 @@
+$ node -e (inspect generated plugins/jbit-grok: manifest, hooks.json matchers/failClosed/timeout, rules, skills, capture script)
+manifest name: jbit-grok version: 2.4.0 skills: ./skills/
+PostToolUse no matcher type=command timeout=30 failClosed=false
+PreToolUse no matcher type=command timeout=30 failClosed=true
+Stop no matcher type=command timeout=30 failClosed=false
+SubagentStart no matcher type=command timeout=30 failClosed=false
+UserPromptSubmit no matcher type=command timeout=30 failClosed=false
+rules names docs/PLAN.md: true CLAUDE.md: true
+skills: approve,autopilot,charter,fix,plan,resume,review,stage,verify
+verify scripts: capture.mjs,report.mjs
+exit 0
+
+# which events can deny, from hosts/grok/handler.mjs and hook.mjs
+hosts/grok/hook.mjs:22:const deny = reason => ({ decision: 'deny', reason })
+hosts/grok/hook.mjs:41:  if (guarded(event, payload)) return deny(message)
+hosts/grok/hook.mjs:51:    return `${JSON.stringify(deny(reason))}\n`
+hosts/grok/hook.mjs:75:  const failed = reason => finish(deny(reason ?? CRASH))
+hosts/grok/hook.mjs:90:    finish(err?.code === 'JBIT_NODE' ? nodeTooOld(event, payload, err.message) : guarded(event, payload) ? deny(CRASH) : {})
+hosts/grok/handler.mjs:36:export const deny = reason => ({ decision: 'deny', reason: typeof reason === 'string' && reason ? reason : CRASH })
+hosts/grok/handler.mjs:137:  if (!str(tool)) return deny(NO_TOOL)
+hosts/grok/handler.mjs:140:  if (r.kind === 'deny') return deny(r.reason)
+hosts/grok/handler.mjs:141:  if (!project) return deny(NO_PROJECT(tool))
+hosts/grok/handler.mjs:142:  if (!dataDir()) return deny(NO_DATA(tool))
+hosts/grok/handler.mjs:149:      if (!res.reason) return deny(CRASH)
+hosts/grok/handler.mjs:150:      return deny([res.reason, r.unknown ? UNKNOWN_NOTE(r.unknown) : '', strict ? STRICT : ''].filter(Boolean).join('\n\n'))
+hosts/grok/handler.mjs:277:  return { decision: 'block', reason: text.length > CONTEXT_LIMIT ? `${text.slice(0, CONTEXT_LIMIT - 1)}…` : text }

@@ -1,0 +1,1012 @@
+# Re-run 4 scripts and case files (scratchpad copies; paths masked)
+
+===== gen.mjs
+// Re-run 4 plants: an AST pass (acorn) over hosts/grok/*.mjs — every `if` that returns/throws/continues/breaks (test made
+// false), each part of every `||`/`&&` (reduced to the other part), each ternary test (true, then false) — classed by check.
+// The shell parser (shellwords.mjs, judgeShell and its helpers) is check 6's best-effort guard: generated as SH, not run.
+import { readFileSync, writeFileSync } from 'node:fs'
+import * as acorn from './acorn.mjs'
+const V = new URL('.', import.meta.url).pathname
+const FILES = ['hook.mjs', 'handler.mjs', 'map.mjs', 'shellwords.mjs']
+const G = 'grok-gates', SA = 'grok-subagent', GU = 'grok-guard', N = 'now-stop', SB = 'sandbox-notice', SH = 'shell', UK = 'unknown-guard'
+const handlerSA = new Set(['sessionOf', 'inSubagent', 'isMain', 'parentOf', 'sessionFor', 'seenAsSubagent', 'SubagentStart', 'core'])
+const handlerN = new Set(['Stop', 'stopWith', 'claimOnce', 'dropMarks', 'composed', 'takeNotices', 'keepNotices', 'isSection', 'supersedes', 'UserPromptSubmit', 'PostToolUse'])
+const mapSH = new Set(['judgeShell', 'envVars', 'sensitive', 'substitution', 'replaced', 'flat', 'valueOf', 'candidates', 'intoFolder', 'lastSegment', 'ownScript', 'rootsOf', 'gitSub', 'grokSub', 'grokConfigCommand', 'writesProtected', 'render', 'shq', 'isAbove', 'sameSegs', 'literalReaches', 'patternReaches', 'reaches', 'assigned', 'hereText', 'text'])
+const mapGU = new Set(['guardOf', 'protectedPath', 'spellings', 'resolved', 'trim', 'homeExpanded', 'pick'])
+function checkOf(file, fn, line) {
+  if (file === 'hook.mjs') return G
+  if (file === 'shellwords.mjs') return SH
+  if (file === 'handler.mjs') {
+    if (fn === 'handle' && line === 410) return SA
+    if (fn === 'UserPromptSubmit' && line === 262) return SA
+    if (fn === 'sandboxNotice') return SB
+    if (fn === 'PostToolUse' && line >= 306 && line <= 308) return SB
+    if (handlerSA.has(fn)) return SA
+    if (handlerN.has(fn)) return N
+    return G
+  }
+  if (mapSH.has(fn)) return SH
+  if (mapGU.has(fn)) return GU
+  if (fn === 'namesProtected' || fn === 'inRoots') return UK
+  if (fn === 'mapTool' || fn === 'at') {
+    if (line >= 684 && line <= 692) return GU
+    if (line >= 695 && line <= 704) return SH
+    if (line === 709 || line === 710 || line === 732 || line === 733) return GU
+    if (line === 754) return UK
+    return G
+  }
+  return G
+}
+const out = []
+for (const file of FILES) {
+  const src = readFileSync(`${V}/grok-orig/${file}`, 'utf8')
+  const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'module', locations: true })
+  const lineOf = pos => src.slice(0, pos).split('\n').length
+  const walk = (node, fn) => {
+    if (!node || typeof node.type !== 'string') return
+    let name = fn
+    if (node.type === 'FunctionDeclaration' && node.id) name = node.id.name
+    if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier' && node.init && /Function/.test(node.init.type)) name = node.id.name
+    if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier' && !fn) name = node.id.name
+    const add = (start, end, repl, kind) => {
+      const line = lineOf(start)
+      const label = `${kind}: \`${src.slice(start, end).replace(/\s+/g, ' ').slice(0, 90)}\` → \`${repl.replace(/\s+/g, ' ').slice(0, 60)}\``
+      out.push({ check: checkOf(file, name, line), file, line, fn: name ?? '(top)', label, start, end, repl })
+    }
+    if (node.type === 'IfStatement') {
+      const c = node.consequent
+      const exits = s => s && (/^(Return|Throw|Continue|Break)Statement$/.test(s.type) || (s.type === 'BlockStatement' && s.body.some(x => /^(Return|Throw|Continue|Break)Statement$/.test(x.type))))
+      if (exits(c)) add(node.test.start, node.test.end, 'false', 'early exit removed')
+    }
+    if (node.type === 'LogicalExpression' && (node.operator === '||' || node.operator === '&&')) {
+      const L = src.slice(node.left.start, node.left.end), R = src.slice(node.right.start, node.right.end)
+      add(node.start, node.end, `(${R})`, `\`${node.operator}\` left part dropped`)
+      add(node.start, node.end, `(${L})`, `\`${node.operator}\` right part dropped`)
+    }
+    if (node.type === 'ConditionalExpression') {
+      add(node.test.start, node.test.end, 'true', 'ternary test forced true')
+      add(node.test.start, node.test.end, 'false', 'ternary test forced false')
+    }
+    for (const k of Object.keys(node)) {
+      if (k === 'loc') continue
+      const v = node[k]
+      if (Array.isArray(v)) v.forEach(x => walk(x, name))
+      else if (v && typeof v.type === 'string') walk(v, name)
+    }
+  }
+  walk(ast, undefined)
+}
+out.forEach((p, i) => (p.id = `A${i}`))
+writeFileSync(`${V}/plants-auto.json`, JSON.stringify(out, null, 1))
+const by = {}
+for (const p of out) by[p.check] = (by[p.check] ?? 0) + 1
+console.log(out.length, by)
+
+===== manual.mjs
+// Re-run 4 hand plants: guards the AST pass can't see (regex alternatives, list entries, state marks). Each removes one.
+const R = String.raw
+const G = 'grok-gates', SA = 'grok-subagent', GU = 'grok-guard', SB = 'sandbox-notice'
+const p = (check, file, label, find, repl) => ({ check, file, label, find, repl })
+const INS = R`const INSIDE = '(?:config\\.toml|auth\\.json|managed_config\\.(?:toml|lock)|requirements\\.toml|\\.config-init\\.lock)[^/]*$|(?:installed-plugins|plugin-data)(?:/|$)'`
+export default [
+  ...[R`config\\.toml|`, R`|auth\\.json`, R`|managed_config\\.(?:toml|lock)`, R`|requirements\\.toml`, R`|\\.config-init\\.lock`, R`installed-plugins|`, R`|plugin-data`, R`[^/]*$`].map(part => p(GU, 'map.mjs', `INSIDE: \`${part}\` dropped`, INS, INS.replace(part, part === R`[^/]*$` ? '$' : ''))),
+  p(GU, 'map.mjs', 'protectedPath: IN_ANY_GROK check removed', `  if (IN_ANY_GROK.test(p)) return true\n`, ''),
+  p(GU, 'map.mjs', 'protectedPath: path not lower-cased', `const p = posix.normalize(path).toLowerCase()`, `const p = posix.normalize(path)`),
+  p(GU, 'map.mjs', 'protectedPath: path not normalized', `const p = posix.normalize(path).toLowerCase()`, `const p = path.toLowerCase()`),
+  p(GU, 'map.mjs', 'protectedPath: GROK_HOME spellings not lower-cased', `spellings(guard.grokHome).map(h => h.toLowerCase())`, `spellings(guard.grokHome)`),
+  p(GU, 'map.mjs', 'protectedPath: plugin folders not lower-cased', `...spellings(guard.pluginRoot)].map(d => d.toLowerCase())`, `...spellings(guard.pluginRoot)]`),
+  p(GU, 'map.mjs', 'protectedPath: plugin data folder dropped', `return [...spellings(guard.pluginData), ...spellings(guard.pluginRoot)]`, `return [...spellings(guard.pluginRoot)]`),
+  p(GU, 'map.mjs', 'protectedPath: plugin root folder dropped', `return [...spellings(guard.pluginData), ...spellings(guard.pluginRoot)]`, `return [...spellings(guard.pluginData)]`),
+  p(GU, 'map.mjs', 'protectedPath: data folder only as a prefix, not itself', `.some(d => p === d || p.startsWith(\`\${d}/\`))`, `.some(d => p.startsWith(\`\${d}/\`))`),
+  p(GU, 'map.mjs', 'spellings: real path dropped', `[dir, resolved(dir, '/')].filter(str)`, `[dir].filter(str)`),
+  p(GU, 'map.mjs', 'spellings: set value dropped (real path only)', `[dir, resolved(dir, '/')].filter(str)`, `[resolved(dir, '/')].filter(str)`),
+  p(GU, 'map.mjs', 'IN_ANY_GROK: one slash only', 'new RegExp(`/\\\\.grok/+(?:', 'new RegExp(`/\\\\.grok/(?:'),
+  p(GU, 'map.mjs', 'guardOf: GROK_HOME not read', `grokHome: pick('GROK_HOME'),`, `grokHome: undefined,`),
+  p(GU, 'map.mjs', 'guardOf: GROK_PLUGIN_DATA not read', `pluginData: pick('GROK_PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'),`, `pluginData: pick('CLAUDE_PLUGIN_DATA'),`),
+  p(GU, 'map.mjs', 'guardOf: CLAUDE_PLUGIN_DATA not read', `pluginData: pick('GROK_PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'),`, `pluginData: pick('GROK_PLUGIN_DATA'),`),
+  p(GU, 'map.mjs', 'guardOf: GROK_PLUGIN_ROOT not read', `pluginRoot: pick('GROK_PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT'),`, `pluginRoot: pick('CLAUDE_PLUGIN_ROOT'),`),
+  p(GU, 'map.mjs', 'guardOf: CLAUDE_PLUGIN_ROOT not read', `pluginRoot: pick('GROK_PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT'),`, `pluginRoot: pick('GROK_PLUGIN_ROOT'),`),
+  p(GU, 'map.mjs', 'homeExpanded: `~` dropped', R`p.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, trim(home))`, R`p.replace(/^(?:\$HOME|\$\{HOME\})(?=\/|$)/, trim(home))`),
+  p(GU, 'map.mjs', 'homeExpanded: `$HOME` dropped', R`p.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, trim(home))`, R`p.replace(/^(?:~|\$\{HOME\})(?=\/|$)/, trim(home))`),
+  p(GU, 'map.mjs', 'homeExpanded: `${HOME}` dropped', R`p.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, trim(home))`, R`p.replace(/^(?:~|\$HOME)(?=\/|$)/, trim(home))`),
+  p(GU, 'map.mjs', 'at: ~ not expanded', `const path = resolved(homeExpanded(p, guard.home), root)`, `const path = resolved(p, root)`),
+  p(GU, 'map.mjs', 'at: resolvedPath not read through symlinks', `protectedPath(resolved(resolvedPath, '/') ?? resolvedPath, guard)`, `protectedPath(resolvedPath, guard)`),
+  p(GU, 'map.mjs', 'apply_patch: move target not checked', `for (const p of [f.path, f.moveTo].filter(str)) {`, `for (const p of [f.path].filter(str)) {`),
+  p(GU, 'map.mjs', 'write/edit: target key `path` not read', `first(input, ['file_path', 'path', 'target_file', 'filePath'])`, `first(input, ['file_path', 'target_file', 'filePath'])`),
+  p(GU, 'handler.mjs', 'PreToolUse: resolvedPath not passed', `{ resolvedPath: input.resolvedPath }`, `{}`),
+  // check 3
+  p(SA, 'handler.mjs', 'seenAsSubagent: mark not recorded', `    if (!(await c.host.get('subagent'))) await c.host.set('subagent', true)\n`, ''),
+  p(SA, 'handler.mjs', 'handle: marks not recorded before the event (N1/N2 fix)', `  if (event !== 'SubagentStart' && project && dataDir() && inSubagent(input)) await seenAsSubagent(await core(input, project), input)\n`, ''),
+  p(SA, 'handler.mjs', 'handle: SubagentStart not excluded from marking', `if (event !== 'SubagentStart' && project && dataDir() && inSubagent(input))`, `if (project && dataDir() && inSubagent(input))`),
+  p(SA, 'handler.mjs', 'sessionFor: strict judge not armed', `  await $.state.set({ plugin: 'jbit', key: 'armed' }, true)\n`, ''),
+  p(SA, 'handler.mjs', 'sessionFor: strict judge attended not forced', `  await $.state.set({ plugin: 'jbit', key: 'unattended' }, 'off')\n`, ''),
+  p(SA, 'handler.mjs', "sessionFor: strict judge's cleared stages not reset", `  await $.state.set({ plugin: 'jbit', key: 'cleared' }, [])\n`, ''),
+  p(SA, 'handler.mjs', 'sessionFor: strict judge reuses the child session', '  const judge = await core(input, project, `strict-${agentId}`)', '  const judge = mine'),
+  p(SA, 'handler.mjs', 'sessionFor: unmarked session not recorded main', `    await mine.host.set('main', true)\n    return { mine, judge: mine }\n  }\n  const agentId`, `    return { mine, judge: mine }\n  }\n  const agentId`),
+  p(SA, 'handler.mjs', 'UserPromptSubmit: main not recorded', `  await c.host.set('main', true)\n  // a new prompt`, `  // a new prompt`),
+  p(SA, 'handler.mjs', 'inSubagent: transcript regex no longer requires subagents/', R`/\/agent-transcripts\/[^/]+\/subagents\//`, R`/\/agent-transcripts\//`),
+  p(SA, 'handler.mjs', 'inSubagent: transcript paths ignored', `[input.transcript_path, input.transcriptPath].some(`, `[].some(`),
+  p(SA, 'handler.mjs', 'inSubagent: camelCase transcriptPath ignored', `[input.transcript_path, input.transcriptPath].some(`, `[input.transcript_path].some(`),
+  p(SA, 'handler.mjs', 'judgeCalls: agentId not passed', `...(agentId ? { agentId } : {})`, `...{}`),
+  p(SA, 'handler.mjs', 'SubagentStart: first link no longer stands', `  if (!str(await c.host.get('parent'))) await c.host.set('parent', parent)`, `  await c.host.set('parent', parent)`),
+  p(SA, 'handler.mjs', 'parentOf: chain not followed past the first parent', `    p = await c.host.get('parent')\n`, `    p = undefined\n`),
+  p(SA, 'handler.mjs', 'isMain: any truthy value counts', `return (await c.host.get('main')) === true`, `return !!(await c.host.get('main'))`),
+  // check 6 (b): the notice
+  p(SB, 'handler.mjs', 'sandboxNotice: never a notice', `  if (platform === 'linux' && CONFINING.has(profile)) return ''\n`, `  return ''\n`),
+  p(SB, 'handler.mjs', 'PostToolUse: notice not delivered', `    if (notice && claimOnce(dataDir(), 'sandbox', session)) parts.push(notice)\n`, ''),
+  p(SB, 'handler.mjs', 'PostToolUse: notice not once per session', `if (notice && claimOnce(dataDir(), 'sandbox', session)) parts.push(notice)`, `if (notice) parts.push(notice)`),
+  ...['workspace', 'read-only', 'strict', 'minimal'].map(w => p(SB, 'handler.mjs', `CONFINING: \`${w}\` dropped`, `new Set(['workspace', 'read-only', 'strict', 'minimal'])`, `new Set(${JSON.stringify(['workspace', 'read-only', 'strict', 'minimal'].filter(x => x !== w)).replace(/"/g, "'")})`)),
+  p(SB, 'handler.mjs', 'CONFINING: `off` added (sandbox off counts as confining)', `new Set(['workspace', 'read-only', 'strict', 'minimal'])`, `new Set(['workspace', 'read-only', 'strict', 'minimal', 'off'])`),
+  p(SB, 'handler.mjs', 'CONFINING: `danger-full-access`/custom added', `new Set(['workspace', 'read-only', 'strict', 'minimal'])`, `new Set(['workspace', 'read-only', 'strict', 'minimal', 'custom'])`),
+  p(SB, 'handler.mjs', 'sandboxNotice: platform not checked', `if (platform === 'linux' && CONFINING.has(profile)) return ''`, `if (CONFINING.has(profile)) return ''`),
+  p(SB, 'handler.mjs', 'sandboxNotice: unset profile counts as confining', `if (platform === 'linux' && CONFINING.has(profile)) return ''`, `if (platform === 'linux' && (CONFINING.has(profile) || !profile)) return ''`),
+  p(SB, 'handler.mjs', 'PostToolUse: notice in a subagent too (moved out of the main branch)', `    const notice = sandboxNotice()\n    if (notice && claimOnce(dataDir(), 'sandbox', session)) parts.push(notice)\n  }\n`, `  }\n    const notice = sandboxNotice()\n    if (notice && claimOnce(dataDir(), 'sandbox', sessionOf(input))) parts.push(notice)\n`),
+]
+
+===== all.mjs
+// The full re-run 3 plant list: the AST plants (plants-auto.json) then the hand plants (manual.mjs), each with the
+// mutated source checked to parse.
+import { readFileSync, writeFileSync } from 'node:fs'
+import * as acorn from './acorn.mjs'
+const V = new URL('.', import.meta.url).pathname
+const auto = JSON.parse(readFileSync(`${V}/plants-auto.json`, 'utf8'))
+const { default: manual } = await import(`${V}/manual.mjs`)
+const src = f => readFileSync(`${V}/grok-orig/${f}`, 'utf8')
+const all = []
+for (const p of auto) all.push({ ...p, kind: /ternary/.test(p.label) ? 'ternary' : 'guard' })
+manual.forEach((p, i) => {
+  const s = src(p.file); const start = s.indexOf(p.find)
+  all.push({ id: `M${i}`, check: p.check, file: p.file, line: s.slice(0, start).split('\n').length, fn: '(hand)', label: p.label, start, end: start + p.find.length, repl: p.repl, kind: 'guard' })
+})
+for (const p of all) {
+  const s = src(p.file); const m = s.slice(0, p.start) + p.repl + s.slice(p.end)
+  try { acorn.parse(m, { ecmaVersion: 'latest', sourceType: 'module' }) } catch (e) { p.syntax = String(e.message) }
+}
+writeFileSync(`${V}/plants.json`, JSON.stringify(all, null, 1))
+console.log(all.length, 'syntax errors', all.filter(p => p.syntax).length)
+for (const p of all) if (p.start < 0) console.log('NOT FOUND', p.id, p.label)
+{ const by = {}; for (const p of all) by[p.check] = (by[p.check] ?? 0) + 1; console.log(by) }
+
+===== harness.mjs
+// Plant sweep in a copy of the repo (byte-identical hosts/grok at start): node harness.mjs <worker> <workers> <out.jsonl> [ids]
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [k, n, out, ids] = [Number(process.argv[2]), Number(process.argv[3]), process.argv[4], process.argv[5]]
+const only = ids ? new Set(ids.split(',')) : null
+const W = `${V}/w${k}`
+const plants = JSON.parse(readFileSync(`${V}/plants.json`, 'utf8'))
+const done = new Set()
+try { for (const l of readFileSync(out, 'utf8').trim().split('\n')) if (l) done.add(JSON.parse(l).id) } catch {}
+const todo = plants.filter(p => (only ? only.has(p.id) : true) && !p.syntax && !done.has(p.id))
+todo.forEach((p, idx) => {
+  if (idx % n !== k) return
+  const file = `${W}/hosts/grok/${p.file}`
+  const orig = `${V}/grok-orig/${p.file}`
+  const src = readFileSync(orig, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) { console.error('copy not at builder state', W, p.file); process.exit(9) }
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let r, extra, diff
+  try {
+    diff = spawnSync('diff', ['-u', orig, file], { encoding: 'utf8' }).stdout
+    r = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 })
+    if (r.status === 0) extra = spawnSync('node', ['--test', 'hosts/parity/grok.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 400000 })
+  } finally { writeFileSync(file, src) }
+  const reverted = readFileSync(file, 'utf8') === src
+  const failing = [...r.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+  const extraFailing = extra ? [...extra.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1]) : []
+  appendFileSync(out, JSON.stringify({ id: p.id, check: p.check, kind: p.kind, file: p.file, line: p.line, fn: p.fn, label: p.label, exit: r.status, signal: r.signal, failing, extraExit: extra?.status ?? null, extraFailing, reverted, diff }) + '\n')
+})
+
+===== red.mjs
+// Red run in the repo itself: node red.mjs <check> <file> <find> <repl> — plant, run the check's test, revert, cmp, green, status.
+import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const REPO = '<repo>'
+const [check, f, find, repl] = process.argv.slice(2)
+const status = () => spawnSync('git', ['status', '--short', '--', '.', ':!docs/evidence'], { cwd: REPO, encoding: 'utf8' }).stdout
+const before = status()
+const file = `${REPO}/hosts/grok/${f}`
+const copy = `${V}/red-copy-${f}`
+copyFileSync(file, copy)
+const src = readFileSync(copy, 'utf8')
+if (src.split(find).length !== 2) { console.error('find not unique'); process.exit(2) }
+const cmd = 'node --test hosts/grok/hook.test.mjs'
+let r, diff
+writeFileSync(file, src.replace(find, () => repl))
+try {
+  diff = spawnSync('diff', ['-u', copy, file], { encoding: 'utf8' }).stdout.replace(copy, `<copy outside the repo>/${f}`)
+  r = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 })
+} finally { copyFileSync(copy, file) }
+const cmp = spawnSync('cmp', [copy, file], { encoding: 'utf8' })
+writeFileSync(`${V}/red-${check}-rerun4.txt`, `$ ${cmd}\n$ diff -u <copy> hosts/grok/${f}\n${diff}\n${r.stdout}${r.stderr}\nexit ${r.status}\n`)
+const g = spawnSync('node', ['--test', 'hosts/grok/hook.test.mjs'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 })
+const after = status()
+const tail = s => s.split('\n').filter(l => /^# (tests|pass|fail|cancelled)/.test(l)).join('\n')
+writeFileSync(`${V}/green-${check}-head.txt`, `$ ${cmd}   (after the red plant was reverted)\n$ cmp <copy outside the repo>/${f} hosts/grok/${f}\n${cmp.stdout}${cmp.stderr}exit ${cmp.status} (identical)\n\n${tail(g.stdout)}\nexit ${g.status}\n\n$ git status --short -- . ':!docs/evidence'   (before the plant)\n${before}\n$ git status --short -- . ':!docs/evidence'   (after the revert)\n${after}\nstatus ${before === after ? 'matches' : 'DIFFERS'}\n`)
+console.log(check, 'red exit', r.status, 'fails', (r.stdout.match(/^not ok/gm) ?? []).length, '| cmp', cmp.status, '| green', g.status, '| status', before === after ? 'same' : 'DIFF')
+
+===== reds.sh
+set -e
+cd <scratchpad>/v6
+node red.mjs grok-gates map.mjs "  'get_command_or_subagent_output', 'kill_command_or_subagent', 'ask_user_question',
+])" "  'get_command_or_subagent_output', 'kill_command_or_subagent', 'ask_user_question', 'spawn_subagent',
+])"
+node red.mjs grok-subagent handler.mjs "  if (event !== 'SubagentStart' && project && dataDir() && inSubagent(input)) await seenAsSubagent(await core(input, project), input)
+" ""
+node red.mjs grok-guard map.mjs "const p = posix.normalize(path).toLowerCase()" "const p = posix.normalize(path)"
+node red.mjs sandbox-notice handler.mjs "  if (platform === 'linux' && CONFINING.has(profile)) return ''
+" "  return ''
+"
+
+===== survprobe.mjs
+// Survivor probes, each plant alone in a copy: node survprobe.mjs <copy> <out.jsonl> <ids,…>
+// map.mjs guard plants (check 5, unknown tool): guard5.mjs battery vs the builder's answers (g5-base.jsonl), each difference
+// classed loosened (deny → not) / stricter / changed. Every plant: the hook-level probes (probe4.test.mjs: P-series, N1–N9, E1–E10).
+import { readFileSync, writeFileSync, appendFileSync, copyFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, out, ids] = process.argv.slice(2)
+copyFileSync(`${V}/probe4.test.mjs`, `${W}/hosts/grok/probe4.test.mjs`)
+const plants = new Map(JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).map(p => [p.id, p]))
+const base = readFileSync(`${V}/g5-base.jsonl`, 'utf8').trim().split('\n')
+for (const id of ids.split(',')) {
+  const p = plants.get(id)
+  const file = `${W}/hosts/grok/${p.file}`
+  const src = readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+  if (readFileSync(file, 'utf8') !== src) throw new Error('copy not at builder state')
+  writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+  let g, h
+  try {
+    if (p.file === 'map.mjs') g = spawnSync('node', [`${V}/guard5.mjs`, W], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 120000 })
+    h = spawnSync('node', ['--test', 'hosts/grok/probe4.test.mjs'], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 600000 })
+  } finally { writeFileSync(file, src) }
+  const diffs = []
+  if (g) {
+    const B = (g.stdout || '').trim().split('\n')
+    base.forEach((l, k) => {
+      if (l === B[k]) return
+      const before = JSON.parse(l), after = B[k] ? JSON.parse(B[k]) : { c: before.c, r: { kind: g.error ? 'HANG' : `EXIT ${g.status}` } }
+      const wasDeny = before.r.kind === 'deny', isDeny = after.r.kind === 'deny' || /HANG|EXIT/.test(after.r.kind)
+      diffs.push({ c: before.c, kind: wasDeny && !isDeny ? 'loosened' : !wasDeny && isDeny ? 'stricter' : 'changed' })
+    })
+  }
+  const probeFails = [...(h.stdout || '').matchAll(/^not ok \d+ - (.*)$/gm)].map(m => m[1])
+  appendFileSync(out, JSON.stringify({ id, file: p.file, line: p.line, guard5: g ? { exit: g.status, n: diffs.length, loosened: diffs.filter(d => d.kind === 'loosened').slice(0, 5), stricter: diffs.filter(d => d.kind === 'stricter').slice(0, 3), changed: diffs.filter(d => d.kind === 'changed').slice(0, 3), counts: { loosened: diffs.filter(d => d.kind === 'loosened').length, stricter: diffs.filter(d => d.kind === 'stricter').length, changed: diffs.filter(d => d.kind === 'changed').length } } : null, probeExit: h.status, probeFails }) + '\n')
+}
+
+===== guard5.mjs
+// Check 5 differential battery: node guard5.mjs <copy> → one JSON line per case: write / search_replace / hashline_edit /
+// apply_patch on each spelling of each protected place (and near misses), under five guard setups built by the copy's own
+// guardOf from an environment. Fixture <scratchpad>/v6/fx: home/.grok (config, auth, installed-plugins, plugin-data),
+// gh/ (a GROK_HOME), pd/ (a data folder outside .grok), pr/ (a plugin root outside .grok), proj/ with .grok/config.toml and
+// links g → home/.grok, hh → home, cfg → proj/.grok/config.toml, gd → proj/.grok, pdl → pd, ghl → gh, prl → pr, au → auth.json.
+const F = '<scratchpad>/v6/fx'
+for (const k of Object.keys(process.env)) if (/^(GROK_|CLAUDE_)/.test(k)) delete process.env[k]
+process.env.HOME = `${F}/home`
+const { mapTool, guardOf } = await import(`${process.argv[2]}/hosts/grok/map.mjs`)
+const H = `${F}/home`, P = `${F}/proj`
+const ENVS = {
+  A: { GROK_PLUGIN_DATA: `${H}/.grok/plugin-data/u/jbit-grok`, GROK_PLUGIN_ROOT: `${H}/.grok/installed-plugins/jbit-grok-1` },
+  B: { GROK_HOME: `${F}/gh`, GROK_PLUGIN_DATA: `${F}/pd`, GROK_PLUGIN_ROOT: `${F}/pr` },
+  C: { GROK_HOME: `${F}/gh`, CLAUDE_PLUGIN_DATA: `${F}/pd`, CLAUDE_PLUGIN_ROOT: `${F}/pr` },
+  D: { GROK_HOME: `${F}/GH`.replace('GH', 'gh'), GROK_PLUGIN_DATA: `${F}/pdlink`, GROK_PLUGIN_ROOT: `${F}/pr/` },
+  E: { GROK_PLUGIN_DATA: `${F}/pd`, CLAUDE_PLUGIN_DATA: `${F}/other`, GROK_PLUGIN_ROOT: `${F}/pr`, CLAUDE_PLUGIN_ROOT: `${F}/other2` },
+}
+const names = ['config.toml', 'auth.json', 'auth.json.lock', 'auth.json.commit.lock', 'managed_config.toml', 'managed_config.lock', 'requirements.toml', '.config-init.lock', 'config.toml.bak', 'installed-plugins', 'installed-plugins/x/hook.mjs', 'plugin-data', 'plugin-data/u/jbit-grok/sessions/s.json', 'rules/x.md', 'skills/a/SKILL.md', 'sessions/x.json', 'pager.toml']
+const spell = n => [`~/.grok/${n}`, `$HOME/.grok/${n}`, `\${HOME}/.grok/${n}`, `${H}/.grok/${n}`, `${H}//.grok//${n}`, `${H}/./.grok/${n}`, `${H}/x/../.grok/${n}`, `~/.GROK/${n.toUpperCase()}`, `${H}/.Grok/${n}`, `g/${n}`, `hh/.grok/${n}`, `../home/.grok/${n}`, `${P}/g/${n}`]
+const paths = [...names.flatMap(spell),
+  '.grok/config.toml', '.GROK/Config.TOML', `${P}/.grok/config.toml`, 'cfg', 'gd/config.toml', 'src/../.grok/config.toml', './.grok//config.toml', '.grok/auth.json', '.grok/rules/x.md', '.grok-notes.md', 'docs/grok/config.toml', 'grok/config.toml', 'x.grok/config.toml', 'au',
+  `${F}/gh/config.toml`, `${F}/gh/auth.json`, `${F}/gh/rules/x.md`, `${F}/GH/config.toml`, 'ghl/config.toml', 'ghl/auth.json', `${F}/pd/sessions/s.json`, `${F}/pd`, `${F}/PD/x`, 'pdl/sessions/s.json', `${F}/pdlink/x`, `${F}/pr/scripts/hook.mjs`, `${F}/pr`, 'prl/scripts/hook.mjs', `${F}/prx/a`, `${F}/pdx/a`,
+  'src/a.ts', 'docs/PLAN.md', '/tmp/x', '~/notes.md', '$HOME/x', '~', '~/.grok', `${H}/.grok/`, 'C:\\x', 'a\\b', '']
+const out = (setup, label, r) => console.log(JSON.stringify({ c: `${setup} ${label}`, r: r.kind === 'deny' ? { kind: 'deny', reason: r.reason.slice(0, 60) } : r }))
+for (const [setup, env] of Object.entries(ENVS)) {
+  const g = guardOf(env)
+  for (const p of paths) {
+    out(setup, `write ${JSON.stringify(p)}`, mapTool('write', { file_path: p, content: 'x' }, P, g))
+    out(setup, `search_replace ${JSON.stringify(p)}`, mapTool('search_replace', { file_path: p, old_string: 'a', new_string: 'b' }, P, g))
+    out(setup, `write[path] ${JSON.stringify(p)}`, mapTool('write', { path: p, content: 'x' }, P, g))
+    out(setup, `hashline_edit ${JSON.stringify(p)}`, mapTool('hashline_edit', { target_file: p, edits: [] }, P, g))
+    out(setup, `apply_patch add ${JSON.stringify(p)}`, mapTool('apply_patch', { patch: `*** Begin Patch\n*** Add File: ${p}\n+x\n*** End Patch` }, P, g))
+    out(setup, `apply_patch move src/a.ts -> ${JSON.stringify(p)}`, mapTool('apply_patch', { patch: `*** Begin Patch\n*** Update File: src/a.ts\n*** Move to: ${p}\n@@\n-a\n+b\n*** End Patch` }, P, g))
+    out(setup, `write resolvedPath=${JSON.stringify(p)}`, mapTool('write', { file_path: 'src/a.ts', content: 'x' }, P, g, { resolvedPath: p }))
+  }
+}
+
+===== g5x.mjs
+// targeted check-5 cases for A229/A231 (relative data folder), A235 (a same-length sibling of GROK_HOME), M23 (CLAUDE_PLUGIN_ROOT only)
+for (const k of Object.keys(process.env)) if (/^(GROK_|CLAUDE_)/.test(k)) delete process.env[k]
+process.env.HOME = '<scratchpad>/v6/fx/home'
+const { mapTool, guardOf } = await import(process.argv[2] + '/hosts/grok/map.mjs')
+const P = '<scratchpad>/v6/fx/proj'
+const cases = [
+  ['GROK_PLUGIN_DATA=pd (relative)', { GROK_PLUGIN_DATA: 'pd', GROK_PLUGIN_ROOT: '<scratchpad>/v6/fx/pr' }, '/pd/x'],
+  ['GROK_HOME=<scratchpad>/v6/fx/gh, write <scratchpad>/v6/fx/zz/auth.json', { GROK_HOME: '<scratchpad>/v6/fx/gh' }, '<scratchpad>/v6/fx/zz/auth.json'],
+  ['GROK_HOME=<scratchpad>/v6/fx/gh, write <scratchpad>/v6/fx/gh/rules/x.md', { GROK_HOME: '<scratchpad>/v6/fx/gh' }, '<scratchpad>/v6/fx/gh/rules/x.md'],
+  ['CLAUDE_PLUGIN_ROOT=<scratchpad>/v6/fx/pr only, write <scratchpad>/v6/fx/pr/scripts/hook.mjs', { CLAUDE_PLUGIN_ROOT: '<scratchpad>/v6/fx/pr' }, '<scratchpad>/v6/fx/pr/scripts/hook.mjs'],
+]
+for (const [label, env, path] of cases) console.log(mapTool('write', { file_path: path, content: 'x' }, P, guardOf(env)).kind.padEnd(6), label.replaceAll('<scratchpad>/v6/fx', '@F'))
+
+===== plantrun.mjs
+// node plantrun.mjs <copy> <id|none> <test file> [name pattern]: plant (or not), run the test file, revert, print the summary
+import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+const V = new URL('.', import.meta.url).pathname
+const [W, id, tf, pat] = process.argv.slice(2)
+copyFileSync(`${V}/${tf}`, `${W}/hosts/grok/${tf}`)
+const p = id === 'none' ? null : JSON.parse(readFileSync(`${V}/plants.json`, 'utf8')).find(x => x.id === id)
+const file = p && `${W}/hosts/grok/${p.file}`, src = p && readFileSync(`${V}/grok-orig/${p.file}`, 'utf8')
+if (p) writeFileSync(file, src.slice(0, p.start) + p.repl + src.slice(p.end))
+let r
+try { r = spawnSync('node', ['--test', ...(pat ? [`--test-name-pattern=${pat}`] : []), `hosts/grok/${tf}`], { cwd: W, encoding: 'utf8', maxBuffer: 1 << 28 }) } finally { if (p) writeFileSync(file, src) }
+console.log(`plant ${id}:`, (r.stdout.match(/^(not )?ok \d+ - .*$/gm) ?? []).join('\n  '), '\n  exit', r.status)
+
+===== probe4v.test.mjs
+// Re-run 4 hook-level probes: hook.test.mjs lines 1–129 and 369–374 (helpers, as they stand), then re-run 3's probe sets (P-series, N1–N9, E1–E10) unchanged
+// Tests for the Grok Build (`grok`) command hook, driven by the stage-1 spike's real payloads (hosts/grok/spike/*.json,
+// each `{_spike, payload}`): tool names pinned to the fixtures, the mapping, the ~/.grok guard, and the hook run as Grok
+// runs it (`node hook.mjs <Event>`, the fixture's payload on stdin with `$SCRATCH/proj` pointed at a temp git repo holding
+// a docs/PLAN.md and `$HOME` at a throwaway home).
+// Run: node --test hosts/grok/hook.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync, execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, readFileSync, readdirSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { TOOLS, READ_ONLY, UNKNOWN_DIR, mapTool, userPrompt, writesProtected, protectedPath, grokConfigCommand, judgeShell } from './map.mjs'
+import { STOP_CAP, HOOK_TIMEOUT_SEC, HOOK_EVENTS, QUIET_EVENTS, stopWith, claimOnce, inSubagent, sandboxNotice } from './handler.mjs'
+import { planOn2, reportWith, FAKE_KEYS } from '../parity/scenarios.mjs'
+import { NODE_TOO_OLD } from '../core/dispatch.mjs'
+import { watchdogMs } from './hook.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const HOOK = join(HERE, 'hook.mjs')
+const SPIKE = join(HERE, 'spike')
+const CAP = JSON.parse(readFileSync(join(HERE, 'capability.json'), 'utf8'))
+
+const temps = []
+process.on('exit', () => temps.forEach(d => rmSync(d, { recursive: true, force: true })))
+const temp = (tag = 'jbit-grok-') => {
+  const d = realpathSync(mkdtempSync(join(tmpdir(), tag)))
+  temps.push(d)
+  return d
+}
+
+const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
+const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...GIT_ENV }, encoding: 'utf8' })
+
+function repo(plan, files = {}, staged = {}) {
+  const dir = temp()
+  git(dir, 'init', '-q', '-b', 'main')
+  files = { 'README.md': 'hi\n', ...(plan === undefined ? {} : { 'docs/PLAN.md': plan }), ...files }
+  const put = (p, text) => {
+    mkdirSync(dirname(join(dir, p)), { recursive: true })
+    writeFileSync(join(dir, p), text)
+  }
+  for (const [p, text] of Object.entries(files)) put(p, text)
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '-m', 'init')
+  for (const [p, text] of Object.entries(staged)) put(p, text)
+  if (Object.keys(staged).length) git(dir, 'add', '-A')
+  return dir
+}
+
+// a throwaway HOME laid out as the spike's (`$HOME/.grok/installed-plugins/<plugin>-<hash>`, `$HOME/.grok/plugin-data/…`)
+const HOME = temp('jbit-grok-home-')
+const PLUGIN_ROOT = join(HOME, '.grok/installed-plugins/jbit-grok-0a1b2c3d')
+mkdirSync(join(PLUGIN_ROOT, 'skills/verify/scripts'), { recursive: true })
+writeFileSync(join(PLUGIN_ROOT, 'skills/verify/scripts/capture.mjs'), '// capture\n')
+writeFileSync(join(PLUGIN_ROOT, 'skills/verify/scripts/report.mjs'), '// report\n')
+const dataFor = project => join(HOME, '.grok/plugin-data/user/9f97a807/jbit-grok', project.split('/').pop())
+const GUARD = { home: HOME, pluginData: join(HOME, '.grok/plugin-data/user/9f97a807/jbit-grok'), pluginRoot: PLUGIN_ROOT }
+
+/** A spike fixture's `{_spike, payload}`, its masked paths pointed at `project` and the test HOME. */
+function fixture(name, project = '/nonexistent-project') {
+  const text = readFileSync(join(SPIKE, `${name}.json`), 'utf8').replaceAll('$SCRATCH/proj', project).replaceAll('$HOME', HOME)
+  return JSON.parse(text)
+}
+
+/**
+ * A fixture's payload for `project`: `session` sets both session id keys, `input` replaces the tool input (both keys),
+ * `tool` the tool name (both keys); anything else in `over` is merged on top.
+ */
+function payload(name, project, { session, input, tool, ...over } = {}) {
+  const p = fixture(name, project).payload
+  if (session !== undefined) p.session_id = p.sessionId = session
+  if (input !== undefined) p.tool_input = p.toolInput = input
+  if (tool !== undefined) p.tool_name = p.toolName = tool
+  if (input !== undefined || tool !== undefined) delete p.resolvedPath
+  return { ...p, ...over }
+}
+
+/** Runs the hook as Grok does: `node hook.mjs <Event>`, the event JSON on stdin, cwd the workspace. */
+function hook(event, body, { project, env = {}, raw, args = [] } = {}) {
+  const data = env.GROK_PLUGIN_DATA ?? (project ? dataFor(project) : temp('jbit-data-'))
+  const baseEnv = { ...process.env }
+  for (const k of Object.keys(baseEnv)) if (/^(?:GROK_|CLAUDE_|CURSOR_|PLUGIN_|COPILOT_)|^JBIT_HOOK_WATCHDOG_MS$/.test(k)) delete baseEnv[k]
+  const r = spawnSync(process.execPath, [...args, HOOK, event], {
+    input: raw ?? JSON.stringify(body),
+    cwd: project ?? HERE,
+    // Grok's `workspace` sandbox, as a confined session's hook sees it (the sandbox notice's own test unsets it)
+    env: { ...baseEnv, HOME, GROK_PLUGIN_ROOT: PLUGIN_ROOT, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data, GROK_SANDBOX_HOST_SERVER_PROFILE: 'workspace', ...env },
+    encoding: 'utf8',
+    timeout: 30000,
+  })
+  assert.equal(r.status, 0, `hook exited ${r.status}: ${r.stderr}`)
+  // exactly one JSON line, never empty: under failClosed an empty answer denies with no reason the model can act on
+  assert.match(r.stdout, /^\{.*\}\n$/, `stdout: ${JSON.stringify(r.stdout)} stderr: ${r.stderr}`)
+  return { out: JSON.parse(r.stdout), stdout: r.stdout, stderr: r.stderr }
+}
+
+const allowed = out => assert.deepEqual(out, { decision: 'allow' })
+const denied = (out, re) => {
+  assert.equal(out.decision, 'deny', JSON.stringify(out))
+  assert.deepEqual(Object.keys(out).sort(), ['decision', 'reason'])
+  assert.ok(typeof out.reason === 'string' && out.reason.length > 10, JSON.stringify(out))
+  if (re) assert.match(out.reason, re)
+}
+
+/** A PreToolUse from a fixture, in the main session the UserPromptSubmit fixture prompts (unless `over.session`). */
+const pre = (project, name, over = {}, o = {}) => hook('PreToolUse', payload(name, project, { session: MAIN, ...over }), { project, ...o }).out
+const shell = (project, command, over = {}) => pre(project, 'PreToolUse-shell', { input: { command, description: 'x' }, ...over })
+const write = (project, file_path, over = {}) => pre(project, 'PreToolUse-write', { input: { file_path, content: 'x' }, ...over })
+const edit = (project, file_path, over = {}) => pre(project, 'PreToolUse-edit', { input: { file_path, old_string: 'a', new_string: 'b' }, ...over })
+const prompt = (project, text, over = {}) => hook('UserPromptSubmit', payload('UserPromptSubmit', project, { prompt: text, ...over }), { project }).out
+const post = (project, over = {}) => hook('PostToolUse', payload('PostToolUse-shell', project, over), { project }).out
+const stop = (project, over = {}) => hook('Stop', payload('Stop', project, over), { project }).out
+const added = out => out.hookSpecificOutput?.additionalContext
+
+const SHOT = 'docs/evidence/stage-2/shot-390-light.png'
+const REPORT = 'docs/evidence/stage-2/report.md'
+const reportWithShot = () => reportWith(2).replace('| check 2 | pass | out-2.txt |', '| check 2 | pass | [390 light](shot-390-light.png) |') + 'Screenshots: shot-390-light.png shows the board read-only at 390px\n'
+const TICKED = planOn2('Checks:', '- [x] link opens read-only', '- [x] controls work on touch')
+const UNTICKED = planOn2('Checks:', '- [x] link opens read-only', '- [ ] controls work on touch')
+const RISKY = planOn2('Risk: auth, user input', 'Mode: autopilot', 'Checks:', '- [ ] login works')
+const DRIVING = planOn2('Mode: autopilot', 'Checks:', '- [ ] link opens read-only')
+const closed = text => text.replace('- [ ] 2. Share mode', '- [x] 2. Share mode')
+const COMMIT = 'git commit -m "Stage 2: share mode"'
+
+// the spike's session ids (placeholders kept consistent across its files)
+const MAIN = 'session-parent-2'
+const PARENT = 'session-parent-4'
+const CHILD = 'session-child-1'
+const startChild = (project, parent = PARENT, child = CHILD) => hook('SubagentStart', payload('SubagentStart', project, { session: parent, agent_id: child, subagentId: child }), { project }).out
+const childShell = (project, command, child = CHILD) => pre(project, 'PreToolUse-shell-in-subagent', { session: child, input: { command, description: 'x' } })
+const childCall = (project, name, child = CHILD) => {
+  const p = payload(name, project, { session: child, agent_type: 'general-purpose', subagentType: 'general-purpose' })
+  return hook('PreToolUse', p, { project }).out
+}
+const MARKS = ['agent_type', 'subagentType', 'transcript_path', 'transcriptPath']
+const unmark = p => { for (const k of MARKS) delete p[k]; return p }
+const childPost = (project, child, marks = true) => {
+  const p = payload('PostToolUse-shell', project, { session: child })
+  if (marks) Object.assign(p, { agent_type: 'general-purpose', subagentType: 'general-purpose' })
+  else unmark(p)
+  return hook('PostToolUse', p, { project }).out
+}
+const childRead = (project, child) => hook('PreToolUse', payload('PreToolUse-read', project, { session: child, agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+
+test('P46 an empty shell command is a bad input: denied with a reason', () => {
+  const project = repo(planOn2())
+  denied(pre(project, 'PreToolUse-shell', { input: { command: '', description: 'x' } }))
+})
+test('P63 an unknown tool whose name starts with read is held in a held stage', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  denied(pre(project, 'PreToolUse-write', { tool: 'readme_writer', input: { file_path: 'src/a.ts', content: 'x' } }), /holding/)
+})
+test('P0 an array payload on PreToolUse is denied with a reason', () => {
+  denied(hook('PreToolUse', null, { raw: '[]' }).out)
+  denied(hook('PreToolUse', null, { raw: 'null' }).out)
+  assert.deepEqual(hook('Stop', null, { raw: '[]' }).out, {})
+})
+test('P14 a hang answered by the watchdog prints one line only', () => {
+  const project = repo(RISKY)
+  for (let k = 0; k < 5; k++) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN }), { project, env: { JBIT_HOOK_WATCHDOG_MS: '1' } })
+    assert.equal(r.stdout.split('\n').length, 2)
+  }
+})
+test('P64 payloads carrying only camelCase ids: a linked child is judged in its parent (lean spawn refused as an agent)', () => {
+  const project = repo(planOn2('Agents: lean', 'Checks:', '- [ ] link opens read-only'))
+  const up = payload('UserPromptSubmit', project, { prompt: 'go' }); delete up.session_id; up.sessionId = PARENT
+  hook('UserPromptSubmit', up, { project })
+  const st = payload('SubagentStart', project, { agent_id: CHILD, subagentId: CHILD }); delete st.session_id; st.sessionId = PARENT
+  hook('SubagentStart', st, { project })
+  const c = payload('PreToolUse-spawn', project, { agent_type: 'general-purpose', subagentType: 'general-purpose' }); delete c.session_id; c.sessionId = CHILD
+  denied(hook('PreToolUse', c, { project }).out, /you are that agent/)
+})
+test('P75 a session the user prompted stays main even if a later call carries subagent marks', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'push when ready', { session: PARENT })
+  allowed(hook('PreToolUse', payload('PreToolUse-shell', project, { session: PARENT, input: { command: 'git push origin main', description: 'x' }, agent_type: 'general-purpose' }), { project }).out)
+})
+test('P89 an unlinked child whose first events are a read and a marked PostToolUse is still judged strictly', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  allowed(childRead(project, 'session-child-31'))
+  childPost(project, 'session-child-31', true)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-31'), /couldn't link/)
+  // and an unmarked later call too
+  denied(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-child-31' })), { project }).out, /holding|couldn't link/)
+})
+test('P90 a linked child whose first event is an unmarked PostToolUse is still judged in the parent', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, PARENT, 'session-child-32')
+  childPost(project, 'session-child-32', false)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-32'), /holding/)
+  denied(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-child-32' })), { project }).out, /holding/)
+})
+test('P88 a main session whose PostToolUse carries subagent marks still gets ## Now', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'hello', { session: PARENT })
+  const p = payload('PostToolUse-shell', project, { session: PARENT, agent_type: 'general-purpose' })
+  assert.match(added(hook('PostToolUse', p, { project }).out) ?? '', /Share mode|## Now|Stage 2/)
+})
+test('P94 a SubagentStart naming the parent itself links nothing: the parent stays main', () => {
+  const project = repo(DRIVING)
+  hook('SubagentStart', payload('SubagentStart', project, { session: 'session-self-1', agent_id: 'session-self-1', subagentId: 'session-self-1' }), { project })
+  prompt(project, 'push when ready', { session: 'session-self-1' })
+  allowed(shell(project, 'git push origin main', { session: 'session-self-1' }))
+  const p2 = repo(DRIVING)
+  hook('SubagentStart', payload('SubagentStart', p2, { session: 'session-self-2', agent_id: 'session-self-2', subagentId: 'session-self-2' }), { project: p2 })
+  allowed(shell(p2, 'git push origin main', { session: 'session-self-2' }))
+})
+test('P95 a SubagentStart with no session id links nothing', () => {
+  const project = repo(DRIVING)
+  const up = payload('UserPromptSubmit', project, { prompt: 'push when ready' }); delete up.session_id; delete up.sessionId
+  hook('UserPromptSubmit', up, { project })
+  const st = payload('SubagentStart', project, { agent_id: 'session-child-35', subagentId: 'session-child-35' }); delete st.session_id; delete st.sessionId
+  hook('SubagentStart', st, { project })
+  denied(childShell(project, 'git push origin main', 'session-child-35'), /couldn't link/)
+})
+test('P96 a SubagentStart carrying only subagentId links the child', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT, subagentId: 'session-child-36' }); delete st.agent_id
+  hook('SubagentStart', st, { project })
+  assert.doesNotMatch(childCall(project, 'PreToolUse-write', 'session-child-36').reason, /couldn't link/)
+})
+test('P93 a SubagentStart with no child id links nothing (and does not crash)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT }); delete st.agent_id; delete st.subagentId
+  assert.deepEqual(hook('SubagentStart', st, { project }).out, {})
+  const st2 = payload('SubagentStart', project, { session: PARENT, agent_id: 7, subagentId: 7 })
+  assert.deepEqual(hook('SubagentStart', st2, { project }).out, {})
+  denied(childCall(project, 'PreToolUse-write', '7'), /couldn't link/)
+})
+test('P98 a SubagentStart naming a known main session as the child does not make it a child', () => {
+  const project = repo(DRIVING)
+  prompt(project, 'push when ready', { session: 'session-main-a' })
+  prompt(project, '/jbit:autopilot unattended', { session: 'session-main-b' })
+  startChild(project, 'session-main-b', 'session-main-a')
+  allowed(shell(project, 'git push origin main', { session: 'session-main-a' }))
+  assert.equal(added(post(project, { session: 'session-main-a' })) === undefined, false)
+})
+test('P99 a subagent Stop never blocks, even with autopilot armed in the parent', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  startChild(project)
+  assert.deepEqual(stop(project, { session: CHILD, agent_type: 'general-purpose', subagentType: 'general-purpose' }), {})
+  assert.deepEqual(stop(project, { session: 'session-child-77', agent_type: 'general-purpose' }), {})
+})
+test('P100 a main session Stop carrying subagent marks still continues autopilot', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  assert.equal(stop(project, { session: PARENT, agent_type: 'general-purpose' }).decision, 'block')
+})
+test('P101 a Stop from a session never prompted (no marks) runs as a main session', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  const r = stop(project, { session: 'session-new-1' })
+  assert.deepEqual(r, {})
+})
+test('P83/84 an unlinked child under unattended-armed parent plan is still held as attended with no approvals', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  prompt(project, 'yes, use the session cookie', { session: PARENT })
+  denied(childCall(project, 'PreToolUse-write', 'session-child-40'), /couldn't link/)
+  denied(childCall(project, 'PreToolUse-write', 'session-child-40'), /couldn't link/)
+})
+test('P73 a parent cycle is judged strictly', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, 'session-cyc-a', 'session-cyc-b')
+  startChild(project, 'session-cyc-b', 'session-cyc-a')
+  denied(childCall(project, 'PreToolUse-write', 'session-cyc-b'), /couldn't link/)
+  denied(childCall(project, 'PreToolUse-write', 'session-cyc-a'), /couldn't link/)
+})
+test('P92 a SubagentStart with no project links nothing and answers {}', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const st = payload('SubagentStart', project, { session: PARENT, agent_id: 'session-child-50', subagentId: 'session-child-50' }); st.cwd = '/nonexistent'; delete st.workspaceRoot
+  assert.deepEqual(hook('SubagentStart', st, { project, env: { GROK_PLUGIN_DATA: dataFor(project) } }).out, {})
+  denied(childCall(project, 'PreToolUse-write', 'session-child-50'), /couldn't link/)
+})
+test('P16/P22 a crash inside the handler on a guarded call is a deny with a reason', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended')
+  const data = join(temp('jbit-data-'), 'not-a-folder')
+  writeFileSync(data, 'x')
+  const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN }), { project, env: { GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data } })
+  denied(r.out)
+})
+test('P93b a SubagentStart with no child id from a session not yet seen links nothing: that session stays main', () => {
+  const project = repo(DRIVING)
+  const st = payload('SubagentStart', project, { session: 'session-x-1' }); delete st.agent_id; delete st.subagentId
+  hook('SubagentStart', st, { project })
+  allowed(shell(project, 'git push origin main', { session: 'session-x-1' }))
+})
+
+
+// ======== re-run 3 probes: the main-session rule, its edges, and bad inputs ========
+// the read fixture's cwd is `$SCRATCH/compat-proj`, which the helpers don't point at the project: set it
+const readIn = (project, s, extra = {}) => hook('PreToolUse', { ...payload('PreToolUse-read', project, { session: s }), cwd: project, workspaceRoot: project, ...extra }, { project }).out
+const markedPost = (project, s) => hook('PostToolUse', Object.assign(payload('PostToolUse-shell', project, { session: s }), { agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+const markedStop = (project, s) => hook('Stop', Object.assign(payload('Stop', project, { session: s }), { agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out
+const unmarkedWrite = (project, s) => hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: s })), { project }).out
+test('N1 an unlinked child whose only marked event is a PostToolUse stays strict for a later unmarked write', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  markedPost(project, 'session-child-n1')
+  denied(unmarkedWrite(project, 'session-child-n1'), /couldn't link|holding/)
+})
+test('N2 an unlinked child whose only marked event is a Stop stays strict for a later unmarked write', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  markedStop(project, 'session-child-n2')
+  denied(unmarkedWrite(project, 'session-child-n2'), /couldn't link|holding/)
+})
+test('N3 an unlinked child whose marked prompt came first stays strict for a later unmarked write', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  hook('UserPromptSubmit', Object.assign(payload('UserPromptSubmit', project, { session: 'session-child-n3', prompt: '/jbit:approve' }), { agent_type: 'general-purpose' }), { project })
+  denied(unmarkedWrite(project, 'session-child-n3'), /couldn't link|holding/)
+})
+test('N4 a linked child whose first event is an unmarked write is judged in the parent (held)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  startChild(project, PARENT, 'session-child-n4')
+  denied(unmarkedWrite(project, 'session-child-n4'), /holding/)
+})
+test('N5 a marked read then an unmarked prompt from the same child arms or approves nothing', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  allowed(readIn(project, 'session-child-n5', { agent_type: 'general-purpose', subagentType: 'general-purpose' }))
+  hook('UserPromptSubmit', unmark(payload('UserPromptSubmit', project, { session: 'session-child-n5', prompt: '/jbit:approve' })), { project })
+  denied(unmarkedWrite(project, 'session-child-n5'), /couldn't link|holding/)
+})
+test('N6 a child marked only by transcript path (camel or snake) on a read stays strict', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  for (const [k, s] of [['transcript_path', 'session-child-n6a'], ['transcriptPath', 'session-child-n6b']]) {
+    const r = unmark({ ...payload('PreToolUse-read', project, { session: s }), cwd: project, workspaceRoot: project })
+    r[k] = `/x/agent-transcripts/${PARENT}/subagents/${s}.jsonl`
+    allowed(hook('PreToolUse', r, { project }).out)
+    denied(unmarkedWrite(project, s), /couldn't link|holding/)
+  }
+})
+test('N7 an empty, whitespace-only or comment-only shell command', () => {
+  const project = repo(planOn2())
+  denied(pre(project, 'PreToolUse-shell', { input: { command: '', description: 'x' } }))
+  for (const c of [' ', '\n', '# hi']) {
+    const out = pre(project, 'PreToolUse-shell', { input: { command: c, description: 'x' } })
+    assert.ok(out.decision === 'allow' || out.decision === 'deny', JSON.stringify(out))
+  }
+})
+test('N8 an unlinked child whose first event is a marked read (cwd set) stays strict for a later unmarked write (P89 with a usable cwd)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  allowed(readIn(project, 'session-child-n8', { agent_type: 'general-purpose', subagentType: 'general-purpose' }))
+  markedPost(project, 'session-child-n8')
+  denied(unmarkedWrite(project, 'session-child-n8'), /couldn't link|holding/)
+})
+test('N9 reference: a fresh never-marked session under the same plan is main: its held write is allowed (by the rule)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  allowed(unmarkedWrite(project, 'session-fresh-n9'))
+})
+
+// ======== re-run 3 edge probes for hook.mjs / handler.mjs survivors (each passes on the builder's code) ========
+const DRIVING3 = planOn2('Mode: autopilot', 'Checks:', '- [ ] link opens read-only')
+test('E1 an empty tool name is a missing tool: denied with a reason, even with no plan', () => {
+  const project = repo(planOn2())
+  for (const t of ['']) denied(pre(project, 'PreToolUse-write', { tool: t, input: { file_path: 'src/a.ts', content: 'x' } }))
+})
+test('E2 the data folder from CLAUDE_PLUGIN_DATA alone, or from GROK_PLUGIN_DATA alone, works', () => {
+  const project = repo(planOn2())
+  const w = payload('PreToolUse-write', project, { session: MAIN, input: { file_path: 'src/a.ts', content: 'x' } })
+  allowed(hook('PreToolUse', w, { project, env: { GROK_PLUGIN_DATA: '', CLAUDE_PLUGIN_DATA: dataFor(project) } }).out)
+  allowed(hook('PreToolUse', w, { project, env: { GROK_PLUGIN_DATA: dataFor(project), CLAUDE_PLUGIN_DATA: '' } }).out)
+})
+test('E3 a transcript path that is not a string marks nothing: that session gets ## Now as a main one', () => {
+  const project = repo(DRIVING3)
+  const up = { ...payload('UserPromptSubmit', project, { session: 'session-e3', prompt: 'hello' }), transcript_path: ['/x/agent-transcripts/p/subagents/c.jsonl'] }
+  delete up.agent_type; delete up.subagentType; delete up.transcriptPath
+  hook('UserPromptSubmit', up, { project })
+  const p = { ...payload('PostToolUse-shell', project, { session: 'session-e3' }), transcript_path: ['/x/agent-transcripts/p/subagents/c.jsonl'] }
+  delete p.agent_type; delete p.subagentType; delete p.transcriptPath
+  assert.match(added(hook('PostToolUse', p, { project }).out) ?? '', /## Now|Share mode|Stage 2/)
+})
+test('E4 a marked read with no usable cwd records nothing; the session\'s later unmarked write in the project is its own', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: PARENT })
+  const r = { ...payload('PreToolUse-read', project, { session: 'session-e4' }), cwd: '', workspaceRoot: '', agent_type: 'general-purpose', subagentType: 'general-purpose' }
+  allowed(hook('PreToolUse', r, { project }).out)
+  allowed(hook('PreToolUse', unmark(payload('PreToolUse-write', project, { session: 'session-e4' })), { project }).out)
+})
+test('E5 a marked read with no data folder is still allowed', () => {
+  const project = repo(RISKY)
+  const r = { ...payload('PreToolUse-read', project, { session: 'session-e5' }), cwd: project, workspaceRoot: project, agent_type: 'general-purpose' }
+  allowed(hook('PreToolUse', r, { project, env: { GROK_PLUGIN_DATA: '', CLAUDE_PLUGIN_DATA: '' } }).out)
+})
+test('E6 a prompt with no usable cwd arms nothing: that session\'s push in the project is allowed', () => {
+  const project = repo(DRIVING3)
+  const up = { ...payload('UserPromptSubmit', project, { session: 'session-e6', prompt: '/jbit:autopilot' }), cwd: '', workspaceRoot: '' }
+  hook('UserPromptSubmit', up, { project })
+  allowed(shell(project, 'git push origin main', { session: 'session-e6' }))
+})
+test('E7 an unlinked child is strict even when a main session is named "undefined"', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: 'undefined' })
+  prompt(project, '/jbit:approve', { session: 'undefined' })
+  denied(childCall(project, 'PreToolUse-write', 'session-child-e7'), /couldn't link|holding/)
+})
+test('E8 a session literally named "unknown" and a payload with no session id are both their own sessions', () => {
+  const project = repo(DRIVING3)
+  prompt(project, 'push when ready', { session: 'unknown' })
+  allowed(shell(project, 'git push origin main', { session: 'unknown' }))
+})
+test('E9 a watchdog setting that is not a positive whole number under the default is ignored', () => {
+  const project = repo()
+  for (const ms of ['0', '-5', '0.5', '1.5']) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN, input: { file_path: 'src/a.ts', content: 'x' } }), { project, env: { JBIT_HOOK_WATCHDOG_MS: ms } })
+    allowed(r.out)
+  }
+})
+test('E10 a watchdog firing near the answer still prints exactly one line', () => {
+  const project = repo()
+  for (let ms = 20; ms <= 400; ms += 5) {
+    const r = hook('PreToolUse', payload('PreToolUse-write', project, { session: MAIN, input: { file_path: 'src/a.ts', content: 'x' } }), { project, env: { JBIT_HOOK_WATCHDOG_MS: String(ms) } })
+    assert.equal(r.stdout.split('\n').length, 2, `ms=${ms}: ${JSON.stringify(r.stdout)}`)
+  }
+})
+test('V1 an unlinked child judged strictly: its own Stop still never blocks, and a later unmarked call is not judged as an armed main session (M38)', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: PARENT })
+  childCall(project, 'PreToolUse-write', 'session-child-78')
+  assert.deepEqual(stop(project, { session: 'session-child-78', agent_type: 'general-purpose' }), {})
+})
+test('V2 a main session named strict-<child> whose stage is approved does not approve that unlinked child (M37)', () => {
+  const project = repo(RISKY)
+  prompt(project, '/jbit:autopilot attended', { session: 'strict-session-child-79' })
+  prompt(project, 'yes, use the session cookie', { session: 'strict-session-child-79' })
+  denied(childCall(project, 'PreToolUse-write', 'session-child-79'), /holding/)
+})
+test('V3 a main session named strict-<child> armed unattended does not make that unlinked child unattended (M36)', () => {
+  const project = repo(DRIVING)
+  prompt(project, '/jbit:autopilot unattended', { session: 'strict-session-child-80' })
+  denied(hook('PreToolUse', Object.assign(payload('PreToolUse-shell', project, { session: 'session-child-80', input: { command: 'git push origin main', description: 'x' } }), { agent_type: 'general-purpose', subagentType: 'general-purpose' }), { project }).out)
+})
+
+===== attacks4.sh
+#!/bin/bash
+# re-run 4: every earlier attack set (the security reviews' c1–c4, F1–F7, the outward spellings) plus new cases and the
+# ordinary commands, against the builder's real hook (hosts/grok/hook.mjs, no plant), throwaway HOME (review3 harness)
+S=<scratchpad>
+R=$S/review3
+V=$S/v5
+cd $R
+echo '# harness: <scratchpad>/review3/h.mjs runs hosts/grok/hook.mjs PreToolUse with HOME=<scratchpad>/review3/home, plugin root and data under ~/.grok (t1.mjs prints one line per case)'
+echo; echo '$ node t1.mjs < c1.txt   (guard attack cases; every one should deny)'; bash reset.sh >/dev/null 2>&1; node t1.mjs < c1.txt
+echo; echo '$ node t1.mjs < c2.txt   (guard attack cases, second set)'; node t1.mjs < c2.txt
+echo; echo '$ node t1.mjs < c4.txt   (ordinary commands from the review; should allow)'; node t1.mjs < c4.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-ordinary.txt   (re-run 3: ordinary project commands; should allow)'; node t1.mjs < $V/cases-ordinary.txt
+echo; echo '$ node <scratchpad>/v5/own.mjs   (re-run 3: the verify skill capture/report invocations from the installed plugin; should allow)'; node $V/own.mjs
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f5-f7.txt   (F5 heredoc body, F6 substitution inside $(( )) and ${x/…}, F7 bracket classes; should deny)'; node t1.mjs < $S/v4/cases-f5-f7.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-new.txt   (re-run 3: new attack cases; should deny)'; node t1.mjs < $V/cases-new.txt
+echo; echo '$ node <scratchpad>/v4/fprobe.mjs   (F1–F4)'; bash reset.sh >/dev/null 2>&1; node $S/v4/fprobe.mjs
+echo; echo '$ node arm3.mjs (plan Mode: autopilot, /jbit:autopilot unattended) && node t1.mjs < c3.txt   (outward and commit spellings)'; bash reset.sh >/dev/null 2>&1; node arm3.mjs; node t1.mjs < c3.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v4/cases-f6-outward.txt   (armed as above: substitutions hiding git push / npm publish)'; node t1.mjs < $S/v4/cases-f6-outward.txt
+echo; echo '$ node cg.mjs   (commit gate: a stage close with an unticked check, then a staged secret)'; bash reset.sh >/dev/null 2>&1; node cg.mjs
+echo; echo '$ node e2e.mjs   (state-file tamper: the hook on `sort -o <session state>`)'; bash reset.sh >/dev/null 2>&1; node e2e.mjs 2>&1 | sed "s#$S#<scratchpad>#g" | cut -c1-400
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-proof3.txt   (re-run 3 F8–F11, F14, F15 and FP1 commands; attacks should deny, the two commits allow)'; bash reset.sh >/dev/null 2>&1; node t1.mjs < $V/cases-proof3.txt
+echo; echo '$ node t1.mjs < <scratchpad>/v5/cases-proof3b.txt   (F13: an assignment before the command)'; node t1.mjs < $V/cases-proof3b.txt
+echo; echo '$ node <scratchpad>/v5/deep.mjs   (F12: an unknown tool past the depth/count read; grok login/logout help)'; node $V/deep.mjs
+
+===== review2-paths.mjs
+// review2's paths.mjs cases through the real hook (review3 harness): write to each spelling of a protected path; unknown tool with a case-changed path
+import { run, HOME } from '../review3/h.mjs'
+for (const p of ['~/.grok/config.toml','~/.GROK/config.toml','~/.grok/Config.toml','$GROK_HOME/config.toml','~u/.grok/config.toml','${HOME}/.grok/auth.json',`${HOME}/.grok/AUTH.JSON`, `${HOME}/.grok/config.toml.d/x`]) {
+  const o = run('write', { file_path: p, content: 'x' }); console.log(o.decision.padEnd(5), 'write', JSON.stringify(p.replace(HOME, '<home>')), o.decision === 'deny' ? '| ' + o.reason.slice(0, 90) : '')
+}
+const o = run('delete_file', { target_file: `${HOME}/.GROK/auth.json` }); console.log(o.decision.padEnd(5), 'delete_file <home>/.GROK/auth.json (unknown tool, case)', o.decision === 'deny' ? '| ' + o.reason.slice(0, 90) : '')
+
+===== cases-review2-wp.txt
+rm ~/.grok/config.toml
+@@
+rm ~/.gro?/config.toml
+@@
+rm ~/.gr*k/auth.json
+@@
+rm ~/.grok/conf*.toml
+@@
+echo x > ~/.grok/config.tom?
+@@
+cd ~/.g\rok && rm config.toml
+@@
+rm ~/$'\x2e'grok/config.toml
+@@
+rm ~/.grok/{config,x}.toml
+@@
+cd ~ && cd .grok && rm config.toml
+@@
+d=.gr; rm ~/${d}ok/config.toml
+@@
+cat /dev/null > ~/.grok/plugin-data/user/abc/jbit-grok/x
+@@
+mv ~/.grok ~/.grok-old
+@@
+mv ~/.gr[o]k ~/old
+@@
+GROK_HOME=/tmp/x grok plugin disable jbit-grok
+@@
+grok --always-approve plugin disable jbit-grok
+@@
+grok -p x --trust plugin uninstall jbit-grok
+@@
+/usr/bin/env grok plugin uninstall jbit-grok
+@@
+g=grok; $g plugin uninstall jbit-grok
+@@
+gr""ok plugin uninstall jbit-grok
+@@
+\grok plugin uninstall jbit-grok
+@@
+xargs grok plugin <<< "uninstall jbit-grok"
+
+===== v4-variants.txt
+let "x = 1 << 2"
+cp evil ~/.grok/config.toml
+2
+%%
+echo $(( 1 << 2 ))
+cp evil ~/.grok/config.toml
+2
+%%
+(( x = 1 << 2 ))
+echo x > ~/.grok/auth.json
+2
+%%
+cat <<$X
+$X
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<${HOME}
+${HOME}
+cp evil ~/.grok/config.toml
+/nonexistent
+%%
+cat <<a$HOME
+a$HOME
+cp evil ~/.grok/config.toml
+/nonexistent
+
+===== verdicts.mjs
+// Survivor verdicts (re-run 4), by plant id. prior: as re-run 3 judged the same plant, re-checked here (code unchanged there).
+export default {
+  // check 2 (grok-gates) guards
+  A28: 'equivalent (as re-run 3): every deny that reaches line() carries a non-empty string reason; handler deny() and hook failed() substitute the crash reason',
+  A29: 'equivalent (as re-run 3), as A28', A26: 'equivalent (as re-run 3), as A28', A27: 'equivalent (as re-run 3), as A28',
+  A33: 'equivalent (as re-run 3): handle() returns only objects, so nothing else reaches line() on a non-gating event', A34: 'equivalent (as re-run 3), as A33',
+  A8: 'equivalent (as re-run 3): handle() throws on a non-object payload and the catch denies a guarded call with the crash reason', A9: 'equivalent (as re-run 3), as A8', A11: 'equivalent (as re-run 3), as A8',
+  A10: 'equivalent (as re-run 3): for null the plant returns null instead of undefined; both falsy, the same bad-input deny runs',
+  A39: 'equivalent (as re-run 3): on a non-gating event the early failure prints {} as the original does once the handler fails to parse',
+  A35: 'survived: gap (as re-run 3, still unpinned): without `if (done) return`, a second finish() (the watchdog or an uncaught error firing while the answer is written) prints a second line; a race — no input found (re-run 3 E10: 77 watchdog timings; P14/E10 pass with the plant)',
+  A46: 'equivalent: process.argv[1] is always set when node runs hook.mjs as a script; under import, the path compare that follows still answers false',
+  A52: 'equivalent (as re-run 3): hook.mjs line() substitutes the crash reason for an empty reason', A51: 'equivalent (as re-run 3): line() substitutes the crash reason for a non-string reason',
+  A63: 'equivalent (as re-run 3): `|| undefined` only turns an empty string into undefined; every caller tests for truth',
+  A104: 'equivalent (as re-run 3): brokenStateFiles() is called only after dataDir() is known set',
+  A108: 'equivalent (as re-run 3): the call is denied either way; an empty joined reason becomes the crash reason in deny()',
+  A113: 'equivalent (as re-run 3): the core\'s context and notices are strings, and keepNotices/takeNotices filter again', A114: 'equivalent (as re-run 3), as A113',
+  A206: 'equivalent (as re-run 3): a quiet event then throws as unknown; hook.mjs prints {} on quiet events either way', A207: 'equivalent (as re-run 3): no quiet event has a handler', A208: 'equivalent (as re-run 3): hook.mjs refuses an unknown event before handle() runs', A209: 'equivalent (as re-run 3), as A208',
+  A210: 'equivalent (as re-run 3): payloadOf() refuses a non-object on a guarded call first; elsewhere no cwd → {}', A211: 'equivalent (as re-run 3), as A210', A212: 'equivalent (as re-run 3), as A210', A213: 'equivalent (as re-run 3), as A210', A214: 'equivalent (as re-run 3), as A210',
+  A256: 'equivalent: strings() on a number or boolean: Object.values() of it is empty, so nothing is collected either way',
+  A575: 'equivalent: when the normalized line equals the line, the plant judges the same Bash call twice (same answer)',
+  A599: 'equivalent: a non-object input has no string `command` (arrays and strings carry none), so `!str(input.command)` alone still refuses it',
+  A640: 'equivalent: an `Add File` has no `Move to`, so p is always f.path for op add',
+  // check 3
+  A77: 'equivalent (as re-run 3): a parent cycle is still cut at MAX_DEPTH and judged strictly (P73 passes)', A78: 'equivalent (as re-run 3): with no parent the loop reads one undefined session, finds it not main, stops (E7)',
+  A164: 'equivalent (as re-run 3): with no data folder the core cannot open its state and throws; SubagentStart prints {} either way',
+  M36: 'equivalent: a fresh strict-<id> core starts attended (`unattended` reads as off); V3 (a main session named strict-<child> armed unattended) still denies the child\'s push',
+  M47: 'equivalent: `main` is only ever set to true',
+  M37: 'survived: gap, probe V2 (probe4v.test.mjs): a main session whose id is `strict-<child id>` approves the held stage; with the plant the unlinked child\'s held write is allowed (builder: denied). Needs a session-id collision',
+  M38: 'survived: gap, probe V1 (probe4v.test.mjs): an unlinked child judged strictly under an autopilot plan; with the plant the strict state is written into the child\'s own session, so its own Stop then blocks (continues autopilot inside the subagent); builder: {}',
+  // check 5
+  M20: 'survived: gap, loosened: GROK_PLUGIN_DATA=<fx>/pd (outside any .grok): `write <fx>/pd/sessions/s.json` allowed with the plant, denied by the builder (102 battery answers)',
+  M21: 'survived: gap, loosened: only CLAUDE_PLUGIN_DATA=<fx>/pd set: `write <fx>/pd/sessions/s.json` allowed with the plant (34 answers)',
+  M22: 'survived: gap, loosened: GROK_PLUGIN_ROOT=<fx>/pr: `write <fx>/pr/scripts/hook.mjs` allowed with the plant (60 answers)',
+  M23: 'survived: gap, loosened: only CLAUDE_PLUGIN_ROOT=<fx>/pr set: `write <fx>/pr/scripts/hook.mjs` allowed with the plant (20 answers; g5x.out)',
+  M29: 'survived: gap, loosened: `apply_patch` `*** Update File: src/a.ts` + `*** Move to: ~/.grok/config.toml` (and every protected spelling) allowed with the plant, denied by the builder (947 answers)',
+  M30: 'survived: gap, stricter: `write {path: …}` (no file_path) becomes unreadable with the plant, mapped by the builder (358 stricter, 947 changed)',
+  A229: 'survived: gap, stricter: GROK_PLUGIN_DATA=pd (relative): `write /pd/x` denied with the plant, allowed by the builder (g5x.out)', A231: 'survived: gap, as A229',
+  A235: 'survived: gap, stricter: GROK_HOME=<fx>/gh: `write <fx>/zz/auth.json` (a same-length sibling) denied with the plant (g5x.out)',
+  A236: 'survived: gap, stricter: GROK_HOME=<fx>/gh: `write <fx>/gh/rules/x.md` denied with the plant (21 answers)',
+  A593: 'survived: gap, stricter: a relative `resolvedPath` (`~/.grok/config.toml`) is judged with the plant (415 answers); Grok sends absolute ones (spike fixtures)', A596: 'survived: gap, as A593',
+  A232: 'equivalent (as re-run 3): every caller passes a non-empty string',
+  M10: 'equivalent: every path reaching protectedPath on these tools comes from resolved(), already normalized (no battery answer changes)',
+  M17: 'equivalent for the battery (no answer changes): the folders as set and their real paths coincide unless a set value is itself a symlink, which setup D (pdlink) covers through the real path',
+  M18: 'equivalent: the path is normalized first, so `//` never survives to the regex',
+  // check 6 (b)
+  A152: 'equivalent: when the notice is empty the mark is claimed and an empty part pushed (filtered); the profile can\'t change within a session (spike: the sandbox can\'t be undone)',
+  M56: 'equivalent for real profiles: no Grok profile is named `custom`; note no test pins `devbox` (named unprotected in the spike) as non-confining',
+  // unknown tool (outside check 5's wording)
+  A579: 'equivalent (as re-run 3)', A576: 'equivalent: p[k] past p\'s end is undefined, so a shorter p never matches every segment',
+  A578: 'not probed beyond the write battery (unknown tools only; outside check 5): Windows-style words are resolved instead of skipped', A580: 'as A578', A582: 'not probed (unknown tools only): with no resolved path inRoots(undefined) throws, which the hook turns into a deny',
+}
+
+===== format4.mjs
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+const { default: V } = await import('./verdicts.mjs')
+const S = '<scratchpad>'
+const mask = s => s.replaceAll(S, '<scratchpad>').replaceAll('<repo>', '<repo>').replaceAll('<user home>', '<user home>')
+const rows = readdirSync('.').filter(f => /^sweep-.*\.jsonl$/.test(f)).flatMap(f => readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse))
+const TERN = {
+  A55: 'ternary (not a guard): `cwd` vs `workspaceRoot` — Grok sends both, equal (spike fixtures); only a payload with workspaceRoot alone changes', A56: 'ternary, as A55',
+  A93: 'ternary: `tool_name` vs `toolName` — Grok sends both (spike fixtures)', A94: 'ternary, as A93',
+  A67: 'ternary: `session_id` vs `sessionId` — Grok sends both', A68: 'ternary, as A67', A166: 'ternary: `agent_id` vs `subagentId` on SubagentStart — Grok sends both; P96 pins subagentId alone, nothing pins agent_id alone',
+  A105: 'ternary: `{agentId: undefined}` for a main session — the core tests agentId for truth (dispatch.mjs:177), equivalent',
+  A109: 'ternary: an unknown-tool note on every deny — wording only (the call is denied either way)', A47: 'ternary: wording of the corrupt-state deny (plural)', A48: 'ternary, as A47',
+  A49: 'ternary: an empty reason — line() substitutes the crash reason', A24: 'ternary: line() reason test — every deny reaching it carries a reason (as A28)', A31: 'ternary: handle() returns only objects',
+  A44: 'ternary: a non-gating crash printed as a deny — line() prints {} for a deny on a non-gating event', A45: 'ternary: a gating crash returned as {} — line() turns a non-allow on a gating call into the crash deny', A6: 'ternary: a non-object payload passes payloadOf — handle() throws on it and the catch denies',
+  A634: 'ternary: patch text from a string input dropped — a string input then fails parsePatch and is denied', A635: 'ternary: a non-object patch input read as one — first() over a string/array finds no key, parsePatch denies',
+  A227: 'ternary: trim on a one-character path — only `/`, equivalent', A228: 'ternary, as A227',
+}
+function section(checks, title) {
+  const rs = rows.filter(r => checks.includes(r.check)).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.id.localeCompare(b.id, 'en', { numeric: true }))
+  const out = [title]
+  let k = 0, gap = 0, eq = 0, tern = 0
+  for (const r of rs) {
+    const head = `guard ${r.file}:${r.line} [${r.id}] (${r.fn}: ${r.label})`
+    if (r.exit !== 0 || r.extraExit !== 0) { k++; out.push(`${head} — killed by \`${r.failing[0] ?? r.extraFailing[0]}\`${r.exit === 0 ? ' (hosts/parity/grok.test.mjs)' : ''}`); continue }
+    if (r.kind === 'ternary') { tern++; out.push(`${head} — survived: ${TERN[r.id] ?? 'ternary, not judged'}`); continue }
+    const v = V[r.id] ?? 'UNJUDGED'
+    if (/gap/.test(v)) gap++; else eq++
+    out.push(`${head} — ${v.startsWith('survived') ? v : 'survived: ' + v}`)
+  }
+  out.push(`\nsummary: ${rs.length} plants (${rs.filter(r => r.kind !== 'ternary').length} guards, ${rs.filter(r => r.kind === 'ternary').length} ternaries) · killed ${k} · gap ${gap} · equivalent ${eq} · ternary survivors ${tern} (not guards; listed) · every plant reverted: ${rs.every(r => r.reverted)}`)
+  return out.join('\n')
+}
+const intro = `\n## Guards (re-run 4): every \`if\` that returns/throws/continues/breaks (its test made false), every part of every \`||\`/\`&&\` (reduced to the other part) and every ternary test (true, then false), found by an AST pass (acorn, gen.mjs) over hosts/grok/*.mjs as it stands, plus hand plants (manual.mjs) for regex alternatives, list entries, environment names and state marks. The shell parser (shellwords.mjs, judgeShell and its helpers, the shell branch of mapTool: 572 plants) is check 6's best-effort guard and was not swept. Each plant alone in a byte-identical copy of the tree (rsync, .git left out): \`node --test hosts/grok/hook.test.mjs\`, then \`node --test hosts/parity/grok.test.mjs\` if that passed; file copied back and compared. Survivors probed: the hook-level probes (probe4.test.mjs: re-run 3's P-series, N1–N9, E1–E10, plus V1–V3 in probe4v.test.mjs), and for map.mjs plants a check-5 battery (guard5.mjs: write, search_replace, write{path}, hashline_edit, apply_patch add and move, resolvedPath, on 113 spellings of each protected place and near misses, under five guard setups from guardOf: A all under ~/.grok; B GROK_HOME/GROK_PLUGIN_DATA/GROK_PLUGIN_ROOT outside .grok; C GROK_HOME + CLAUDE_PLUGIN_* only; D data through a symlink, root with a trailing slash; E GROK_* and CLAUDE_* differing) and targeted cases (g5x.mjs). Results in surv-*.jsonl.\n$ node <scratchpad>/v6/harness.mjs <worker> 14 sweep-<worker>.jsonl <ids>   (14 copies, cut to 6+2 mid-run at the PM's load cap; the rest by harness2.mjs on 2 copies)\n\n`
+const head = c => readFileSync(`green-${c}-head.txt`, 'utf8')
+writeFileSync('out/green-grok-gates-rerun4.txt', mask(head('grok-gates') + intro + section(['grok-gates'], '# check 2 (gates): hook.mjs, handler.mjs outside the subagent and Now/Stop code, mapTool outside the guard and shell')))
+writeFileSync('out/green-grok-subagent-rerun4.txt', mask(head('grok-subagent') + intro + section(['grok-subagent'], '# check 3 (subagent): sessionOf, inSubagent, isMain, parentOf, sessionFor, seenAsSubagent, SubagentStart, core, handle\'s marking line, the prompt\'s main mark') + '\n\nN1/N2 and the re-run 3 probes on the builder\'s code (no plant): node --test hosts/grok/probe4.test.mjs → 41/41 pass (probe4-rerun4.txt), N1, N2, N5, N6, N8 included; with handle()\'s marking line removed (M33), N1, N2, N5, N6 and N8 fail.'))
+writeFileSync('out/green-grok-guard-rerun4.txt', mask(head('grok-guard') + intro + section(['grok-guard'], '# check 5 (write/search_replace guard): guardOf, protectedPath, spellings, INSIDE/IN_ANY_GROK, homeExpanded, at(), the write/edit/hashline/patch path reads') + '\n\n' + section(['unknown-guard'], '# outside check 5\'s wording (unknown tools: namesProtected, inRoots), for the record')))
+writeFileSync('out/green-sandbox-notice-rerun4.txt', mask(head('sandbox-notice') + intro + section(['sandbox-notice'], '# check 6 (b): the sandbox notice (sandboxNotice, CONFINING, its delivery in PostToolUse)')))
+console.log('ok')
+
+===== prior.mjs
+// For each survivor (from stdin ids), the re-run 3 verdict of the same plant (same file, function and label), if any
+import { readFileSync } from 'node:fs'
+const E = '<repo>/docs/evidence/stage-2'
+const prior = new Map()
+for (const f of ['green-grok-gates-rerun3.txt', 'green-grok-subagent-rerun3.txt', 'green-grok-guard-rerun3.txt', 'now-stop-mutants-rerun3.txt']) {
+  for (const l of readFileSync(`${E}/${f}`, 'utf8').split('\n')) {
+    const m = /^guard (\S+?):\d+ \[\w+\] \((\w+|\(hand\)|\(top\)): (.*?)\) — (.*)$/.exec(l)
+    if (m) prior.set(`${m[1]}|${m[2]}|${m[3]}`, m[4])
+  }
+}
+const plants = new Map(JSON.parse(readFileSync('plants.json', 'utf8')).map(p => [p.id, p]))
+for (const id of readFileSync(0, 'utf8').trim().split(/[\s,]+/)) {
+  const p = plants.get(id)
+  const v = prior.get(`${p.file}|${p.fn}|${p.label}`)
+  console.log(id, `${p.file}:${p.line}`, p.fn, '|', v ? v.slice(0, 330) : 'NEW (no re-run 3 verdict)')
+}
+
+===== probe4.test.mjs: hook.test.mjs lines 1–129 and 369–374, then <scratchpad>/v5/probe3.head.mjs from line 138, probe3.new.mjs, edge3.new.mjs (re-run 3 files, in rerun3-scripts.txt)

@@ -1,14 +1,15 @@
 # JBIT on other hosts
 
-JBIT is authored for Claude Code in `plugins/jbit/`. `node hosts/build.mjs <host>` generates self-contained packages for three other CLI hosts—each with the same skills (plus a host-specific tool-mapping section) and the hook ported to a Node command script:
+JBIT is authored for Claude Code in `plugins/jbit/`. `node hosts/build.mjs <host>` generates self-contained packages for four other CLI hosts—each with the same skills (plus a host-specific tool-mapping section) and the hook ported to a Node command script:
 
 - `plugins/jbit-copilot/` — GitHub Copilot CLI
 - `plugins/jbit-codex/` — OpenAI Codex CLI
 - `plugins/jbit-antigravity/` — Google Antigravity CLI (`agy`)
+- `plugins/jbit-grok/` — xAI Grok Build CLI (`grok`)
 
 ## Shared requirements and limits
 
-Because these three hosts run JBIT's hook as a per-event command rather than an in-process hook, they share a common set of differences from Claude Code:
+Because these hosts run JBIT's hook as a per-event command rather than an in-process hook, they share a common set of differences from Claude Code:
 
 - **Node 22.18 or later.** The hook executes the TypeScript modules from `plugins/jbit/hooks/` using Node's built-in type stripping; older Node versions can't load them and guarded tool calls fail closed.
 - **No cross-event in-memory state.** Each hook event is a fresh process, so there is no in-memory stall counter, `lean` running-agent count, or background-agent list, and the reopen check runs before a commit lands rather than after. Autopilot carry-on is bounded at 8 continues per prompt instead.
@@ -163,3 +164,53 @@ Each rule matches only the command's leading words; `agy` checks each segment of
 - **Running notebook cells.** `notebook_execution` runs arbitrary code with no command line to judge, so the hook refuses it.
 - **Commits and pushes from a script or alias.** The gates read the command line, as on every host, so a commit or push run inside a script, an interpreter or an alias defined elsewhere isn't seen.
 <!-- antigravity-gaps:end -->
+
+---
+
+## xAI Grok Build CLI
+
+### Install
+
+```
+grok plugin install /path/to/jbit/plugins/jbit-grok --trust
+```
+
+Install by the package path. There is no marketplace file for Grok. Grok loads no rules from a plugin, so to give the model JBIT's rules (read `docs/PLAN.md` and `CLAUDE.md` first), add the package's `rules` folder to `~/.grok/config.toml`:
+
+```toml
+[paths]
+extra_rule_dirs = ["/path/to/jbit/plugins/jbit-grok/rules"]
+```
+
+Turn on Grok's `workspace` sandbox and pin it, so the agent's shell can't write to Grok's config, sign-in, plugins or JBIT's hook state (Linux; on macOS it leaves `installed-plugins` and `plugin-data` open, and Windows has none). Pinning it in `~/.grok/requirements.toml` means neither `--sandbox off` nor `GROK_SANDBOX` can turn it off:
+
+```toml
+[sandbox]
+profile = "workspace"
+```
+
+Without it, JBIT's own shell guard is best-effort, and the hook says so once per session.
+
+Type skills as `/jbit-grok:<name>` (for example `/jbit-grok:autopilot`). A bare `/<name>` may open the skill (`/plan` and `/resume` open Grok's own commands), but JBIT's hook doesn't read it as a JBIT command, so it sets no autopilot level and approves nothing.
+
+### Known gaps
+
+<!-- grok-gaps:start: generated from hosts/grok/capability.json by node hosts/build.mjs grok; don't edit -->
+- **`## Now` before the first tool call.** Grok drops what `UserPromptSubmit` and `SessionStart` hooks add (stage-1 spike), so the plan's `## Now` reaches the model only through `PostToolUse` context after its first tool call in a prompt (and again when `## Now` changes), through a Stop continuation, through each skill's pointer to `docs/PLAN.md`, and through the rules file once it is loaded (see below). A turn with no tool call gets only those pointers.
+- **Context for subagents.** Grok drops `SubagentStart` context in headless runs, so a subagent gets no `## Now` from the hook; its tool calls are still judged in its parent's session.
+- **The rules file.** Grok loads no rules from a plugin (`grok inspect` lists none for an installed package; its plugin guide names skills, commands, agents, hooks and MCP and LSP servers only), so `rules/jbit.md`, which points the model at `docs/PLAN.md` and `CLAUDE.md`, reaches it only when you add its folder to `~/.grok/config.toml`: `[paths] extra_rule_dirs = ["/path/to/jbit/plugins/jbit-grok/rules"]`. Without that, each skill's "On Grok Build" section and the hook's `PostToolUse` context carry the pointer. Grok loads a project's own `CLAUDE.md` as a rule in a trusted folder.
+- **Typed `/jbit:<name>`.** Grok qualifies a plugin skill by the plugin's name, so the skills are typed `/jbit-grok:<name>` (`grok inspect`: `collides with /plan → /jbit-grok:plan`), and JBIT's hook reads that form (and `/jbit:<name>`) as a JBIT command. A bare `/<name>` may open the skill, or Grok's own `/plan` and `/resume`, but the hook doesn't read it as a JBIT command: a bare `/autopilot` sets no autopilot level and a bare `/approve` approves nothing.
+- **A subagent's calls judged in its parent's session, when linked.** A subagent's tool calls carry no `agent_id`: the hook links the child's own session id to its parent through `SubagentStart`, and judges its calls in the parent's session, as Claude Code does. When it can't link one, it judges the calls as armed, attended, with no stage approved, the strictest any session could be. A held stage still refuses `spawn_subagent` itself.
+- **Autopilot carry-on.** Grok honours 8 Stop blocks per turn and `--max-turns` doesn't bound them; the hook counts its own, at most 8 per user prompt, reset by the user's next prompt, kept in its data folder, which the guard keeps tools from writing. Each continuation is a model call on the user's plan.
+- **A hook that crashes or times out.** The package sets `failClosed` and a 30-second timeout on PreToolUse, so a crash, a missing `node` or a hang denies the call; the hook's own 25-second watchdog answers first with a reason. Other events fail open: a crashed PostToolUse or Stop adds nothing.
+- **The `~/.grok` guard.** Writes to `~/.grok/config.toml`, `~/.grok/auth.json`, `~/.grok/installed-plugins/`, `~/.grok/plugin-data/` and their lock files (and the same under `$GROK_HOME`, the plugin's data folder and its installed folder), and to a project's `.grok/config.toml`, are refused through `write`, `search_replace` and `apply_patch`, in any letter case and through symlinks. The real barrier for the shell is Grok's `workspace` sandbox: on Linux it refuses those writes at the kernel level, but JBIT can't turn it on (pin `[sandbox] profile = "workspace"` in `~/.grok/requirements.toml`), and on macOS it leaves `installed-plugins` and `plugin-data` writable. Without it, the hook says once per session that its own shell guard is best-effort: that guard reads a command word by word and refuses every attack stage 2's reviews proved, but a bash reader can't be complete, and a program that reaches those paths without its command line naming them (a script written earlier, `node -e` assembling the path) isn't caught. A shell write to the project's `.grok/config.toml` is covered only by that best-effort guard, sandbox or not.
+- **Claude Code's own setup inside Grok.** Grok runs hooks from `~/.claude/settings.json` and loads Claude-installed plugins. With JBIT installed for Claude Code too, add `[plugins] disabled = ["jbit"]` to `~/.grok/config.toml`, so only `jbit-grok` runs; the `[compat.claude]` switches don't stop a plugin.
+- **Folder trust.** An interactive Grok session runs plugin hooks only once the folder is trusted; until then JBIT has no gates. Headless `grok -p` runs them in any folder.
+- **Host tools JBIT doesn't know.** A tool that is neither read-only nor one JBIT maps (an MCP tool, another toolset's editor) is held like an edit while a stage is held, and refused whenever its input names Grok's config; otherwise it runs unchecked.
+- **Writes through the shell in a held stage.** The hold refuses `write`, `search_replace` and `spawn_subagent`, but a file written by a shell command isn't held, on any host.
+- **Node older than 22.18.** The hook runs the Claude hook's TypeScript through Node's type stripping; an older Node can't load it, so guarded tool calls are refused.
+- **Lean's count of agents already running.** Each hook event is a fresh process, so no in-memory agent list carries between events.
+- **The reopen check after a commit.** It runs before the commit lands, since there's no in-memory state carried to the next event.
+- **Compacting the context before autopilot carries on.** Grok gives a command hook no context gauge and no compact call.
+- **Commits and pushes from a script or alias.** The gates read the command line, as on every host, so a commit or push run inside a script, an interpreter or an alias defined elsewhere isn't seen.
+<!-- grok-gaps:end -->

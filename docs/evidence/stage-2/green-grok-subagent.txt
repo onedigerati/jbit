@@ -1,0 +1,103 @@
+$ node --test hosts/grok/hook.test.mjs
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 14 - autopilot: an outward command is denied in the main session
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 19 - ## Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 20 - ## Now: the approving prompt's first PostToolUse no longer says held
+ok 21 - ## Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+# tests 27
+# pass 27
+# fail 0
+exit 0
+
+# after every plant: the file copied back from the saved copy
+cmp hosts/grok/hook.mjs: same
+cmp hosts/grok/handler.mjs: same
+cmp hosts/grok/map.mjs: same
+cmp plugins/jbit/hooks/register.ts: same
+
+$ git status --short -- . ':!docs/evidence'   (before the plants)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+$ git status --short -- . ':!docs/evidence'   (after every revert; identical)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+
+# check 3: 25 plants (the red plant first, then one guard or one part of an ||/&& at a time), each run with node --test hosts/grok/hook.test.mjs and reverted
+guard hosts/grok/handler.mjs:235 (RED: SubagentStart links the child to itself) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`; `subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)`; `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed`; `subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through`; `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:106 (sessionFor: known-main early return removed) — survived: redundant for payloads without subagent marks (the next branch re-marks main); differs only for a known main session whose call carries `agent_type`, never seen in the spike (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:107 (sessionFor: main-session branch removed) — killed by `held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not`; `/jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:107 (sessionFor: `!inSubagent` part dropped) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed`; `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:107 (sessionFor: `no parent` part dropped) — survived: gap, a linked child's PreToolUse with `agent_type`, `subagentType` and `transcript_path` all absent would be judged as its own main session (unheld) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:113 (sessionFor: linked parent used removed) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`; `subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)`; `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed`; `subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through`; `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:116 (unlinked: armed not set) — killed by `subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed`; `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:117 (unlinked: attended not set) — survived: redundant, a fresh `strict-<id>` session already reads as attended (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:118 (unlinked: cleared not reset) — survived: redundant, a fresh `strict-<id>` session has no cleared stages and never gets a prompt (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:114 (unlinked: judged in own session instead of strict) — survived: equivalent mutant (the arming lines that follow then arm the child's own session the same way) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:88 (parentOf: main-session check removed (any link accepted)) — killed by `subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:85 (parentOf: `!seen.has` part dropped) — survived: redundant with the depth bound (a link cycle still ends at MAX_DEPTH, unresolved → strict) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:85 (parentOf: `depth < MAX_DEPTH` part dropped) — survived: redundant with the seen-set bound for cycles; gap only for a chain deeper than 4 links, input: 5 nested SubagentStarts (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:232 (SubagentStart: guard removed) — survived: gap (fails closed), SubagentStart with no `agent_id`, `agent_id` equal to `session_id`, or no `session_id` would record a link no test checks; the links it makes resolve to strict, not to a laxer parent (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:232 (SubagentStart: `!str(child)` part dropped) — survived: gap (fails closed), SubagentStart with no `agent_id`/`subagentId` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:232 (SubagentStart: `child === parent` part dropped) — survived: gap (fails closed), SubagentStart whose `agent_id` equals its `session_id` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:232 (SubagentStart: `parent === 'unknown'` part dropped) — survived: gap (fails closed), SubagentStart with no `session_id` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:235 (SubagentStart: first-link-stands removed) — survived: gap, a second SubagentStart from an unarmed main session naming the same child id re-links it, and the child's held write is then allowed (shown in probe-guard-flips.txt) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:235 (SubagentStart: `no parent yet` part dropped) — survived: gap, same input as first-link-stands (re-link by a second SubagentStart) (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:235 (SubagentStart: `not a main` part dropped) — survived: redundant with sessionFor checking isMain first (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:63 (inSubagent: `agent_type` part dropped) — survived: redundant, the spike's child payloads carry all three marks (agent_type, subagentType, transcript_path); input that needs it: a payload with only `agent_type` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:63 (inSubagent: `subagentType` part dropped) — survived: redundant, as above; input: a payload with only `subagentType` (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:63 (inSubagent: transcript-path part dropped) — survived: redundant, as above; input: a payload with only a `.../subagents/...` transcript_path (exit 0; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:174 (UserPromptSubmit: subagent brief ignored removed) — killed by `/jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing`; `subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)` (exit 1; reverted, cmp same, status same)
+guard hosts/grok/handler.mjs:146 (agentId not passed to the core) — survived: gap, the core then syncs a linked child's call as the main session (register.ts sync/agentView), moving the parent's first-seen state; no test reads the parent's state after a child call (exit 0; reverted, cmp same, status same)
+
+# summary: 7 killed, 18 survived, of which 8 gap(s)

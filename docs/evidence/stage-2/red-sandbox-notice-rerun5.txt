@@ -1,0 +1,570 @@
+$ node --test hosts/grok/hook.test.mjs
+$ diff -u <copy> hosts/grok/handler.mjs
+--- <copy outside the repo>/handler.mjs	2026-12-21 08:54:55.134659864 -0600
++++ <repo>/hosts/grok/handler.mjs	2026-12-21 08:54:55.134659864 -0600
+@@ -395,7 +395,7 @@
+  */
+ export function sandboxNotice(env = process.env, platform = process.platform) {
+   const profile = env.GROK_SANDBOX_HOST_SERVER_PROFILE
+-  if (platform === 'linux' && CONFINING.has(profile)) return ''
++  return ''
+   const why = !str(profile) || profile === 'off'
+     ? "Grok's sandbox is off in this session"
+     : CONFINING.has(profile)
+
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the input keys it reads
+  ---
+  duration_ms: 2.1787
+  type: 'test'
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 3.9737
+  type: 'test'
+  ...
+# Subtest: mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+ok 3 - mapTool: unreadable input never means allow; an unknown tool is an edit the hold can refuse
+  ---
+  duration_ms: 3.8235
+  type: 'test'
+  ...
+# Subtest: PreToolUse on every fixture with no plan to gate it: one explicit allow line
+ok 4 - PreToolUse on every fixture with no plan to gate it: one explicit allow line
+  ---
+  duration_ms: 529.208804
+  type: 'test'
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+ok 5 - a crash, garbage stdin, a missing tool, no project, no data folder and an unknown event all deny with a reason
+  ---
+  duration_ms: 1166.521308
+  type: 'test'
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 6 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 335.117602
+  type: 'test'
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+ok 7 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs
+  ---
+  duration_ms: 121.559801
+  type: 'test'
+  ...
+# Subtest: commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+ok 8 - commit gate: a stage close without its evidence, with a missing linked image or an unticked check is denied
+  ---
+  duration_ms: 871.998907
+  type: 'test'
+  ...
+# Subtest: secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+ok 9 - secret guard: a commit holding a secret is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 389.264902
+  type: 'test'
+  ...
+# Subtest: held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+ok 10 - held stage: write, search_replace, spawn_subagent and a tool not known read-only are denied; reads, the plan and a research note are not
+  ---
+  duration_ms: 2789.47912
+  type: 'test'
+  ...
+# Subtest: userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+ok 11 - userPrompt: a leading /jbit-grok:<name> reads as /jbit:<name>; /jbit: and the rest pass unchanged
+  ---
+  duration_ms: 0.5609
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+ok 12 - /jbit-grok:autopilot arms autopilot as /jbit:autopilot does: unattended by default, attended with its level word
+  ---
+  duration_ms: 2231.721716
+  type: 'test'
+  ...
+# Subtest: /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+ok 13 - /jbit-grok:approve releases a held stage as /jbit:approve does; inside a subagent brief it releases nothing
+  ---
+  duration_ms: 2583.297219
+  type: 'test'
+  ...
+# Subtest: autopilot: an outward command is denied in the main session
+ok 14 - autopilot: an outward command is denied in the main session
+  ---
+  duration_ms: 482.743503
+  type: 'test'
+  ...
+# Subtest: subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+ok 15 - subagent: linked through SubagentStart, its calls are judged in the parent's session (hold and approval)
+  ---
+  duration_ms: 1516.92602
+  type: 'test'
+  ...
+# Subtest: subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+ok 16 - subagent: a linked child of an unarmed parent runs as the parent would; an unlinked one is judged armed
+  ---
+  duration_ms: 1041.135623
+  type: 'test'
+  ...
+# Subtest: subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+ok 17 - subagent: linked to an armed parent, an outward command is denied as in the parent; a parent armed outward lets it through
+  ---
+  duration_ms: 1173.308026
+  type: 'test'
+  ...
+# Subtest: subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+ok 18 - subagent: an unlinked child is held and refused under a risky plan; with no autopilot in the plan its calls go through
+  ---
+  duration_ms: 1891.377542
+  type: 'test'
+  ...
+# Subtest: \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+ok 19 - \#\# Now reaches the model through PostToolUse additionalContext once per prompt, and again when it changes
+  ---
+  duration_ms: 2094.912246
+  type: 'test'
+  ...
+# Subtest: \#\# Now: the approving prompt's first PostToolUse no longer says held
+ok 20 - \#\# Now: the approving prompt's first PostToolUse no longer says held
+  ---
+  duration_ms: 597.636113
+  type: 'test'
+  ...
+# Subtest: \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+ok 21 - \#\# Now: a held call's notice rides on the next PostToolUse; a subagent gets notices only
+  ---
+  duration_ms: 538.348312
+  type: 'test'
+  ...
+# Subtest: Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+ok 22 - Stop blocks under armed autopilot with a reason carrying the plan, at most 8 times a turn; a new prompt resets it
+  ---
+  duration_ms: 2688.98683
+  type: 'test'
+  ...
+# Subtest: stopWith: a block with no reason does not crash and counts only an emitted block
+ok 23 - stopWith: a block with no reason does not crash and counts only an emitted block
+  ---
+  duration_ms: 0.2876
+  type: 'test'
+  ...
+# Subtest: protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+ok 24 - protectedPath and writesProtected: config, sign-in, installed plugins, plugin data and their locks; the rest of ~/.grok is not
+  ---
+  duration_ms: 10.8059
+  type: 'test'
+  ...
+# Subtest: guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+ok 25 - guard: writes to ~/.grok config, sign-in and installed plugins are denied through write, search_replace and the shell, with or without a plan
+  ---
+  duration_ms: 2423.722426
+  type: 'test'
+  ...
+# Subtest: guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+ok 26 - guard: the installed verify scripts run from the plugin folder under ~/.grok; a bypass keeps the refusal
+  ---
+  duration_ms: 476.980705
+  type: 'test'
+  ...
+# Subtest: capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+ok 27 - capability.json: every registered event is handled, PreToolUse fails closed with a timeout above 5s, and no matcher
+  ---
+  duration_ms: 0.2776
+  type: 'test'
+  ...
+# Subtest: S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+ok 28 - S1: a write whose path only reaches ~/.grok once the shell expands it is refused, as is `grok` spelled another way
+  ---
+  duration_ms: 1856.05802
+  type: 'test'
+  ...
+# Subtest: S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+ok 29 - S1: the review's tamper (sed -i on ~/.gr?k/plugin-data/…/sessions/*.json) is refused, and the hold stands
+  ---
+  duration_ms: 475.027805
+  type: 'test'
+  ...
+# Subtest: S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+ok 30 - S1: `cd` into ~/.grok, however spelled, followed by any command is refused
+  ---
+  duration_ms: 257.117802
+  type: 'test'
+  ...
+# Subtest: S2: the guard compares paths in any letter case
+ok 31 - S2: the guard compares paths in any letter case
+  ---
+  duration_ms: 75.1902
+  type: 'test'
+  ...
+# Subtest: S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+ok 32 - S3: an unknown tool carrying a command is judged as a shell command too (outward hold, guard)
+  ---
+  duration_ms: 763.321
+  type: 'test'
+  ...
+# Subtest: S4: a call whose input Grok cut short is refused unless the tool is read-only
+ok 33 - S4: a call whose input Grok cut short is refused unless the tool is read-only
+  ---
+  duration_ms: 252.0849
+  type: 'test'
+  ...
+# Subtest: C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+ok 34 - C2: a hang on an event that gates no tool answers {}, never a deny; PreToolUse still denies
+  ---
+  duration_ms: 1655.736201
+  type: 'test'
+  ...
+# Subtest: C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+ok 35 - C4: concurrent PostToolUse hooks deliver \#\# Now once between them
+  ---
+  duration_ms: 444.2355
+  type: 'test'
+  ...
+# Subtest: C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+ok 36 - C5: a corrupt session state file: the deny names it, relative to the plugin data folder, for the user to delete
+  ---
+  duration_ms: 264.510401
+  type: 'test'
+  ...
+# Subtest: C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+ok 37 - C6: a payload whose only subagent mark is the camelCase transcriptPath is a subagent's
+  ---
+  duration_ms: 143.3637
+  type: 'test'
+  ...
+# Subtest: C7: capability.json names Grok's skill form
+ok 38 - C7: capability.json names Grok's skill form
+  ---
+  duration_ms: 0.1059
+  type: 'test'
+  ...
+# Subtest: verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+ok 39 - verify: a second SubagentStart naming the same child doesn't re-link it (the first link stands)
+  ---
+  duration_ms: 797.774
+  type: 'test'
+  ...
+# Subtest: verify: bad calls are denied with their own reasons
+ok 40 - verify: bad calls are denied with their own reasons
+  ---
+  duration_ms: 339.9215
+  type: 'test'
+  ...
+# Subtest: verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+ok 41 - verify: the guard's other reaches: a data folder outside .grok, $GROK_HOME, symlinks, a model-written node
+  ---
+  duration_ms: 365.769001
+  type: 'test'
+  ...
+# Subtest: verify: a linked child's call with no subagent marks is still judged in the parent's session
+ok 42 - verify: a linked child's call with no subagent marks is still judged in the parent's session
+  ---
+  duration_ms: 524.4259
+  type: 'test'
+  ...
+# Subtest: verify: a chain of subagents deeper than the hook follows is judged strictly
+ok 43 - verify: a chain of subagents deeper than the hook follows is judged strictly
+  ---
+  duration_ms: 1219.282501
+  type: 'test'
+  ...
+# Subtest: verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+ok 44 - verify: a linked child's call reaches the core as a subagent's (a lean plan refuses its own spawn)
+  ---
+  duration_ms: 532.2092
+  type: 'test'
+  ...
+# Subtest: R2 A: any command whose word could reach a protected place is refused; read-only commands are not
+ok 45 - R2 A: any command whose word could reach a protected place is refused; read-only commands are not
+  ---
+  duration_ms: 4254.630116
+  type: 'test'
+  ...
+# Subtest: R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused
+ok 46 - R2 B: a command name the hook can't read, or a line that sets or uses IFS, is refused
+  ---
+  duration_ms: 384.318001
+  type: 'test'
+  ...
+# Subtest: R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)
+ok 47 - R2 C: a backslash-newline is a line continuation, unquoted and in double quotes (F1)
+  ---
+  duration_ms: 241.839401
+  type: 'test'
+  ...
+# Subtest: R2 D: git pointed at a protected place through its environment is refused
+ok 48 - R2 D: git pointed at a protected place through its environment is refused
+  ---
+  duration_ms: 319.070702
+  type: 'test'
+  ...
+# Subtest: R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold
+ok 49 - R2 E: the core reads the line as the shell runs it: commit gate, secret guard and outward hold
+  ---
+  duration_ms: 618.148102
+  type: 'test'
+  ...
+# Subtest: R2 F: ordinary commands are not refused; an unset variable where a path goes still is
+ok 50 - R2 F: ordinary commands are not refused; an unset variable where a path goes still is
+  ---
+  duration_ms: 2086.446109
+  type: 'test'
+  ...
+# Subtest: R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command
+ok 51 - R2 G: toolInputTruncated "true" counts as cut short; an unknown tool's argv is a shell command
+  ---
+  duration_ms: 663.387703
+  type: 'test'
+  ...
+# Subtest: R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call
+ok 52 - R2 hook.mjs: an unknown event denies; each spelling of a PreToolUse in the payload gates the call
+  ---
+  duration_ms: 654.921008
+  type: 'test'
+  ...
+# Subtest: R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks
+ok 53 - R2 handler: an unlinked child stays a child when a later event of it lacks the subagent marks
+  ---
+  duration_ms: 656.821507
+  type: 'test'
+  ...
+# Subtest: R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script
+ok 54 - R2 check 5: the reader's spellings, symlinks, $GROK_HOME, the plugin folders and the capture script
+  ---
+  duration_ms: 461.786206
+  type: 'test'
+  ...
+# Subtest: R3 handler: only evidence of a main session makes one; a session that showed subagent marks stays a child
+ok 55 - R3 handler: only evidence of a main session makes one; a session that showed subagent marks stays a child
+  ---
+  duration_ms: 1666.13052
+  type: 'test'
+  ...
+# Subtest: R3 handler: a main session stays main when a later event carries subagent marks (P75, P88, P100)
+ok 56 - R3 handler: a main session stays main when a later event carries subagent marks (P75, P88, P100)
+  ---
+  duration_ms: 623.813207
+  type: 'test'
+  ...
+# Subtest: R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)
+ok 57 - R3 handler: SubagentStart links only a real child of a real session (P64, P92–P96)
+  ---
+  duration_ms: 1763.471621
+  type: 'test'
+  ...
+# Subtest: R3 check 2: an empty shell command is a bad input
+ok 58 - R3 check 2: an empty shell command is a bad input
+  ---
+  duration_ms: 46.595801
+  type: 'test'
+  ...
+# Subtest: R3 broad rule: a line the reader can't model that mentions anything near Grok's config is refused (F5–F7)
+ok 59 - R3 broad rule: a line the reader can't model that mentions anything near Grok's config is refused (F5–F7)
+  ---
+  duration_ms: 66.510301
+  type: 'test'
+  ...
+# Subtest: R3 guard: what remains of the reader and the path checks, each pinned
+ok 60 - R3 guard: what remains of the reader and the path checks, each pinned
+  ---
+  duration_ms: 49.5199
+  type: 'test'
+  ...
+# Subtest: R3 ordinary commands run in the project
+ok 61 - R3 ordinary commands run in the project
+  ---
+  duration_ms: 2247.294426
+  type: 'test'
+  ...
+# Subtest: R3 substitutions the hook resolves: a quoted heredoc only when its body is all data; `pwd` only with options it takes
+ok 62 - R3 substitutions the hook resolves: a quoted heredoc only when its body is all data; `pwd` only with options it takes
+  ---
+  duration_ms: 25.821201
+  type: 'test'
+  ...
+# Subtest: R3 reader: what it reads where no word mentions Grok (GROK_HOME at /opt/gh), each construct pinned
+ok 63 - R3 reader: what it reads where no word mentions Grok (GROK_HOME at /opt/gh), each construct pinned
+  ---
+  duration_ms: 21.529
+  type: 'test'
+  ...
+# Subtest: R3 broad rule: each construct the reader flags and each mention counts; without a mention it runs
+ok 64 - R3 broad rule: each construct the reader flags and each mention counts; without a mention it runs
+  ---
+  duration_ms: 15.9425
+  type: 'test'
+  ...
+# Subtest: R3 reader: a class past a leading `!]`, a brace option holding a slash, nested options in a list
+ok 65 - R3 reader: a class past a leading `!]`, a brace option holding a slash, nested options in a list
+  ---
+  duration_ms: 15.0878
+  type: 'test'
+  ...
+# Subtest: R3 handler: a child whose read carried the marks stays strict when a later call lacks them
+ok 66 - R3 handler: a child whose read carried the marks stays strict when a later call lacks them
+  ---
+  duration_ms: 445.177904
+  type: 'test'
+  ...
+# Subtest: R3 reader: arithmetic and operator expansions can be anything (GROK_HOME at /opt/g1, /opt/gh)
+ok 67 - R3 reader: arithmetic and operator expansions can be anything (GROK_HOME at /opt/g1, /opt/gh)
+  ---
+  duration_ms: 15.005501
+  type: 'test'
+  ...
+# Subtest: R3 handler: a main session named as a child by a later SubagentStart stays main (P98)
+ok 68 - R3 handler: a main session named as a child by a later SubagentStart stays main (P98)
+  ---
+  duration_ms: 767.594407
+  type: 'test'
+  ...
+# Subtest: R4 marks on any event make a session a subagent's for good: PostToolUse (N1), Stop (N2), prompt, read, transcript path
+ok 69 - R4 marks on any event make a session a subagent's for good: PostToolUse (N1), Stop (N2), prompt, read, transcript path
+  ---
+  duration_ms: 2511.352324
+  type: 'test'
+  ...
+# Subtest: R4 a transcript path that is not a string marks nothing (E3)
+ok 70 - R4 a transcript path that is not a string marks nothing (E3)
+  ---
+  duration_ms: 337.589803
+  type: 'test'
+  ...
+# Subtest: R4 marks are recorded only with a project and a data folder (E4, E5); a prompt with no project arms nothing (E6)
+ok 71 - R4 marks are recorded only with a project and a data folder (E4, E5); a prompt with no project arms nothing (E6)
+  ---
+  duration_ms: 642.955506
+  type: 'test'
+  ...
+# Subtest: R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)
+ok 72 - R4 check 2 edges: an empty tool name (E1), either data folder variable (E2), the watchdog setting (E9)
+  ---
+  duration_ms: 271.869203
+  type: 'test'
+  ...
+# Subtest: R4 check 2 mapping edges: patches, hashline, spawn, unknown tools
+ok 73 - R4 check 2 mapping edges: patches, hashline, spawn, unknown tools
+  ---
+  duration_ms: 141.067101
+  type: 'test'
+  ...
+# Subtest: R4 FP1: `git commit -am "…"` reads its message as text
+ok 74 - R4 FP1: `git commit -am "…"` reads its message as text
+  ---
+  duration_ms: 12.9152
+  type: 'test'
+  ...
+# Subtest: R4 a prompt's armed entry is not delivered again once `\#\# Now` changed before the first tool call (A139)
+ok 75 - R4 a prompt's armed entry is not delivered again once `\#\# Now` changed before the first tool call (A139)
+  ---
+  duration_ms: 310.007303
+  type: 'test'
+  ...
+# Subtest: R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)
+ok 76 - R4 the best-effort shell guard refuses every proven attack (F1–F15, review cases)
+  ---
+  duration_ms: 64.008301
+  type: 'test'
+  ...
+# Subtest: R4 write and search_replace refuse the project's `.grok/config.toml` (any case, through links) and the hook's state
+ok 77 - R4 write and search_replace refuse the project's `.grok/config.toml` (any case, through links) and the hook's state
+  ---
+  duration_ms: 14.1031
+  type: 'test'
+  ...
+# Subtest: R4 the sandbox notice: once per session when Grok's sandbox doesn't confine it, never when it does
+not ok 78 - R4 the sandbox notice: once per session when Grok's sandbox doesn't confine it, never when it does
+  ---
+  duration_ms: 0.5621
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:1581:1'
+  failureType: 'testCodeFailure'
+  error: '[{},"linux"]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:1588:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: R4 git `-m` is a message only for commit, tag, merge, notes and stash; xargs reads a heredoc as the shell does
+ok 79 - R4 git `-m` is a message only for commit, tag, merge, notes and stash; xargs reads a heredoc as the shell does
+  ---
+  duration_ms: 15.7381
+  type: 'test'
+  ...
+# Subtest: R5 the reader: `(( … ))` is arithmetic, and a heredoc delimiter is the word as written (V4-1, V4-2)
+ok 80 - R5 the reader: `(( … ))` is arithmetic, and a heredoc delimiter is the word as written (V4-1, V4-2)
+  ---
+  duration_ms: 17.4394
+  type: 'test'
+  ...
+# Subtest: R5 apply_patch `Move to:` is judged like its source (M29)
+ok 81 - R5 apply_patch `Move to:` is judged like its source (M29)
+  ---
+  duration_ms: 19.441001
+  type: 'test'
+  ...
+# Subtest: R5 the guard's folders come from GROK_/CLAUDE_PLUGIN_DATA and GROK_/CLAUDE_PLUGIN_ROOT, outside any `.grok` too (M20–M23)
+ok 82 - R5 the guard's folders come from GROK_/CLAUDE_PLUGIN_DATA and GROK_/CLAUDE_PLUGIN_ROOT, outside any `.grok` too (M20–M23)
+  ---
+  duration_ms: 59.0562
+  type: 'test'
+  ...
+# Subtest: R5 an unlinked child's own Stop never continues autopilot, and the strict judge can't be a real session (M38, M37, V1–V3)
+ok 83 - R5 an unlinked child's own Stop never continues autopilot, and the strict judge can't be a real session (M38, M37, V1–V3)
+  ---
+  duration_ms: 1484.918314
+  type: 'test'
+  ...
+# Subtest: R5 the hook answers once: a second answer (the watchdog firing while the first is written) prints nothing (A35)
+ok 84 - R5 the hook answers once: a second answer (the watchdog firing while the first is written) prints nothing (A35)
+  ---
+  duration_ms: 0.2991
+  type: 'test'
+  ...
+# Subtest: R5 the sandbox notice: `devbox` and any profile but the four confining ones get it
+not ok 85 - R5 the sandbox notice: `devbox` and any profile but the four confining ones get it
+  ---
+  duration_ms: 0.2436
+  type: 'test'
+  location: '<repo>/hosts/grok/hook.test.mjs:1683:1'
+  failureType: 'testCodeFailure'
+  error: 'devbox'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/hosts/grok/hook.test.mjs:1684:82)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..85
+# tests 85
+# suites 0
+# pass 83
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60071.743157
+
+exit 1

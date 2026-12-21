@@ -1,0 +1,57 @@
+$ <scratchpad>/v5/treehash.sh   (sha256sum of every file under hosts/grok and plugins/jbit-grok, sorted by path; then the sha256 of that list)
+before the first plant (20:43:39): files: 59  combined: 39c422627f6dcbcbe8e1bd7f8f81afedc2fe85862df0bbbfda00b6bf1cd4b7a5
+after every revert (22:37:40):   files: 59  combined: 39c422627f6dcbcbe8e1bd7f8f81afedc2fe85862df0bbbfda00b6bf1cd4b7a5
+$ diff <before list> <after list>
+exit 0
+
+$ node <scratchpad>/v5/statehash.mjs   (sha256 over git diff, git status --short and every untracked file; docs/evidence and docs/PLAN.md left out)
+before the first plant: c589646f426988b170d64767d78354193db02e2f18dc04c88514509c59008919
+after every revert:     c589646f426988b170d64767d78354193db02e2f18dc04c88514509c59008919
+
+$ cmp <copy taken before the first plant> hosts/grok/<file>
+capability.json same
+handler.mjs same
+hook.mjs same
+hook.test.mjs same
+map.mjs same
+shellwords.mjs same
+
+$ git status --short -- . ':!docs/evidence'   (before the first plant, then now)
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+---
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/
+status matches
+
+Plants in the real tree: the three red runs only (red-*-rerun3.txt), each reverted by copying the file back and cmp; every sweep plant ran in a copy (<scratchpad>/v5/w0–w18: w0–w13 the sweep, w14–w18 the probes).

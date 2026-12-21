@@ -1,0 +1,39 @@
+$ node <scratchpad>/v4/statehash.mjs   (sha256 over git diff, git status --short and every untracked file, docs/evidence left out)
+before any plant (18:19:15): 877be90cdc7ee760f02762d5e0140f016db522fd33830fa94a2714a5825ebed2
+after every plant reverted:  0518df2afe9726fa581de2792585f62cf4caa4387192befd96c33a423663b97e
+They differ by docs/PLAN.md alone: it was rewritten at 18:21:01 (mtime), by another session; this verifier never wrote it. Every other file matches:
+
+$ diff -rq --exclude=.git --exclude=evidence --exclude=hooks --exclude=types . <scratchpad>/v4/w0   (w0: a copy of the whole tree taken after 18:21:01 and before the first plant)
+exit 0
+$ diff -rq plugins/jbit-grok/hooks <scratchpad>/v4/w0/plugins/jbit-grok/hooks
+exit 0
+$ diff -rq plugins/jbit/hooks <scratchpad>/v4/w0/plugins/jbit/hooks
+exit 0
+$ diff -rq hosts/grok <scratchpad>/v4/w0/hosts/grok
+exit 0
+$ diff -rq plugins/jbit-grok <scratchpad>/v4/w0/plugins/jbit-grok
+exit 0
+$ cmp <copy taken at start> hosts/grok/{hook,handler,map,shellwords,hook.test}.mjs
+hook.mjs same
+handler.mjs same
+map.mjs same
+shellwords.mjs same
+hook.test.mjs same
+$ git status --short -- . ':!docs/evidence'
+ M docs/PLAN.md
+ M docs/hosts.md
+ M hosts/build.mjs
+ M hosts/build.test.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-copilot/GENERATED.json
+?? CLAUDE.md
+?? hosts/grok/capability.json
+?? hosts/grok/handler.mjs
+?? hosts/grok/hook.mjs
+?? hosts/grok/hook.test.mjs
+?? hosts/grok/map.mjs
+?? hosts/grok/shellwords.mjs
+?? hosts/parity/grok.test.mjs
+?? plugins/jbit-grok/
+?? plugins/jbit/evals-ablation/

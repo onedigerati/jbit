@@ -1069,3 +1069,193 @@ test('antigravity: a skill body over agy\'s 24000-byte load limit is cut at a ##
   // a skill that fits isn't touched
   assert.ok(![...files.keys()].some(f => f.endsWith('continued.md') && !f.includes('/plan/')))
 })
+
+// ---- grok ----
+
+/** A copy of everything the Grok build reads. */
+function grokSources() {
+  const dir = temp('jbit-build-grok-src-')
+  for (const p of ['plugins/jbit/.claude-plugin/plugin.json', 'plugins/jbit/LICENSE', 'plugins/jbit/skills', 'plugins/jbit/hooks', 'hosts/core', 'hosts/grok', 'hosts/copilot/map.mjs', 'docs/hosts.md']) {
+    cpSync(join(ROOT, p), join(dir, p), { recursive: true, filter: s => !s.endsWith('.test.mjs') && !s.includes('/spike') })
+  }
+  return dir
+}
+const gk = (...args) => spawnSync(process.execPath, [BUILD, 'grok', ...args], { encoding: 'utf8', timeout: 60000 })
+const GK = 'plugins/jbit-grok'
+const GK_EVENTS = ['PostToolUse', 'PreToolUse', 'Stop', 'SubagentStart', 'UserPromptSubmit']
+const editGrokCap = (src, change) => {
+  const p = join(src, 'hosts/grok/capability.json')
+  const cap = JSON.parse(readFileSync(p, 'utf8'))
+  change(cap)
+  writeFileSync(p, JSON.stringify(cap, null, 2))
+}
+
+test('grok: .claude-plugin/plugin.json named jbit-grok at the source version, rules/jbit.md, skills, capture and report scripts, no marketplace', () => {
+  const { files } = generate({ src: ROOT, host: 'grok' })
+  const src = JSON.parse(readFileSync(join(ROOT, 'plugins/jbit/.claude-plugin/plugin.json'), 'utf8'))
+  const manifest = JSON.parse(files.get(`${GK}/.claude-plugin/plugin.json`))
+  assert.equal(manifest.name, 'jbit-grok')
+  assert.equal(manifest.version, src.version)
+  assert.equal(manifest.skills, './skills/')
+  for (const f of ['hooks/hooks.json', 'rules/jbit.md', 'LICENSE', 'GENERATED.json', 'scripts/hook.mjs', 'scripts/handler.mjs', 'scripts/map.mjs', 'scripts/copilot/map.mjs', 'scripts/core/engine.mjs', 'scripts/package.json', 'skills/verify/scripts/capture.mjs', 'skills/verify/scripts/report.mjs']) {
+    assert.ok(files.has(`${GK}/${f}`), `missing ${f}`)
+  }
+  for (const f of files.keys()) assert.ok(f.startsWith(`${GK}/`) || f === 'docs/hosts.md', `${f} is written outside the package and the host doc's gap list`)
+  const names = readdirSync(join(ROOT, 'plugins/jbit/skills')).filter(n => existsSkill(n)).sort()
+  assert.deepEqual([...files.keys()].filter(f => /^plugins\/jbit-grok\/skills\/[^/]+\/SKILL\.md$/.test(f)).map(f => f.split('/')[3]), names)
+  assert.equal(files.get(`${GK}/skills/verify/scripts/capture.mjs`), readFileSync(join(ROOT, 'plugins/jbit/skills/verify/scripts/capture.mjs'), 'utf8'))
+  assert.equal(files.get(`${GK}/skills/verify/scripts/report.mjs`), readFileSync(join(ROOT, 'plugins/jbit/skills/verify/scripts/report.mjs'), 'utf8'))
+  // the rules point the model at the plan and CLAUDE.md, and name the skills the way Grok qualifies them
+  const rules = files.get(`${GK}/rules/jbit.md`)
+  assert.match(rules, /Read `docs\/PLAN\.md` first/)
+  assert.match(rules, /Read `CLAUDE\.md`/)
+  assert.match(rules, /`\/jbit-grok:<name>`/)
+  assert.doesNotMatch(rules, /`\/jbit:/)
+})
+const existsSkill = n => {
+  try {
+    return statSync(join(ROOT, 'plugins/jbit/skills', n, 'SKILL.md')).isFile()
+  } catch {
+    return false
+  }
+}
+
+test('grok: hooks.json runs the shipped hook on five events with no matcher, a timeout above 5 s, and failClosed on every event that can deny', () => {
+  const { files, cap } = generate({ src: ROOT, host: 'grok' })
+  const { hooks, ...rest } = JSON.parse(files.get(`${GK}/hooks/hooks.json`))
+  assert.deepEqual(rest, {})
+  assert.deepEqual(Object.keys(hooks).sort(), GK_EVENTS)
+  assert.ok(cap.hooks.failClosed.includes('PreToolUse'), 'PreToolUse, the event that denies tool calls, must fail closed')
+  for (const e of GK_EVENTS) {
+    assert.equal(hooks[e].length, 1)
+    const [group] = hooks[e]
+    assert.deepEqual(Object.keys(group), ['hooks'], `${e} has a matcher or another key`)
+    assert.equal(group.hooks.length, 1)
+    const [h] = group.hooks
+    assert.equal(h.type, 'command')
+    assert.ok(h.timeout > 5, `${e}: timeout ${h.timeout} isn't above Grok's 5 s default`)
+    assert.equal(h.command, `node "\${GROK_PLUGIN_ROOT}/scripts/hook.mjs" ${e}`)
+    assert.equal(h.failClosed, cap.hooks.failClosed.includes(e) ? true : undefined, `${e}: failClosed`)
+  }
+  assert.ok(files.has(`${GK}/scripts/hook.mjs`))
+})
+
+test('grok: hooks.failClosed naming an event hooks.json doesn\'t run, or set on another format, fails the build', () => {
+  const src = grokSources()
+  editGrokCap(src, cap => cap.hooks.failClosed.push('SessionStart'))
+  const r = gk('--src', src, '--out', temp())
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /hooks\.failClosed names events hooks\.json doesn't run: SessionStart/)
+  const ag = agSources()
+  const p = join(ag, 'hosts/antigravity/capability.json')
+  const cap = JSON.parse(readFileSync(p, 'utf8'))
+  cap.hooks.failClosed = ['PreToolUse']
+  writeFileSync(p, JSON.stringify(cap, null, 2))
+  const r2 = spawnSync(process.execPath, [BUILD, 'antigravity', '--src', ag, '--out', temp()], { encoding: 'utf8', timeout: 60000 })
+  assert.equal(r2.status, 1)
+  assert.match(r2.stderr, /hooks\.failClosed is only read by the grok format, not antigravity/)
+})
+
+test('grok: skills have no ${ left, carry one "On Grok Build" section, and reach the capture script by the skill folder', () => {
+  const { files, cap } = generate({ src: ROOT, host: 'grok' })
+  for (const [file, text] of files) {
+    if (!file.startsWith(`${GK}/skills/`) || !file.endsWith('/SKILL.md')) continue
+    assert.ok(!text.includes('${'), `${file} still has a \${ variable`)
+    assert.equal(text.split(`\n${cap.mapping.heading}\n`).length, 2, `${file}: not exactly one mapping section`)
+  }
+  assert.match(files.get(`${GK}/skills/verify/SKILL.md`), /`node "<this skill's folder>\/scripts\/capture\.mjs"`/)
+  assert.match(files.get(`${GK}/skills/stage/SKILL.md`), /node "<verify skill folder>\/scripts\/capture\.mjs" shot/)
+})
+
+test('grok leak check: the output has none (the hook command\'s own ${GROK_PLUGIN_ROOT} included), and a Claude-only name planted in the rules, a skill or hooks.json fails', () => {
+  const { files, cap } = generate({ src: ROOT, host: 'grok' })
+  assert.deepEqual(findLeaks(files, cap), [])
+  const planted = new Map([
+    [`${GK}/rules/jbit.md`, 'use the Skill tool'],
+    [`${GK}/hooks/hooks.json`, '"command": "node \\"${CLAUDE_PLUGIN_ROOT}/x\\""'],
+  ])
+  const leaks = findLeaks(planted, cap)
+  assert.ok(leaks.some(l => l.file.endsWith('rules/jbit.md') && l.term === 'Skill tool'))
+  assert.ok(leaks.some(l => l.file.endsWith('hooks/hooks.json') && l.term === 'CLAUDE_PLUGIN_ROOT'))
+  const src = grokSources()
+  appendFileSync(join(src, 'plugins/jbit/skills/plan/SKILL.md'), '\nRun `${CLAUDE_PLUGIN_ROOT}/x`.\n')
+  const r = gk('--src', src, '--out', temp())
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /leak: plugins\/jbit-grok\/skills\/plan\/SKILL\.md:\d+ CLAUDE_PLUGIN_ROOT/)
+})
+
+test('grok: building twice gives identical bytes, and the second run writes nothing', () => {
+  const src = grokSources()
+  const out = temp()
+  assert.equal(gk('--src', src, '--out', out).status, 0)
+  const first = snapshot(out)
+  const r = gk('--src', src, '--out', out)
+  assert.equal(r.status, 0)
+  assert.match(r.stdout, /wrote 0, removed 0/)
+  assert.deepEqual(snapshot(out), first)
+  assert.deepEqual(readdirSync(out), ['docs', 'plugins'])
+})
+
+for (const [what, change] of [
+  ['a skill', src => appendFileSync(join(src, 'plugins/jbit/skills/plan/SKILL.md'), '\nA new line.\n')],
+  ['the capture script', src => appendFileSync(join(src, 'plugins/jbit/skills/verify/scripts/capture.mjs'), '\n// changed\n')],
+  ['the hook adapter', src => appendFileSync(join(src, 'hosts/grok/handler.mjs'), '\n// changed\n')],
+  ['the shared core', src => appendFileSync(join(src, 'hosts/core/engine.mjs'), '\n// changed\n')],
+  ['the Copilot map it imports', src => appendFileSync(join(src, 'hosts/copilot/map.mjs'), '\n// changed\n')],
+  ['the rules in capability.json', src => editGrokCap(src, cap => cap.rules.lines.push('- One more rule.'))],
+  ['failClosed in capability.json', src => editGrokCap(src, cap => cap.hooks.failClosed.push('UserPromptSubmit'))],
+  ['a gap in capability.json', src => editGrokCap(src, cap => (cap.gaps[0].why += ' More.'))],
+]) {
+  test(`grok drift: --check fails when ${what} changed, and passes after a rebuild`, () => {
+    const src = grokSources()
+    const out = temp()
+    assert.equal(gk('--src', src, '--out', out).status, 0)
+    assert.equal(gk('--src', src, '--out', out, '--check').status, 0)
+    change(src)
+    const r = gk('--src', src, '--out', out, '--check')
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /drift: plugins\/jbit-grok or the docs\/hosts\.md gap list lags its sources; run node hosts\/build\.mjs grok/)
+    assert.equal(gk('--src', src, '--out', out).status, 0)
+    const again = gk('--src', src, '--out', out, '--check')
+    assert.equal(again.status, 0, again.stderr)
+  })
+}
+
+test('grok drift: a stray file, a deleted rules file or a hand-edited hooks.json fails --check', () => {
+  const src = grokSources()
+  const out = temp()
+  assert.equal(gk('--src', src, '--out', out).status, 0)
+  writeFileSync(join(out, GK, 'AGENTS.md'), 'stray\n')
+  assert.match(gk('--src', src, '--out', out, '--check').stderr, /extra: plugins\/jbit-grok\/AGENTS\.md/)
+  assert.equal(gk('--src', src, '--out', out).status, 0)
+  rmSync(join(out, GK, 'rules/jbit.md'))
+  assert.match(gk('--src', src, '--out', out, '--check').stderr, /missing: plugins\/jbit-grok\/rules\/jbit\.md/)
+  assert.equal(gk('--src', src, '--out', out).status, 0)
+  writeFileSync(join(out, GK, 'hooks/hooks.json'), readFileSync(join(out, GK, 'hooks/hooks.json'), 'utf8').replace('"failClosed": true', '"failClosed": false'))
+  const r = gk('--src', src, '--out', out, '--check')
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /differs: plugins\/jbit-grok\/hooks\/hooks\.json/)
+})
+
+test('grok: the committed package is current: --check passes on the repo', () => {
+  const r = gk('--check')
+  assert.equal(r.status, 0, r.stderr)
+})
+
+test('grok: the generated hook, run as Grok runs it (by ${GROK_PLUGIN_ROOT}, cwd the project), answers PreToolUse explicitly, a bad input with a deny', () => {
+  const src = grokSources()
+  const out = temp()
+  assert.equal(gk('--src', src, '--out', out).status, 0)
+  const pkg = join(out, GK)
+  const project = temp('jbit-grok-proj-')
+  const home = temp('jbit-grok-home-')
+  const env = { ...process.env, HOME: home, GROK_PLUGIN_ROOT: pkg, GROK_PLUGIN_DATA: temp('jbit-grok-data-') }
+  const run = input => spawnSync(process.execPath, [join(pkg, 'scripts/hook.mjs'), 'PreToolUse'], { cwd: project, input, encoding: 'utf8', timeout: 30000, env })
+  const fixture = readFileSync(join(HOSTS, 'grok/spike/PreToolUse-read.json'), 'utf8').replaceAll('$SCRATCH/compat-proj', project).replaceAll('$SCRATCH/proj', project).replaceAll('$HOME', home)
+  const allow = run(JSON.stringify(JSON.parse(fixture).payload))
+  assert.equal(allow.status, 0, allow.stderr)
+  assert.deepEqual(JSON.parse(allow.stdout), { decision: 'allow' })
+  const bad = run('{bad')
+  assert.equal(bad.status, 0)
+  assert.equal(JSON.parse(bad.stdout).decision, 'deny')
+})

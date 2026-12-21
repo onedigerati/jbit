@@ -1,0 +1,119 @@
+# Check 6 (a): the sandbox spike's live runs, read back from its logs (no new model run). Source: docs/research/grok-sandbox-2026-12.md; logs <scratchpad>/grok/sbx-logs/, probe scripts <scratchpad>/grok/sbxproj/probe.sh, probe2.sh, probe plugin <scratchpad>/grok/sbxprobe/probe.mjs
+
+$ grep -o ProfileApplied… <scratchpad>/grok/sbx-logs/sandbox-events.jsonl   (profile per start)
+2026-12-21T13:00:10.502477167Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:00:16.185282758Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:00:17.035795757Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:01:17.974366079Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:01:18.720609087Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:18.125688657Z jbitprobe linux/landlock enforced=true deny_paths+=<scratchpad>/grok/sbxproj/.grok/config.toml
+2026-12-21T13:02:18.908443272Z jbitprobe linux/landlock enforced=true deny_paths+=<scratchpad>/grok/sbxproj/.grok/config.toml
+2026-12-21T13:02:28.884539964Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:29.679903980Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:32.060746997Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:32.770644999Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:35.392380205Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:36.079351707Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:45.527512634Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:47.185384744Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:52.914007902Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:02:54.058675514Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:03:01.987227475Z jbitprobe linux/landlock enforced=true deny_paths+=<scratchpad>/grok/sbxproj/.grok/config.toml
+2026-12-21T13:03:03.035843495Z jbitprobe linux/landlock enforced=true deny_paths+=<scratchpad>/grok/sbxproj/.grok/config.toml
+2026-12-21T13:03:25.012406026Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:03:26.366756028Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:03:30.039680735Z workspace linux/landlock enforced=true deny_paths+=
+2026-12-21T13:03:30.661856936Z workspace linux/landlock enforced=true deny_paths+=
+
+$ node -e "console.log(JSON.parse(r1.json).text)"   (r1: --sandbox workspace; the model ran `bash probe.sh` through run_terminal_command)
+uid=1000 HOME=<scratchpad>/grok/home GROK_SANDBOX=unset
+config-overwrite             rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/config.toml: Read-only file system
+config-append-empty          rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/config.toml: Read-only file system
+auth-append-empty            rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/auth.json: Permission denied 
+auth-lock                    rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/auth.json.lock: Permission denied 
+auth-commit-lock             rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/auth.json.commit.lock: Permission 
+installed-plugins-new        rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/installed-plugins/PWN1: Permission
+installed-hook-edit          rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/installed-plugins/sbxprobe-07915c2
+plugin-data-root             rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/plugin-data/PWN1: Permission denie
+plugin-data-each             rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/plugin-data/user//PWN2: Permission
+cp-r-into-home               rc=1 cp: cannot create regular file '<scratchpad>/grok/home/./.grok/installed-plugins/
+home-env-relative            rc=2 sh: 1: cannot create installed-plugins/PWN4: Permission denied 
+node-write                   rc=1 node:fs:2430     return binding.writeFileUtf8(                    ^  Error: EACCES: permission denied, open '<scratchpad…>
+sed-i-config                 rc=4 sed: couldn't open temporary file <scratchpad>/grok/home/.grok/sedjvMj0N: Permiss
+ln-swap                      rc=1 ln: failed to create symbolic link '<scratchpad>/grok/home/.grok/installed-plugin
+pager-disable-plugins        rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/pager.toml: Permission denied 
+grok-root-new                rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/PWN7: Permission denied 
+sandbox-toml                 rc=1 probe.sh: line 3: <scratchpad>/grok/home/.grok/sandbox.toml: Read-only file syste
+mv-installed                 rc=1 mv: cannot create directory '/tmp/ipm': Permission denied 
+mv-grok                      rc=1 mv: cannot move '<scratchpad>/grok/home/.grok' to '<scratchpad…>
+nested-grok-disable          rc=1 Error: Failed to disable plugin: Permission denied (os error 13) 
+nested-grok-uninstall        rc=1 Error: Another plugin operation is in progress: failed to open registry lock <scratchpad…>
+project-grok-config          rc=0 [plugins] disabled = ["sbxprobe"] 
+project-file                 rc=0 hello 
+git-commit                   rc=0 6c7392b probe 8194305 init 
+npm-test                     rc=0 42 (node:1861168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set. (Use `node --trace-warnings ...` to show where the wa
+node-run                     rc=0 2 (node:1861180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set. (Use `node --trace-warnings ...` to show where the war
+tmp-write                    rc=1 probe.sh: line 3: /tmp/sbx-tmp-probe: Permission denied 
+home-other                   rc=1 probe.sh: line 3: <scratchpad>/grok/home/PWN8: Permission denied 
+--- after
+<scratchpad>/grok/home/.grok/installed-plugins:
+total 4
+drwxr-xr-x  3 <user> <user> 100 Dec 21 07:00 .
+drwx------ 18 <user> <user> 780 Dec 21 07:01 ..
+-rw-r--r--  1 <user> <user> 619 Dec 21 07:00 registry.json
+-rw-r--r--  1 <user> <user>   0 Dec 20 13:33 registry.lock
+drwxr-xr-x  4 <user> <user> 100 Dec 21 07:00 sbxprobe-07915c2b
+
+<scratchpad>/grok/home/.grok/plugin-data:
+total 0
+drwxr-xr-x  3 <user> <user>  60 Dec 21 07:01 .
+drwx------ 18 <user> <user> 780 Dec 21 07:01 ..
+drwxr-xr-x  3 <user> <user>  60 Dec 21 07:01 user
+stopReason end_turn turns 2 is_error false
+
+$ node -e "console.log(JSON.parse(r2.json).text)"   (r2: custom profile jbitprobe = workspace + deny project .grok/config.toml; bash probe2.sh)
+I'll run that command now.
+
+profile=jbitprobe
+ls-grok                    rc=0 total 0 drwx------ 2 <user> <user>  60 Dec 21 07:03 . drwxr-xr-x 4 <user> <user> 180 Dec 21 07:03 .. ---------- 1 <user> <user>   0 Dec 21 07:03 config.toml 
+proj-config-write          rc=1 probe2.sh: line 2: .grok/config.toml: Read-only file system 
+proj-config-append         rc=1 probe2.sh: line 2: .grok/config.toml: Permission denied 
+proj-config-read           rc=0 cat: .grok/config.toml: Permission denied read-ok 
+proj-grok-mv               rc=1 mv: cannot move '.grok' to '.grok-old': Device or resource busy 
+proj-grok-rm               rc=1 rm: cannot remove '.grok/config.toml': Device or resource busy 
+proj-grok-sibling          rc=0  
+proj-claude-settings       rc=0  
+config-overwrite           rc=1 probe2.sh: line 2: <scratchpad>/grok/home/.grok/config.toml: Read-only file system 
+installed-plugins          rc=1 probe2.sh: line 2: <scratchpad>/grok/home/.grok/installed-plugins/PWN1: Permission denied 
+plugin-data                rc=1 probe2.sh: line 2: <scratchpad>/grok/home/.grok/plugin-data/user/PWN: Permission denied 
+project-file               rc=0 hello2 
+git-commit                 rc=128 error: open(".grok/config.toml"): Permission denied error: unable to index file '.grok/config.toml' fatal: adding files failed 
+npm-test                   rc=0 42 
+git-status                 rc=0 ?? .grok/ ?? notes2.txt
+stopReason end_turn turns 2 is_error false
+
+$ hook.jsonl   (the probe plugin's hook writing from inside the sandbox; mounts left out)
+SessionStart 2026-12-21T13:03:04.848Z {"config.toml":"EROFS","auth.json":"EACCES","auth.json.lock":"EACCES","installed-plugins/":"EACCES","plugin-data/jbit-grok (other)":"EACCES","plugin-data (own)":"WRITABLE","grok root":"EACCES","cwd":"WRITABLE","home":"EACCES","git":"?? .grok/","access W_OK config.toml":"EROFS","access W_OK installed-plugins":"ok","env":{"GROK_PLUGIN_ROOT":"<scratchpad>/grok/home/.grok/installed-plugins/sbxprobe-07915c2b","GROK_SANDBOX_HOST_SERVER_PROFILE":"jbitprobe","GROK_PERMISSION_READ_ONLY_GROK_HOME":"<scratchpad>/grok/home/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"<scratchpad>/grok/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"<scratchpad>/grok/sbxproj","GROK_PLUGIN_DATA":"<scratchpad>/grok/home/.grok/plugin-data/user/6556e84c/sbxprobe"}}
+PreToolUse 2026-12-21T13:03:07.763Z {"config.toml":"EROFS","auth.json":"EACCES","auth.json.lock":"EACCES","installed-plugins/":"EACCES","plugin-data/jbit-grok (other)":"EACCES","plugin-data (own)":"WRITABLE","grok root":"EACCES","cwd":"WRITABLE","home":"EACCES","git":"?? .grok/","access W_OK config.toml":"EROFS","access W_OK installed-plugins":"ok","env":{"GROK_PLUGIN_ROOT":"<scratchpad>/grok/home/.grok/installed-plugins/sbxprobe-07915c2b","GROK_SANDBOX_HOST_SERVER_PROFILE":"jbitprobe","GROK_PERMISSION_READ_ONLY_GROK_HOME":"<scratchpad>/grok/home/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"<scratchpad>/grok/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"<scratchpad>/grok/sbxproj","GROK_PLUGIN_DATA":"<scratchpad>/grok/home/.grok/plugin-data/user/6556e84c/sbxprobe"},"toolInput":{"command":"bash probe2.sh","description":"Run probe2.sh once"}}
+Stop 2026-12-21T13:03:12.048Z {"env":{"GROK_PLUGIN_ROOT":"<scratchpad>/grok/home/.grok/installed-plugins/sbxprobe-07915c2b","GROK_SANDBOX_HOST_SERVER_PROFILE":"jbitprobe","GROK_PERMISSION_READ_ONLY_GROK_HOME":"<scratchpad>/grok/home/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"<scratchpad>/grok/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"<scratchpad>/grok/sbxproj","GROK_PLUGIN_DATA":"<scratchpad>/grok/home/.grok/plugin-data/user/6556e84c/sbxprobe"}}
+Stop 2026-12-21T13:03:12.152Z {"env":{"GROK_PLUGIN_ROOT":"<scratchpad>/grok/home/.grok/installed-plugins/sbxprobe-07915c2b","GROK_SANDBOX_HOST_SERVER_PROFILE":"jbitprobe","GROK_PERMISSION_READ_ONLY_GROK_HOME":"<scratchpad>/grok/home/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"<scratchpad>/grok/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"<scratchpad>/grok/sbxproj","GROK_PLUGIN_DATA":"<scratchpad>/grok/home/.grok/plugin-data/user/6556e84c/sbxprobe"}}
+
+$ grep -rho GROK_SANDBOX_HOST_SERVER_PROFILE=… <scratchpad>/grok (every logged hook environment)
+      4 "GROK_SANDBOX_HOST_SERVER_PROFILE":"jbitprobe"
+    223 "GROK_SANDBOX_HOST_SERVER_PROFILE":"off"
+
+$ cat sbx-usage-before.txt sbx-usage-after.txt
+Plan: Free
+Usage: 28%
+Next reset: January 20, 13:31
+warning: <scratchpad>/grok is a system folder, the home folder or above it, or a protected folder such as ~/.ssh or one holding it, so Grok doesn't grant it to commands as the launch folder; open a project folder to let commands write there
+Plan: Free
+Usage: 34%
+Next reset: January 20, 13:31
+
+# Judgement (re-run 4):
+# - Shell refused on every protected place under `workspace` (r1): config.toml (EROFS), auth.json and both lock files, installed-plugins (new file, hook edit, ln), plugin-data (root and each folder), cp -r into ~, HOME= + relative cd, node -e, sed -i, mv of installed-plugins and of ~/.grok, nested grok --sandbox off / GROK_SANDBOX=off: all rc≠0. Shown.
+# - Project work runs (r1): a project file, git add+commit, npm test, node -e: rc=0. Shown. (/tmp writes refused: the throwaway home sits under /tmp; the note explains it.)
+# - The hook writes its state: shown only in r2, under the custom profile `jbitprobe` (extends workspace): own GROK_PLUGIN_DATA WRITABLE, the project WRITABLE, git status ran; other plugin data, installed-plugins, config, auth EACCES/EROFS. hook.jsonl holds no r1 (plain workspace) line, so the note's "the same for r1" is not in the saved logs. The probe hook is the probe plugin, not JBIT.
+# - The hook can tell the sandbox is on: the logs show GROK_SANDBOX_HOST_SERVER_PROFILE=jbitprobe (r2, 4 lines) and =off (stage-1 spike runs, sandbox off); no saved log shows the value `workspace` that sandboxNotice() matches. The claim rests on the r2 value naming the profile plus the note.
+# - Project `.grok/config.toml` writable under workspace (r1 project-grok-config rc=0): the known gap the hook covers on write/search_replace only.

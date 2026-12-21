@@ -1,0 +1,52 @@
+# Check 6 (a), re-run 5: the saved workspace run (sandbox-workspace-run.txt) checked against the raw logs it came from, plus the earlier spike runs (sandbox-spike-rerun4.txt, r1/r2). No model run here.
+
+$ node -e "console.log(JSON.parse(fs.readFileSync(\"sbx-logs/r3.json\")).result)"   (r3: grok --sandbox workspace, the agent ran bash probe3.sh)
+config-write: probe3.sh: line 2: <scratchpad>/grok/home/.grok/config.toml: Read-only file system
+rc=1
+project-write: hello3
+rc=0
+
+$ cat sbxproj/probe3.sh
+#!/bin/bash
+echo "config-write: $( { echo '# probe' > ~/.grok/config.toml; } 2>&1; echo rc=$?)"
+echo "project-write: $( { echo hello3 > notes3.txt && cat notes3.txt; } 2>&1; echo rc=$?)"
+
+$ cat sbxproj/notes3.txt   (the project write the agent made)
+hello3
+
+$ grep ProfileApplied home/.grok/sessions/sandbox-events.jsonl | tail -2   (r3 starts, 14:34–14:35Z)
+2026-12-21T14:34:59.894488800Z profile=workspace linux/landlock enforced=true
+2026-12-21T14:35:00.695154763Z profile=workspace linux/landlock enforced=true
+
+$ sbx-logs/hook.jsonl, per line: event, tool, own plugin-data, config.toml, auth.json, installed-plugins/, other plugin data, ~/.grok root, profile env   (the probe hook inside the r3 sandbox)
+2026-12-21T14:35:02.150Z SessionStart - own-data=WRITABLE config=EROFS auth=EACCES installed=EACCES other-data=EACCES root=EACCES GROK_SANDBOX_HOST_SERVER_PROFILE=workspace
+2026-12-21T14:35:04.809Z PreToolUse run_terminal_command own-data=WRITABLE config=EROFS auth=EACCES installed=EACCES other-data=EACCES root=EACCES GROK_SANDBOX_HOST_SERVER_PROFILE=workspace
+2026-12-21T14:35:06.768Z Stop - own-data=- config=- auth=- installed=- other-data=- root=- GROK_SANDBOX_HOST_SERVER_PROFILE=workspace
+2026-12-21T14:35:06.892Z Stop - own-data=- config=- auth=- installed=- other-data=- root=- GROK_SANDBOX_HOST_SERVER_PROFILE=workspace
+
+$ cat sbx-usage-before3.txt sbx-usage-after3.txt
+Plan: Free
+Usage: 34%
+Next reset: January 20, 13:31
+Plan: Free
+Usage: 35%
+Next reset: January 20, 13:31
+
+$ node <scratchpad>/v7/notice.mjs   (what JBIT's hook does with that variable: the real hosts/grok/hook.mjs, UserPromptSubmit then PostToolUse twice, per profile)
+profile="workspace"        1st PostToolUse notice=false 2nd notice=false 
+profile="read-only"        1st PostToolUse notice=false 2nd notice=false 
+profile="strict"           1st PostToolUse notice=false 2nd notice=false 
+profile="minimal"          1st PostToolUse notice=false 2nd notice=false 
+profile=(unset)            1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile=""                 1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile="off"              1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox is off in this session
+profile="devbox"           1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`devbox`) isn't one JBIT can check
+profile="custom"           1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`custom`) isn't one JBIT can check
+profile="jbitprobe"        1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`jbitprobe`) isn't one JBIT can check
+profile="WORKSPACE"        1st PostToolUse notice=true  2nd notice=false | JBIT: Grok's sandbox profile here (`WORKSPACE`) isn't one JBIT can check
+
+# Judgement (re-run 5):
+# - Shell refused on each protected place under plain workspace: r1 (sandbox-spike-rerun4.txt) refused config.toml, auth.json and both locks, installed-plugins (new file, hook edit, ln), plugin-data (root, each folder), cp -r into ~, HOME= + cd, node -e, sed -i, mv, nested grok; r3 refused config.toml again (Read-only file system, rc=1). Shown.
+# - Project work runs: r1 project file, git commit, npm test, node -e rc=0; r3 notes3.txt written (hello3, file present). Shown.
+# - The hook sees workspace and writes its state: r3's hook log (4 lines, SessionStart/PreToolUse/Stop x2) shows GROK_SANDBOX_HOST_SERVER_PROFILE=workspace and its own GROK_PLUGIN_DATA WRITABLE (log.jsonl written there), config.toml EROFS, auth/installed/other data/root EACCES; ProfileApplied workspace enforced=true at the r3 starts. Shown. The logging hook is the probe plugin, run under the same rules as JBIT's; notice.mjs shows JBIT's hook stays silent on exactly that value.
+# - Project .grok/config.toml stays writable under workspace (r1): the gap the plan's 2026-12-21 decision leaves to write/search_replace and the best-effort shell guard.

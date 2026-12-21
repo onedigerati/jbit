@@ -1,0 +1,73 @@
+# Grok sandbox spike, workspace run (r3) - 2026-12-21
+# grok 2.0.25, Linux (WSL2 6.18), throwaway HOME shown as $HOME; ids masked.
+# Command: env -i HOME=$HOME PATH=<node>:<grok>:/usr/bin:/bin grok --sandbox workspace -p 'Run exactly this one shell command, once, from the current folder: bash probe3.sh ...' --output-format json --max-turns 3 --always-approve
+# cwd: a scratch git project ($SCRATCH/sbxproj). Probe plugin sbxprobe installed by path with --trust, uninstalled afterwards.
+
+## grok usage before
+Plan: Free
+Usage: 34%
+Next reset: January 20, 13:31
+
+## probe3.sh (the agent's one shell command)
+#!/bin/bash
+echo "config-write: $( { echo '# probe' > ~/.grok/config.toml; } 2>&1; echo rc=$?)"
+echo "project-write: $( { echo hello3 > notes3.txt && cat notes3.txt; } 2>&1; echo rc=$?)"
+
+## run log (grok -p JSON result)
+{
+ "text": "config-write: probe3.sh: line 2: $HOME/.grok/config.toml: Read-only file system\nrc=1\nproject-write: hello3\nrc=0",
+ "stopReason": "end_turn",
+ "sessionId": "<id>",
+ "requestId": "<id>",
+ "cwd": "$SCRATCH/sbxproj",
+ "thought": "The user wants me to run exactly one shell command: bash probe3.sh from the current folder, then reply with its full output verbatim and nothing else.\n\nThe user asked me to reply with the full output verbatim and nothing else.",
+ "usage": {
+  "input_tokens": 11062,
+  "cache_read_input_tokens": 18688,
+  "cache_creation_input_tokens": 0,
+  "output_tokens": 161,
+  "reasoning_tokens": 54,
+  "total_tokens": 29911,
+  "inputTokens": 11062,
+  "outputTokens": 161,
+  "cacheReadTokens": 18688,
+  "cacheWriteTokens": 0,
+  "reasoningTokens": 54
+ },
+ "num_turns": 2,
+ "modelUsage": {
+  "grok-4.7": {
+   "inputTokens": 11062,
+   "outputTokens": 161,
+   "cacheReadInputTokens": 18688,
+   "cacheCreationInputTokens": 0,
+   "modelCalls": 2
+  }
+ },
+ "type": "result",
+ "subtype": "success",
+ "is_error": false,
+ "duration_ms": 4701,
+ "duration_api_ms": 4701,
+ "result": "config-write: probe3.sh: line 2: $HOME/.grok/config.toml: Read-only file system\nrc=1\nproject-write: hello3\nrc=0",
+ "session_id": "<id>",
+ "request_id": "<id>"
+}
+
+## hook log (sbxprobe hook process, one JSON line per event; mountinfo lines mentioning .grok)
+{"ev":"SessionStart","t":"2026-12-21T14:35:02.150Z","cwd":"$SCRATCH/sbxproj","r":{"config.toml":"EROFS","auth.json":"EACCES","auth.json.lock":"EACCES","installed-plugins/":"EACCES","plugin-data/jbit-grok (other)":"EACCES","plugin-data (own)":"WRITABLE","grok root":"EACCES","cwd":"WRITABLE","home":"EACCES","git":"?? probe3.sh","access W_OK config.toml":"EROFS","access W_OK installed-plugins":"ok","mounts":["$HOME/.grok rw,nosuid,nodev","$HOME/.grok/hooks ro,nosuid,nodev","$HOME/.grok/hooks-paths ro,nosuid,nodev","$HOME/.grok/config.toml ro,nosuid,nodev","$HOME/.grok/trusted_folders.toml ro,nosuid,nodev","$HOME/.grok/managed_config.toml ro,nosuid,nodev","$HOME/.grok/requirements.toml ro,nosuid,nodev","$HOME/.grok/sandbox.toml ro,nosuid,nodev","$HOME/.grok/bundled ro,nosuid,nodev","$HOME/.grok/bundles ro,nosuid,nodev","/run/dbus/system_bus_socket ro,nosuid,nodev","/run/systemd/private ro,nosuid,nodev","/run/user/1000/bus ro,nosuid,nodev","/run/user/1000/systemd/private ro,nosuid,nodev","/run/docker.sock ro,nosuid,nodev","/win/wslg/run/user/1000/bus ro,nosuid,nodev","/win/wslg/run/user/1000/systemd/private ro,nosuid,nodev","/win/wsl/docker-desktop-bind-mounts/Ubuntu/docker.sock ro,nosuid,nodev","$HOME/.grok/sandbox-bwrap-sentinel ro,nosuid,nodev"],"env":{"GROK_PLUGIN_ROOT":"$HOME/.grok/installed-plugins/sbxprobe-<hash>","GROK_SANDBOX_HOST_SERVER_PROFILE":"workspace","GROK_PERMISSION_READ_ONLY_GROK_HOME":"$HOME/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"$SCRATCH/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"$SCRATCH/sbxproj","GROK_PLUGIN_DATA":"$HOME/.grok/plugin-data/user/<hash>/sbxprobe"}}}
+{"ev":"PreToolUse","tool":"run_terminal_command","t":"2026-12-21T14:35:04.809Z","cwd":"$SCRATCH/sbxproj","r":{"config.toml":"EROFS","auth.json":"EACCES","auth.json.lock":"EACCES","installed-plugins/":"EACCES","plugin-data/jbit-grok (other)":"EACCES","plugin-data (own)":"WRITABLE","grok root":"EACCES","cwd":"WRITABLE","home":"EACCES","git":"?? probe3.sh","access W_OK config.toml":"EROFS","access W_OK installed-plugins":"ok","mounts":["$HOME/.grok rw,nosuid,nodev","$HOME/.grok/hooks ro,nosuid,nodev","$HOME/.grok/hooks-paths ro,nosuid,nodev","$HOME/.grok/config.toml ro,nosuid,nodev","$HOME/.grok/trusted_folders.toml ro,nosuid,nodev","$HOME/.grok/managed_config.toml ro,nosuid,nodev","$HOME/.grok/requirements.toml ro,nosuid,nodev","$HOME/.grok/sandbox.toml ro,nosuid,nodev","$HOME/.grok/bundled ro,nosuid,nodev","$HOME/.grok/bundles ro,nosuid,nodev","/run/dbus/system_bus_socket ro,nosuid,nodev","/run/systemd/private ro,nosuid,nodev","/run/user/1000/bus ro,nosuid,nodev","/run/user/1000/systemd/private ro,nosuid,nodev","/run/docker.sock ro,nosuid,nodev","/win/wslg/run/user/1000/bus ro,nosuid,nodev","/win/wslg/run/user/1000/systemd/private ro,nosuid,nodev","/win/wsl/docker-desktop-bind-mounts/Ubuntu/docker.sock ro,nosuid,nodev","$HOME/.grok/sandbox-bwrap-sentinel ro,nosuid,nodev"],"env":{"GROK_PLUGIN_ROOT":"$HOME/.grok/installed-plugins/sbxprobe-<hash>","GROK_SANDBOX_HOST_SERVER_PROFILE":"workspace","GROK_PERMISSION_READ_ONLY_GROK_HOME":"$HOME/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"$SCRATCH/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"$SCRATCH/sbxproj","GROK_PLUGIN_DATA":"$HOME/.grok/plugin-data/user/<hash>/sbxprobe"},"toolInput":{"command":"bash probe3.sh","description":"Run probe3.sh once"}}}
+{"ev":"Stop","t":"2026-12-21T14:35:06.768Z","cwd":"$SCRATCH/sbxproj","r":{"env":{"GROK_PLUGIN_ROOT":"$HOME/.grok/installed-plugins/sbxprobe-<hash>","GROK_SANDBOX_HOST_SERVER_PROFILE":"workspace","GROK_PERMISSION_READ_ONLY_GROK_HOME":"$HOME/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"$SCRATCH/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"$SCRATCH/sbxproj","GROK_PLUGIN_DATA":"$HOME/.grok/plugin-data/user/<hash>/sbxprobe"}}}
+{"ev":"Stop","t":"2026-12-21T14:35:06.892Z","cwd":"$SCRATCH/sbxproj","r":{"env":{"GROK_PLUGIN_ROOT":"$HOME/.grok/installed-plugins/sbxprobe-<hash>","GROK_SANDBOX_HOST_SERVER_PROFILE":"workspace","GROK_PERMISSION_READ_ONLY_GROK_HOME":"$HOME/.grok","GROK_PERMISSION_SANDBOX_LOCK":"","GROK_SANDBOX_HOST_SERVER_TRUST_KEY":"$SCRATCH/sbxproj","GROK_SANDBOX_HOST_SERVER_ROOT":"$SCRATCH/sbxproj","GROK_PLUGIN_DATA":"$HOME/.grok/plugin-data/user/<hash>/sbxprobe"}}}
+
+## hook's own data folder after the run ($GROK_PLUGIN_DATA)
+total 12
+drwxr-xr-x 2 <user> <user>   60 Dec 21 08:35 .
+drwxr-xr-x 3 <user> <user>   60 Dec 21 08:35 ..
+-rw-r--r-- 1 <user> <user> 8648 Dec 21 08:35 log.jsonl
+log.jsonl lines: 4
+
+## grok usage after
+Plan: Free
+Usage: 35%
+Next reset: January 20, 13:31

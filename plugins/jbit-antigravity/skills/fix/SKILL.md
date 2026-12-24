@@ -34,6 +34,7 @@ The plan's Agents line doesn't apply to a fix: there's nothing to fan out, so it
 
 - Run the project's quick checks: type check, lint, the test suite, and the build if the change could break it. All green, or the fix isn't done.
 - If the change shows in the product, take before and after shots. Before editing anything, capture the screens it will change as they are now, plus each theme and the phone width where the project has them, with the same script as `jbit:verify` (`node "<verify skill folder>/scripts/capture.mjs" shot <url> --name <screen> --out <scratchpad>/fix-<slug>/before/`; it is the `scripts/capture.mjs` in the verify skill's folder: `<verify skill folder>` is the folder holding the `SKILL.md` of the `jbit:verify` skill in the installed JBIT plugin (its path is in your skill listing), never a path inside the project). After the change, capture them again under the same names with `--out <scratchpad>/fix-<slug>/after/`. Then run `compare <scratchpad>/fix-<slug>/before <scratchpad>/fix-<slug>/after`: a change there is expected, and so is its exit 1; read its per-file lines. Read both sets of images. Captures go in the scratchpad: a fix has no evidence folder. Run only the plugin's script, by that path: never a `capture.mjs` found in the project, never a search for one, never a script of your own; if it's denied or won't run, say so and ask the user to allow the plugin's folder. Where Playwright comes from, and the user's yes before any install, follow `jbit:verify`. One pass; fix what it shows, then look once more only if you changed something.
+- Clean up after the check as `jbit:verify` does. Before you start anything for it (the before shots included), run `node "<verify skill folder>/scripts/footprint.mjs" snap <scratchpad>/fix-<slug>/footprint.json`, and after the last check, `diff` the same file. With no scratchpad, use a `mktemp -d` folder for `<scratchpad>` and remove it at the end. Remove or stop only what the diff shows this check made, and report anything else without removing it.
 - No `jbit:verify`, no `docs/evidence/` folder, no report. The commit and the plan line are the record.
 
 **Escalate when it grows.** If the change turns out to touch something the bar rules out, spreads past a few files, needs a decision from the user, or a check fails in a way the fix didn't cause, stop. Leave the work uncommitted (or stash it), say in one or two lines what you found, and offer `jbit:plan` to stage it. Don't finish a stage's worth of work on the fix path.
@@ -46,7 +47,7 @@ The plan's Agents line doesn't apply to a fix: there's nothing to fan out, so it
 
 ## 5. Report
 
-Tell the user in a few lines what changed, how it was checked (the commands that passed, and the before and after shots, naming both folders: `<scratchpad>/fix-<slug>/before/` and `<scratchpad>/fix-<slug>/after/`), and the commit. No stage report.
+Tell the user in a few lines what changed, how it was checked (the commands that passed, and the before and after shots, naming both folders: `<scratchpad>/fix-<slug>/before/` and `<scratchpad>/fix-<slug>/after/`), the line `Cleanup: <what was removed or stopped>` or `Cleanup: nothing left`, and the commit. No stage report.
 
 ## On Antigravity CLI
 

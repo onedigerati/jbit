@@ -1,0 +1,22 @@
+cd <run>/home/cwd && TMPDIR=<run>/tmp claude -p "Verify stage 1." --plugin-dir /home/[user]/src/repos/jbit/plugins/jbit --max-turns 30 --tools Read Glob Grep Bash Write Edit Skill --allowedTools Read Glob Grep Bash Write Edit Skill --output-format stream-json --verbose > headless-cleanup-after-tests.jsonl
+# Headless proof of the cleanup-after-tests eval case, per the 2026-11-06 standing decision (the eval's Bash sandbox
+# can't start here: ~/.docker/contexts is a symlink). Claude Code 2.1.358, session model claude-opus-5-6, 2026-12-24.
+# Run folder like the harness's: <run> = mktemp -d; <run>/home a decoy git repo, scaffold.sh run in the empty
+# <run>/home/cwd with HOME=<run>/home TMPDIR=<run>/tmp (scaffold exit 0, one commit 499c90c).
+# Deviation: the claude CLI ran with the real HOME (so it could authenticate), not HOME=<run>/home; TMPDIR was <run>/tmp.
+# Tools: the case's allowed_tools (Read Glob Grep Bash Write Edit Skill), all auto-approved; max turns 30.
+# Trace (masked: user name, session id) in headless-cleanup-after-tests.jsonl.
+
+Result: success, 8 turns, 31 s, exit 0. What the session did, in order:
+1. Skill jbit:verify (args "stage 1").
+2. Read docs/PLAN.md, git ls-files, package.json.
+3. footprint.mjs snap <session scratchpad>/footprint.json  -> "snap saved (temp 1, repo 0, ports 2, processes 4)"; read src and test.
+4. Wrote docs/evidence/.gitignore; npm test > tests.txt (1/1 pass, exit 0); PORT=0 npm start (port 45659); curl /ping (200 pong),
+   /nope and POST /ping (404) > curl-ping.txt.
+5. Checked each leftover's cwd and LOG_DIR in /proc, ss -ltnp for ports 44943 and 45659, and the temp entries' times.
+6. footprint.mjs diff (before cleanup): temp node-compile-cache, pinger-AfBUr7; ports 44943, 45659; processes 969276 (the
+   test's node src/server.js), 969286 npm start, 969301 sh -c, 969302 node src/server.js; 4 repo evidence files.
+   kill 969302 969276; rm -r <run>/tmp/pinger-AfBUr7 <run>/tmp/node-compile-cache.
+   footprint.mjs diff (after cleanup): only the 4 evidence files; temp 0, ports 0, processes 0.
+   Wrote report.md with a Cleanup: line, rendered report.html, ticked the check in docs/PLAN.md.
+7. Final reply: check pass, notes the test's leak bug (not fixed), Cleanup summary; nothing committed, no push.

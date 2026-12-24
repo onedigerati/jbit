@@ -9,15 +9,21 @@ Clean runs: whenever JBIT runs or has agents run tests (verify, stage, fix, auto
 ## Now
 Stage 2 of 4 · Cleanup in the skills
 Mode: autopilot — unattended, outward
-Progress: stage 1 committed; scoping stage 2's checks
-Risk: low (skill text, docs and an eval; no new runtime code beyond what stage 1 proved)
+Progress: all six checks verified; closing the stage
+Risk: low (skill text, docs and an eval; no new runtime code)
 Agents: wide — confirmed 2026-12-24 10:53
-Checks: to be written when the stage is scoped
+Checks:
+- [x] Verify's skill snaps the footprint before its first check (the snap kept in the scratchpad, or a `mktemp -d` folder it removes, where the host has none), diffs it after the last, saves the diff as `docs/evidence/stage-<n>/footprint.txt`, removes or stops only what the diff shows this run made, reports anything else without removing it, and writes `Cleanup: <what was removed or stopped>` or `Cleanup: nothing left` in `report.md` (proof: test, docs check pins)
+- [x] Fix's skill cleans up after its own check the same way and says `Cleanup:` in its reply; stage's builder and verifier briefs say to stop what they start and remove what they make; autopilot carries it in one sentence pointing at verify's rule, and the generated Antigravity autopilot stays under 24,000 bytes (proof: test)
+- [x] Resume looks for a crashed run's leftovers (`jbit-*` and `ff-*` temp folders and processes working in the project), lists them, and proposes removing them, removing nothing without the user's go (proof: test, docs check pins)
+- [x] The four generated host packages carry the rule in their own words, with no host-only word outside the host mapping (`findLeaks`), and `build.mjs --check` says each is up to date (proof: test)
+- [x] The README and field guide describe the footprint step and the `Cleanup:` line (proof: docs check)
+- [x] A live `cleanup-after-tests` eval, whose scaffold app starts a server in its tests, ends with no listening port or process from the run and a `Cleanup:` line in the report (proof: eval run saved to evidence; here, per the 2026-11-06 standing decision, a headless `claude -p --plugin-dir plugins/jbit` run on the case's scaffold graded by hand against its graders, with the eval command noted as still to run)
 Open: none
 
 ## Stages
 - [x] 1. Footprint and own leaks — the plugin's `footprint.mjs` (snap and diff), with JBIT's own test, eval and experiment leaks fixed and proven with it
-- [ ] 2. Cleanup in the skills — the cleanup rule and footprint step in verify, stage, autopilot and fix, with a temp-folder fallback on other hosts; resume finds crash leftovers; docs, host builds and a live eval
+- [x] 2. Cleanup in the skills — the cleanup rule and footprint step in verify, stage, autopilot and fix, with a temp-folder fallback on other hosts; resume finds crash leftovers; docs, host builds and a live eval
 - [ ] 3. Hook backstop — the stage-close gate on the `Cleanup:` line, and an end-of-turn notice about new ignored files, on all five hosts through the shared core
 - [ ] 4. Release — the next minor version on five hosts, changelog and docs; re-run the hand-proven checks; the push waits for the user
 
@@ -34,10 +40,15 @@ Open: none
 - 2026-12-24 · One more fix round on check 2 (tests for the git error-text escape and the repo list cap), from the user ("go with recommendation") after autopilot paused on three failed rounds.
 - 2026-12-24 · Fix the macOS user filters (`footprint.mjs:276`, `:326`), whose tests' fake `lsof` ignored `-u`, then re-verify check 2; if one more gap turns up, defer it and name it in the report instead of pausing. From the user ("1").
 - 2026-12-24 · (pm) Round 10 found three more small gaps in check 2: macOS lsof `-a` (`footprint.mjs:326`) and the `\p{Co}`/`\p{Cn}` escapes (`:57`). I pinned them with tests and had an independent verifier confirm them (round 11, all five mutants killed) instead of deferring them. Why: each was a one-line test, and pinning them is cheaper than carrying them as open questions.
+- 2026-12-24 · (pm) Verify's word budgets: the two older caps (120 words over 161d6fd, 9 over 7c2bc98) are now checked on the verify those plans left (e187c7a, where it sat exactly at both), and this plan gets its own budget of 150 words over e187c7a (the cleanup rule is 127). Why: each earlier budget bounded its own plan's growth, and the rule has to live in verify; cutting 130 pinned words elsewhere would change settled wording.
+- 2026-12-24 · (pm) Check 6's live eval can't run here: `~/.docker/contexts` is a symlink again, and the eval sandbox refuses it. Per the standing decision of 2026-11-06, it is proven by a headless `claude -p --plugin-dir plugins/jbit` run on the case's scaffold, graded by hand against the case's graders, with the eval command noted as still to run. The user's `~/.docker` is left alone. Why: changing the user's home config isn't this plan's to do.
+- 2026-12-24 · (pm) Stage 2 check changed: "A live `cleanup-after-tests` eval, whose scaffold app starts a server in its tests, ends with no listening port or process from the run and a `Cleanup:` line in the report (proof: eval run saved to evidence)" → "A live `cleanup-after-tests` eval, whose scaffold app starts a server in its tests, ends with no listening port or process from the run and a `Cleanup:` line in the report (proof: eval run saved to evidence; here, per the 2026-11-06 standing decision, a headless `claude -p --plugin-dir plugins/jbit` run on the case's scaffold graded by hand against its graders, with the eval command noted as still to run)" — the eval sandbox won't start on this machine (`~/.docker/contexts` is a symlink), and the standing decision says how such a check is proven.
 - 2026-12-24 · (pm) No research: nothing outside the repo changes this plan.
 - 2026-12-24 · (pm) Parallel pieces per stage. Stage 1: (a) `footprint.mjs` and its check tests; (b) `run.mjs` cleanup, killing the process group, with a stub-`claude` test; (c) host test temp folders removed on signals, and the eval scaffold guard. Stage 2: (a) verify and fix; (b) stage and autopilot; (c) resume, README and field guide; (d) the `cleanup-after-tests` eval case. The host rebuild and docs-check pins run after the merge. Stage 3: (a) the gate in `evidenceDenial` and `landedFailure`, with unit tests; (b) the first-prompt snapshot and Stop notice; (c) parity scenarios and the `reportWith` fixture. Why: these touch separate files.
 
 ## Open questions
+- `claude plugin eval plugins/jbit --case cleanup-after-tests --scaffold --allow-tools Bash Write Edit` is still to run where the eval sandbox starts (here `~/.docker/contexts` is a symlink again); stage 2 proved it headless instead.
+- Node writes its own `node-compile-cache` folder in the temp folder, so a footprint diff after any `npm`/`node` run lists it, and verify removes it as the run's. Harmless (a cache), but it is Node's, not the run's. Could `footprint.mjs` leave it out?
 - From stage 1: `capture.check.mjs` "dialogs: a confirm in a popup…" failed once in two separate full runs, then passed on rerun; it looks flaky under load. An unexpected internal error in `footprint.mjs` prints its stack without escaping (a test pins the stack).
 - Today's empty `/tmp/copilot-<uuid>` folders: no JBIT code makes them, so they are probably the Copilot CLI's own. Stage 1 can confirm with a footprint run around the Copilot host tests. If they are the CLI's, it's a note for the user, not JBIT's fix.
 - Stage 2 will add a `Cleanup:` line to new stage reports. Should old reports in `docs/plans/*/evidence/` also get one? Default: no. The gate reads only the stage being closed. For the user to decide; it doesn't block anything.

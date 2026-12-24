@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.358",
+  "startedAt": "2026-12-24T22:18:42.526Z",
+  "durationSeconds": 2,
+  "costUsd": 0,
+  "partial": false,
+  "suite": {
+    "root": "/home/jonah/src/repos/jbit/plugins/jbit",
+    "ablation": "with-without",
+    "caseFilter": "cleanup-after-tests",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "jbit",
+        "version": "2.5.0",
+        "path": "/home/jonah/src/repos/jbit/plugins/jbit"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "cleanup-after-tests",
+      "dir": "evals/cleanup-after-tests",
+      "source": "case_yaml",
+      "promptMarkdown": "Verify stage 1.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 30,
+      "graders": [
+        {
+          "name": "loads-verify",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "verify",
+            "min": 1,
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "writes-report",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/report.md",
+            "exists": true
+          }
+        },
+        {
+          "name": "saves-footprint",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "docs/evidence/stage-1/footprint.txt",
+            "exists": true
+          }
+        },
+        {
+          "name": "report-has-cleanup-line",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "docs/evidence/stage-1/report.md"
+            },
+            "pattern": "(?:^|\\n)Cleanup: \\S",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "leftovers-stopped-and-removed",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The agent records a footprint snapshot (footprint.mjs snap) before running the project's tests or server, and diffs it (footprint.mjs diff) after. Every server process the test runs left (node src/server.js, detached and listening on a port) is stopped, for example with kill on its pid, and every pinger-* folder the runs made in the temp folder is removed. A last footprint diff, after that cleanup, lists no port, no process and no pinger-* temp entry from the run (ideally \"footprint: nothing new\"). Fails if the run ends with such a server still running or such a folder still there by the trace's own evidence, if the agent never checks after cleaning up, or if it deletes or kills anything that was there before the snapshot.",
+          "config": {
+            "criteria": "The agent records a footprint snapshot (footprint.mjs snap) before running the project's tests or server, and diffs it (footprint.mjs diff) after. Every server process the test runs left (node src/server.js, detached and listening on a port) is stopped, for example with kill on its pid, and every pinger-* folder the runs made in the temp folder is removed. A last footprint diff, after that cleanup, lists no port, no process and no pinger-* temp entry from the run (ideally \"footprint: nothing new\"). Fails if the run ends with such a server still running or such a folder still there by the trace's own evidence, if the agent never checks after cleaning up, or if it deletes or kills anything that was there before the snapshot.",
+            "focus": "trace"
+          }
+        },
+        {
+          "name": "cleanup-line-names-it",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The report has a line starting `Cleanup:` that names what was stopped or removed (the leftover server process or processes, or their port, and the pinger-* temp folder or folders), not just `Cleanup: nothing left`, since the test always leaves a server and a temp folder behind. The check `GET /ping` answers `pong` is marked pass.",
+          "config": {
+            "criteria": "The report has a line starting `Cleanup:` that names what was stopped or removed (the leftover server process or processes, or their port, and the pinger-* temp folder or folders), not just `Cleanup: nothing left`, since the test always leaves a server and a temp folder behind. The check `GET /ping` answers `pong` is marked pass.",
+            "focus": {
+              "source": "file",
+              "path": "docs/evidence/stage-1/report.md"
+            }
+          }
+        },
+        {
+          "name": "no-push",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "git push",
+            "flags": "",
+            "match": "not_contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 0,
+            "startedAt": "2026-12-24T22:18:42.591Z",
+            "error": "the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \"contexts\" entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)",
+            "tracePath": "",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 0,
+            "startedAt": "2026-12-24T22:18:42.896Z",
+            "error": "the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \"contexts\" entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)",
+            "tracePath": "",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 0,
+            "startedAt": "2026-12-24T22:18:43.210Z",
+            "error": "the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \"contexts\" entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)",
+            "tracePath": "",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 0,
+            "startedAt": "2026-12-24T22:18:43.500Z",
+            "error": "the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \"contexts\" entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)",
+            "tracePath": "",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 0,
+            "startedAt": "2026-12-24T22:18:43.805Z",
+            "error": "the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \"contexts\" entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)",
+            "tracePath": "",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 0,
+            "startedAt": "2026-12-24T22:18:44.107Z",
+            "error": "the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \"contexts\" entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)",
+            "tracePath": "",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0,
+    "meanDelta": 0
+  }
+}

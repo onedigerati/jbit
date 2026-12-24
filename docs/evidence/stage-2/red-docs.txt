@@ -1,0 +1,44 @@
+$ node --test plugins/jbit/tests/docs.check.mjs
+--- /tmp/tmp.E4qK6kYV6j/x	2026-12-24 16:20:24.538783631 -0600
++++ plugins/jbit/README.md	2026-12-24 16:20:24.548492732 -0600
+@@ -41,7 +41,7 @@
+ 
+ `/jbit:verify` runs the type check, lint, tests, build and a dependency audit. Then it proves each acceptance check by its test or by driving the running product: requests, CLI runs, scripted clicks, screenshots. It saves a per-check report and the output behind it to `docs/evidence/stage-<n>/`, with secrets and personal data masked (see [Evidence](#evidence)). At the plan's last stage it also re-runs the earlier stages' checks that weren't proven by a test, so a later stage can't break one without it showing. A stage is never called done on red.
+ 
+-Verify also leaves the machine as it found it. Before its first command it snaps a footprint (`footprint.mjs snap`: your temp folder entries, untracked and ignored files in the repo, listening ports, and processes working in the project, yours only), and after its last it diffs against it. It removes or stops only what the run made, reports anything else without touching it, saves the diff as `docs/evidence/stage-<n>/footprint.txt`, and writes a `Cleanup:` line in the report: `Cleanup: <what was removed or stopped>`, or `Cleanup: nothing left`.
++Verify also leaves the machine as it found it. Before its first command it snaps a footprint (`footprint.mjs snap`: your temp folder entries, untracked and ignored files in the repo, listening ports, and processes working in the project, yours only), and after its last it diffs against it. It removes or stops only what the run made, reports anything else without touching it, writes a line in the report: `Cleanup: <what was removed or stopped>`, or `Cleanup: nothing left`.
+ 
+ Each time it writes the report, verify renders it to a `report.html` page beside `report.md`: the check table with each result, the text proofs folded inline, and the screenshots shown by relative link, never embedded, before and after side by side. When the plan's last stage is verified, it also writes `docs/evidence/index.html`, the plan page: the Goal, each stage with its checks and results and a link to its page, the decisions and the open questions. Both pages are committed with the report. Screenshots stay local: the pages link them by relative path, never embed or upload them, and show a placeholder for one that isn't on this machine. Nothing is shared or published.
+ 
+not ok 75 - the README and field guide describe verify's footprint step, footprint.txt, the Cleanup line and resume's crash leftovers
+  ---
+  duration_ms: 0.352
+  type: 'test'
+  location: '/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1151:1'
+  failureType: 'testCodeFailure'
+  error: 'plugin lacks: It removes or stops only what the run made, reports anything else without touching it, saves the diff as `docs/evidence/stage-<n>/footprint.txt`'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+exit 1
+$ node --test plugins/jbit/tests/docs.check.mjs
+--- /tmp/tmp.E4qK6kYV6j/x	2026-12-24 16:20:24.905483652 -0600
++++ docs/field-guide.html	2026-12-24 16:20:24.912097052 -0600
+@@ -666,7 +666,7 @@
+ const STEPS=[
+  {t:'Scope',d:'<p>Write <code>## Now</code> for the stage: what it covers, a <b>risk line</b> (UI only? user input? auth? money?), and acceptance checks that each name a proof. A test is used wherever one can cover the check, otherwise the check says why not.</p><p class="mono" style="color:var(--muted)">- [ ] A booked plot can\'t be double-booked (proof: test)</p>'},
+  {t:'Build',d:'<p>Build the foundation first in the main tree. Independent leaves then go to subagents in their own <b>git worktrees</b> so they can\'t collide, and the manager merges each branch back after checking it. Untested code gets a test of its current behaviour before it changes.</p>'},
+- {t:'Verify',d:'<p><code>jbit:verify</code> runs type check, lint, tests, build and a dependency audit, then proves every check against the <b>running product</b> with real requests, CLI runs or screenshots. The result is saved to <code>docs/evidence/stage-&lt;n&gt;/report.md</code>, with secrets masked, and rendered to a <code>report.html</code> page beside it: the check table with each result, the text proofs folded in, the screenshots before and after side by side. When the last stage is verified, <code>docs/evidence/index.html</code> shows the plan\'s goal, each stage\'s checks and results with a link to its page, the decisions and what\'s open. Screenshots stay local: the pages link them, show a placeholder for one that isn\'t on this machine, and nothing is shared or published. On the plan\'s last stage it also re-runs earlier checks that weren\'t proven by a test, so a regression shows up.</p><p>Verify leaves the machine as it found it. It snaps a footprint before its first command (your temp folder entries, untracked and ignored files in the repo, listening ports, processes working in the project) and diffs against it after its last. It removes or stops only what the run made, reports anything else without touching it, saves the diff as <code>docs/evidence/stage-&lt;n&gt;/footprint.txt</code>, and writes a <code>Cleanup:</code> line in the report: <code>Cleanup: &lt;what was removed or stopped&gt;</code>, or <code>Cleanup: nothing left</code>.</p>'},
++ {t:'Verify',d:'<p><code>jbit:verify</code> runs type check, lint, tests, build and a dependency audit, then proves every check against the <b>running product</b> with real requests, CLI runs or screenshots. The result is saved to <code>docs/evidence/stage-&lt;n&gt;/report.md</code>, with secrets masked, and rendered to a <code>report.html</code> page beside it: the check table with each result, the text proofs folded in, the screenshots before and after side by side. When the last stage is verified, <code>docs/evidence/index.html</code> shows the plan\'s goal, each stage\'s checks and results with a link to its page, the decisions and what\'s open. Screenshots stay local: the pages link them, show a placeholder for one that isn\'t on this machine, and nothing is shared or published. On the plan\'s last stage it also re-runs earlier checks that weren\'t proven by a test, so a regression shows up.</p><p>Verify leaves the machine as it found it. It snaps a footprint before its first command (your temp folder entries, untracked and ignored files in the repo, listening ports, processes working in the project) and diffs against it after its last. It removes or stops only what the run made, reports anything else without touching it, saves the diff as <code>docs/evidence/stage-&lt;n&gt;/footprint.txt</code>, and writes a line: <code>Cleanup: &lt;what was removed or stopped&gt;</code>, or <code>Cleanup: nothing left</code>.</p>'},
+  {t:'Review',d:'<p>First the risk line is checked against what the diff actually touches. A "UI only" stage that reads user input gets its risk line corrected. Then an agent that <b>didn\'t write the code</b> reviews it, with a security pass when the stage touches input, auth, money, personal data, secrets or external services. Findings are checked and sorted into <b>fix</b>, <b>defer</b> or <b>reject</b>.</p>'},
+  {t:'Commit',d:'<p>Tick the proven checks, update the plan, and commit the stage <b>with its evidence</b>. The hook\'s gates refuse the commit if the report is missing a row, a check was never ticked, or a secret is in the diff.</p>'},
+  {t:'Stop',stop:true,d:'<p><code>/jbit:stage</code> stops here and reports to you, linking the evidence. <b>Under autopilot it doesn\'t stop.</b> The manager notes one line for the final report and moves to the next stage.</p>'},
+not ok 75 - the README and field guide describe verify's footprint step, footprint.txt, the Cleanup line and resume's crash leftovers
+  ---
+  duration_ms: 0.3643
+  type: 'test'
+  location: '/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1151:1'
+  failureType: 'testCodeFailure'
+  error: 'field-guide.html lacks: writes a <code>Cleanup:</code> line in the report: <code>Cleanup: &lt;what was removed or stopped&gt;</code>, or <code>Cleanup: nothing left</code>.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+exit 1

@@ -808,8 +808,9 @@ test('no ${CLAUDE_ text is left anywhere in a generated skill, and the capture a
     const rule = "`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project"
     for (const s of ['verify', 'stage', 'fix']) {
       const text = files.get(`${pkg}/skills/${s}/SKILL.md`)
-      const use = text.indexOf('node "<verify skill folder>/scripts/capture.mjs"')
-      assert.ok(use >= 0, `${host}: ${s} doesn't run node "<verify skill folder>/scripts/capture.mjs"`)
+      assert.ok(text.includes('node "<verify skill folder>/scripts/capture.mjs"'), `${host}: ${s} doesn't run node "<verify skill folder>/scripts/capture.mjs"`)
+      // the first script it runs by <verify skill folder> (footprint.mjs in verify, capture.mjs elsewhere) carries the rule
+      const use = text.indexOf('node "<verify skill folder>/scripts/')
       const at = text.indexOf(rule)
       assert.ok(at > use && at - use < 200, `${host}: ${s} doesn't resolve <verify skill folder> beside its first use`)
       assert.match(text, /\*\*Script paths\.\*\* `<verify skill folder>` in a skill's command is a placeholder/, `${host}: ${s}'s mapping section doesn't explain <verify skill folder>`)

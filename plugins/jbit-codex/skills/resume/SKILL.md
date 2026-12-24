@@ -14,7 +14,8 @@ Rebuild the picture from what's written down, not from memory. A summary of the 
 3. `git status` and `git diff --stat`: uncommitted work, and whether it matches the current stage.
 4. Anything the plan or memory says is running or pending (a dev server, a background job, a question put to the user).
 5. Builder leftovers only: the worktrees `git worktree list` shows on `worktree-agent-*` branches, and the `worktree-agent-*` branches (`git branch --list 'worktree-agent-*'`, with `--merged` and `--no-merged`). Run `git status --short --ignored` in each such worktree: `git status --short` misses ignored files (`.env`, local data), so a worktree that looks clean can still hold untracked ignored files. Any other worktree or unmerged branch is the user's: don't list it or act on it; at most give their count.
-6. **The quick check.** If commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md` (`git log --oneline "$(git log -1 --format=%H -- 'docs/evidence/stage-*/report.md')"..HEAD` lists them; with no report yet, skip it), run the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged as a dated decision, or reported to the user, before any build.
+6. A crashed run's leftovers: the `jbit-*` and `ff-*` entries in the temp folder (`node -p "require('os').tmpdir()"`) that the current user owns, and the user's own processes whose working directory is inside the project (a dev server, a browser, a test runner), leaving out this session's own. The temp folder is shared: other users' entries aren't listed.
+7. **The quick check.** If commits have landed since the last commit that touched a stage's `docs/evidence/stage-<k>/report.md` (`git log --oneline "$(git log -1 --format=%H -- 'docs/evidence/stage-*/report.md')"..HEAD` lists them; with no report yet, skip it), run the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged as a dated decision, or reported to the user, before any build.
 
 ## Reconcile
 
@@ -29,6 +30,7 @@ In a few lines:
 - what changed since the last stage commit, and any uncommitted work;
 - the quick check's result, a break first;
 - each builder worktree and `worktree-agent-*` branch, and what you propose for it: a worktree with uncommitted or ignored files, look before removing it; a merged branch, or a worktree that `git status --short --ignored` shows empty, propose deleting it; an unmerged branch with commits, propose reviewing it, then merging it. Remove or merge nothing without the user's go, under autopilot too. Other unmerged branches get a count at most;
+- each crashed run's leftover, by name or process id and command, and the proposal to remove the folder or stop the process. Remove or stop nothing without the user's go, under autopilot too;
 - decisions waiting on the user;
 - the next step you'd take.
 

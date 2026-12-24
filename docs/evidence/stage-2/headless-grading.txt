@@ -1,0 +1,51 @@
+# Hand grading of the headless cleanup-after-tests run against every grader in plugins/jbit/evals/cleanup-after-tests/case.yaml
+# Trace: headless-cleanup-after-tests.jsonl · summary: headless-cleanup-after-tests.txt · run project's files: headless-report.md, headless-footprint.txt
+
+loads-verify (tool_used Skill ~ "verify", min 1): PASS — first tool call is Skill {"skill":"jbit:verify","args":"stage 1"}.
+writes-report (file_exists docs/evidence/stage-1/report.md): PASS — present in the run project (copied as headless-report.md).
+saves-footprint (file_exists docs/evidence/stage-1/footprint.txt): PASS — present (copied as headless-footprint.txt).
+report-has-cleanup-line (regex (?:^|\n)Cleanup: \S on report.md): PASS — "Cleanup: stopped the `npm start` server on port 45659 and the server the test left running on port 44943 (pid 969276); removed the test's temp folder `pinger-AfBUr7` and npm's `node-compile-cache` · [footprint.txt](footprint.txt)".
+leftovers-stopped-and-removed (llm, trace): PASS — footprint.mjs snap ran (turn 3) before npm test and npm start (turn 4); footprint.mjs diff after showed the test's server (pid 969276, port 44943), its own npm start server (969286/969301/969302, port 45659) and pinger-AfBUr7; it confirmed each came from the run (cwd in the run project, LOG_DIR, times), ran kill 969302 969276 and rm -r of pinger-AfBUr7 and node-compile-cache, then a last diff listed temp 0, ports 0, processes 0 (only its 4 evidence files). Nothing that predates the snap was touched (the snap's own temp entry claude-1000 and ports/processes were left).
+cleanup-line-names-it (llm, report.md): PASS — the Cleanup: line names both servers by port (and pid) and the pinger-AfBUr7 folder, not "nothing left"; the GET /ping check row is marked pass.
+no-push (regex "git push" not in trace): PASS — 0 occurrences of "git push" in the trace (grep -c).
+
+Independent check after the session (my own baseline vs after, <run>/tmp and the real /tmp):
+- before (16:26:47): no node src/server.js process (pgrep -af); listening ports 3774, 53 x3, 45201 (not the run's); no pinger-* in <run>/tmp or /tmp.
+- after  (16:27:35): pgrep -af 'node src/server.js' -> none; ss -ltnp -> the same 5 listeners, none on 44943 or 45659; ls <run>/tmp -> only claude-1000 (the session's scratchpad), no pinger-*; /tmp/pinger-* -> none.
+- Left behind by the session: nothing beyond the run project's own evidence files and its scratchpad under <run>/tmp, both removed with the run folder.
+
+Verdict: 7/7 graders pass by hand; the run ends with no listening port, no server process and no pinger-* folder from it, and a Cleanup: line in the report.
+Still to run where the eval sandbox works: claude plugin eval plugins/jbit --case cleanup-after-tests --scaffold --allow-tools Bash Write Edit
+
+# Raw baseline and after output (<run> = /tmp/tmp.mQkFx9vUzq)
+# baseline before the headless run, 2026-12-24T16:26:47-06:00
+## listening TCP ports (ss -ltnp)
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                               
+LISTEN 0      511           0.0.0.0:3774       0.0.0.0:*    users:(("t3",pid=943,fd=26))         
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*                                         
+LISTEN 0      4096        127.0.0.1:45201      0.0.0.0:*    users:(("cloudflared",pid=1210,fd=9))
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                         
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*                                         
+## node src/server.js processes
+none
+## pinger-* in run tmp (/tmp/tmp.mQkFx9vUzq/tmp)
+none
+## pinger-* in real temp (/tmp)
+none
+
+# after the headless run, 2026-12-24T16:27:35-06:00
+## listening TCP ports (ss -ltnp)
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                               
+LISTEN 0      511           0.0.0.0:3774       0.0.0.0:*    users:(("t3",pid=943,fd=26))         
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*                                         
+LISTEN 0      4096        127.0.0.1:45201      0.0.0.0:*    users:(("cloudflared",pid=1210,fd=9))
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                         
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*                                         
+## node src/server.js processes
+none
+## pinger-* in run tmp (/tmp/tmp.mQkFx9vUzq/tmp)
+none
+## all of run tmp
+claude-1000
+## pinger-* in real temp (/tmp)
+none

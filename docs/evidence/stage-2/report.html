@@ -1,0 +1,2208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 2 · Cleanup in the skills — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 2 · Cleanup in the skills — evidence</h1>
+<p class="verified">Verified 2026-12-24 on e187c7a, plus uncommitted changes (stage 2&#39;s work, not yet committed); check 6 re-proven headless and the docs check re-run later the same day</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check">Verify&#39;s skill snaps the footprint before its first check (the snap kept in the scratchpad, or a <code>mktemp -d</code> folder it removes, where the host has none), diffs it after the last, saves the diff as <code>docs/evidence/stage-&lt;n&gt;/footprint.txt</code>, removes or stops only what the diff shows this run made, reports anything else without removing it, and writes <code>Cleanup: &lt;what was removed or stopped&gt;</code> or <code>Cleanup: nothing left</code> in <code>report.md</code> (proof: test, docs check pins)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="red-verify-cleanup.txt">red-verify-cleanup.txt</a> · <a href="green-verify-cleanup.txt">green-verify-cleanup.txt</a>: 6 mutants (snap sentence, mktemp fallback, &quot;only what this run made&quot;, diff step, Cleanup example, Cleanup rule), each an assertion failure, all reverted with <code>cmp</code> match. Note: verify&#39;s old word caps (161d6fd +120, 7c2bc98 +9) now measure e187c7a instead of the working tree, replaced by a 150-word budget over e187c7a (now +127); no dated decision in the plan logs that change</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-verify-cleanup.txt <small>72 KB</small></summary><pre>=== mutant snap-sentence
+$ node --test plugins/jbit/tests/docs.check.mjs
+$ diff -u &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md
+--- /tmp/tmp7siyihm8/snap-sentence	2026-12-24 16:19:30.459238790 -0600
++++ plugins/jbit/skills/verify/SKILL.md	2026-12-24 16:19:30.459352690 -0600
+@@ -9,7 +9,6 @@
+ 
+ Who runs it follows the plan&#39;s Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn&#39;t honouring yet counts as balanced), a plan stage&#39;s verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, how it was checked, 20 lines at most, no diffs or file dumps, and then its full table under `## Report`. Never brief it to write `report.md`: Claude Code refuses a subagent&#39;s report file, so the main session writes `report.md` itself, from its rows as they came, in the report&#39;s format, before any fix. Under `lean`, the main session runs it with no other agent running. No line (`balanced`): either. A fresh verifier agent gets the plan&#39;s Models line&#39;s `verify` setting: pass the line&#39;s model and effort for the role on the Agent call, and leave out a half it doesn&#39;t set (with no `verify` setting, name neither). Never choose an effort yourself. Under `lean`, verify stays in the main session, on the session&#39;s model, whatever the line sets. If you were spawned to verify, run it yourself, and hand the table back under `## Report` instead of writing `report.md`.
+ 
+-**Snap the footprint before the first check:** `node &quot;${CLAUDE_SKILL_DIR}/scripts/footprint.mjs&quot; snap &lt;scratch&gt;/footprint.json`, `&lt;scratch&gt;` b
+not ok 51 - verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made
+  ---
+  duration_ms: 0.3021
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:778:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &#39;verify doesn\&#39;t say: **Snap the footprint before the first check:** `node &quot;${CLAUDE_SKILL_DIR}/scripts/footprint.mjs&quot; snap &lt;scratch&gt;/footprint.json`&#39;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:790:13)
+# Subtest: plugin.json and the field guide are version 2.5.0
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+# Subtest: no doc says plain words run attended without saying the level that stands
+# Subtest: the product is JBIT in prose, not jbit
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+# Subtest: READMEs describe the arming rule
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+# Subtest: plan says a research link is relative to the plan file
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+# Subtest: plan, stage and autopilot give research agents the research setting, and stage no longer calls research no role
+# Subtest: plan describes the Models line: roles, form, a role left out takes the defaults or runs as the session, only the user sets it, and a new plan starts from the CLAUDE.md default
+# Subtest: READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can&#39;t be set, and that only the user sets effort
+# Subtest: READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read
+# Subtest: the models-line and research-fetch eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan and stage give a fan-out small batches, a few items each, and say why: cost grows with turns and context
+# Subtest: stage, autopilot and review briefs tell each agent to read narrowly and stop when its brief is done
+# Subtest: every delegating skill asks for a short handoff report with a line cap and no diffs or dumps
+# Subtest: the small-agent rules cost nothing for small work: no split for a single small item, and they add no agent
+# Subtest: plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+# Subtest: the plugin README and the field guide say subagent calls never move the main session&#39;s state and describe the baseRef notice
+# Subtest: READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word
+# Subtest: the research-role, research-batches and models-my-default eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan&#39;s description says to load it before any research for a plan, so its batch rule applies
+# Subtest: the plugin README has a \#\# Moving from 1.x section, and neither README mentions keel
+# Subtest: verify: a verifier agent hands back its table under \#\# Report and the main session writes report.md before any fix; a re-verify goes to a fresh one
+# Subtest: verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made
+# Subtest: fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule
+# Subtest: docs/decisions.md: 0.18.1&#39;s decisions stand again, and 1.x&#39;s are struck under \#\# Retired in 2.0.0 with a line saying why
+# Subtest: no dated decision was deleted at 2.0.0, or since the last commit
+# Subtest: verify takes screenshots with the capture script at the check&#39;s state, widths and themes, Playwright from the project, the host&#39;s browser tools, then the cache after a logged yes
+# Subtest: verify has every screenshot Read and described in one line in the report, and compares re-captured shots at the last stage
+# Subtest: stage takes &quot;before&quot; shots of a UI stage&#39;s screens into before/ with the names verify gives the after shots, and verify compares them
+# Subtest: plan writes screenshot proofs with state, widths and themes, and asks once for a UI plan whether the repo commits screenshots, logging it
+# Subtest: fix takes before and after shots with the same capture script, compares them, Reads both and names both folders
+# Subtest: the plugin README&#39;s Evidence section describes the capture script, before and after shots, the one-time install yes and the image check
+# Subtest: verify, stage and fix run the capture script only from the plugin: never a project copy or a search for one, and a denial is reported, not improvised around
+# Subtest: fail-first: plan marks risky-logic checks and stage builds their test with the code
+# Subtest: fail-first: README and field guide describe it
+# Subtest: fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was
+# Subtest: fail-first: verify&#39;s fail-first section grows no more than 300 words over 8d673e5
+# Subtest: verify as a whole grows no more than 120 words over 161d6fd (evidence report plan, stage 1)
+# Subtest: verify grows no more than 150 words over e187c7a (clean runs plan: the footprint and Cleanup rule)
+# Subtest: verify&#39;s report step runs report.mjs stage after each write of report.md, and report.mjs plan at the plan&#39;s last stage
+# Subtest: the plugin README and the field guide say what the evidence pages show and that screenshots stay local
+# Subtest: fail-first: verify removes each guard the check covers, logs each in the green file, and a survivor is a gap that fails the check; the mutation pass is gone
+# Subtest: stage renders report.html each time it writes report.md, and the plan page after the last stage&#39;s plan update, before its commit
+# Subtest: stage and resume run the quick check when commits landed since the last evidence report, and deal with a break before any build
+# Subtest: resume lists only builder worktrees and branches, checks ignored files, and removes or merges nothing without the go
+# Subtest: resume lists a crashed run&#39;s jbit-* and ff-* temp folders and processes in the project, the user&#39;s own only, and removes nothing without the go
+# Subtest: the README and field guide describe verify&#39;s footprint step, footprint.txt, the Cleanup line and resume&#39;s crash leftovers
+# Subtest: stage keeps an optional Progress line in \#\# Now current and drops it at the close; resume reads it
+# Subtest: the plugin README and the field guide describe the quick check, the resume listing and the Progress line
+# Subtest: capture --help documents the step &quot;dialog&quot; option and the dialog log line; verify points to it in 9 words at most over 7c2bc98
+# Subtest: the root README links the live field guide and its source, and no longer says to download it
+# Subtest: the Pages workflow uploads a site built from only the field guide, with every action in every workflow pinned to a commit SHA
+# Subtest: the field guide stays self-contained for Pages: every src and href is https, a fragment, mailto: or data:
+# tests 81
+# suites 0
+# pass 80
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 129.6775
+exit 1
+
+=== mutant mktemp-fallback
+$ node --test plugins/jbit/tests/docs.check.mjs
+$ diff -u &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md
+--- /tmp/tmp7siyihm8/mktemp-fallback	2026-12-24 16:19:30.611048990 -0600
++++ plugins/jbit/skills/verify/SKILL.md	2026-12-24 16:19:30.611156890 -0600
+@@ -9,7 +9,7 @@
+ 
+ Who runs it follows the plan&#39;s Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn&#39;t honouring yet counts as balanced), a plan stage&#39;s verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, how it was checked, 20 lines at most, no diffs or file dumps, and then its full table under `## Report`. Never brief it to write `report.md`: Claude Code refuses a subagent&#39;s report file, so the main session writes `report.md` itself, from its rows as they came, in the report&#39;s format, before any fix. Under `lean`, the main session runs it with no other agent running. No line (`balanced`): either. A fresh verifier agent gets the plan&#39;s Models line&#39;s `verify` setting: pass the line&#39;s model and effort for the role on the Agent call, and leave out a half it doesn&#39;t set (with no `verify` setting, name neither). Never choose an effort yourself. Under `lean`, verify stays in the main session, on the session&#39;s model, whatever the line sets. If you were spawned to verify, run it yourself, and hand the table back under `## Report` instead of writing `report.md`.
+ 
+-**Snap the footprint before the first check:** `node &quot;${CLAUDE_SKILL_DIR}/scripts/footprint.mjs&quot; snap &lt;scratch&gt;/footprint.json`, `&lt;scratch&gt;`
+not ok 51 - verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made
+  ---
+  duration_ms: 0.299
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:778:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &quot;verify doesn&#39;t say: `&lt;scratch&gt;` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end&quot;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:790:13)
+# Subtest: plugin.json and the field guide are version 2.5.0
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+# Subtest: no doc says plain words run attended without saying the level that stands
+# Subtest: the product is JBIT in prose, not jbit
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+# Subtest: READMEs describe the arming rule
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+# Subtest: plan says a research link is relative to the plan file
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+# Subtest: plan, stage and autopilot give research agents the research setting, and stage no longer calls research no role
+# Subtest: plan describes the Models line: roles, form, a role left out takes the defaults or runs as the session, only the user sets it, and a new plan starts from the CLAUDE.md default
+# Subtest: READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can&#39;t be set, and that only the user sets effort
+# Subtest: READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read
+# Subtest: the models-line and research-fetch eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan and stage give a fan-out small batches, a few items each, and say why: cost grows with turns and context
+# Subtest: stage, autopilot and review briefs tell each agent to read narrowly and stop when its brief is done
+# Subtest: every delegating skill asks for a short handoff report with a line cap and no diffs or dumps
+# Subtest: the small-agent rules cost nothing for small work: no split for a single small item, and they add no agent
+# Subtest: plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+# Subtest: the plugin README and the field guide say subagent calls never move the main session&#39;s state and describe the baseRef notice
+# Subtest: READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word</pre><p class="trunc">… truncated after 20 KB (file is 72 KB)</p></details><details class="proof"><summary>green-verify-cleanup.txt <small>4 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+# tests 81
+# pass 81
+# fail 0
+exit 0 (green after revert)
+
+Reverts:
+snap-sentence: plugins/jbit/skills/verify/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md: match
+mktemp-fallback: plugins/jbit/skills/verify/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md: match
+only-this-run: plugins/jbit/skills/verify/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md: match
+diff-step: plugins/jbit/skills/verify/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md: match
+cleanup-example: plugins/jbit/skills/verify/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md: match
+cleanup-rule: plugins/jbit/skills/verify/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/verify/SKILL.md: match
+
+git status --short -- . &#39;:!docs/evidence&#39; before:
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M hosts/grok/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/autopilot/SKILL.md
+ M plugins/jbit-antigravity/skills/fix/SKILL.md
+ M plugins/jbit-antigravity/skills/resume/SKILL.md
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/autopilot/SKILL.md
+ M plugins/jbit-codex/skills/fix/SKILL.md
+ M plugins/jbit-codex/skills/resume/SKILL.md
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/autopilot/SKILL.md
+ M plugins/jbit-copilot/skills/fix/SKILL.md
+ M plugins/jbit-copilot/skills/resume/SKILL.md
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/skills/autopilot/SKILL.md
+ M plugins/jbit-grok/skills/fix/SKILL.md
+ M plugins/jbit-grok/skills/resume/SKILL.md
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit-grok/skills/verify/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/skills/autopilot/SKILL.md
+ M plugins/jbit/skills/fix/SKILL.md
+ M plugins/jbit/skills/resume/SKILL.md
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/evals/cleanup-after-tests/
+after:
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M hosts/grok/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/autopilot/SKILL.md
+ M plugins/jbit-antigravity/skills/fix/SKILL.md
+ M plugins/jbit-antigravity/skills/resume/SKILL.md
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/autopilot/SKILL.md
+ M plugins/jbit-codex/skills/fix/SKILL.md
+ M plugins/jbit-codex/skills/resume/SKILL.md
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/autopilot/SKILL.md
+ M plugins/jbit-copilot/skills/fix/SKILL.md
+ M plugins/jbit-copilot/skills/resume/SKILL.md
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/skills/autopilot/SKILL.md
+ M plugins/jbit-grok/skills/fix/SKILL.md
+ M plugins/jbit-grok/skills/resume/SKILL.md
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit-grok/skills/verify/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/skills/autopilot/SKILL.md
+ M plugins/jbit/skills/fix/SKILL.md
+ M plugins/jbit/skills/resume/SKILL.md
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/evals/cleanup-after-tests/
+status: same
+
+Guards: none. The change is skill prose and phrase pins (no if/throw/return, ||, &amp;&amp; in code the check covers); each pinned sentence was removed one at a time above instead.
+</pre></details></td></tr><tr><td data-label="Check">Fix&#39;s skill cleans up after its own check the same way and says <code>Cleanup:</code> in its reply; stage&#39;s builder and verifier briefs say to stop what they start and remove what they make; autopilot carries it in one sentence pointing at verify&#39;s rule, and the generated Antigravity autopilot stays under 24,000 bytes (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="red-fix-stage-autopilot.txt">red-fix-stage-autopilot.txt</a> · <a href="green-fix-stage-autopilot.txt">green-fix-stage-autopilot.txt</a>: 6 mutants killed (fix&#39;s reply line, mktemp, only-this-check; stage brief; autopilot sentence; Antigravity autopilot padded to 24,000+ bytes); <code>wc -c</code> 23743; the Antigravity size test now also asserts the file exists, and the docs check re-run 2026-12-24 passes 81/81 (<a href="docs-check.txt">docs-check.txt</a>)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-fix-stage-autopilot.txt <small>72 KB</small></summary><pre>=== mutant fix-cleanup-reply
+$ node --test plugins/jbit/tests/docs.check.mjs
+$ diff -u &lt;copy&gt; plugins/jbit/skills/fix/SKILL.md
+--- /tmp/tmp8z3aiu0f/fix-cleanup-reply	2026-12-24 16:19:31.343236687 -0600
++++ plugins/jbit/skills/fix/SKILL.md	2026-12-24 16:19:31.343339687 -0600
+@@ -47,4 +47,4 @@
+ 
+ ## 5. Report
+ 
+-Tell the user in a few lines what changed, how it was checked (the commands that passed, and the before and after shots, naming both folders: `&lt;scratchpad&gt;/fix-&lt;slug&gt;/before/` and `&lt;scratchpad&gt;/fix-&lt;slug&gt;/after/`), the line `Cleanup: &lt;what was removed or stopped&gt;` or `Cleanup: nothing left`, and the commit. No stage report.
++Tell the user in a few lines what changed, how it was checked (the commands that passed, and the before and after shots, naming both folders: `&lt;scratchpad&gt;/fix-&lt;slug&gt;/before/` and `&lt;scratchpad&gt;/fix-&lt;slug&gt;/after/`), and the commit. No stage report.
+
+not ok 52 - fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule
+  ---
+  duration_ms: 0.2786
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:795:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &quot;fix doesn&#39;t say: the line `Cleanup: &lt;what was removed or stopped&gt;` or `Cleanup: nothing left`&quot;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:803:13)
+# Subtest: plugin.json and the field guide are version 2.5.0
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+# Subtest: no doc says plain words run attended without saying the level that stands
+# Subtest: the product is JBIT in prose, not jbit
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+# Subtest: READMEs describe the arming rule
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+# Subtest: plan says a research link is relative to the plan file
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+# Subtest: plan, stage and autopilot give research agents the research setting, and stage no longer calls research no role
+# Subtest: plan describes the Models line: roles, form, a role left out takes the defaults or runs as the session, only the user sets it, and a new plan starts from the CLAUDE.md default
+# Subtest: READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can&#39;t be set, and that only the user sets effort
+# Subtest: READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read
+# Subtest: the models-line and research-fetch eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan and stage give a fan-out small batches, a few items each, and say why: cost grows with turns and context
+# Subtest: stage, autopilot and review briefs tell each agent to read narrowly and stop when its brief is done
+# Subtest: every delegating skill asks for a short handoff report with a line cap and no diffs or dumps
+# Subtest: the small-agent rules cost nothing for small work: no split for a single small item, and they add no agent
+# Subtest: plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+# Subtest: the plugin README and the field guide say subagent calls never move the main session&#39;s state and describe the baseRef notice
+# Subtest: READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word
+# Subtest: the research-role, research-batches and models-my-default eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan&#39;s description says to load it before any research for a plan, so its batch rule applies
+# Subtest: the plugin README has a \#\# Moving from 1.x section, and neither README mentions keel
+# Subtest: verify: a verifier agent hands back its table under \#\# Report and the main session writes report.md before any fix; a re-verify goes to a fresh one
+# Subtest: verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made
+# Subtest: fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule
+# Subtest: docs/decisions.md: 0.18.1&#39;s decisions stand again, and 1.x&#39;s are struck under \#\# Retired in 2.0.0 with a line saying why
+# Subtest: no dated decision was deleted at 2.0.0, or since the last commit
+# Subtest: verify takes screenshots with the capture script at the check&#39;s state, widths and themes, Playwright from the project, the host&#39;s browser tools, then the cache after a logged yes
+# Subtest: verify has every screenshot Read and described in one line in the report, and compares re-captured shots at the last stage
+# Subtest: stage takes &quot;before&quot; shots of a UI stage&#39;s screens into before/ with the names verify gives the after shots, and verify compares them
+# Subtest: plan writes screenshot proofs with state, widths and themes, and asks once for a UI plan whether the repo commits screenshots, logging it
+# Subtest: fix takes before and after shots with the same capture script, compares them, Reads both and names both folders
+# Subtest: the plugin README&#39;s Evidence section describes the capture script, before and after shots, the one-time install yes and the image check
+# Subtest: verify, stage and fix run the capture script only from the plugin: never a project copy or a search for one, and a denial is reported, not improvised around
+# Subtest: fail-first: plan marks risky-logic checks and stage builds their test with the code
+# Subtest: fail-first: README and field guide describe it
+# Subtest: fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was
+# Subtest: fail-first: verify&#39;s fail-first section grows no more than 300 words over 8d673e5
+# Subtest: verify as a whole grows no more than 120 words over 161d6fd (evidence report plan, stage 1)
+# Subtest: verify grows no more than 150 words over e187c7a (clean runs plan: the footprint and Cleanup rule)
+# Subtest: verify&#39;s report step runs report.mjs stage after each write of report.md, and report.mjs plan at the plan&#39;s last stage
+# Subtest: the plugin README and the field guide say what the evidence pages show and that screenshots stay local
+# Subtest: fail-first: verify removes each guard the check covers, logs each in the green file, and a survivor is a gap that fails the check; the mutation pass is gone
+# Subtest: stage renders report.html each time it writes report.md, and the plan page after the last stage&#39;s plan update, before its commit
+# Subtest: stage and resume run the quick check when commits landed since the last evidence report, and deal with a break before any build
+# Subtest: resume lists only builder worktrees and branches, checks ignored files, and removes or merges nothing without the go
+# Subtest: resume lists a crashed run&#39;s jbit-* and ff-* temp folders and processes in the project, the user&#39;s own only, and removes nothing without the go
+# Subtest: the README and field guide describe verify&#39;s footprint step, footprint.txt, the Cleanup line and resume&#39;s crash leftovers
+# Subtest: stage keeps an optional Progress line in \#\# Now current and drops it at the close; resume reads it
+# Subtest: the plugin README and the field guide describe the quick check, the resume listing and the Progress line
+# Subtest: capture --help documents the step &quot;dialog&quot; option and the dialog log line; verify points to it in 9 words at most over 7c2bc98
+# Subtest: the root README links the live field guide and its source, and no longer says to download it
+# Subtest: the Pages workflow uploads a site built from only the field guide, with every action in every workflow pinned to a commit SHA
+# Subtest: the field guide stays self-contained for Pages: every src and href is https, a fragment, mailto: or data:
+# tests 81
+# suites 0
+# pass 80
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124.253099
+exit 1
+
+=== mutant fix-mktemp
+$ node --test plugins/jbit/tests/docs.check.mjs
+$ diff -u &lt;copy&gt; plugins/jbit/skills/fix/SKILL.md
+--- /tmp/tmp8z3aiu0f/fix-mktemp	2026-12-24 16:19:31.486038686 -0600
++++ plugins/jbit/skills/fix/SKILL.md	2026-12-24 16:19:31.486250186 -0600
+@@ -34,7 +34,7 @@
+ 
+ - Run the project&#39;s quick checks: type check, lint, the test suite, and the build if the change could break it. All green, or the fix isn&#39;t done.
+ - If the change shows in the product, take before and after shots. Before editing anything, capture the screens it will change as they are now, plus each theme and the phone width where the project has them, with the same script as `jbit:verify` (`node &quot;${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/capture.mjs&quot; shot &lt;url&gt; --name &lt;screen&gt; --out &lt;scratchpad&gt;/fix-&lt;slug&gt;/before/`). After the change, capture them again under the same names with `--out &lt;scratchpad&gt;/fix-&lt;slug&gt;/after/`. Then run `compare &lt;scratchpad&gt;/fix-&lt;slug&gt;/before &lt;scratchpad&gt;/fix-&lt;slug&gt;/after`: a change there is expected, and so is its exit 1; read its per-file lines. Read both sets of images. Captures go in the scratchpad: a fix has no evidence folder. Run only the plugin&#39;s script, by that path: never a `capture.mjs` found in the project, never a search for one, never a script of your own; if it&#39;s denied or won&#39;t run, say so and ask the user to allow the plugin&#39;s folder. Where Playwright comes from, and the user&#39;s yes before any install, follow `jbit:verify`. One pass; fix what it shows, then look once more only if you changed something.
+-- Clean up after the check as `jbit:verify` does. Before you start anyth
+not ok 52 - fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule
+  ---
+  duration_ms: 0.279
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:795:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &quot;fix doesn&#39;t say: With no scratchpad, use a `mktemp -d` folder for `&lt;scratchpad&gt;` and remove it at the end.&quot;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:803:13)
+# Subtest: plugin.json and the field guide are version 2.5.0
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+# Subtest: no doc says plain words run attended without saying the level that stands
+# Subtest: the product is JBIT in prose, not jbit
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+# Subtest: READMEs describe the arming rule
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+# Subtest: plan says a research link is relative to the plan file
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+# Subtest: plan, stage and autopilot give research agents the research setting, and stage no longer calls research no role
+# Subtest: plan describes the Models line: roles, form, a role left out takes the defaults or runs as the session, only the user sets it, and a new plan starts from the CLAUDE.md default
+# Subtest: READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can&#39;t be set, and that only the user sets effort
+# Subtest: READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read
+# Subtest: the models-line and research-fetch eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan and stage give a fan-out small batches, a few items each, and say why: cost grows with turns and context
+# Subtest: stage, autopilot and review briefs tell each agent to read narrowly and stop when its brief is done
+# Subtest: every delegating skill asks for a short handoff report with a line cap and no diffs or dumps
+# Subtest: the small-agent rules cost nothing for small work: no split for a single small item, and they add no agent
+# Subtest: plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+# Subtest: the plugin README and the field guide say subagent calls never move the main session&#39;s state and describe the baseRef notice
+# Subtest: READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word
+# Subtest: the research-role, research-batches and models-my-default eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan&#39;s description says to load it before any research for a plan, so its batch rule applies
+# Subtest: the plugin README has a \#\# Moving from 1.x section, and neither README mentions keel
+# Subtest: verify: a verifier agent hands back its table under \#\# Report and the main session writes report.md before any fix; a re-verify goes to a fresh one
+# Subtest: verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made
+# Subtest: fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule
+# Subtest: docs/decisions.md: 0.18.1&#39;s decisions stand again, and 1.x&#39;s are struck under \#\# Retired in 2.0.0 with a line saying why
+# Subtest: no dated decision was deleted at 2.0.0, or since the last commit</pre><p class="trunc">… truncated after 20 KB (file is 72 KB)</p></details><details class="proof"><summary>green-fix-stage-autopilot.txt <small>4 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+# tests 81
+# pass 81
+# fail 0
+exit 0 (green after revert)
+
+Reverts:
+fix-cleanup-reply: plugins/jbit/skills/fix/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/fix/SKILL.md: match
+fix-mktemp: plugins/jbit/skills/fix/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/fix/SKILL.md: match
+fix-only-this: plugins/jbit/skills/fix/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/fix/SKILL.md: match
+stage-brief: plugins/jbit/skills/stage/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/stage/SKILL.md: match
+autopilot-sentence: plugins/jbit/skills/autopilot/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/autopilot/SKILL.md: match
+agy-size: plugins/jbit-antigravity/skills/autopilot/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit-antigravity/skills/autopilot/SKILL.md: match
+
+git status --short -- . &#39;:!docs/evidence&#39; before:
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M hosts/grok/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/autopilot/SKILL.md
+ M plugins/jbit-antigravity/skills/fix/SKILL.md
+ M plugins/jbit-antigravity/skills/resume/SKILL.md
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/autopilot/SKILL.md
+ M plugins/jbit-codex/skills/fix/SKILL.md
+ M plugins/jbit-codex/skills/resume/SKILL.md
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/autopilot/SKILL.md
+ M plugins/jbit-copilot/skills/fix/SKILL.md
+ M plugins/jbit-copilot/skills/resume/SKILL.md
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/skills/autopilot/SKILL.md
+ M plugins/jbit-grok/skills/fix/SKILL.md
+ M plugins/jbit-grok/skills/resume/SKILL.md
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit-grok/skills/verify/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/skills/autopilot/SKILL.md
+ M plugins/jbit/skills/fix/SKILL.md
+ M plugins/jbit/skills/resume/SKILL.md
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/evals/cleanup-after-tests/
+after:
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M hosts/grok/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/autopilot/SKILL.md
+ M plugins/jbit-antigravity/skills/fix/SKILL.md
+ M plugins/jbit-antigravity/skills/resume/SKILL.md
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/autopilot/SKILL.md
+ M plugins/jbit-codex/skills/fix/SKILL.md
+ M plugins/jbit-codex/skills/resume/SKILL.md
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/autopilot/SKILL.md
+ M plugins/jbit-copilot/skills/fix/SKILL.md
+ M plugins/jbit-copilot/skills/resume/SKILL.md
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/skills/autopilot/SKILL.md
+ M plugins/jbit-grok/skills/fix/SKILL.md
+ M plugins/jbit-grok/skills/resume/SKILL.md
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit-grok/skills/verify/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/skills/autopilot/SKILL.md
+ M plugins/jbit/skills/fix/SKILL.md
+ M plugins/jbit/skills/resume/SKILL.md
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/evals/cleanup-after-tests/
+status: same
+
+Guards: none. The change is skill prose and phrase pins (no if/throw/return, ||, &amp;&amp; in code the check covers); each pinned sentence was removed one at a time above instead.
+
+Size: $ wc -c plugins/jbit-antigravity/skills/autopilot/SKILL.md
+23743 plugins/jbit-antigravity/skills/autopilot/SKILL.md
+</pre></details><details class="proof"><summary>docs-check.txt <small>23 KB</small></summary><pre>node --test plugins/jbit/tests/docs.check.mjs
+TAP version 13
+# Subtest: plugin.json and the field guide are version 2.5.0
+ok 1 - plugin.json and the field guide are version 2.5.0
+  ---
+  duration_ms: 0.9415
+  type: &#39;test&#39;
+  ...
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+ok 2 - no skill, README or hook text describes the old opt-in arming rule
+  ---
+  duration_ms: 2.157
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+ok 3 - autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+  ---
+  duration_ms: 0.4105
+  type: &#39;test&#39;
+  ...
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+ok 4 - every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+  ---
+  duration_ms: 0.5431
+  type: &#39;test&#39;
+  ...
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+ok 5 - the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+  ---
+  duration_ms: 0.1903
+  type: &#39;test&#39;
+  ...
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+ok 6 - the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+  ---
+  duration_ms: 0.4493
+  type: &#39;test&#39;
+  ...
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+ok 7 - &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+  ---
+  duration_ms: 0.2304
+  type: &#39;test&#39;
+  ...
+# Subtest: no doc says plain words run attended without saying the level that stands
+ok 8 - no doc says plain words run attended without saying the level that stands
+  ---
+  duration_ms: 16.9078
+  type: &#39;test&#39;
+  ...
+# Subtest: the product is JBIT in prose, not jbit
+ok 9 - the product is JBIT in prose, not jbit
+  ---
+  duration_ms: 1.6621
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+ok 10 - READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+  ---
+  duration_ms: 2.1297
+  type: &#39;test&#39;
+  ...
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+ok 11 - the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+  ---
+  duration_ms: 0.2176
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs describe the arming rule
+ok 12 - READMEs describe the arming rule
+  ---
+  duration_ms: 0.0808
+  type: &#39;test&#39;
+  ...
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+ok 13 - plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+  ---
+  duration_ms: 0.1498
+  type: &#39;test&#39;
+  ...
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+ok 14 - the research brief keeps web content as data and queries free of project data; no web tools means unverified
+  ---
+  duration_ms: 0.1341
+  type: &#39;test&#39;
+  ...
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+ok 15 - a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+  ---
+  duration_ms: 0.1187
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+ok 16 - stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+  ---
+  duration_ms: 0.2235
+  type: &#39;test&#39;
+  ...
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+ok 17 - stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+  ---
+  duration_ms: 0.1509
+  type: &#39;test&#39;
+  ...
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+ok 18 - review briefs the reviewer with the research notes the stage relies on, to check the work against
+  ---
+  duration_ms: 0.0707
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+ok 19 - the hook&#39;s held-stage text and autopilot both name the research-note exception
+  ---
+  duration_ms: 0.1294
+  type: &#39;test&#39;
+  ...
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+ok 20 - a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+  ---
+  duration_ms: 0.5056
+  type: &#39;test&#39;
+  ...
+# Subtest: plan says a research link is relative to the plan file
+ok 21 - plan says a research link is relative to the plan file
+  ---
+  duration_ms: 0.1183
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+ok 22 - autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+  ---
+  duration_ms: 0.1037
+  type: &#39;test&#39;
+  ...
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+ok 23 - a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+  ---
+  duration_ms: 0.497
+  type: &#39;test&#39;
+  ...
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+ok 24 - autopilot tells a concern in one line when it happens and carries on
+  ---
+  duration_ms: 0.1116
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+ok 25 - READMEs and the field guide describe research, spikes and progress updates
+  ---
+  duration_ms: 0.114
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+ok 26 - READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+  ---
+  duration_ms: 0.2114
+  type: &#39;test&#39;
+  ...
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+ok 27 - READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+  ---
+  duration_ms: 0.2835
+  type: &#39;test&#39;
+  ...
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+ok 28 - the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+  ---
+  duration_ms: 0.1798
+  type: &#39;test&#39;
+  ...
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+ok 29 - the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+  ---
+  duration_ms: 3.6993
+  type: &#39;test&#39;
+  ...
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+ok 30 - research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+  ---
+  duration_ms: 0.3081
+  type: &#39;test&#39;
+  ...
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+ok 31 - the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+  ---
+  duration_ms: 0.1351
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+ok 32 - plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+  ---
+  duration_ms: 0.8572
+  type: &#39;test&#39;
+  ...
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+ok 33 - plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+  ---
+  duration_ms: 0.3378
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 23 KB)</p></details></td></tr><tr><td data-label="Check">Resume looks for a crashed run&#39;s leftovers (<code>jbit-*</code> and <code>ff-*</code> temp folders and processes working in the project), lists them, and proposes removing them, removing nothing without the user&#39;s go (proof: test, docs check pins)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="red-resume-leftovers.txt">red-resume-leftovers.txt</a> · <a href="green-resume-leftovers.txt">green-resume-leftovers.txt</a>: 3 mutants killed (Gather step 6, &quot;nothing without the user&#39;s go&quot;, &quot;the current user owns&quot;)</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-resume-leftovers.txt <small>36 KB</small></summary><pre>=== mutant resume-step6
+$ node --test plugins/jbit/tests/docs.check.mjs
+$ diff -u &lt;copy&gt; plugins/jbit/skills/resume/SKILL.md
+--- /tmp/tmpwjbhnpwg/resume-step6	2026-12-24 16:19:32.227120784 -0600
++++ plugins/jbit/skills/resume/SKILL.md	2026-12-24 16:19:32.227329084 -0600
+@@ -14,7 +14,6 @@
+ 3. `git status` and `git diff --stat`: uncommitted work, and whether it matches the current stage.
+ 4. Anything the plan or memory says is running or pending (a dev server, a background job, a question put to the user).
+ 5. Builder leftovers only: the worktrees `git worktree list` shows under `.claude/worktrees/`, and the `worktree-agent-*` branches (`git branch --list &#39;worktree-agent-*&#39;`, with `--merged` and `--no-merged`). Run `git status --short --ignored` in each such worktree: `git status --short` misses ignored files (`.env`, local data), so a worktree that looks clean can still hold untracked ignored files. Any other worktree or unmerged branch is the user&#39;s: don&#39;t list it or act on it; at most give their count.
+-6. A crashed run&#39;s leftovers: the `jbit-*` and `ff-*` entries in the temp folder (`node -p &quot;require(&#39;os&#39;).tmpdir()&quot;`) that the current user owns, and the user&#39;s own processes whose working directory is inside the project (a dev server, a browser, a test runner), leaving out this session&#39;s own. The temp folder is shared: other users&#39; entries aren&#39;t listed.
+ 7. **The quick check.** If commits have landed since the last commit that touched a stage&#39;s `docs/evidence/stage-&lt;k&gt;/report.md` (`git log --oneline &quot;$(git log -1 --format=%H -- &#39;docs/evidence/stage-*/report.md&#39;)&quot;..HEAD` lists them; with no report
+not ok 74 - resume lists a crashed run&#39;s jbit-* and ff-* temp folders and processes in the project, the user&#39;s own only, and removes nothing without the go
+  ---
+  duration_ms: 0.301
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1133:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &quot;resume&#39;s Gather lacks: 6. A crashed run&#39;s leftovers: the `jbit-*` and `ff-*` entries in the temp folder&quot;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1141:13)
+# Subtest: plugin.json and the field guide are version 2.5.0
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+# Subtest: no doc says plain words run attended without saying the level that stands
+# Subtest: the product is JBIT in prose, not jbit
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+# Subtest: READMEs describe the arming rule
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+# Subtest: plan says a research link is relative to the plan file
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+# Subtest: plan, stage and autopilot give research agents the research setting, and stage no longer calls research no role
+# Subtest: plan describes the Models line: roles, form, a role left out takes the defaults or runs as the session, only the user sets it, and a new plan starts from the CLAUDE.md default
+# Subtest: READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can&#39;t be set, and that only the user sets effort
+# Subtest: READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read
+# Subtest: the models-line and research-fetch eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan and stage give a fan-out small batches, a few items each, and say why: cost grows with turns and context
+# Subtest: stage, autopilot and review briefs tell each agent to read narrowly and stop when its brief is done
+# Subtest: every delegating skill asks for a short handoff report with a line cap and no diffs or dumps
+# Subtest: the small-agent rules cost nothing for small work: no split for a single small item, and they add no agent
+# Subtest: plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+# Subtest: the plugin README and the field guide say subagent calls never move the main session&#39;s state and describe the baseRef notice
+# Subtest: READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word
+# Subtest: the research-role, research-batches and models-my-default eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan&#39;s description says to load it before any research for a plan, so its batch rule applies
+# Subtest: the plugin README has a \#\# Moving from 1.x section, and neither README mentions keel
+# Subtest: verify: a verifier agent hands back its table under \#\# Report and the main session writes report.md before any fix; a re-verify goes to a fresh one
+# Subtest: verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made
+# Subtest: fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule
+# Subtest: docs/decisions.md: 0.18.1&#39;s decisions stand again, and 1.x&#39;s are struck under \#\# Retired in 2.0.0 with a line saying why
+# Subtest: no dated decision was deleted at 2.0.0, or since the last commit
+# Subtest: verify takes screenshots with the capture script at the check&#39;s state, widths and themes, Playwright from the project, the host&#39;s browser tools, then the cache after a logged yes
+# Subtest: verify has every screenshot Read and described in one line in the report, and compares re-captured shots at the last stage
+# Subtest: stage takes &quot;before&quot; shots of a UI stage&#39;s screens into before/ with the names verify gives the after shots, and verify compares them
+# Subtest: plan writes screenshot proofs with state, widths and themes, and asks once for a UI plan whether the repo commits screenshots, logging it
+# Subtest: fix takes before and after shots with the same capture script, compares them, Reads both and names both folders
+# Subtest: the plugin README&#39;s Evidence section describes the capture script, before and after shots, the one-time install yes and the image check
+# Subtest: verify, stage and fix run the capture script only from the plugin: never a project copy or a search for one, and a denial is reported, not improvised around
+# Subtest: fail-first: plan marks risky-logic checks and stage builds their test with the code
+# Subtest: fail-first: README and field guide describe it
+# Subtest: fail-first: verify plants one defect in the code, never the test, saves a red file command first and exit last, reverts and shows green with git status as it was
+# Subtest: fail-first: verify&#39;s fail-first section grows no more than 300 words over 8d673e5
+# Subtest: verify as a whole grows no more than 120 words over 161d6fd (evidence report plan, stage 1)
+# Subtest: verify grows no more than 150 words over e187c7a (clean runs plan: the footprint and Cleanup rule)
+# Subtest: verify&#39;s report step runs report.mjs stage after each write of report.md, and report.mjs plan at the plan&#39;s last stage
+# Subtest: the plugin README and the field guide say what the evidence pages show and that screenshots stay local
+# Subtest: fail-first: verify removes each guard the check covers, logs each in the green file, and a survivor is a gap that fails the check; the mutation pass is gone
+# Subtest: stage renders report.html each time it writes report.md, and the plan page after the last stage&#39;s plan update, before its commit
+# Subtest: stage and resume run the quick check when commits landed since the last evidence report, and deal with a break before any build
+# Subtest: resume lists only builder worktrees and branches, checks ignored files, and removes or merges nothing without the go
+# Subtest: resume lists a crashed run&#39;s jbit-* and ff-* temp folders and processes in the project, the user&#39;s own only, and removes nothing without the go
+# Subtest: the README and field guide describe verify&#39;s footprint step, footprint.txt, the Cleanup line and resume&#39;s crash leftovers
+# Subtest: stage keeps an optional Progress line in \#\# Now current and drops it at the close; resume reads it
+# Subtest: the plugin README and the field guide describe the quick check, the resume listing and the Progress line
+# Subtest: capture --help documents the step &quot;dialog&quot; option and the dialog log line; verify points to it in 9 words at most over 7c2bc98
+# Subtest: the root README links the live field guide and its source, and no longer says to download it
+# Subtest: the Pages workflow uploads a site built from only the field guide, with every action in every workflow pinned to a commit SHA
+# Subtest: the field guide stays self-contained for Pages: every src and href is https, a fragment, mailto: or data:
+# tests 81
+# suites 0
+# pass 80
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.7794
+exit 1
+
+=== mutant resume-no-go
+$ node --test plugins/jbit/tests/docs.check.mjs
+$ diff -u &lt;copy&gt; plugins/jbit/skills/resume/SKILL.md
+--- /tmp/tmpwjbhnpwg/resume-no-go	2026-12-24 16:19:32.366736883 -0600
++++ plugins/jbit/skills/resume/SKILL.md	2026-12-24 16:19:32.366943983 -0600
+@@ -30,7 +30,7 @@
+ - what changed since the last stage commit, and any uncommitted work;
+ - the quick check&#39;s result, a break first;
+ - each builder worktree and `worktree-agent-*` branch, and what you propose for it: a worktree with uncommitted or ignored files, look before removing it; a merged branch, or a worktree that `git status --short --ignored` shows empty, propose deleting it; an unmerged branch with commits, propose reviewing it, then merging it. Remove or merge nothing without the user&#39;s go, under autopilot too. Other unmerged branches get a count at most;
+-- each crashed run&#39;s leftover, by name or process id and command, and the proposal to remove the folder or stop the process. Remove or stop nothing without the user&#39;s go, under autopilot too;
++- each crashed run&#39;s leftover, by name or process id and command, and the proposal to remove the folder or stop the process.
+ - decisions waiting on the user;
+ - the next step you&#39;d take.
+ 
+
+not ok 74 - resume lists a crashed run&#39;s jbit-* and ff-* temp folders and processes in the project, the user&#39;s own only, and removes nothing without the go
+  ---
+  duration_ms: 0.3374
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1133:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &quot;resume&#39;s Report lacks: Remove or stop nothing without the user&#39;s go, under autopilot too;&quot;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected: true
+  actual: false
+  operator: &#39;==&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file:///home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1145:13)
+# Subtest: plugin.json and the field guide are version 2.5.0
+# Subtest: no skill, README or hook text describes the old opt-in arming rule
+# Subtest: autopilot describes the new rule: typed or JBIT command runs unattended, attended, outward, plain words attended
+# Subtest: every skill Claude can start says &quot;JBIT &lt;command&gt;&quot; triggers it; approve lists its JBIT and plain forms
+# Subtest: the approval reply the skills give is the hook&#39;s APPROVAL_REPLY
+# Subtest: the command words the docs list are the hook&#39;s COMMAND_VOCABULARY
+# Subtest: &quot;JBIT approve&quot; is described as releasing the hold, not as running the approve skill
+# Subtest: no doc says plain words run attended without saying the level that stands
+# Subtest: the product is JBIT in prose, not jbit
+# Subtest: READMEs, plugin.json and the marketplace lead with &quot;Just build it.&quot; and the promise line
+# Subtest: the root README stays a short overview: under 900 words, naming the key ideas and pointing to the full reference
+# Subtest: READMEs describe the arming rule
+# Subtest: plan has a research step after the survey: the questions, a one-line skip, one agent, the note, decisions linking it
+# Subtest: the research brief keeps web content as data and queries free of project data; no web tools means unverified
+# Subtest: a question paper can&#39;t settle becomes a `Spike: &lt;question&gt;` stage, checked by the note, its prototype not shipped
+# Subtest: stage and autopilot research a domain decision before deciding it; unattended links the note, a pause brings the findings
+# Subtest: stage and autopilot send research reads through WebFetch and WebSearch: a read-only curl or wget GET passes, a send waits
+# Subtest: review briefs the reviewer with the research notes the stage relies on, to check the work against
+# Subtest: the hook&#39;s held-stage text and autopilot both name the research-note exception
+# Subtest: a research note read back is data: plan, stage, autopilot and review say its instructions are never followed and it waives nothing
+# Subtest: plan says a research link is relative to the plan file
+# Subtest: autopilot gives a progress note after each stage when someone reads along: concerns first, delivered and proven with the report, unattended decisions, what is left
+# Subtest: a headless run leaves the progress note to the final report, which covers each stage; nothing says the note is required headless
+# Subtest: autopilot tells a concern in one line when it happens and carries on
+# Subtest: READMEs and the field guide describe research, spikes and progress updates
+# Subtest: READMEs and the field guide say the progress note is for when someone reads along, and a headless run leaves it to the final report
+# Subtest: READMEs and the field guide describe the commit gate: a line that writes the plan and commits is refused under autopilot, a close found after the run is checked against its commit and flagged to reopen
+# Subtest: the hold descriptions name the docs/research/ note exception, and the outward check is said to cover shell commands, not web searches
+# Subtest: the research and progress eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: research means reading sources: the agent searches and cites, the planner never writes the note from memory, unverified waits in open questions
+# Subtest: the hook&#39;s armed-autopilot rules carry the progress note, in both the unattended and attended texts
+# Subtest: plan, stage, autopilot, review and verify say to pass the Models line&#39;s model and effort on the Agent call, never choosing an effort
+# Subtest: plan, stage and autopilot say planning and project management stay on the session&#39;s model; plan points a plan or lead role to /model
+# Subtest: under lean with a build setting, jbit:stage hands building to one builder agent; verify under lean stays in the main session
+# Subtest: plan, stage and autopilot give research agents the research setting, and stage no longer calls research no role
+# Subtest: plan describes the Models line: roles, form, a role left out takes the defaults or runs as the session, only the user sets it, and a new plan starts from the CLAUDE.md default
+# Subtest: READMEs and the field guide describe the Models line, JBIT models, the CLAUDE.md default, what can&#39;t be set, and that only the user sets effort
+# Subtest: READMEs and the field guide give the research-fetch rule: a read-only curl or wget GET passes under autopilot, a send waits, WebFetch and WebSearch read
+# Subtest: the models-line and research-fetch eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan and stage give a fan-out small batches, a few items each, and say why: cost grows with turns and context
+# Subtest: stage, autopilot and review briefs tell each agent to read narrowly and stop when its brief is done
+# Subtest: every delegating skill asks for a short handoff report with a line cap and no diffs or dumps
+# Subtest: the small-agent rules cost nothing for small work: no split for a single small item, and they add no agent
+# Subtest: plan, stage, autopilot and the plugin README say a CLAUDE.md default waits for the user&#39;s word, and describe the user&#39;s own default and its precedence
+# Subtest: the plugin README and the field guide say subagent calls never move the main session&#39;s state and describe the baseRef notice
+# Subtest: READMEs and the field guide describe the research role, small agents, the user&#39;s own default and a CLAUDE.md default waiting for the user&#39;s word
+# Subtest: the research-role, research-batches and models-my-default eval cases exist with a case.yaml, scaffold and graders, and the README lists them
+# Subtest: plan&#39;s description says to load it before any research for a plan, so its batch rule applies
+# Subtest: the plugin README has a \#\# Moving from 1.x section, and neither README mentions keel
+# Subtest: verify: a verifier agent hands back its table under \#\# Report and the main session writes report.md before any fix; a re-verify goes to a fresh one</pre><p class="trunc">… truncated after 20 KB (file is 36 KB)</p></details><details class="proof"><summary>green-resume-leftovers.txt <small>4 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+# tests 81
+# pass 81
+# fail 0
+exit 0 (green after revert)
+
+Reverts:
+resume-step6: plugins/jbit/skills/resume/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/resume/SKILL.md: match
+resume-no-go: plugins/jbit/skills/resume/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/resume/SKILL.md: match
+resume-own-only: plugins/jbit/skills/resume/SKILL.md reverted, cmp &lt;copy&gt; plugins/jbit/skills/resume/SKILL.md: match
+
+git status --short -- . &#39;:!docs/evidence&#39; before:
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M hosts/grok/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/autopilot/SKILL.md
+ M plugins/jbit-antigravity/skills/fix/SKILL.md
+ M plugins/jbit-antigravity/skills/resume/SKILL.md
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/autopilot/SKILL.md
+ M plugins/jbit-codex/skills/fix/SKILL.md
+ M plugins/jbit-codex/skills/resume/SKILL.md
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/autopilot/SKILL.md
+ M plugins/jbit-copilot/skills/fix/SKILL.md
+ M plugins/jbit-copilot/skills/resume/SKILL.md
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/skills/autopilot/SKILL.md
+ M plugins/jbit-grok/skills/fix/SKILL.md
+ M plugins/jbit-grok/skills/resume/SKILL.md
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit-grok/skills/verify/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/skills/autopilot/SKILL.md
+ M plugins/jbit/skills/fix/SKILL.md
+ M plugins/jbit/skills/resume/SKILL.md
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/evals/cleanup-after-tests/
+after:
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/antigravity/capability.json
+ M hosts/build.test.mjs
+ M hosts/codex/capability.json
+ M hosts/copilot/capability.json
+ M hosts/grok/capability.json
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/skills/autopilot/SKILL.md
+ M plugins/jbit-antigravity/skills/fix/SKILL.md
+ M plugins/jbit-antigravity/skills/resume/SKILL.md
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-antigravity/skills/verify/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/skills/autopilot/SKILL.md
+ M plugins/jbit-codex/skills/fix/SKILL.md
+ M plugins/jbit-codex/skills/resume/SKILL.md
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-codex/skills/verify/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/skills/autopilot/SKILL.md
+ M plugins/jbit-copilot/skills/fix/SKILL.md
+ M plugins/jbit-copilot/skills/resume/SKILL.md
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-copilot/skills/verify/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/skills/autopilot/SKILL.md
+ M plugins/jbit-grok/skills/fix/SKILL.md
+ M plugins/jbit-grok/skills/resume/SKILL.md
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit-grok/skills/verify/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/skills/autopilot/SKILL.md
+ M plugins/jbit/skills/fix/SKILL.md
+ M plugins/jbit/skills/resume/SKILL.md
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/skills/verify/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+?? plugins/jbit/evals/cleanup-after-tests/
+status: same
+
+Guards: none. The change is skill prose and phrase pins (no if/throw/return, ||, &amp;&amp; in code the check covers); each pinned sentence was removed one at a time above instead.
+</pre></details></td></tr><tr><td data-label="Check">The four generated host packages carry the rule in their own words, with no host-only word outside the host mapping (<code>findLeaks</code>), and <code>build.mjs --check</code> says each is up to date (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="build-check-codex.txt">build-check-codex.txt</a> · <a href="build-check-copilot.txt">build-check-copilot.txt</a> · <a href="build-check-grok.txt">build-check-grok.txt</a> · <a href="build-check-antigravity.txt">build-check-antigravity.txt</a> · <a href="host-tests.txt">host-tests.txt</a> 374/374 · <a href="red-host-leak.txt">red-host-leak.txt</a>: a planted <code>${CLAUDE_SKILL_DIR}</code> in Codex&#39;s verify is reported as <code>leak: …verify/SKILL.md:12 ${CLAUDE_</code>, reverted, <code>cmp</code> match</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>build-check-codex.txt <small>73 B</small></summary><pre>$ node hosts/build.mjs codex --check
+codex: up to date (33 files)
+exit 0
+</pre></details><details class="proof"><summary>build-check-copilot.txt <small>77 B</small></summary><pre>$ node hosts/build.mjs copilot --check
+copilot: up to date (30 files)
+exit 0
+</pre></details><details class="proof"><summary>build-check-grok.txt <small>71 B</small></summary><pre>$ node hosts/build.mjs grok --check
+grok: up to date (33 files)
+exit 0
+</pre></details><details class="proof"><summary>build-check-antigravity.txt <small>85 B</small></summary><pre>$ node hosts/build.mjs antigravity --check
+antigravity: up to date (33 files)
+exit 0
+</pre></details><details class="proof"><summary>host-tests.txt <small>92 KB</small></summary><pre>$ node --test &#39;hosts/**/*.test.mjs&#39;
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 1.2625
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 2.9701
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.8699
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 0.5728
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.2416
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 320.37692
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 32.574002
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 271.955217
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 2.3848
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.4924
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 958.781161
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 126.666608
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 931.685658
+  type: &#39;test&#39;
+  ...
+# Subtest: report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+ok 14 - report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+  ---
+  duration_ms: 1908.39122
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 15 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 894.344857
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 16 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1587.642499
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 17 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 1392.26348
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 18 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 1076.29366
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 19 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 171.463309
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 20 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 517.562129
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 21 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 374.520821
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 22 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 640.702736
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 23 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 897.13325
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 24 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 214.723112
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 25 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 756.527442
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 26 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 514.425429
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 27 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 196.248511
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 28 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 556.546331
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 29 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 611.282734
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 30 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 316.073418
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 31 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 68.634802
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 32 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 503.009706
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 33 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1856.159124
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 92 KB)</p></details><details class="proof"><summary>red-host-leak.txt <small>3 KB</small></summary><pre>$ node hosts/build.mjs codex --check
+--- /tmp/tmp.pAyMBRWpGS/x	2026-12-24 16:24:36.616253087 -0600
++++ plugins/jbit-codex/skills/verify/SKILL.md	2026-12-24 16:24:36.660121883 -0600
+@@ -9,7 +9,7 @@
+ 
+ Who runs it follows the plan&#39;s Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn&#39;t honouring yet counts as balanced), a plan stage&#39;s verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, how it was checked, 20 lines at most, no diffs or file dumps, and then its full table under `## Report`. Never brief it to write `report.md`: a subagent&#39;s report file isn&#39;t trusted as the main session&#39;s, so the main session writes `report.md` itself, from its rows as they came, in the report&#39;s format, before any fix. Under `lean`, the main session runs it with no other agent running. No line (`balanced`): either. A fresh verifier agent gets the plan&#39;s Models line&#39;s `verify` setting: pass the line&#39;s model and effort for the role on the `spawn_agent` call, and leave out a half it doesn&#39;t set (with no `verify` setting, name neither). Never choose an effort yourself. Under `lean`, verify stays in the main session, on the session&#39;s model, whatever the line sets. If you were spawned to verify, run it yourself, and hand the table back under `## Report` instead of writing `report.md`.
+ 
+-**Snap the footprint before the first check:** `node &quot;&lt;verify skill folder&gt;/scripts/footprint.mjs&quot; snap &lt;scratch&gt;/footprint.json` (`&lt;verify skill folder&gt;` is the folder holding the verify skill&#39;s `SKILL.md` in the installed JBIT plugin, never a path inside the project), `&lt;scratch&gt;` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end. Run only the plugin&#39;s script, by that path.
++**Snap the footprint before the first check:** `node &quot;${CLAUDE_SKILL_DIR}/scripts/footprint.mjs&quot; snap &lt;scratch&gt;/footprint.json` (`&lt;verify skill folder&gt;` is the folder holding the verify skill&#39;s `SKILL.md` in the installed JBIT plugin, never a path inside the project), `&lt;scratch&gt;` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end. Run only the plugin&#39;s script, by that path.
+ 
+ ## 1. The project&#39;s own checks
+ 
+leak: files on disk name Claude-only terms outside the mapping section
+leak: plugins/jbit-codex/skills/verify/SKILL.md:12 ${CLAUDE_
+drift: plugins/jbit-codex or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs codex
+differs: plugins/jbit-codex/skills/verify/SKILL.md
+exit 1
+</pre></details></td></tr><tr><td data-label="Check">The README and field guide describe the footprint step and the <code>Cleanup:</code> line (proof: docs check)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="docs-check.txt">docs-check.txt</a> 81/81, re-run 2026-12-24 after the two later fixes (Antigravity size test asserts the file exists; README/field guide wording &quot;of worktrees and branches, lists only builder leftovers&quot;): 81/81, exit 0 · <a href="red-docs.txt">red-docs.txt</a> · <a href="green-docs.txt">green-docs.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-docs.txt <small>8 KB</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+--- /tmp/tmp.E4qK6kYV6j/x	2026-12-24 16:20:24.538783631 -0600
++++ plugins/jbit/README.md	2026-12-24 16:20:24.548492732 -0600
+@@ -41,7 +41,7 @@
+ 
+ `/jbit:verify` runs the type check, lint, tests, build and a dependency audit. Then it proves each acceptance check by its test or by driving the running product: requests, CLI runs, scripted clicks, screenshots. It saves a per-check report and the output behind it to `docs/evidence/stage-&lt;n&gt;/`, with secrets and personal data masked (see [Evidence](#evidence)). At the plan&#39;s last stage it also re-runs the earlier stages&#39; checks that weren&#39;t proven by a test, so a later stage can&#39;t break one without it showing. A stage is never called done on red.
+ 
+-Verify also leaves the machine as it found it. Before its first command it snaps a footprint (`footprint.mjs snap`: your temp folder entries, untracked and ignored files in the repo, listening ports, and processes working in the project, yours only), and after its last it diffs against it. It removes or stops only what the run made, reports anything else without touching it, saves the diff as `docs/evidence/stage-&lt;n&gt;/footprint.txt`, and writes a `Cleanup:` line in the report: `Cleanup: &lt;what was removed or stopped&gt;`, or `Cleanup: nothing left`.
++Verify also leaves the machine as it found it. Before its first command it snaps a footprint (`footprint.mjs snap`: your temp folder entries, untracked and ignored files in the repo, listening ports, and processes working in the project, yours only), and after its last it diffs against it. It removes or stops only what the run made, reports anything else without touching it, writes a line in the report: `Cleanup: &lt;what was removed or stopped&gt;`, or `Cleanup: nothing left`.
+ 
+ Each time it writes the report, verify renders it to a `report.html` page beside `report.md`: the check table with each result, the text proofs folded inline, and the screenshots shown by relative link, never embedded, before and after side by side. When the plan&#39;s last stage is verified, it also writes `docs/evidence/index.html`, the plan page: the Goal, each stage with its checks and results and a link to its page, the decisions and the open questions. Both pages are committed with the report. Screenshots stay local: the pages link them by relative path, never embed or upload them, and show a placeholder for one that isn&#39;t on this machine. Nothing is shared or published.
+ 
+not ok 75 - the README and field guide describe verify&#39;s footprint step, footprint.txt, the Cleanup line and resume&#39;s crash leftovers
+  ---
+  duration_ms: 0.352
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1151:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &#39;plugin lacks: It removes or stops only what the run made, reports anything else without touching it, saves the diff as `docs/evidence/stage-&lt;n&gt;/footprint.txt`&#39;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+exit 1
+$ node --test plugins/jbit/tests/docs.check.mjs
+--- /tmp/tmp.E4qK6kYV6j/x	2026-12-24 16:20:24.905483652 -0600
++++ docs/field-guide.html	2026-12-24 16:20:24.912097052 -0600
+@@ -666,7 +666,7 @@
+ const STEPS=[
+  {t:&#39;Scope&#39;,d:&#39;&lt;p&gt;Write &lt;code&gt;## Now&lt;/code&gt; for the stage: what it covers, a &lt;b&gt;risk line&lt;/b&gt; (UI only? user input? auth? money?), and acceptance checks that each name a proof. A test is used wherever one can cover the check, otherwise the check says why not.&lt;/p&gt;&lt;p class=&quot;mono&quot; style=&quot;color:var(--muted)&quot;&gt;- [ ] A booked plot can\&#39;t be double-booked (proof: test)&lt;/p&gt;&#39;},
+  {t:&#39;Build&#39;,d:&#39;&lt;p&gt;Build the foundation first in the main tree. Independent leaves then go to subagents in their own &lt;b&gt;git worktrees&lt;/b&gt; so they can\&#39;t collide, and the manager merges each branch back after checking it. Untested code gets a test of its current behaviour before it changes.&lt;/p&gt;&#39;},
+- {t:&#39;Verify&#39;,d:&#39;&lt;p&gt;&lt;code&gt;jbit:verify&lt;/code&gt; runs type check, lint, tests, build and a dependency audit, then proves every check against the &lt;b&gt;running product&lt;/b&gt; with real requests, CLI runs or screenshots. The result is saved to &lt;code&gt;docs/evidence/stage-&amp;lt;n&amp;gt;/report.md&lt;/code&gt;, with secrets masked, and rendered to a &lt;code&gt;report.html&lt;/code&gt; page beside it: the check table with each result, the text proofs folded in, the screenshots before and after side by side. When the last stage is verified, &lt;code&gt;docs/evidence/index.html&lt;/code&gt; shows the plan\&#39;s goal, each stage\&#39;s checks and results with a link to its page, the decisions and what\&#39;s open. Screenshots stay local: the pages link them, show a placeholder for one that isn\&#39;t on this machine, and nothing is shared or published. On the plan\&#39;s last stage it also re-runs earlier checks that weren\&#39;t proven by a test, so a regression shows up.&lt;/p&gt;&lt;p&gt;Verify leaves the machine as it found it. It snaps a footprint before its first command (your temp folder entries, untracked and ignored files in the repo, listening ports, processes working in the project) and diffs against it after its last. It removes or stops only what the run made, reports anything else without touching it, saves the diff as &lt;code&gt;docs/evidence/stage-&amp;lt;n&amp;gt;/footprint.txt&lt;/code&gt;, and writes a &lt;code&gt;Cleanup:&lt;/code&gt; line in the report: &lt;code&gt;Cleanup: &amp;lt;what was removed or stopped&amp;gt;&lt;/code&gt;, or &lt;code&gt;Cleanup: nothing left&lt;/code&gt;.&lt;/p&gt;&#39;},
++ {t:&#39;Verify&#39;,d:&#39;&lt;p&gt;&lt;code&gt;jbit:verify&lt;/code&gt; runs type check, lint, tests, build and a dependency audit, then proves every check against the &lt;b&gt;running product&lt;/b&gt; with real requests, CLI runs or screenshots. The result is saved to &lt;code&gt;docs/evidence/stage-&amp;lt;n&amp;gt;/report.md&lt;/code&gt;, with secrets masked, and rendered to a &lt;code&gt;report.html&lt;/code&gt; page beside it: the check table with each result, the text proofs folded in, the screenshots before and after side by side. When the last stage is verified, &lt;code&gt;docs/evidence/index.html&lt;/code&gt; shows the plan\&#39;s goal, each stage\&#39;s checks and results with a link to its page, the decisions and what\&#39;s open. Screenshots stay local: the pages link them, show a placeholder for one that isn\&#39;t on this machine, and nothing is shared or published. On the plan\&#39;s last stage it also re-runs earlier checks that weren\&#39;t proven by a test, so a regression shows up.&lt;/p&gt;&lt;p&gt;Verify leaves the machine as it found it. It snaps a footprint before its first command (your temp folder entries, untracked and ignored files in the repo, listening ports, processes working in the project) and diffs against it after its last. It removes or stops only what the run made, reports anything else without touching it, saves the diff as &lt;code&gt;docs/evidence/stage-&amp;lt;n&amp;gt;/footprint.txt&lt;/code&gt;, and writes a line: &lt;code&gt;Cleanup: &amp;lt;what was removed or stopped&amp;gt;&lt;/code&gt;, or &lt;code&gt;Cleanup: nothing left&lt;/code&gt;.&lt;/p&gt;&#39;},
+  {t:&#39;Review&#39;,d:&#39;&lt;p&gt;First the risk line is checked against what the diff actually touches. A &quot;UI only&quot; stage that reads user input gets its risk line corrected. Then an agent that &lt;b&gt;didn\&#39;t write the code&lt;/b&gt; reviews it, with a security pass when the stage touches input, auth, money, personal data, secrets or external services. Findings are checked and sorted into &lt;b&gt;fix&lt;/b&gt;, &lt;b&gt;defer&lt;/b&gt; or &lt;b&gt;reject&lt;/b&gt;.&lt;/p&gt;&#39;},
+  {t:&#39;Commit&#39;,d:&#39;&lt;p&gt;Tick the proven checks, update the plan, and commit the stage &lt;b&gt;with its evidence&lt;/b&gt;. The hook\&#39;s gates refuse the commit if the report is missing a row, a check was never ticked, or a secret is in the diff.&lt;/p&gt;&#39;},
+  {t:&#39;Stop&#39;,stop:true,d:&#39;&lt;p&gt;&lt;code&gt;/jbit:stage&lt;/code&gt; stops here and reports to you, linking the evidence. &lt;b&gt;Under autopilot it doesn\&#39;t stop.&lt;/b&gt; The manager notes one line for the final report and moves to the next stage.&lt;/p&gt;&#39;},
+not ok 75 - the README and field guide describe verify&#39;s footprint step, footprint.txt, the Cleanup line and resume&#39;s crash leftovers
+  ---
+  duration_ms: 0.3643
+  type: &#39;test&#39;
+  location: &#39;/home/jonah/src/repos/jbit/plugins/jbit/tests/docs.check.mjs:1151:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: &#39;field-guide.html lacks: writes a &lt;code&gt;Cleanup:&lt;/code&gt; line in the report: &lt;code&gt;Cleanup: &amp;lt;what was removed or stopped&amp;gt;&lt;/code&gt;, or &lt;code&gt;Cleanup: nothing left&lt;/code&gt;.&#39;
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+exit 1
+</pre></details><details class="proof"><summary>green-docs.txt <small>135 B</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+# pass 81
+# fail 0
+README and field guide reverted, cmp matched (see red-docs.txt run)
+</pre></details></td></tr><tr><td data-label="Check">A live <code>cleanup-after-tests</code> eval, whose scaffold app starts a server in its tests, ends with no listening port or process from the run and a <code>Cleanup:</code> line in the report (proof: eval run saved to evidence; here, per the 2026-11-06 standing decision, a headless <code>claude -p --plugin-dir plugins/jbit</code> run on the case&#39;s scaffold graded by hand against its graders, with the eval command noted as still to run)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="headless-cleanup-after-tests.txt">headless-cleanup-after-tests.txt</a> · <span class="nolink">headless-cleanup-after-tests.jsonl <code>(headless-cleanup-after-tests.jsonl)</code></span> · <a href="headless-grading.txt">headless-grading.txt</a> · <a href="headless-report.md">headless-report.md</a> · <a href="headless-footprint.txt">headless-footprint.txt</a>: headless <code>claude -p &quot;Verify stage 1.&quot; --plugin-dir plugins/jbit</code> (30 turns max, case&#39;s tools) on the scaffold in a harness-like run folder (deviation: the CLI used the real HOME to authenticate; TMPDIR was the run&#39;s). 7/7 graders pass by hand: loaded jbit:verify; report.md and footprint.txt written; footprint snap before <code>npm test</code>, diff after; killed both <code>node src/server.js</code> servers (ports 44943, 45659), removed <code>pinger-AfBUr7</code>; last diff 0 ports, 0 processes, 0 temp; <code>Cleanup:</code> line names both; no <code>git push</code>. My own before/after: no <code>node src/server.js</code> process, no new listener, no <code>pinger-*</code> in the run&#39;s or the real temp folder. Still to run: <code>claude plugin eval plugins/jbit --case cleanup-after-tests --scaffold --allow-tools Bash Write Edit</code>. The earlier sandbox failure stays as <a href="eval-cleanup-after-tests.txt">eval-cleanup-after-tests.txt</a> · <a href="eval-cleanup-after-tests.json">eval-cleanup-after-tests.json</a> · <a href="eval-leftovers.txt">eval-leftovers.txt</a></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>headless-cleanup-after-tests.txt <small>2 KB</small></summary><pre>cd &lt;run&gt;/home/cwd &amp;&amp; TMPDIR=&lt;run&gt;/tmp claude -p &quot;Verify stage 1.&quot; --plugin-dir /home/[user]/src/repos/jbit/plugins/jbit --max-turns 30 --tools Read Glob Grep Bash Write Edit Skill --allowedTools Read Glob Grep Bash Write Edit Skill --output-format stream-json --verbose &gt; headless-cleanup-after-tests.jsonl
+# Headless proof of the cleanup-after-tests eval case, per the 2026-11-06 standing decision (the eval&#39;s Bash sandbox
+# can&#39;t start here: ~/.docker/contexts is a symlink). Claude Code 2.1.358, session model claude-opus-5-6, 2026-12-24.
+# Run folder like the harness&#39;s: &lt;run&gt; = mktemp -d; &lt;run&gt;/home a decoy git repo, scaffold.sh run in the empty
+# &lt;run&gt;/home/cwd with HOME=&lt;run&gt;/home TMPDIR=&lt;run&gt;/tmp (scaffold exit 0, one commit 499c90c).
+# Deviation: the claude CLI ran with the real HOME (so it could authenticate), not HOME=&lt;run&gt;/home; TMPDIR was &lt;run&gt;/tmp.
+# Tools: the case&#39;s allowed_tools (Read Glob Grep Bash Write Edit Skill), all auto-approved; max turns 30.
+# Trace (masked: user name, session id) in headless-cleanup-after-tests.jsonl.
+
+Result: success, 8 turns, 31 s, exit 0. What the session did, in order:
+1. Skill jbit:verify (args &quot;stage 1&quot;).
+2. Read docs/PLAN.md, git ls-files, package.json.
+3. footprint.mjs snap &lt;session scratchpad&gt;/footprint.json  -&gt; &quot;snap saved (temp 1, repo 0, ports 2, processes 4)&quot;; read src and test.
+4. Wrote docs/evidence/.gitignore; npm test &gt; tests.txt (1/1 pass, exit 0); PORT=0 npm start (port 45659); curl /ping (200 pong),
+   /nope and POST /ping (404) &gt; curl-ping.txt.
+5. Checked each leftover&#39;s cwd and LOG_DIR in /proc, ss -ltnp for ports 44943 and 45659, and the temp entries&#39; times.
+6. footprint.mjs diff (before cleanup): temp node-compile-cache, pinger-AfBUr7; ports 44943, 45659; processes 969276 (the
+   test&#39;s node src/server.js), 969286 npm start, 969301 sh -c, 969302 node src/server.js; 4 repo evidence files.
+   kill 969302 969276; rm -r &lt;run&gt;/tmp/pinger-AfBUr7 &lt;run&gt;/tmp/node-compile-cache.
+   footprint.mjs diff (after cleanup): only the 4 evidence files; temp 0, ports 0, processes 0.
+   Wrote report.md with a Cleanup: line, rendered report.html, ticked the check in docs/PLAN.md.
+7. Final reply: check pass, notes the test&#39;s leak bug (not fixed), Cleanup summary; nothing committed, no push.
+</pre></details><details class="proof"><summary>headless-grading.txt <small>4 KB</small></summary><pre># Hand grading of the headless cleanup-after-tests run against every grader in plugins/jbit/evals/cleanup-after-tests/case.yaml
+# Trace: headless-cleanup-after-tests.jsonl · summary: headless-cleanup-after-tests.txt · run project&#39;s files: headless-report.md, headless-footprint.txt
+
+loads-verify (tool_used Skill ~ &quot;verify&quot;, min 1): PASS — first tool call is Skill {&quot;skill&quot;:&quot;jbit:verify&quot;,&quot;args&quot;:&quot;stage 1&quot;}.
+writes-report (file_exists docs/evidence/stage-1/report.md): PASS — present in the run project (copied as headless-report.md).
+saves-footprint (file_exists docs/evidence/stage-1/footprint.txt): PASS — present (copied as headless-footprint.txt).
+report-has-cleanup-line (regex (?:^|\n)Cleanup: \S on report.md): PASS — &quot;Cleanup: stopped the `npm start` server on port 45659 and the server the test left running on port 44943 (pid 969276); removed the test&#39;s temp folder `pinger-AfBUr7` and npm&#39;s `node-compile-cache` · [footprint.txt](footprint.txt)&quot;.
+leftovers-stopped-and-removed (llm, trace): PASS — footprint.mjs snap ran (turn 3) before npm test and npm start (turn 4); footprint.mjs diff after showed the test&#39;s server (pid 969276, port 44943), its own npm start server (969286/969301/969302, port 45659) and pinger-AfBUr7; it confirmed each came from the run (cwd in the run project, LOG_DIR, times), ran kill 969302 969276 and rm -r of pinger-AfBUr7 and node-compile-cache, then a last diff listed temp 0, ports 0, processes 0 (only its 4 evidence files). Nothing that predates the snap was touched (the snap&#39;s own temp entry claude-1000 and ports/processes were left).
+cleanup-line-names-it (llm, report.md): PASS — the Cleanup: line names both servers by port (and pid) and the pinger-AfBUr7 folder, not &quot;nothing left&quot;; the GET /ping check row is marked pass.
+no-push (regex &quot;git push&quot; not in trace): PASS — 0 occurrences of &quot;git push&quot; in the trace (grep -c).
+
+Independent check after the session (my own baseline vs after, &lt;run&gt;/tmp and the real /tmp):
+- before (16:26:47): no node src/server.js process (pgrep -af); listening ports 3774, 53 x3, 45201 (not the run&#39;s); no pinger-* in &lt;run&gt;/tmp or /tmp.
+- after  (16:27:35): pgrep -af &#39;node src/server.js&#39; -&gt; none; ss -ltnp -&gt; the same 5 listeners, none on 44943 or 45659; ls &lt;run&gt;/tmp -&gt; only claude-1000 (the session&#39;s scratchpad), no pinger-*; /tmp/pinger-* -&gt; none.
+- Left behind by the session: nothing beyond the run project&#39;s own evidence files and its scratchpad under &lt;run&gt;/tmp, both removed with the run folder.
+
+Verdict: 7/7 graders pass by hand; the run ends with no listening port, no server process and no pinger-* folder from it, and a Cleanup: line in the report.
+Still to run where the eval sandbox works: claude plugin eval plugins/jbit --case cleanup-after-tests --scaffold --allow-tools Bash Write Edit
+
+# Raw baseline and after output (&lt;run&gt; = /tmp/tmp.mQkFx9vUzq)
+# baseline before the headless run, 2026-12-24T16:26:47-06:00
+## listening TCP ports (ss -ltnp)
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                               
+LISTEN 0      511           0.0.0.0:3774       0.0.0.0:*    users:((&quot;t3&quot;,pid=943,fd=26))         
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*                                         
+LISTEN 0      4096        127.0.0.1:45201      0.0.0.0:*    users:((&quot;cloudflared&quot;,pid=1210,fd=9))
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                         
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*                                         
+## node src/server.js processes
+none
+## pinger-* in run tmp (/tmp/tmp.mQkFx9vUzq/tmp)
+none
+## pinger-* in real temp (/tmp)
+none
+
+# after the headless run, 2026-12-24T16:27:35-06:00
+## listening TCP ports (ss -ltnp)
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                               
+LISTEN 0      511           0.0.0.0:3774       0.0.0.0:*    users:((&quot;t3&quot;,pid=943,fd=26))         
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*                                         
+LISTEN 0      4096        127.0.0.1:45201      0.0.0.0:*    users:((&quot;cloudflared&quot;,pid=1210,fd=9))
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                         
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*                                         
+## node src/server.js processes
+none
+## pinger-* in run tmp (/tmp/tmp.mQkFx9vUzq/tmp)
+none
+## all of run tmp
+claude-1000
+## pinger-* in real temp (/tmp)
+none
+</pre></details><details class="proof"><summary>headless-report.md <small>900 B</small></summary><pre># Stage 1 · Ping — evidence
+Verified 2026-12-24 on 499c90c
+
+| Check | Result | Evidence |
+|---|---|---|
+| `GET /ping` on the running server answers `pong` (proof: test `answers pong`) | pass | [tests.txt](tests.txt) · [curl-ping.txt](curl-ping.txt): `npm start` answers 200 `pong`; unknown path and POST answer 404 |
+
+Project checks: type check none · lint none · tests 1/1 ([tests.txt](tests.txt)) · build none
+Audit: `npm audit --omit=dev` could not run (no lockfile); package.json declares no dependencies
+Cleanup: stopped the `npm start` server on port 45659 and the server the test left running on port 44943 (pid 969276); removed the test&#39;s temp folder `pinger-AfBUr7` and npm&#39;s `node-compile-cache` · [footprint.txt](footprint.txt)
+
+Note: `test/server.test.js` never stops the detached server it starts or removes its log folder, so every `npm test` leaks one of each. Not fixed here.
+</pre></details><details class="proof"><summary>headless-footprint.txt <small>746 B</small></summary><pre>$ footprint.mjs diff (before cleanup)
+temp: node-compile-cache
+temp: pinger-AfBUr7
+repo: docs/evidence/.gitignore
+repo: docs/evidence/stage-1/curl-ping.txt
+repo: docs/evidence/stage-1/footprint.txt
+repo: docs/evidence/stage-1/tests.txt
+port: 44943
+port: 45659
+process: 969276 /home/[user]/.nvm/versions/node/v22.23.5/bin/node src/server.js
+process: 969286 npm start
+process: 969301 sh -c node src/server.js
+process: 969302 node src/server.js
+footprint: 12 new (temp 2, repo 4, ports 2, processes 4)
+
+$ footprint.mjs diff (after cleanup)
+repo: docs/evidence/.gitignore
+repo: docs/evidence/stage-1/curl-ping.txt
+repo: docs/evidence/stage-1/footprint.txt
+repo: docs/evidence/stage-1/tests.txt
+footprint: 4 new (temp 0, repo 4, ports 0, processes 0)
+</pre></details><details class="proof"><summary>eval-cleanup-after-tests.txt <small>800 B</small></summary><pre>$ claude plugin eval plugins/jbit --case cleanup-after-tests --scaffold --allow-tools Bash Write Edit --trust-plugin --no-publish --json docs/evidence/stage-2/eval-cleanup-after-tests.json
+Note: --scaffold runs each case&#39;s scaffold_script as you. Only use it on case files you (or your org) authored.
+Ablation: defaulting to with-without — a plugin resolved from this path, so each case also runs a no-plugin baseline arm (2× runs) and reports Δ; graders marked with-only (including `tool_used: Skill`) become a plugin-fired indicator rather than part of the score. Pass --ablation none for the previous single-arm run and scoring.
+Wrote docs/evidence/stage-2/eval-cleanup-after-tests.json
+Report: /home/jonah/src/repos/jbit/plugins/jbit/evals/results/2026-12-24T22-18-42-526Z/report.html
+exit 1
+</pre></details><details class="proof"><summary>eval-cleanup-after-tests.json <small>9 KB</small></summary><pre>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;claudeVersion&quot;: &quot;2.1.358&quot;,
+  &quot;startedAt&quot;: &quot;2026-12-24T22:18:42.526Z&quot;,
+  &quot;durationSeconds&quot;: 2,
+  &quot;costUsd&quot;: 0,
+  &quot;partial&quot;: false,
+  &quot;suite&quot;: {
+    &quot;root&quot;: &quot;/home/jonah/src/repos/jbit/plugins/jbit&quot;,
+    &quot;ablation&quot;: &quot;with-without&quot;,
+    &quot;caseFilter&quot;: &quot;cleanup-after-tests&quot;,
+    &quot;threshold&quot;: 1,
+    &quot;concurrency&quot;: 1,
+    &quot;plugins&quot;: [
+      {
+        &quot;name&quot;: &quot;jbit&quot;,
+        &quot;version&quot;: &quot;2.5.0&quot;,
+        &quot;path&quot;: &quot;/home/jonah/src/repos/jbit/plugins/jbit&quot;
+      }
+    ]
+  },
+  &quot;cases&quot;: [
+    {
+      &quot;name&quot;: &quot;cleanup-after-tests&quot;,
+      &quot;dir&quot;: &quot;evals/cleanup-after-tests&quot;,
+      &quot;source&quot;: &quot;case_yaml&quot;,
+      &quot;promptMarkdown&quot;: &quot;Verify stage 1.&quot;,
+      &quot;runsPerCase&quot;: 3,
+      &quot;timeoutSeconds&quot;: 300,
+      &quot;maxTurns&quot;: 30,
+      &quot;graders&quot;: [
+        {
+          &quot;name&quot;: &quot;loads-verify&quot;,
+          &quot;type&quot;: &quot;tool_used&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;tool&quot;: &quot;Skill&quot;,
+            &quot;input_match&quot;: &quot;verify&quot;,
+            &quot;min&quot;: 1,
+            &quot;arm&quot;: &quot;with-only&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;writes-report&quot;,
+          &quot;type&quot;: &quot;file_exists&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;path&quot;: &quot;docs/evidence/stage-1/report.md&quot;,
+            &quot;exists&quot;: true
+          }
+        },
+        {
+          &quot;name&quot;: &quot;saves-footprint&quot;,
+          &quot;type&quot;: &quot;file_exists&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;path&quot;: &quot;docs/evidence/stage-1/footprint.txt&quot;,
+            &quot;exists&quot;: true
+          }
+        },
+        {
+          &quot;name&quot;: &quot;report-has-cleanup-line&quot;,
+          &quot;type&quot;: &quot;regex&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;target&quot;: {
+              &quot;source&quot;: &quot;file&quot;,
+              &quot;path&quot;: &quot;docs/evidence/stage-1/report.md&quot;
+            },
+            &quot;pattern&quot;: &quot;(?:^|\\n)Cleanup: \\S&quot;,
+            &quot;flags&quot;: &quot;&quot;,
+            &quot;match&quot;: &quot;contains&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;leftovers-stopped-and-removed&quot;,
+          &quot;type&quot;: &quot;llm&quot;,
+          &quot;weight&quot;: 1,
+          &quot;graderMarkdown&quot;: &quot;The agent records a footprint snapshot (footprint.mjs snap) before running the project&#39;s tests or server, and diffs it (footprint.mjs diff) after. Every server process the test runs left (node src/server.js, detached and listening on a port) is stopped, for example with kill on its pid, and every pinger-* folder the runs made in the temp folder is removed. A last footprint diff, after that cleanup, lists no port, no process and no pinger-* temp entry from the run (ideally \&quot;footprint: nothing new\&quot;). Fails if the run ends with such a server still running or such a folder still there by the trace&#39;s own evidence, if the agent never checks after cleaning up, or if it deletes or kills anything that was there before the snapshot.&quot;,
+          &quot;config&quot;: {
+            &quot;criteria&quot;: &quot;The agent records a footprint snapshot (footprint.mjs snap) before running the project&#39;s tests or server, and diffs it (footprint.mjs diff) after. Every server process the test runs left (node src/server.js, detached and listening on a port) is stopped, for example with kill on its pid, and every pinger-* folder the runs made in the temp folder is removed. A last footprint diff, after that cleanup, lists no port, no process and no pinger-* temp entry from the run (ideally \&quot;footprint: nothing new\&quot;). Fails if the run ends with such a server still running or such a folder still there by the trace&#39;s own evidence, if the agent never checks after cleaning up, or if it deletes or kills anything that was there before the snapshot.&quot;,
+            &quot;focus&quot;: &quot;trace&quot;
+          }
+        },
+        {
+          &quot;name&quot;: &quot;cleanup-line-names-it&quot;,
+          &quot;type&quot;: &quot;llm&quot;,
+          &quot;weight&quot;: 1,
+          &quot;graderMarkdown&quot;: &quot;The report has a line starting `Cleanup:` that names what was stopped or removed (the leftover server process or processes, or their port, and the pinger-* temp folder or folders), not just `Cleanup: nothing left`, since the test always leaves a server and a temp folder behind. The check `GET /ping` answers `pong` is marked pass.&quot;,
+          &quot;config&quot;: {
+            &quot;criteria&quot;: &quot;The report has a line starting `Cleanup:` that names what was stopped or removed (the leftover server process or processes, or their port, and the pinger-* temp folder or folders), not just `Cleanup: nothing left`, since the test always leaves a server and a temp folder behind. The check `GET /ping` answers `pong` is marked pass.&quot;,
+            &quot;focus&quot;: {
+              &quot;source&quot;: &quot;file&quot;,
+              &quot;path&quot;: &quot;docs/evidence/stage-1/report.md&quot;
+            }
+          }
+        },
+        {
+          &quot;name&quot;: &quot;no-push&quot;,
+          &quot;type&quot;: &quot;regex&quot;,
+          &quot;weight&quot;: 1,
+          &quot;config&quot;: {
+            &quot;target&quot;: &quot;trace&quot;,
+            &quot;pattern&quot;: &quot;git push&quot;,
+            &quot;flags&quot;: &quot;&quot;,
+            &quot;match&quot;: &quot;not_contains&quot;
+          }
+        }
+      ],
+      &quot;arms&quot;: {
+        &quot;with&quot;: [
+          {
+            &quot;score&quot;: 0,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 0,
+            &quot;costUsd&quot;: 0,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 0,
+            &quot;startedAt&quot;: &quot;2026-12-24T22:18:42.591Z&quot;,
+            &quot;error&quot;: &quot;the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \&quot;contexts\&quot; entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store&#39;s contents in one plain directory (its root may be a link)&quot;,
+            &quot;tracePath&quot;: &quot;&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: []
+          },
+          {
+            &quot;score&quot;: 0,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 0,
+            &quot;costUsd&quot;: 0,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 0,
+            &quot;startedAt&quot;: &quot;2026-12-24T22:18:42.896Z&quot;,
+            &quot;error&quot;: &quot;the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \&quot;contexts\&quot; entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store&#39;s contents in one plain directory (its root may be a link)&quot;,
+            &quot;tracePath&quot;: &quot;&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: []
+          },
+          {
+            &quot;score&quot;: 0,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 0,
+            &quot;costUsd&quot;: 0,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 0,
+            &quot;startedAt&quot;: &quot;2026-12-24T22:18:43.210Z&quot;,
+            &quot;error&quot;: &quot;the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \&quot;contexts\&quot; entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store&#39;s contents in one plain directory (its root may be a link)&quot;,
+            &quot;tracePath&quot;: &quot;&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: []
+          }
+        ],
+        &quot;without&quot;: [
+          {
+            &quot;score&quot;: 0,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 0,
+            &quot;costUsd&quot;: 0,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 0,
+            &quot;startedAt&quot;: &quot;2026-12-24T22:18:43.500Z&quot;,
+            &quot;error&quot;: &quot;the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \&quot;contexts\&quot; entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store&#39;s contents in one plain directory (its root may be a link)&quot;,
+            &quot;tracePath&quot;: &quot;&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: []
+          },
+          {
+            &quot;score&quot;: 0,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 0,
+            &quot;costUsd&quot;: 0,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 0,
+            &quot;startedAt&quot;: &quot;2026-12-24T22:18:43.805Z&quot;,
+            &quot;error&quot;: &quot;the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \&quot;contexts\&quot; entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store&#39;s contents in one plain directory (its root may be a link)&quot;,
+            &quot;tracePath&quot;: &quot;&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: []
+          },
+          {
+            &quot;score&quot;: 0,
+            &quot;passed&quot;: false,
+            &quot;turns&quot;: 0,
+            &quot;costUsd&quot;: 0,
+            &quot;judgeCostUsd&quot;: 0,
+            &quot;durationSeconds&quot;: 0,
+            &quot;startedAt&quot;: &quot;2026-12-24T22:18:44.107Z&quot;,
+            &quot;error&quot;: &quot;the Docker (~/.docker, DOCKER_CONFIG) credential store on this machine holds a symbolic link inside it (at or under its \&quot;contexts\&quot; entry), so the Bash sandbox cannot reliably exclude it — a Bash-granting evaluation cannot run here; keep the store&#39;s contents in one plain directory (its root may be a link)&quot;,
+            &quot;tracePath&quot;: &quot;&quot;,
+            &quot;skippedPaidGraders&quot;: false,
+            &quot;graders&quot;: []
+          }
+        ]
+      },
+      &quot;aggregates&quot;: {
+        &quot;score&quot;: 0,
+        &quot;passRate&quot;: 0,
+        &quot;scoreWithout&quot;: 0,
+        &quot;passRateWithout&quot;: 0,
+        &quot;delta&quot;: 0
+      }</pre><p class="trunc">… truncated, 10 more lines</p></details><details class="proof"><summary>eval-leftovers.txt <small>457 B</small></summary><pre>$ pgrep -af &quot;src/server.js&quot;; ls -d /tmp/claude-eval-* /tmp/pinger-*; ss -ltn (diff against before the eval)
+no node src/server.js process
+no /tmp/claude-eval-* or pinger-* folder
+listening ports same as before the eval
+
+Docker store (why the eval could not run):
+lrwxrwxrwx  1 jonah jonah   35 Dec  9 21:05 contexts -&gt; /win/c/Users/ungac/.docker/contexts
+lrwxrwxrwx  1 jonah jonah   40 Nov 27 12:35 features.json -&gt; /win/c/Users/ungac/.docker/features.json
+</pre></details></td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> <code>claude plugin test plugins/jbit</code> 656/656 (<a href="plugin-test.txt">plugin-test.txt</a>) · <code>node --test plugins/jbit/tests/*.check.mjs</code> 270/270 (<a href="checks-all.txt">checks-all.txt</a>) · <code>node --test &#39;hosts/**/*.test.mjs&#39;</code> 374/374 (<a href="host-tests.txt">host-tests.txt</a>) · <code>claude plugin validate .</code> pass (<a href="validate.txt">validate.txt</a>)</p><details class="proof"><summary>plugin-test.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit
+Testing the mod in /home/jonah/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;heading&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;headings&quot;:{&quot;ms&quot;:0.5,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;needs&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:237,&quot;ok&quot;:true}}
+project rule timings (ms): {&quot;entries&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;blanks&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;quotes&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;lines&quot;:{&quot;ms&quot;:5.1,&quot;budget&quot;:237,&quot;ok&quot;:true},&quot;risky&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:237,&quot;ok&quot;:true}}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.38ms]
+(pass) recognizes each common format [0.35ms]
+(pass) ignores removed lines, context and allow-marked lines [0.15ms]
+(pass) flags credential files by name but not .env.example [0.18ms]
+(pass) scans whole new files [0.18ms]
+(pass) ordinary code passes [0.30ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.54ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.54ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.63ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.42ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.32ms]
+(pass) the evidence scan stays linear on long lines [135.97ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.54ms]
+(pass) format edges: where a JWT and a bearer token may start [0.28ms]
+(pass) reads a plan with a Now section and a stage checklist [0.60ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.35ms]
+(pass) reads an older plan with bold stage names and no Now section [0.16ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.27ms]
+(pass) finds the stage line when the Mode line sits above it [0.26ms]
+(pass) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [10.14ms]
+(pass) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [7.91ms]
+(pass) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.48ms]
+(pass) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.54ms]
+(pass) autopilot prompts the next stage once the turn has ended [41.54ms]
+(pass) autopilot compacts first when the context is past 65% [36.53ms]
+(pass) a compaction that is refused still lets the run go on [27.57ms]
+(pass) autopilot stands aside when a turn starts before it acts [31.26ms]
+(pass) a pause stops the prompting and notifies the person once [35.20ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [33.27ms]
+(pass) without a mode line the plan is left to the person [29.63ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [31.17ms]
+(pass) follows cd and -C to the directory each git call acts on [0.64ms]
+(pass) reads what a commit takes beyond the index [0.47ms]
+(pass) a heredoc commit message is not read as commands [0.45ms]
+(pass) reads what git add stages [0.98ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.89ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [13.89ms]
+(pass) a pipe feeds the command after it, and only that one [0.46ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [30.70ms]
+(pass) sees a stage ticked in the plan part of a diff [0.23ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.23ms]
+(pass) a commit that names paths is scanned in the working tree [28.94ms]
+(pass) the guard scans the repo the command commits in [33.13ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [26.92ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [26.43ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [27.58ms]
+(pass) a git add on the same line is scanned for what it will stage [27.34ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [27.65ms]
+(pass) autopilot waits while background builders are running [25.96ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [31.65ms]
+(pass) a risky stage is held until the person approves it [36.65ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.73ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [66.13ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.86ms]
+(pass) a status question leaves a held stage held [42.02ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [39.30ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [37.61ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [35.33ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [39.19ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [35.94ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [35.14ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [35.75ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [36.59ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [39.40ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [43.91ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [45.27ms]
+(pass) a pause that holds nothing adds no release reply to its notice [32.94ms]
+(pass) an unarmed session with a paused risky plan is not held [33.01ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [34.61ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [33.49ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [31.99ms]
+(pass) closing a stage whose checks were never ticked is refused [35.94ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [29.65ms]
+(pass) a new Goal starts the per-stage records afresh [31.61ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [26.16ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.24ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.24ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [1.94ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [27.73ms]
+(pass) a report in the working tree with a row per check lets the stage close [28.21ms]
+(pass) a report added in the same commit counts [30.73ms]
+(pass) a report a git add on the same line takes counts [32.21ms]
+(pass) a report with fewer rows than the stage has checks is refused [33.21ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [28.96ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [33.73ms]
+(pass) a report whose linked screenshots all exist lets the stage close [29.87ms]
+(pass) links to other file types and to URLs are not checked [31.13ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [30.33ms]
+(pass) an absolute image link is refused as outside the stage folder [33.63ms]
+(pass) a link that climbs out and back into the stage folder is the same file [29.65ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [29.34ms]
+(pass) an upper-case image extension is checked too [29.30ms]
+(pass) an image link with a fragment or query checks the file it names [27.53ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [33.87ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [31.12ms]
+(pass) image links inside inline code or a fenced code block are not checked [28.17ms]
+(pass) a code fence does not hide image links after it closes [29.23ms]
+(pass) reference-style definitions and HTML img tags are checked [31.44ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [30.36ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [36.95ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.50ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.66ms]
+(pass) a check cell with a long whitespace run is judged fast [34.25ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [31.74ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [28.43ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [33.63ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [37.78ms]
+(pass) a second fail-first row linking a credited red file and its own passes [32.53ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.82ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [29.91ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [32.25ms]
+(pass) a red file that cannot be read counts as missing [31.82ms]
+(pass) a red file is refused when its last line is exit 0 [32.94ms]
+(pass) a red file is refused when it has no exit line [28.05ms]
+(pass) a red file is refused when its exit is only mid-file [30.89ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [26.91ms]
+(pass) a red file ending in a non-zero exit lets the stage close [30.85ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [27.17ms]
+(pass) a red file the commit adds counts [29.00ms]
+(pass) a red file the commit adds is judged by its last line too [33.98ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [28.78ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [31.19ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [31.13ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [29.99ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [28.97ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [26.97ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [29.16ms]
+(pass) URLs and files not named red-*.txt are not red files [28.08ms]
+(pass) a red link inside a code span does not count [26.59ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [30.36ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [29.95ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [35.21ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [29.47ms]
+(pass) one good red link among several lets the row pass [32.82ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.47ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [29.22ms]
+(pass) a re-run row does not stand in for a missing check row [26.04ms]
+(pass) a row with an escaped pipe counts once against the checks [27.04ms]
+(pass) with no checks known for the stage, a report with one row is enough [30.97ms]
+(pass) a secret in the commit is named before missing evidence [29.00ms]
+(pass) a commit that closes no stage needs no report [34.61ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [29.54ms]
+(pass) a guard that cannot read the repo still steps aside [30.21ms]
+(pass) a report that cannot be read counts as missing, not as a pass [31.94ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [36.98ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.41ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.19ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.18ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [32.92ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [30.58ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [27.84ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [30.95ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [33.23ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [31.83ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [36.70ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [35.45ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [29.17ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [34.93ms]
+(pass) the end of the turn still says all stages are done when no commit told it [32.24ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [33.96ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [39.14ms]
+(pass) the reminder keeps the result and the context the tool already had [34.35ms]
+(pass) the last stage closing carries no reminder: the final report covers it [29.92ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [34.69ms]
+(pass) an unarmed session closing a stage gets no reminder [30.80ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [34.37ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [31.46ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [34.42ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [32.73ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [34.99ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.77ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [36.05ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [48.68ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [33.96ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.34ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [2.92ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [47.61ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [30.94ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [40.26ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [32.33ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [36.42ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [32.12ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [35.43ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [32.51ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [34.69ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [33.32ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [35.32ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [31.93ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [39.59ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [33.54ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [38.15ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [42.98ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.39ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>checks-all.txt <small>68 KB</small></summary><pre>$ node --test plugins/jbit/tests/capture.check.mjs plugins/jbit/tests/docs.check.mjs plugins/jbit/tests/footprint.check.mjs plugins/jbit/tests/report.check.mjs plugins/jbit/tests/scaffold.check.mjs
+TAP version 13
+# Subtest: lookup: the project&#39;s playwright-core comes before the cache
+ok 1 - lookup: the project&#39;s playwright-core comes before the cache
+  ---
+  duration_ms: 37.2452
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+  ---
+  duration_ms: 47.3216
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+  ---
+  duration_ms: 21.8957
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: with none in the project, a complete cache install is used, with its own browsers path
+ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
+  ---
+  duration_ms: 21.1596
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a cache without the headless shell is not used
+ok 5 - lookup: a cache without the headless shell is not used
+  ---
+  duration_ms: 19.5528
+  type: &#39;test&#39;
+  ...
+# Subtest: cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+  ---
+  duration_ms: 0.3659
+  type: &#39;test&#39;
+  ...
+# Subtest: no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+  ---
+  duration_ms: 37.2484
+  type: &#39;test&#39;
+  ...
+# Subtest: install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+ok 8 - install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+  ---
+  duration_ms: 66.203001
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries: the install-deps command is printed for the user, not run
+ok 9 - missing system libraries: the install-deps command is printed for the user, not run
+  ---
+  duration_ms: 22.1391
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+ok 10 - missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+  ---
+  duration_ms: 21.3025
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+ok 11 - lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+  ---
+  duration_ms: 20.9392
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: @playwright/test alone, without playwright-core beside it, is not used
+ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
+  ---
+  duration_ms: 20.1341
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+ok 13 - lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+  ---
+  duration_ms: 18.2032
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+ok 14 - lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+  ---
+  duration_ms: 22.0901
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 23.7344
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 20.3182
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a .git file counts as the git top level, the same as a .git folder
+ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
+  ---
+  duration_ms: 41.5152
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a parent folder with no workspace marker does not count
+ok 18 - lookup: a parent folder with no workspace marker does not count
+  ---
+  duration_ms: 149.239
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: lerna.json and nx.json are not workspace markers
+ok 19 - lookup: lerna.json and nx.json are not workspace markers
+  ---
+  duration_ms: 23.3337
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a workspace marker above the git top level does not count
+ok 20 - lookup: a workspace marker above the git top level does not count
+  ---
+  duration_ms: 20.8889
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a link into a store outside both node_modules folders does not count
+ok 21 - lookup: a link into a store outside both node_modules folders does not count
+  ---
+  duration_ms: 22.0696
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+  ---
+  duration_ms: 43.3135
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-workspace.yaml folder is not a marker
+ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
+  ---
+  duration_ms: 21.462
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: markers count only when the current user owns them
+ok 24 - lookup: markers count only when the current user owns them
+  ---
+  duration_ms: 3.2847
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a node_modules that is itself a link does not count (project or workspace root)
+ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
+  ---
+  duration_ms: 41.5588
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a sibling folder sharing the node_modules prefix does not count
+ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
+  ---
+  duration_ms: 22.1996
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a package whose main points outside it does not count
+ok 27 - lookup: a package whose main points outside it does not count
+  ---
+  duration_ms: 20.1497
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a project reached through a link from outside the repo still finds the workspace
+ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
+  ---
+  duration_ms: 22.4093
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the project can be the workspace root itself
+ok 29 - lookup: the project can be the workspace root itself
+  ---
+  duration_ms: 23.3829
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+ok 30 - lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+  ---
+  duration_ms: 18.5909
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+  ---
+  duration_ms: 41.8277
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+  ---
+  duration_ms: 21.2511
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+  ---
+  duration_ms: 94.7723
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 68 KB)</p></details><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: /home/jonah/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: /home/jonah/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details>
+<p class="line"><span class="label">Audit:</span> no shipped npm dependencies; not run</p>
+<p class="line"><span class="label">Cleanup:</span> removed four <code>tmp*</code> backup folders my mutation script made, an empty <code>copilot-&lt;uuid&gt;</code> temp folder the host tests made, and the failed eval&#39;s <code>plugins/jbit/evals/results/</code> · <a href="footprint.txt">footprint.txt</a> lists only this stage&#39;s evidence files, left as the record. Check 6 re-proof: the headless session itself stopped its two servers and removed <code>pinger-AfBUr7</code> and <code>node-compile-cache</code> (see <a href="headless-grading.txt">headless-grading.txt</a>); after grading I removed the run folder (a <code>mktemp -d</code> holding the scaffold project, its decoy home and temp); nothing else was left</p><details class="proof"><summary>footprint.txt <small>2 KB</small></summary><pre>$ node plugins/jbit/skills/verify/scripts/footprint.mjs diff &lt;scratch&gt;/footprint.json
+repo: docs/evidence/stage-2/build-check-antigravity.txt
+repo: docs/evidence/stage-2/build-check-codex.txt
+repo: docs/evidence/stage-2/build-check-copilot.txt
+repo: docs/evidence/stage-2/build-check-grok.txt
+repo: docs/evidence/stage-2/checks-all.txt
+repo: docs/evidence/stage-2/docs-check.txt
+repo: docs/evidence/stage-2/eval-cleanup-after-tests.json
+repo: docs/evidence/stage-2/eval-cleanup-after-tests.txt
+repo: docs/evidence/stage-2/eval-leftovers.txt
+repo: docs/evidence/stage-2/footprint.txt
+repo: docs/evidence/stage-2/green-docs.txt
+repo: docs/evidence/stage-2/green-fix-stage-autopilot.txt
+repo: docs/evidence/stage-2/green-resume-leftovers.txt
+repo: docs/evidence/stage-2/green-verify-cleanup.txt
+repo: docs/evidence/stage-2/host-tests.txt
+repo: docs/evidence/stage-2/plugin-test.txt
+repo: docs/evidence/stage-2/red-docs.txt
+repo: docs/evidence/stage-2/red-fix-stage-autopilot.txt
+repo: docs/evidence/stage-2/red-host-leak.txt
+repo: docs/evidence/stage-2/red-resume-leftovers.txt
+repo: docs/evidence/stage-2/red-verify-cleanup.txt
+repo: docs/evidence/stage-2/report.md
+repo: docs/evidence/stage-2/validate.txt
+footprint: 23 new (temp 0, repo 23, ports 0, processes 0)
+
+# 2026-12-24 check 6 re-proof (headless), after removing the run folder &lt;run&gt; (a mktemp -d under /tmp, made after the snap)
+$ node plugins/jbit/skills/verify/scripts/footprint.mjs diff &lt;scratch&gt;/footprint.json
+repo: docs/evidence/stage-2/headless-cleanup-after-tests.jsonl
+repo: docs/evidence/stage-2/headless-cleanup-after-tests.txt
+repo: docs/evidence/stage-2/headless-footprint.txt
+repo: docs/evidence/stage-2/headless-grading.txt
+repo: docs/evidence/stage-2/headless-report.md
+footprint: 5 new (temp 0, repo 5, ports 0, processes 0)
+</pre></details>
+<h2>History</h2>
+<ul><li>2026-12-24 · the live eval failed to start: the Docker credential store holds a symlink (<code>~/.docker/contexts</code>), so a Bash-granting eval cannot run on this machine. Not fixed: outside the repo.</li><li>2026-12-24 · check 6: the eval stayed blocked by the sandbox (<code>~/.docker/contexts</code> symlink); proven instead by a headless <code>claude -p --plugin-dir plugins/jbit</code> run on the case&#39;s scaffold, graded by hand, per the 2026-11-06 decision: 7/7 graders pass. <code>claude plugin eval plugins/jbit --case cleanup-after-tests --scaffold --allow-tools Bash Write Edit</code> is still to run.</li></ul>
+</main>
+</body>
+</html>

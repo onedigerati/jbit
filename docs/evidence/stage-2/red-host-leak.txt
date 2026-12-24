@@ -1,0 +1,17 @@
+$ node hosts/build.mjs codex --check
+--- /tmp/tmp.pAyMBRWpGS/x	2026-12-24 16:24:36.616253087 -0600
++++ plugins/jbit-codex/skills/verify/SKILL.md	2026-12-24 16:24:36.660121883 -0600
+@@ -9,7 +9,7 @@
+ 
+ Who runs it follows the plan's Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn't honouring yet counts as balanced), a plan stage's verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, how it was checked, 20 lines at most, no diffs or file dumps, and then its full table under `## Report`. Never brief it to write `report.md`: a subagent's report file isn't trusted as the main session's, so the main session writes `report.md` itself, from its rows as they came, in the report's format, before any fix. Under `lean`, the main session runs it with no other agent running. No line (`balanced`): either. A fresh verifier agent gets the plan's Models line's `verify` setting: pass the line's model and effort for the role on the `spawn_agent` call, and leave out a half it doesn't set (with no `verify` setting, name neither). Never choose an effort yourself. Under `lean`, verify stays in the main session, on the session's model, whatever the line sets. If you were spawned to verify, run it yourself, and hand the table back under `## Report` instead of writing `report.md`.
+ 
+-**Snap the footprint before the first check:** `node "<verify skill folder>/scripts/footprint.mjs" snap <scratch>/footprint.json` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project), `<scratch>` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end. Run only the plugin's script, by that path.
++**Snap the footprint before the first check:** `node "${CLAUDE_SKILL_DIR}/scripts/footprint.mjs" snap <scratch>/footprint.json` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project), `<scratch>` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end. Run only the plugin's script, by that path.
+ 
+ ## 1. The project's own checks
+ 
+leak: files on disk name Claude-only terms outside the mapping section
+leak: plugins/jbit-codex/skills/verify/SKILL.md:12 ${CLAUDE_
+drift: plugins/jbit-codex or the docs/hosts.md gap list lags its sources; run node hosts/build.mjs codex
+differs: plugins/jbit-codex/skills/verify/SKILL.md
+exit 1

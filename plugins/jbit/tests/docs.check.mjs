@@ -3,7 +3,7 @@
 // here, against the files themselves, with Node's own test runner.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -774,6 +774,40 @@ test('verify: a verifier agent hands back its table under ## Report and the main
   assert.ok(!text.includes('the table lives in `report.md`'), 'verify still says the agent\'s table lives in report.md')
 })
 
+// Cleanup (2026-12-24): verify snaps the footprint first, diffs it last, removes only this run's leftovers, and says so.
+test('verify snaps the footprint before the first check and diffs it after the last, saving footprint.txt and a Cleanup: line; it removes only what this run made', () => {
+  const text = skill('verify')
+  for (const phrase of [
+    '**Snap the footprint before the first check:** `node "${CLAUDE_SKILL_DIR}/scripts/footprint.mjs" snap <scratch>/footprint.json`',
+    '`<scratch>` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end',
+    'Run only the plugin\'s script, by that path.',
+    '**Clean up after the last check.** Run `footprint.mjs diff <scratch>/footprint.json`',
+    'for a plan stage, save the output as `docs/evidence/stage-<n>/footprint.txt`',
+    'Remove or stop only what the diff shows this run made, keeping the work, its evidence and the project\'s build output; report anything else and leave it alone.',
+    'A verifier agent cleans up itself and hands back its `Cleanup:` line.',
+    'Cleanup: stopped the dev server on port 5173 · [footprint.txt](footprint.txt)',
+    'The `Cleanup:` line names what was removed or stopped, or reads `Cleanup: nothing left`, then anything left alone and why.',
+  ]) assert.ok(text.includes(phrase), `verify doesn't say: ${phrase}`)
+  assert.ok(text.indexOf('**Snap the footprint') < text.indexOf('## 1. The project\'s own checks'), 'verify snaps after its first check')
+  assert.ok(text.indexOf('**Clean up after the last check.**') < text.indexOf('## 4. Evidence'), 'verify cleans up after writing evidence')
+})
+
+test('fix cleans up after its check the same way and says Cleanup: in its reply; stage briefs and autopilot carry the rule', () => {
+  const fix = skill('fix')
+  for (const phrase of [
+    'Clean up after the check as `jbit:verify` does.',
+    '`node "${CLAUDE_PLUGIN_ROOT}/skills/verify/scripts/footprint.mjs" snap <scratchpad>/fix-<slug>/footprint.json`',
+    'With no scratchpad, use a `mktemp -d` folder for `<scratchpad>` and remove it at the end.',
+    'Remove or stop only what the diff shows this check made, and report anything else without removing it.',
+    'the line `Cleanup: <what was removed or stopped>` or `Cleanup: nothing left`',
+  ]) assert.ok(fix.includes(phrase), `fix doesn't say: ${phrase}`)
+  assert.ok(skill('stage').includes('Builder and verifier briefs also say to stop what the agent starts and remove what it makes'), 'stage briefs lack the cleanup rule')
+  const agyAutopilot = join(repo, 'plugins', 'jbit-antigravity', 'skills', 'autopilot', 'SKILL.md')
+  assert.ok(existsSync(agyAutopilot), 'no generated Antigravity autopilot: run node hosts/build.mjs antigravity')
+  assert.ok(statSync(agyAutopilot).size < 24000, 'the generated Antigravity autopilot is 24000 bytes or more: agy would cut it')
+  assert.ok(skill('autopilot').includes('Every agent you start follows `jbit:verify`\'s cleanup rule: it stops what it starts and removes what it makes'), 'autopilot lacks the cleanup rule')
+})
+
 // docs/decisions.md: 0.18.1's decisions stand again, 1.x's are struck under ## Retired in 2.0.0, none deleted.
 const decisions = read(join(repo, 'docs', 'decisions.md'))
 const datedLines = text => text.split('\n').filter(l => /^- (?:~~)?(?:\*\*)?\d{4}-\d{2}-\d{2}/.test(l))
@@ -996,8 +1030,18 @@ test('verify as a whole grows no more than 120 words over 161d6fd (evidence repo
   // Fallback for a checkout without that commit: the count `wc -w` gave at 161d6fd.
   let before = 3035
   try { before = countWords(verifyAt('161d6fd')) } catch {}
-  const now = countWords(skill('verify'))
+  // measured on the verify that plan left, before the clean-runs plan's own budget (below) applies
+  let now = countWords(skill('verify'))
+  try { now = countWords(verifyAt('e187c7a')) } catch {}
   assert.ok(now <= before + 120, `verify has ${now} words, ${now - before} over 161d6fd's ${before}; the limit is 120`)
+})
+
+test('verify grows no more than 150 words over e187c7a (clean runs plan: the footprint and Cleanup rule)', () => {
+  // Fallback for a checkout without that commit: the count `wc -w` gave at e187c7a.
+  let before = 3155
+  try { before = countWords(verifyAt('e187c7a')) } catch {}
+  const now = countWords(skill('verify'))
+  assert.ok(now <= before + 150, `verify has ${now} words, ${now - before} over e187c7a's ${before}; the limit is 150`)
 })
 
 test('verify\'s report step runs report.mjs stage after each write of report.md, and report.mjs plan at the plan\'s last stage', () => {
@@ -1087,6 +1131,46 @@ test('resume lists only builder worktrees and branches, checks ignored files, an
     assert.ok(!text.includes(words), `resume SKILL.md still says: ${words}`)
 })
 
+test('resume lists a crashed run\'s jbit-* and ff-* temp folders and processes in the project, the user\'s own only, and removes nothing without the go', () => {
+  const text = skill('resume')
+  const gather = text.slice(text.indexOf('## Gather'), text.indexOf('## Reconcile'))
+  const report = text.slice(text.indexOf('## Report'))
+  for (const words of [
+    "6. A crashed run's leftovers: the `jbit-*` and `ff-*` entries in the temp folder",
+    "that the current user owns, and the user's own processes whose working directory is inside the project",
+    "leaving out this session's own. The temp folder is shared: other users' entries aren't listed.",
+  ]) assert.ok(gather.includes(words), `resume's Gather lacks: ${words}`)
+  for (const words of [
+    "- each crashed run's leftover, by name or process id and command, and the proposal to remove the folder or stop the process.",
+    "Remove or stop nothing without the user's go, under autopilot too;",
+  ]) assert.ok(report.includes(words), `resume's Report lacks: ${words}`)
+  assert.ok(gather.indexOf("6. A crashed run's leftovers") < gather.indexOf('7. **The quick check.**'), 'resume\'s steps are out of order')
+  // the host builds carry this text to every host: no scratchpad, which only one host defines
+  assert.doesNotMatch(gather + report, /scratchpad/i, 'resume names the scratchpad')
+})
+
+test('the README and field guide describe verify\'s footprint step, footprint.txt, the Cleanup line and resume\'s crash leftovers', () => {
+  const phrases = {
+    plugin: [
+      'Verify also leaves the machine as it found it. Before its first command it snaps a footprint (`footprint.mjs snap`',
+      'It removes or stops only what the run made, reports anything else without touching it, saves the diff as `docs/evidence/stage-<n>/footprint.txt`',
+      'writes a `Cleanup:` line in the report: `Cleanup: <what was removed or stopped>`, or `Cleanup: nothing left`.',
+      '- `footprint.txt`: the footprint diff',
+      'and the `Cleanup:` line. A failing check',
+      "It also looks for a crashed run's leftovers (your `jbit-*` and `ff-*` temp folders, and your processes working in the project), lists them and proposes removing them, removing nothing without your go.",
+    ],
+    'field-guide.html': [
+      'Verify leaves the machine as it found it. It snaps a footprint before its first command',
+      'It removes or stops only what the run made, reports anything else without touching it, saves the diff as <code>docs/evidence/stage-&lt;n&gt;/footprint.txt</code>',
+      'writes a <code>Cleanup:</code> line in the report: <code>Cleanup: &lt;what was removed or stopped&gt;</code>, or <code>Cleanup: nothing left</code>.',
+      "It also looks for a crashed run's leftovers (your <code>jbit-*</code> and <code>ff-*</code> temp folders, and your processes working in the project), lists them and proposes removing them, removing nothing without your go.",
+    ],
+  }
+  const texts = { ...readmes, 'field-guide.html': guide }
+  for (const [name, list] of Object.entries(phrases))
+    for (const words of list) assert.ok(texts[name].includes(words), `${name} lacks: ${words}`)
+})
+
 test('stage keeps an optional Progress line in ## Now current and drops it at the close; resume reads it', () => {
   const stage = skill('stage')
   const build = stage.slice(stage.indexOf('## 2. Build it'), stage.indexOf('## 3. Verify it'))
@@ -1106,14 +1190,14 @@ test('the plugin README and the field guide describe the quick check, the resume
     QUICK_TRIGGER,
     'it runs the quick test command named in `CLAUDE.md`, else the suite. A break is fixed and logged, or reported to you, before any build.',
     '`## Now` can carry a `Progress:` line, one line on what\'s built and what\'s next, kept current and dropped at the close',
-    'It runs the same quick check, reads the `Progress:` line, and lists only builder leftovers (worktrees under `.claude/worktrees/` and their `worktree-agent-*` branches)',
+    'It runs the same quick check, reads the `Progress:` line, and, of worktrees and branches, lists only builder leftovers (worktrees under `.claude/worktrees/` and their `worktree-agent-*` branches)',
     'it checks `git status --short --ignored`, since `git status --short` misses ignored files',
     'It removes or merges nothing without your go, and other unmerged branches get a count at most.',
   ]) assert.ok(readmes.plugin.includes(words), `plugin README lacks: ${words}`)
   for (const words of [
     '<h3>Picking back up: the quick check, leftovers and the Progress line</h3>',
     'runs the quick check when commits have landed since the last commit that touched a stage\'s <code>docs/evidence/stage-&lt;k&gt;/report.md</code>: the quick test command named in <code>CLAUDE.md</code>, else the suite. A break is fixed and logged, or reported to you, before any build.',
-    'lists only builder leftovers (worktrees under <code>.claude/worktrees/</code> and their <code>worktree-agent-*</code> branches)',
+    'of worktrees and branches, lists only builder leftovers (worktrees under <code>.claude/worktrees/</code> and their <code>worktree-agent-*</code> branches)',
     'it checks <code>git status --short --ignored</code>, since <code>git status --short</code> misses ignored files',
     'It removes or merges nothing without your go, and other unmerged branches get a count at most.',
     '<code>## Now</code> can carry a <code>Progress:</code> line (what\'s built, what\'s next), kept current and dropped at the close; resume reads it.',
@@ -1136,7 +1220,8 @@ test('capture --help documents the step "dialog" option and the dialog log line;
   // Fallback for a checkout without that commit: the count `wc -w` gave at 7c2bc98.
   let before = 3146
   try { before = countWords(verifyAt('7c2bc98')) } catch {}
-  const now = countWords(text)
+  let now = countWords(text)
+  try { now = countWords(verifyAt('e187c7a')) } catch {} // the 9 words are that stage's; clean runs has its own budget
   assert.ok(now <= before + 9, `verify has ${now} words, ${now - before} over 7c2bc98's ${before}; stage 3 allows 9`)
 })
 

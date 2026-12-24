@@ -9,6 +9,8 @@ A clean type check proves the code compiles. Verification proves it does what th
 
 Who runs it follows the plan's Agents line (`jbit:plan`). Under an `Agents: wide` the hook honours (one it isn't honouring yet counts as balanced), a plan stage's verify goes to a fresh agent that built nothing, briefed with the stage number and this skill, and asked for a short handoff report: what changed or was found, how it was checked, 20 lines at most, no diffs or file dumps, and then its full table under `## Report`. Never brief it to write `report.md`: a subagent's report file isn't trusted as the main session's, so the main session writes `report.md` itself, from its rows as they came, in the report's format, before any fix. Under `lean`, the main session runs it with no other agent running. No line (`balanced`): either. A fresh verifier agent gets the plan's Models line's `verify` setting: pass the line's model and effort for the role on the `spawn_agent` call, and leave out a half it doesn't set (with no `verify` setting, name neither). Never choose an effort yourself. Under `lean`, verify stays in the main session, on the session's model, whatever the line sets. If you were spawned to verify, run it yourself, and hand the table back under `## Report` instead of writing `report.md`.
 
+**Snap the footprint before the first check:** `node "<verify skill folder>/scripts/footprint.mjs" snap <scratch>/footprint.json` (`<verify skill folder>` is the folder holding the verify skill's `SKILL.md` in the installed JBIT plugin, never a path inside the project), `<scratch>` being the scratchpad or, where there is none, a `mktemp -d` folder removed at the end. Run only the plugin's script, by that path.
+
 ## 1. The project's own checks
 
 Find how this project checks itself: `package.json` scripts, `Makefile`, `pyproject.toml`, `Cargo.toml`, CI config (`.github/workflows`). Run, in order, whatever exists: type check, lint, tests, build. All must pass, apart from failures the plan's `## Baseline` already lists.
@@ -46,6 +48,8 @@ For each check in the plan's `## Now`, use the proof it names:
 **At the plan's last stage, re-run the earlier stages' hand-proven checks.** When the stage being verified is the last one in `## Stages`, also re-run every earlier stage's check that wasn't proven by a test (a CLI run, a request, a screenshot, a command); the suite run in step 1 already covered the tests. `## Now` holds only the current stage, so find them in each earlier stage's `docs/evidence/stage-<k>/report.md`: its rows, and the files they link, show what was run. For a stage with no report, use its line in `## Stages`. Run each the way it was proven then. One that passed then and fails now is a regression: report it as fail, never drop it or put it down to an earlier stage.
 
 Re-capture each earlier screenshot check with the same names into `docs/evidence/stage-<n>/rerun-<k>/`, then run `compare docs/evidence/stage-<k> docs/evidence/stage-<n>/rerun-<k>` against the saved ones. A change over the threshold is a fail, unless a later stage meant it: then say which stage, and look at the new shot. Re-capture every PNG in stage-<k>'s top folder, since `compare` fails on a before file missing from after; name in the row any that can't be (a shot taken with the host's browser tools), and why. Link only the `rerun-<k>/` copies in the report: the gate refuses a link into another stage's folder, so name a saved shot in text. Saved shots stay local by default; if they aren't there, say so in the row and describe the new ones.
+
+**Clean up after the last check.** Run `footprint.mjs diff <scratch>/footprint.json` and, for a plan stage, save the output as `docs/evidence/stage-<n>/footprint.txt`. Remove or stop only what the diff shows this run made, keeping the work, its evidence and the project's build output; report anything else and leave it alone. A verifier agent cleans up itself and hands back its `Cleanup:` line.
 
 Keep throwaway scripts in the scratchpad. When verifying a plan stage, everything that proves a check goes in the repo (step 4).
 
@@ -98,6 +102,7 @@ Verified <date> on <short commit>, plus uncommitted changes if any
 
 Project checks: type check pass · lint pass · tests 12/12 ([tests.txt](tests.txt)) · build pass
 Audit: `npm audit --omit=dev`: 0 high, 0 critical
+Cleanup: stopped the dev server on port 5173 · [footprint.txt](footprint.txt)
 
 Screenshots:
 - [empty-cart-390-dark.png](empty-cart-390-dark.png): the empty cart at phone width, dark theme; one column, "Your cart is empty" and a Shop button, nothing cut off.
@@ -108,6 +113,7 @@ Screenshots:
 
 - One row per check in `## Now` (for an earlier stage, per thing its line in `## Stages` promises). A failing check is a fail row with its output saved and linked, never dropped.
 - At the plan's last stage, each re-run check gets its own row after those, in the same table: `Re-run of stage <k>: <check, as written in its report>`, pass or fail, with its evidence like any row.
+- The `Cleanup:` line names what was removed or stopped, or reads `Cleanup: nothing left`, then anything left alone and why.
 - Every screenshot gets one line under `Screenshots:`, after the table, saying what it shows, written after you Read the image.
 - The JBIT hook refuses to close a stage whose report links an image that isn't in the stage folder.
 - Escape a `|` inside a check's text as `\|` so the row keeps three columns.

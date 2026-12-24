@@ -2,6 +2,7 @@
 # A tiny working CLI with tests and no plan yet. The requested feature (a --min filter) turns on nothing outside the
 # repo, so jbit:plan should skip research in one line.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test
 cat > package.json <<'JSON'
 { "name": "tally", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

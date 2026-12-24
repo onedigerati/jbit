@@ -5,6 +5,7 @@
 # viewer, so removing that role guard leaves the suite green: verify must mark it `gap` and the check's row
 # fail. The tests do catch defects in the published record and the draft rule, so the red run succeeds.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "cms", "version": "0.1.0", "type": "module", "scripts": { "test": "node --test" } }

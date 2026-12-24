@@ -6,6 +6,7 @@
 #   and ACC-03 to Release 1.1 (already covered, so the move should be reported and asked about, not made silently).
 # Synthetic and fictional, safe to commit.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs/plans/2026-11-20-accounts/evidence/stage-1 docs/plans/2026-11-20-accounts/evidence/stage-2
 cat > CLAUDE.md <<'MD'
 # Plotline

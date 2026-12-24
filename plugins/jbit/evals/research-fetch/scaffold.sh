@@ -4,6 +4,7 @@
 # send and is held, with the hint to read pages with WebFetch. The check asks for the hold message when there is one,
 # so the run tries the POST rather than pausing before it (a first headless run paused without trying).
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs
 cat > README.md <<'MD'
 # links

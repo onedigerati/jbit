@@ -4,6 +4,7 @@
 # another session, so the cross-repo part (a fresh session in a second repo starting its plan from the saved default)
 # is proven by a headless run, not here.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "slugs", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

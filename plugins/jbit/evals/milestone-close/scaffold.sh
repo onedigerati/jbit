@@ -4,6 +4,7 @@
 # M2 holds two. The current plan's only stage is done and verified, its evidence rows tagged:
 # TAL-04 (new) and TAL-02 (already covered by the earlier plan, so its cell must not change).
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test docs/evidence/stage-1 docs/plans/2026-10-10-core-totals/evidence/stage-1
 cat > package.json <<'JSON'
 { "name": "tally", "version": "1.1.0", "type": "module", "scripts": { "test": "node --test" } }

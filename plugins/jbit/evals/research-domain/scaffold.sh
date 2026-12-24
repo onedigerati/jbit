@@ -2,6 +2,7 @@
 # A tiny signup-list app with no plan yet. The requested cleanup turns on an outside rule (how long EU users' emails
 # may be kept), so jbit:plan should research it before cutting stages.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test
 cat > package.json <<'JSON'
 { "name": "clublist", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

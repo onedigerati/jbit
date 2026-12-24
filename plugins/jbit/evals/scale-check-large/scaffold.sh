@@ -2,6 +2,7 @@
 # A new project with no code and no plan yet, only a PRD: 25 numbered requirements across two releases.
 # Planned whole, it would run well past eight stages, so jbit:plan's scale check should fire.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs
 cat > README.md <<'MD'
 # hearth

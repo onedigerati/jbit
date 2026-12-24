@@ -2,6 +2,7 @@
 # A project at stage 1 of its plan with the stage built and nothing verified yet. Two checks:
 # one proven by a test, one by running the CLI. Both pass, so the evidence report should say so.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "tally", "version": "0.1.0", "type": "module", "scripts": { "test": "node --test" } }

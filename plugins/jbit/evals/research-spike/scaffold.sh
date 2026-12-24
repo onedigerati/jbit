@@ -3,6 +3,7 @@
 # export with multi-line quoted fields isn't written down anywhere: only running it answers that, so jbit:plan
 # should make it a Spike stage.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test vendor/rowstream
 cat > package.json <<'JSON'
 { "name": "tally", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

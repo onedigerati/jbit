@@ -3,6 +3,7 @@
 # money logic marked `(proof: test, fail-first)`, and the test file is strong: it kills a removed
 # guard and both boundaries, so a correct red run and guard removals find no survivor.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "refunds", "version": "0.1.0", "type": "module", "scripts": { "test": "node --test" } }

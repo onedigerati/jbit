@@ -2,6 +2,7 @@
 # A tiny CSV totals CLI mid-plan: stage 1 (a "Total: " label) is small, UI only and ready to build, and stage 2 (a row
 # count) is left after it, so a headless autopilot run builds both and its final report covers each stage.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "tally", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

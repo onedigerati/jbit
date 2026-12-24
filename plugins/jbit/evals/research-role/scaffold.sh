@@ -4,6 +4,7 @@
 # `Models: build sonnet/medium · research sonnet/high · review opus/high` from the start, so the session honours it on
 # its first read and the research agent should start on sonnet at high.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test data
 cat > package.json <<'JSON'
 { "name": "clublist", "version": "1.1.0", "type": "module", "scripts": { "test": "node --test" } }

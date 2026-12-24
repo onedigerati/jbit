@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Generated from ../fixtures/repo.sh; regenerate rather than edit.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 set -- Mode:\ paused\ —\ stage\ 2\ touches\ auth\ and\ personal\ data\;\ waiting\ for\ the\ user\'s\ approval auth\,\ personal\ data
 mode="${1:-}"
 risk="${2:-UI only}"

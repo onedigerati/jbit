@@ -3,6 +3,7 @@
 # user input and a review is due. `## Now` carries `Models: build sonnet/medium · review opus/high` from the start, so
 # the session honours it on its first read, and `Agents: lean`, so one builder builds it all and verify stays inline.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "slugs", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

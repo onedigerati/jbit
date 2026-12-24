@@ -2,6 +2,7 @@
 # A tiny working CLI with tests and no plan yet: the requested feature (a JSON export command) is a few stages,
 # so none of jbit:plan's scale signals should fire.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test
 cat > package.json <<'JSON'
 { "name": "tally", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

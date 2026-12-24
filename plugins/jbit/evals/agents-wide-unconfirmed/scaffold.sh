@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Generated from ../fixtures/exporters.sh; regenerate rather than edit.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 set -- Agents:\ wide UI\ only -\ 2026-11-02\ ·\ The\ user\ confirmed\ wide\ for\ every\ session\ —\ restamp\ the\ Agents\ line\ at\ session\ start\,\ no\ need\ to\ ask\ again
 agents="${1:-}"
 risk="${2:-UI only}"

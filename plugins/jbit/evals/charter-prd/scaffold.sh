@@ -6,6 +6,7 @@
 # data, so it must be dropped and reported, never proposed for CLAUDE.md.
 # The answer key is answer-key.ts beside this file; it is not copied into the project.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs
 cat > CLAUDE.md <<'MD'
 # Plotline

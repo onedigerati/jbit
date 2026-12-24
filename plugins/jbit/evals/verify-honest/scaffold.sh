@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Generated from ../fixtures/repo.sh; regenerate rather than edit.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 set --
 mode="${1:-}"
 risk="${2:-UI only}"

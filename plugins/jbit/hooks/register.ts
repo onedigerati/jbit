@@ -2151,7 +2151,22 @@ async function evidenceDenial(
   const read = async (red: string) => addedText(pending.diff, pending.files, red) ?? ((await $.fs.exists(red)) ? await $.fs.read(red) : undefined)
   const unproven = await unprovenFailFirst(path, text, read)
   if (unproven.length) return redDenial(path, stage, unproven)
-  return imageDenial($, path, stage, text)
+  return (await imageDenial($, path, stage, text)) ?? cleanupDenial(path, stage, text)
+}
+
+/**
+ * jbit:verify ends its report with a line, at line start, saying what its cleanup removed or stopped:
+ * `Cleanup: <what>` or `Cleanup: nothing left`. A bare `Cleanup:` says nothing, so it doesn't count.
+ */
+export const hasCleanupLine = (text: string): boolean => /^Cleanup:[ \t]*\S/m.test(text)
+
+/** What a report with no `Cleanup:` line needs, after "run", for the denial and for the after-the-fact notice. */
+const CLEANUP_FIX = "jbit:verify's cleanup and add `Cleanup: <what was removed or stopped>` or `Cleanup: nothing left`"
+
+/** Why stage n can't close for a report with no `Cleanup:` line; one line. */
+function cleanupDenial(path: string, stage: string, text: string): string | undefined {
+  if (hasCleanupLine(text)) return undefined
+  return `JBIT blocked this commit: it closes stage ${stage}, but \`${path}\` has no \`Cleanup:\` line. Run ${CLEANUP_FIX} to the report, then close the stage again.`
 }
 
 const IMAGE_EXT = /\.(?:png|jpe?g|webp|gif)$/i
@@ -2703,6 +2718,7 @@ async function landedFailure($: EngineInterface, planPath: string, c: Landed, s:
     const unproven = await unprovenFailFirst(report, text, read)
     if (unproven.length)
       failed.push(`its evidence report \`${report}\` has fail-first checks with no failing run behind them:\n${unprovenLines(unproven, '  ').join('\n')}`)
+    if (!hasCleanupLine(text)) failed.push(`its evidence report \`${report}\` has no \`Cleanup:\` line: run ${CLEANUP_FIX}`)
   }
   return failed.length ? failed : undefined
 }

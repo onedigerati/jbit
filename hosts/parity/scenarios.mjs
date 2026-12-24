@@ -17,7 +17,7 @@ const closed = text => text.replace('- [ ] 2. Share mode', '- [x] 2. Share mode'
 
 /** A verify report whose table has `rows` check rows. */
 export const reportWith = rows =>
-  ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...Array.from({ length: rows }, (_, i) => `| check ${i + 1} | pass | out-${i + 1}.txt |`), '', 'Project checks: tests pass', ''].join('\n')
+  ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...Array.from({ length: rows }, (_, i) => `| check ${i + 1} | pass | out-${i + 1}.txt |`), '', 'Project checks: tests pass', 'Cleanup: nothing left', ''].join('\n')
 
 const REPORT = 'docs/evidence/stage-2/report.md'
 const SHOT = 'docs/evidence/stage-2/shot-390-light.png'

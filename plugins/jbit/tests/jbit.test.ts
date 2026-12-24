@@ -1405,7 +1405,7 @@ const shareMode = (...checks: string[]) =>
 
 /** A verify report whose table has `rows` check rows. */
 const reportWith = (rows: number) =>
-  ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...Array.from({ length: rows }, (_, i) => `| check ${i + 1} | pass | out-${i + 1}.txt |`), '', 'Project checks: tests pass'].join('\n')
+  ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...Array.from({ length: rows }, (_, i) => `| check ${i + 1} | pass | out-${i + 1}.txt |`), '', 'Project checks: tests pass', 'Cleanup: nothing left'].join('\n')
 
 test('closing a stage whose checks were never ticked is refused', async ($, on) => {
   const plan = { text: shareMode('- [x] link opens read-only', '- [ ] controls work on touch'), files: { 'docs/evidence/stage-2/report.md': reportWith(2) } }
@@ -1534,6 +1534,49 @@ test('a report with fewer rows than the stage has checks is refused', async ($, 
   expect(r.deny).toContain(`\`${REPORT}\` has 2 check rows`)
   expect(r.deny).toContain('3 checks')
   expect(r.deny).toContain('jbit:verify for stage 2')
+})
+
+const NO_CLEANUP =
+  "JBIT blocked this commit: it closes stage 2, but `docs/evidence/stage-2/report.md` has no `Cleanup:` line. Run jbit:verify's cleanup and add `Cleanup: <what was removed or stopped>` or `Cleanup: nothing left` to the report, then close the stage again."
+
+test('a report with no Cleanup: line is refused in one line saying what to add', async ($, on) => {
+  const plan = { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch'), files: { [REPORT]: reportWith(2).replace('Cleanup: nothing left', '') } }
+  engine(on, plan)
+  fakeGit(on, () => closeStage2, false)
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBe(NO_CLEANUP)
+})
+
+test('a Cleanup: line with nothing after it, or not at line start, does not count', async ($, on) => {
+  const plan = { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch'), files: { [REPORT]: '' } }
+  engine(on, plan)
+  fakeGit(on, () => closeStage2, false)
+  await $.turn.complete(ended('t1'))
+  for (const line of ['Cleanup:', 'Cleanup:   \t ', 'Cleanup: \r', 'Cleanup:\nScreenshots: none', '  Cleanup: nothing left', 'Project checks: pass · Cleanup: nothing left', 'cleanup: nothing left']) {
+    plan.files[REPORT] = reportWith(2).replace('Cleanup: nothing left', line)
+    expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny, JSON.stringify(line)).toBe(NO_CLEANUP)
+  }
+})
+
+test('a report saying Cleanup: nothing left, or what it removed, lets the stage close', async ($, on) => {
+  const plan = { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch'), files: { [REPORT]: '' } }
+  engine(on, plan)
+  fakeGit(on, () => closeStage2, false)
+  await $.turn.complete(ended('t1'))
+  for (const line of ['Cleanup: nothing left', 'Cleanup: stopped the dev server on port 5173 · [footprint.txt](footprint.txt)']) {
+    plan.files[REPORT] = reportWith(2).replace('Cleanup: nothing left', line).replace(/\n/g, '\r\n')
+    expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny, line).toBeUndefined()
+  }
+})
+
+test('a Cleanup: line in the report the commit adds counts, and a commit adding one without it is refused', async ($, on) => {
+  engine(on, { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch') })
+  let report = reportWith(2).replace('\nCleanup: nothing left', '')
+  fakeGit(on, () => [closeStage2, newFile(REPORT, report)].join('\n'), false)
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBe(NO_CLEANUP)
+  report = reportWith(2)
+  expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
 })
 
 /** A report with a row per check and `links` after its table. */
@@ -1690,7 +1733,7 @@ test('an exists check on a screenshot that throws synchronously counts as missin
 const FF = '(proof: test, fail-first)'
 const RED_A = 'docs/evidence/stage-2/red-link-opens.txt'
 /** A verify report whose table has the given check rows (Check | Result | Evidence). */
-const reportOfRows = (...rows: string[]) => ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...rows, '', 'Project checks: tests pass'].join('\n')
+const reportOfRows = (...rows: string[]) => ['# Stage 2 · Share mode — evidence', '', '| Check | Result | Evidence |', '|---|---|---|', ...rows, '', 'Project checks: tests pass', 'Cleanup: nothing left'].join('\n')
 /** Close stage 2 with `report` in the working tree beside `files`, answering the commit's deny. */
 async function closeWithRed($: Engine, on: On, report: string, files: Record<string, string> = {}, staged = '', checks = ['- [x] link opens read-only', '- [x] controls work on touch']) {
   engine(on, { text: shareMode(...checks), files: { [REPORT]: report, ...files } })
@@ -1915,7 +1958,7 @@ test('a re-run row does not stand in for a missing check row', async ($, on) => 
 })
 
 test('a row with an escaped pipe counts once against the checks', async ($, on) => {
-  const report = ['| Check | Result |', '|---|---|', '| `a \\| b` parses | pass |', '| exit code 0 | pass |'].join('\n')
+  const report = ['| Check | Result |', '|---|---|', '| `a \\| b` parses | pass |', '| exit code 0 | pass |', '', 'Cleanup: nothing left'].join('\n')
   engine(on, { text: shareMode('- [x] a or b parses', '- [x] exits clean'), files: { [REPORT]: report } })
   fakeGit(on, () => closeStage2, false)
   await $.turn.complete(ended('t1'))
@@ -2033,7 +2076,7 @@ test('a stage with tagged checks closes on a tagged report with a row per check'
   const r = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })
   expect(r.deny).toContain('has 1 check row')
   expect(r.deny).toContain('2 checks')
-  plan.files[REPORT] += '\n| controls work on touch (req: SHR-02, SHR-03) | pass | touch.txt |'
+  plan.files[REPORT] += '\n| controls work on touch (req: SHR-02, SHR-03) | pass | touch.txt |\n\nCleanup: nothing left'
   expect((await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2"' })).deny).toBeUndefined()
 })
 
@@ -2811,6 +2854,31 @@ test('a close found after the run whose fail-first row links no red file is flag
   expect(r.context).toEqual([
     reopenFor('- its evidence report `docs/evidence/stage-2/report.md` has fail-first checks with no failing run behind them:\n  - "it works": its row links no `red-*.txt` in `docs/evidence/stage-2/`'),
   ])
+})
+
+test('a close found after the run whose report has no Cleanup: line names the line to add', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: { ...stage.report } as Record<string, string> }
+  engine(on, plan)
+  tickAndCommitGit(on, stage, { report: reportWith(1).replace('Cleanup: nothing left', 'Cleanup:') })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  const r = await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })
+  expect(r.context).toEqual([
+    reopenFor(
+      "- its evidence report `docs/evidence/stage-2/report.md` has no `Cleanup:` line: run jbit:verify's cleanup and add `Cleanup: <what was removed or stopped>` or `Cleanup: nothing left`",
+    ),
+  ])
+})
+
+test('a close found after the run whose report says what its cleanup stopped passes', async ($, on) => {
+  const stage = closingStage(2)
+  const plan = { text: stage.before, files: { ...stage.report } as Record<string, string> }
+  engine(on, plan)
+  tickAndCommitGit(on, stage, { report: reportWith(1).replace('Cleanup: nothing left', 'Cleanup: stopped the dev server on port 5173') })
+  await arm($, plan)
+  await $.turn.complete(ended('t1'))
+  expect((await $.tool.call({ tool: 'Bash', command: TICK_AND_COMMIT })).context).toEqual([STAGE_2_REMINDER])
 })
 
 test('a close found after the run whose fail-first row links a red file ending in a non-zero exit passes', async ($, on) => {

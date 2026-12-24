@@ -7880,3 +7880,239 @@ test('with a Progress line in `## Now`, closing a stage with an unticked check i
   const passed = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Stage 2: share mode"' })
   expect(passed.deny).toBeUndefined()
 })
+
+// ---- the end-of-turn notice: git-ignored paths new since the session's first prompt ----
+
+import { escapePath, ignoredNote, IGNORED_SHOWN } from '../hooks/register.ts'
+
+/** The listing the notice runs, word for word: no optional locks, no fsmonitor, no untracked cache. */
+const LISTING = 'git --no-optional-locks -c core.fsmonitor=false -c core.untrackedCache=false ls-files --full-name -z --others --ignored --exclude-standard --directory'
+const TOP = 'git --no-optional-locks -c core.fsmonitor=false -c core.untrackedCache=false rev-parse --show-toplevel'
+
+/**
+ * Stands in for git over a repo at /repo whose ignored paths are `repo.ignored` (changed by the test between turns).
+ * `outside`: not a work tree; `fails`: the listing exits 128; `throws`: the run rejects, as a git that hung does; `top`: the
+ * repo's top level, `/repo` unless given. Records each call.
+ */
+function ignoredRepo(on: On, repo: { ignored: string[]; outside?: boolean; fails?: boolean; throws?: boolean; top?: string }) {
+  const ran: { argv: string; cwd?: string }[] = []
+  const answer = (exitCode: number, stdout: string, stderr = '') => ({ value: { exitCode, stdout, stderr, isStdoutTruncated: false, isStderrTruncated: false } })
+  on('process.run', (_, e) => {
+    const argv = e.argv.join(' ')
+    ran.push({ argv, cwd: e.init?.cwd })
+    if (argv === TOP) return repo.outside ? answer(128, '', 'fatal: not a git repository (or any of the parent directories): .git') : answer(0, `${repo.top ?? '/repo'}\n`)
+    if (argv === LISTING) {
+      if (repo.throws) throw new Error('git took too long')
+      return repo.fails ? answer(128, '', 'fatal: index file corrupt') : answer(0, repo.ignored.map(p => `${p}\0`).join(''))
+    }
+    return answer(0, '')
+  })
+  return ran
+}
+
+const ask = ($: Engine, text = 'carry on') => $.prompt.submit({ text, origin: { kind: 'composer' } })
+const notesOf = (sent: { notes: string[] }) => sent.notes.filter(n => n.startsWith('JBIT: ') && n.includes('git-ignored'))
+
+test('the end of a turn names the ignored paths new since the first prompt, and nothing when nothing is new', async ($, on) => {
+  // the session works in a subfolder: the listing runs from the repo's top level
+  const sent = engine(on, { text: planWith(''), cwd: '/repo/src' })
+  const repo = { ignored: ['node_modules/', 'old.log'] }
+  const ran = ignoredRepo(on, repo)
+  await ask($)
+  await $.turn.complete(ended('t1'))
+  expect(notesOf(sent)).toEqual([])
+
+  // a folder git names beside the ignored files it holds is named by those files
+  repo.ignored = ['node_modules/', 'old.log', 'coverage/', 'tmp/', 'tmp/run.log']
+  await ask($, 'and the next one')
+  await $.turn.complete(ended('t2'))
+  expect(notesOf(sent)).toEqual([
+    "JBIT: 2 git-ignored paths new in this repo since the session's first prompt; remove any this session left behind:\n- coverage/\n- tmp/run.log",
+  ])
+  // the listing ran from the repo's top level, with only the listing's own options
+  expect(ran.filter(r => r.argv === LISTING).every(r => r.cwd === '/repo')).toBe(true)
+  expect(ran.filter(r => r.argv.includes('ls-files --full-name -z --others --ignored')).every(r => r.argv === LISTING)).toBe(true)
+})
+
+test('a notice names at most 20 paths and counts the rest; the rest are named at a later turn, the named ones never again', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: [] as string[] }
+  ignoredRepo(on, repo)
+  await ask($)
+  const made = Array.from({ length: 25 }, (_, i) => `out/f${String(i).padStart(2, '0')}.log`)
+  repo.ignored = made
+  await $.turn.complete(ended('t1'))
+  const [first] = notesOf(sent)
+  expect(first!.split('\n')).toEqual([
+    "JBIT: 25 git-ignored paths new in this repo since the session's first prompt; remove any this session left behind:",
+    ...made.slice(0, IGNORED_SHOWN).map(p => `- ${p}`),
+    '- … and 5 more',
+  ])
+  await $.turn.complete(ended('t2'))
+  expect(notesOf(sent)[1]!.split('\n')).toEqual([
+    "JBIT: 5 git-ignored paths new in this repo since the session's first prompt; remove any this session left behind:",
+    ...made.slice(IGNORED_SHOWN).map(p => `- ${p}`),
+  ])
+  await $.turn.complete(ended('t3'))
+  expect(notesOf(sent)).toHaveLength(2)
+})
+
+test('a path is named once a session: not again at the next turn, nor when it is removed and made again', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: [] as string[] }
+  ignoredRepo(on, repo)
+  await ask($)
+  repo.ignored = ['a.log']
+  await $.turn.complete(ended('t1'))
+  await $.turn.complete(ended('t2'))
+  repo.ignored = []
+  await $.turn.complete(ended('t3'))
+  repo.ignored = ['a.log', 'b.log']
+  // a later prompt takes no new snapshot: the first one stands
+  await ask($, 'again')
+  await $.turn.complete(ended('t4'))
+  expect(notesOf(sent)).toEqual([
+    "JBIT: 1 git-ignored path new in this repo since the session's first prompt; remove any this session left behind:\n- a.log",
+    "JBIT: 1 git-ignored path new in this repo since the session's first prompt; remove any this session left behind:\n- b.log",
+  ])
+})
+
+test('ignored names are escaped: controls, C1, bidi and other invisibles, newlines and backslashes, one path a line', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: [] as string[] }
+  ignoredRepo(on, repo)
+  await ask($)
+  const names = ['esc\u001b[31mred.log', 'csi\u009b2J.log', 'bidi\u202egol.txt', 'line\nbreak.log', 'tab\there.log', 'back\\slash.log', 'zero\u200bwidth.log', 'sep\u2028line.log', 'del\u007f.log', 'plain-é.log']
+  repo.ignored = names
+  await $.turn.complete(ended('t1'))
+  const [note] = notesOf(sent)
+  // in the listing's sorted order
+  expect(note!.split('\n').slice(1)).toEqual([
+    '- back\\\\slash.log',
+    '- bidi\\u{202e}gol.txt',
+    '- csi\\x9b2J.log',
+    '- del\\x7f.log',
+    '- esc\\x1b[31mred.log',
+    '- line\\nbreak.log',
+    '- plain-é.log',
+    '- sep\\u{2028}line.log',
+    '- tab\\there.log',
+    '- zero\\u{200b}width.log',
+  ])
+  // nothing unescaped is left but the line breaks between paths
+  expect(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(note!.replace(/\n/g, ''))).toBe(false)
+  expect(escapePath('\ud800lone')).toBe('\\u{d800}lone')
+  expect(ignoredNote(['x'])).toBe("JBIT: 1 git-ignored path new in this repo since the session's first prompt; remove any this session left behind:\n- x")
+})
+
+test('outside a git work tree no listing is kept and no notice is given', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: [] as string[], outside: true }
+  const ran = ignoredRepo(on, repo)
+  await ask($)
+  // git answers as a repo from here on, but there is no first listing to compare with
+  repo.outside = false
+  repo.ignored = ['a.log']
+  await $.turn.complete(ended('t1'))
+  expect(notesOf(sent)).toEqual([])
+  // outside a work tree, and with no first listing, the listing never runs
+  expect(ran.some(r => r.argv === LISTING)).toBe(false)
+  expect(ran.some(r => r.argv === TOP)).toBe(true)
+})
+
+test('a listing git fails or never finishes gives no notice and never stands in the way', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: ['old.log'], fails: false, throws: false }
+  ignoredRepo(on, repo)
+  await ask($)
+  repo.ignored = ['old.log', 'new.log']
+  repo.fails = true
+  await $.turn.complete(ended('t1'))
+  repo.fails = false
+  repo.throws = true
+  await $.turn.complete(ended('t2'))
+  expect(notesOf(sent)).toEqual([])
+  // once git answers again, the path is new and not yet named
+  repo.throws = false
+  await $.turn.complete(ended('t3'))
+  expect(notesOf(sent)).toEqual(["JBIT: 1 git-ignored path new in this repo since the session's first prompt; remove any this session left behind:\n- new.log"])
+})
+
+test('a first prompt whose listing fails keeps nothing, so the turn says nothing; the next prompt takes the listing', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: ['old.log'], fails: true }
+  ignoredRepo(on, repo)
+  expect((await ask($)).text).toBe('carry on')
+  repo.fails = false
+  await $.turn.complete(ended('t1'))
+  expect(notesOf(sent)).toEqual([])
+  await ask($, 'again')
+  repo.ignored = ['old.log', 'new.log']
+  await $.turn.complete(ended('t2'))
+  expect(notesOf(sent)).toHaveLength(1)
+})
+
+test("a subagent's turn and an aborted turn give no notice", async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: [] as string[] }
+  ignoredRepo(on, repo)
+  await ask($)
+  repo.ignored = ['a.log']
+  await $.turn.complete({ ...ended('t1'), agentId: 'a0' } as never)
+  await $.turn.complete({ ...ended('t2'), isAborted: true, reason: 'aborted' } as never)
+  expect(notesOf(sent)).toEqual([])
+  await $.turn.complete(ended('t3'))
+  expect(notesOf(sent)).toHaveLength(1)
+})
+
+test('a first listing too big to keep leaves the session without the notice rather than guessing what is new', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: Array.from({ length: 20_001 }, (_, i) => `logs/${i}.log`) }
+  ignoredRepo(on, repo)
+  await ask($)
+  repo.ignored = [...repo.ignored, 'new.log']
+  await $.turn.complete(ended('t1'))
+  expect(notesOf(sent)).toEqual([])
+})
+
+test('the notice never blocks the turn or prompts the next one', async ($, on) => {
+  const clock = mock.clock(on)
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: [] as string[] }
+  ignoredRepo(on, repo)
+  await ask($)
+  repo.ignored = ['a.log']
+  const r = await $.turn.complete(ended('t1'))
+  await clock.advance(5000)
+  expect(r).toEqual({ text: 'stage closed' })
+  expect(sent.prompts).toEqual([])
+  expect(notesOf(sent)).toHaveLength(1)
+})
+
+test('a turn that ends in another repo than the first prompt listed says nothing', async ($, on) => {
+  const sent = engine(on, { text: planWith('') })
+  const repo = { ignored: ['old.log'], top: '/repo' }
+  ignoredRepo(on, repo)
+  await ask($)
+  repo.top = '/elsewhere'
+  repo.ignored = ['old.log', 'theirs.log']
+  await $.turn.complete(ended('t1'))
+  expect(notesOf(sent)).toEqual([])
+})
+
+test("a notice that can't read the session's folder leaves the rest of the turn's end as it was", async ($, on) => {
+  const clock = mock.clock(on)
+  const plan: { text: string; cwd?: string | null } = { text: planWith('Mode: autopilot', ' a') }
+  const sent = engine(on, plan)
+  const repo = { ignored: [] as string[] }
+  ignoredRepo(on, repo)
+  await ask($)
+  await arm($, plan)
+  repo.ignored = ['a.log']
+  plan.cwd = null
+  await $.turn.complete(ended('t1'))
+  await clock.advance(1000)
+  expect(notesOf(sent)).toEqual([])
+  expect(sent.prompts).toHaveLength(1)
+  expect(sent.prompts[0]).toContain('Next: 2. Share mode.')
+})

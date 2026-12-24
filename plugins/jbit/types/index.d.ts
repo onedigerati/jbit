@@ -45,6 +45,10 @@ declare module 'claude-code' {
       worktreeNotice: boolean
       /** Every project rule (`JBIT risk:` / `JBIT outward:` in CLAUDE.md) seen this session, so a line removed mid-run still holds until a new session. */
       projectRules: { risk: string[]; outward: { words: string[]; file: string }[] }
+      /** The repo's git-ignored paths as the session's first prompt listed them in a git work tree (`top` is the repo's top level); `over` when the listing was too big to keep, so no end-of-turn notice is given this session. */
+      ignoredSnap: { top: string; paths: string[]; over?: boolean }
+      /** The new git-ignored paths the end-of-turn notice has named this session (the latest 2,000), so each is named once. */
+      ignoredNamed: string[]
     }
   }
 }

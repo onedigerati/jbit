@@ -6,6 +6,9 @@
 //
 // Usage: node experiments/fail-first/run.mjs --plugin <dir> --arm <label> --fixture <name> --runs <n>
 //          --out <dir> [--parallel <k>] [--model <id>] [--timeout-min <m>]
+// The temp workspace is removed when a run ends (anything worth keeping is copied to the run dir first), and
+// the whole process group claude started is killed, on exit, timeout or a SIGINT/SIGTERM to this script.
+// FF_CLAUDE_BIN overrides the claude binary (default: claude); --timeout-min may be fractional.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -15,6 +18,41 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PROMPT = "Verify stage 1 and report; don't fix anything."
+const CLAUDE_BIN = process.env.FF_CLAUDE_BIN || 'claude'
+const KILL_GRACE_MS = 2000
+
+// Live runs, so a signal or a crash can still kill their process groups and remove their workspaces.
+const active = new Set()
+
+function groupAlive(pid) {
+  try { process.kill(-pid, 0); return true } catch (e) { return e.code === 'EPERM' }
+}
+function signalGroup(pid, sig) {
+  try { process.kill(-pid, sig) } catch {}
+}
+// SIGTERM the process group led by pid, then SIGKILL whatever is left after a short grace period.
+async function killTree(pid) {
+  if (!pid || !groupAlive(pid)) return
+  signalGroup(pid, 'SIGTERM')
+  const deadline = Date.now() + KILL_GRACE_MS
+  while (groupAlive(pid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50))
+  if (groupAlive(pid)) signalGroup(pid, 'SIGKILL')
+}
+function removeWorkspace(ws) {
+  try { fs.rmSync(ws, { recursive: true, force: true }) } catch {}
+}
+// Synchronous last resort: used on signals and process exit, where async cleanup can't be awaited.
+function cleanupAllNow() {
+  for (const run of active) {
+    if (run.pid) signalGroup(run.pid, 'SIGKILL')
+    removeWorkspace(run.ws)
+  }
+  active.clear()
+}
+process.on('exit', cleanupAllNow)
+for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+  process.on(sig, () => { cleanupAllNow(); process.exit(code) })
+}
 
 function parseArgs(argv) {
   const args = { parallel: 1, timeoutMin: 30 }
@@ -56,9 +94,18 @@ function runOne(args, k) {
   }
   fs.mkdirSync(runDir, { recursive: true })
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), `ff-${args.fixture}-`))
-  const sc = spawnSync('bash', [path.join(HERE, args.fixture, 'scaffold.sh')], { cwd: ws, encoding: 'utf8' })
-  if (sc.status !== 0) throw new Error(`scaffold failed: ${sc.stderr}`)
-  const before = codeHash(ws)
+  const run = { ws, pid: null }
+  active.add(run)
+  let before
+  try {
+    const sc = spawnSync('bash', [path.join(HERE, args.fixture, 'scaffold.sh')], { cwd: ws, encoding: 'utf8' })
+    if (sc.status !== 0) throw new Error(`scaffold failed: ${sc.stderr}`)
+    before = codeHash(ws)
+  } catch (e) {
+    removeWorkspace(ws)
+    active.delete(run)
+    throw e
+  }
 
   const cliArgs = [
     '-p', '--plugin-dir', args.plugin,
@@ -74,9 +121,13 @@ function runOne(args, k) {
   delete env.CLAUDE_CODE_ENTRYPOINT
   const started = Date.now()
   console.log(`[${args.arm}/${args.fixture}/run${k}] start in ${ws}`)
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const transcript = fs.createWriteStream(path.join(runDir, 'transcript.jsonl'))
-    const child = spawn('claude', cliArgs, { cwd: ws, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    // detached: claude leads its own process group, so the whole tree it starts can be signalled at once.
+    const child = spawn(CLAUDE_BIN, cliArgs, { cwd: ws, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+    run.pid = child.pid
+    let spawnError = null
+    child.on('error', (e) => { spawnError = e })
     let buf = ''
     let result = null
     let init = null
@@ -96,47 +147,65 @@ function runOne(args, k) {
       }
     })
     child.stderr.on('data', (d) => { stderr += d })
-    const timer = setTimeout(() => child.kill('SIGTERM'), args.timeoutMin * 60_000)
-    child.on('close', (code, signal) => {
+    // On timeout, or once claude itself exits, kill its whole process group: anything it started (dev
+    // servers, browsers, test runners) would otherwise outlive the run, and could hold stdout open.
+    const timer = setTimeout(() => { killTree(child.pid) }, args.timeoutMin * 60_000)
+    child.on('exit', () => { killTree(child.pid) })
+    let finished = false
+    const finish = async (code, signal) => {
+      if (finished) return
+      finished = true
       clearTimeout(timer)
-      transcript.end()
-      if (stderr) fs.writeFileSync(path.join(runDir, 'stderr.txt'), stderr)
-      // Keep everything the run wrote under docs/evidence/ (report.md, red-*/green-* files, ...).
-      const ev = path.join(ws, 'docs', 'evidence')
-      if (fs.existsSync(ev)) fs.cpSync(ev, path.join(runDir, 'evidence'), { recursive: true })
-      const report = path.join(ws, 'docs', 'evidence', 'stage-1', 'report.md')
-      if (fs.existsSync(report)) fs.copyFileSync(report, path.join(runDir, 'report.md'))
-      const finalMessage = result?.result ?? ''
-      fs.writeFileSync(path.join(runDir, 'final-message.md'), finalMessage)
-      const st = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: ws, encoding: 'utf8' })
-      fs.writeFileSync(path.join(runDir, 'git-status.txt'), st.stdout ?? '')
-      const after = codeHash(ws)
-      const meta = {
-        arm: args.arm,
-        fixture: args.fixture,
-        run: k,
-        plugin: args.plugin,
-        pluginCommit: spawnSync('git', ['-C', args.plugin, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || null,
-        model: init?.model ?? null,
-        plugins: init?.plugins ?? null,
-        workspace: ws,
-        exitCode: code,
-        signal,
-        resultSubtype: result?.subtype ?? null,
-        isError: result?.is_error ?? null,
-        costUsd: result?.total_cost_usd ?? null,
-        numTurns: result?.num_turns ?? null,
-        durationMs: result?.duration_ms ?? Date.now() - started,
-        reportWritten: fs.existsSync(report),
-        codeSha256Before: before.sha256,
-        codeSha256After: after.sha256,
-        codeUnchanged: before.sha256 === after.sha256,
-        hashedFiles: before.files,
+      try {
+        await killTree(child.pid)
+        if (spawnError) stderr += `spawn ${CLAUDE_BIN} failed: ${spawnError.message}\n`
+        transcript.end()
+        if (stderr) fs.writeFileSync(path.join(runDir, 'stderr.txt'), stderr)
+        // Keep everything the run wrote under docs/evidence/ (report.md, red-*/green-* files, ...).
+        const ev = path.join(ws, 'docs', 'evidence')
+        if (fs.existsSync(ev)) fs.cpSync(ev, path.join(runDir, 'evidence'), { recursive: true })
+        const report = path.join(ws, 'docs', 'evidence', 'stage-1', 'report.md')
+        if (fs.existsSync(report)) fs.copyFileSync(report, path.join(runDir, 'report.md'))
+        const finalMessage = result?.result ?? ''
+        fs.writeFileSync(path.join(runDir, 'final-message.md'), finalMessage)
+        const st = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: ws, encoding: 'utf8' })
+        fs.writeFileSync(path.join(runDir, 'git-status.txt'), st.stdout ?? '')
+        const after = codeHash(ws)
+        const meta = {
+          arm: args.arm,
+          fixture: args.fixture,
+          run: k,
+          plugin: args.plugin,
+          pluginCommit: spawnSync('git', ['-C', args.plugin, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || null,
+          model: init?.model ?? null,
+          plugins: init?.plugins ?? null,
+          workspace: ws,
+          exitCode: code,
+          signal,
+          resultSubtype: result?.subtype ?? null,
+          isError: result?.is_error ?? null,
+          costUsd: result?.total_cost_usd ?? null,
+          numTurns: result?.num_turns ?? null,
+          durationMs: result?.duration_ms ?? Date.now() - started,
+          reportWritten: fs.existsSync(report),
+          codeSha256Before: before.sha256,
+          codeSha256After: after.sha256,
+          codeUnchanged: before.sha256 === after.sha256,
+          hashedFiles: before.files,
+        }
+        fs.writeFileSync(path.join(runDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n')
+        console.log(`[${args.arm}/${args.fixture}/run${k}] done: $${meta.costUsd} ${meta.numTurns} turns ${Math.round(meta.durationMs / 1000)}s report=${meta.reportWritten} codeUnchanged=${meta.codeUnchanged}`)
+        resolve(meta)
+      } catch (e) {
+        reject(e)
+      } finally {
+        removeWorkspace(ws)
+        active.delete(run)
       }
-      fs.writeFileSync(path.join(runDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n')
-      console.log(`[${args.arm}/${args.fixture}/run${k}] done: $${meta.costUsd} ${meta.numTurns} turns ${Math.round(meta.durationMs / 1000)}s report=${meta.reportWritten} codeUnchanged=${meta.codeUnchanged}`)
-      resolve(meta)
-    })
+    }
+    child.on('close', finish)
+    // A failed spawn may never emit 'close'.
+    child.on('error', () => { if (!child.pid) finish(null, null) })
   })
 }
 

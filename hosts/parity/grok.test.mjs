@@ -12,10 +12,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { makeTemp, removeTemp } from '../test-temp.mjs'
 import { makeRepo } from './fixture.mjs'
 import { runScenario } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
@@ -56,8 +56,8 @@ const adapter = {
   async open(scenario) {
     const repo = makeRepo(scenario.fixture)
     const project = realpathSync(repo.dir)
-    const data = mkdtempSync(join(tmpdir(), 'jbit-parity-data-'))
-    const home = mkdtempSync(join(tmpdir(), 'jbit-parity-grok-home-'))
+    const data = makeTemp('jbit-parity-data-')
+    const home = makeTemp('jbit-parity-grok-home-')
     const pluginRoot = join(home, '.grok', 'installed-plugins', 'jbit-grok-parity')
     const sessionId = `parity-${Math.random().toString(36).slice(2)}`
     const env = { ...process.env }
@@ -122,8 +122,8 @@ const adapter = {
       },
       async close() {
         repo.remove()
-        rmSync(data, { recursive: true, force: true })
-        rmSync(home, { recursive: true, force: true })
+        removeTemp(data)
+        removeTemp(home)
       },
     }
   },

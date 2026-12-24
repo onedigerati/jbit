@@ -6,10 +6,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, readFileSync, readdirSync, symlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync, mkdirSync, rmSync, readFileSync, readdirSync, symlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { makeTemp, track } from '../test-temp.mjs'
 import { TOOLS, READ_ONLY, UNKNOWN_DIR, guardOf, mapTool, userPrompt, writesProtected, protectedPath, grokConfigCommand, judgeShell } from './map.mjs'
 import { STOP_CAP, HOOK_TIMEOUT_SEC, HOOK_EVENTS, QUIET_EVENTS, stopWith, claimOnce, inSubagent, sandboxNotice } from './handler.mjs'
 import { planOn2, reportWith, FAKE_KEYS } from '../parity/scenarios.mjs'
@@ -22,13 +22,8 @@ const HOOK = join(HERE, 'hook.mjs')
 const SPIKE = join(HERE, 'spike')
 const CAP = JSON.parse(readFileSync(join(HERE, 'capability.json'), 'utf8'))
 
-const temps = []
-process.on('exit', () => temps.forEach(d => rmSync(d, { recursive: true, force: true })))
-const temp = (tag = 'jbit-grok-') => {
-  const d = realpathSync(mkdtempSync(join(tmpdir(), tag)))
-  temps.push(d)
-  return d
-}
+// makeTemp removes it on exit and on SIGINT/SIGTERM
+const temp = (tag = 'jbit-grok-') => makeTemp(tag)
 
 const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...GIT_ENV }, encoding: 'utf8' })
@@ -246,7 +241,7 @@ test('the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.
   assert.equal(CAP.hooks.timeoutSec, HOOK_TIMEOUT_SEC)
   assert.ok(ms > 0 && ms < HOOK_TIMEOUT_SEC * 1000 - 2000, `watchdog ${ms} ms vs host ${HOOK_TIMEOUT_SEC} s`)
   // stdin left open: the hook waits on it until the watchdog answers
-  const child = spawn(process.execPath, [HOOK, 'PreToolUse'], { env: { ...process.env, JBIT_HOOK_WATCHDOG_MS: '300' }, stdio: ['pipe', 'pipe', 'pipe'] })
+  const child = track(spawn(process.execPath, [HOOK, 'PreToolUse'], { env: { ...process.env, JBIT_HOOK_WATCHDOG_MS: '300' }, stdio: ['pipe', 'pipe', 'pipe'] }))
   let stdout = ''
   child.stdout.on('data', d => (stdout += d))
   const code = await new Promise(done => child.on('exit', done))
@@ -627,7 +622,7 @@ test('capability.json: every registered event is handled, PreToolUse fails close
 
 /** The hook run with its stdin left open, so only the watchdog answers. */
 async function hung(event) {
-  const child = spawn(process.execPath, [HOOK, event], { env: { ...process.env, JBIT_HOOK_WATCHDOG_MS: '300' }, stdio: ['pipe', 'pipe', 'pipe'] })
+  const child = track(spawn(process.execPath, [HOOK, event], { env: { ...process.env, JBIT_HOOK_WATCHDOG_MS: '300' }, stdio: ['pipe', 'pipe', 'pipe'] }))
   let stdout = ''
   child.stdout.on('data', d => (stdout += d))
   const code = await new Promise(done => child.on('exit', done))
@@ -741,7 +736,7 @@ test('C4: concurrent PostToolUse hooks deliver ## Now once between them', async 
   prompt(project, 'what is next?')
   const data = dataFor(project)
   const runs = Array.from({ length: 8 }, () => {
-    const child = spawn(process.execPath, [HOOK, 'PostToolUse'], { cwd: project, env: { ...process.env, HOME, GROK_PLUGIN_ROOT: PLUGIN_ROOT, GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data }, stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = track(spawn(process.execPath, [HOOK, 'PostToolUse'], { cwd: project, env: { ...process.env, HOME, GROK_PLUGIN_ROOT: PLUGIN_ROOT, GROK_PLUGIN_DATA: data, CLAUDE_PLUGIN_DATA: data }, stdio: ['pipe', 'pipe', 'pipe'] }))
     let out = ''
     child.stdout.on('data', d => (out += d))
     child.stdin.end(JSON.stringify(payload('PostToolUse-shell', project)))

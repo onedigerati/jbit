@@ -1,0 +1,32 @@
+$ node --test plugins/jbit/tests/scaffold.check.mjs   # guard.sh non-empty check planted out
+--- <scratchpad>/guard.orig	2026-12-24 12:36:11.031474528 -0600
++++ plugins/jbit/evals/fixtures/guard.sh	2026-12-24 12:36:11.065936128 -0600
+@@ -7,7 +7,7 @@
+ jbit_scaffold_guard() {
+   local here
+   here=$(pwd -P)
+-  if [ -n "$(ls -A . 2>/dev/null)" ]; then
++  if false; then
+     echo "scaffold: refusing to run in $here: the folder is not empty; run it in a new empty folder" >&2
+     exit 1
+   fi
+ok 1 - there are scaffolds to check
+ok 2 - every scaffold calls the guard before its first write
+not ok 3 - every scaffold refuses in a non-empty folder and leaves it byte-identical
+ok 4 - every scaffold refuses inside a git work tree, even in an empty subfolder, and writes nothing
+ok 5 - the guard passes in an empty folder outside any repo, and every scaffold then builds its project
+ok 6 - the harness's own folder passes: empty <run>/home/cwd under a decoy repo at HOME
+# pass 5
+# fail 1
+exit 1
+reverted
+$ node --test plugins/jbit/tests/scaffold.check.mjs   # reverted
+ok 1 - there are scaffolds to check
+ok 2 - every scaffold calls the guard before its first write
+ok 3 - every scaffold refuses in a non-empty folder and leaves it byte-identical
+ok 4 - every scaffold refuses inside a git work tree, even in an empty subfolder, and writes nothing
+ok 5 - the guard passes in an empty folder outside any repo, and every scaffold then builds its project
+ok 6 - the harness's own folder passes: empty <run>/home/cwd under a decoy repo at HOME
+# pass 6
+# fail 0
+exit 0

@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Stage 1 · Footprint and own leaks — evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--muted:#5f6368;--line:#d9d9de;--card:#ffffff;--code:#f1f1f3;
+--pass-bg:#e3f4e8;--pass-fg:#14632f;--fail-bg:#fde7e7;--fail-fg:#9b1c1c;--other-bg:#fff2d6;--other-fg:#7a4b00;--link:#0b57d0}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#e8e8ea;--muted:#a0a0a8;--line:#36363c;--card:#1d1d21;--code:#26262b;
+--pass-bg:#173a24;--pass-fg:#8ee0a8;--fail-bg:#4a1d1d;--fail-fg:#ffb4b4;--other-bg:#43350f;--other-fg:#ffd98a;--link:#8ab4f8}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h3,h4,h5,h6{font-size:1rem;margin:24px 0 6px}
+p{margin:6px 0;overflow-wrap:anywhere}
+.verified{color:var(--muted);margin-bottom:20px}
+.label{font-weight:600}
+a{color:var(--link)}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:10px 12px;border-radius:6px;overflow:auto;max-height:28em;margin:6px 0;white-space:pre}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+th:first-child{width:50%}
+tbody tr:last-child td{border-bottom:0}
+td.result{white-space:nowrap}
+tr.attach td{padding-top:0;background:var(--card)}
+tr:has(+ tr.attach) td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:.85rem;border:1px solid currentColor}
+.badge code{background:transparent;padding:0}
+.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.fail{background:var(--fail-bg);color:var(--fail-fg)}
+.other{background:var(--other-bg);color:var(--other-fg)}
+.nolink code{color:var(--muted)}
+.missing{color:var(--muted)}
+details.proof{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card)}
+details.proof summary{cursor:pointer;font:0.85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.proof small{color:var(--muted)}
+.trunc{color:var(--muted);font-size:.85rem;font-style:italic}
+ul,ol{padding-left:22px}
+li{margin:6px 0;overflow-wrap:anywhere}
+.shots{display:grid;gap:12px;margin:10px 0;grid-template-columns:minmax(0,1fr)}
+.shots.pair{grid-template-columns:repeat(2,minmax(0,480px))}
+@media (max-width:640px){.shots.pair{grid-template-columns:minmax(0,1fr)}
+.table{border:0;background:transparent}
+table{min-width:0}
+thead{display:none}
+table,tbody,tr,td{display:block;width:auto}
+tbody tr:not(.attach){border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--card);margin-top:12px}
+tbody tr:not(.attach):not(:has(+ tr.attach)){border-radius:8px}
+tr.attach{border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+td{border-bottom:0;padding:6px 12px}
+td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tr.attach td{padding:4px 12px 8px}}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;max-height:80vh;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.shots:not(.pair) img{max-width:min(100%,900px)}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 16px 8px;margin:16px 0}
+.stage h3{margin:12px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.stage .summary{color:var(--muted)}
+.stage .table{background:var(--bg)}
+table.checks th:first-child{width:auto}
+table.checks td.result{width:1%}
+.stagelink{font-weight:600}
+.placeholder{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted);background:var(--card);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Stage 1 · Footprint and own leaks — evidence</h1>
+<p class="verified">Verified 2026-12-24 on ec6ed9d, plus uncommitted changes (docs/PLAN.md, CLAUDE.md, plugins/jbit/evals-ablation/, the review fixes in footprint.mjs and experiments/fail-first/run.mjs with their tests, and the rebuilt host copies); checks 1, 2, 3 and 6 re-verified after the review fixes the same day; checks 1 and 2 re-verified twice more after the builder&#39;s gap tests (rounds 6 and 7); checks 1 and 2 re-verified again in round 8 after the <code>escapeName(project)</code> test; check 2 re-verified in round 9 after the tests for :214 and the repo cap; check 2 re-verified in round 10 after the fake lsof learned <code>-u</code> and the macOS other-user test; check 2 re-verified in round 11 after the fake lsof learned <code>-a</code> and the private-use and unassigned escape asserts</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody><tr><td data-label="Check"><code>footprint.mjs snap &lt;file&gt;</code> then <code>footprint.mjs diff &lt;file&gt;</code> lists each temp entry, untracked or ignored repo path, listening port, and process whose working directory is inside the project that appeared after the snap, and nothing that was there before; exit 0 when nothing is new, exit 1 when something is (proof: test, fail-first)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="red-snap-diff.txt">red-snap-diff.txt</a> (red, round 8: diffSnapshots :174 <code>!repo.has(p) &amp;&amp;</code> planted as <code>true &amp;&amp;</code>, 3 assertion failures, exit 1) · <a href="green-snap-diff.txt">green-snap-diff.txt</a>: revert clean (cmp identical, status as before), 67/67 green; 5 guards removed (:173 <code>&amp;&amp; n !== before.self?.temp</code>, :175 ports null, :310 skip, :316 inside, :449 exit code), all killed, no gap</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>red-snap-diff.txt <small>20 KB</small></summary><pre>$ node --test plugins/jbit/tests/footprint.check.mjs   # run as: cd &lt;scratchpad&gt;/run &amp;&amp; TMPDIR=&lt;scratchpad&gt;/tmp timeout 60 node --test &lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs (2026-12-24, round 8)
+--- &lt;scratchpad&gt;/footprint.orig.mjs	2026-12-24 13:55:41.513695423 -0600
++++ plugins/jbit/skills/verify/scripts/footprint.mjs	2026-12-24 13:58:38.844271070 -0600
+@@ -171,7 +171,7 @@
+   const procs = new Set((before.processes ?? []).map(processKey))
+   return {
+     temp: (after.temp ?? []).filter(n =&gt; !temp.has(n) &amp;&amp; n !== before.self?.temp).sort(byString),
+-    repo: (after.repo ?? []).filter(p =&gt; !repo.has(p) &amp;&amp; p !== before.self?.repo).sort(byString),
++    repo: (after.repo ?? []).filter(p =&gt; true &amp;&amp; p !== before.self?.repo).sort(byString),
+     ports: after.ports === null ? null : (after.ports ?? []).filter(p =&gt; !ports.has(p)).sort((a, b) =&gt; a - b),
+     processes: after.processes === null ? null
+       : (after.processes ?? []).filter(p =&gt; !procs.has(processKey(p))).sort((a, b) =&gt; a.pid - b.pid || byString(String(a.start), String(b.start))),
+TAP version 13
+# Subtest: escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+  ---
+  duration_ms: 1.4023
+  type: &#39;test&#39;
+  ...
+# Subtest: cap keeps up to n items and then says how many more of the kind
+ok 2 - cap keeps up to n items and then says how many more of the kind
+  ---
+  duration_ms: 0.3763
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+ok 3 - parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+  ---
+  duration_ms: 0.2148
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+ok 4 - parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+  ---
+  duration_ms: 0.243
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+not ok 5 - diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+  ---
+  duration_ms: 0.9334
+  type: &#39;test&#39;
+  location: &#39;&lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs:92:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        ports: [
+          80,
+          9000
+        ],
+    ...
+          &#39;b.log&#39;,
+    +     &#39;old.log&#39;
+        ],
+        temp: [
+          &#39;alpha&#39;,
+          &#39;zeta&#39;
+        ]
+    
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected:
+    temp:
+      0: &#39;alpha&#39;
+      1: &#39;zeta&#39;
+    repo:
+      0: &#39;a.txt&#39;
+      1: &#39;b.log&#39;
+    ports:
+      0: 80
+      1: 9000
+    processes:
+      0:
+        pid: 3
+        start: &#39;1&#39;
+        command: &#39;new&#39;
+      1:
+        pid: 6
+        start: &#39;200&#39;
+        command: &#39;reused&#39;
+  actual:
+    temp:
+      0: &#39;alpha&#39;
+      1: &#39;zeta&#39;
+    repo:
+      0: &#39;a.txt&#39;
+      1: &#39;b.log&#39;
+      2: &#39;old.log&#39;
+    ports:
+      0: 80
+      1: 9000
+    processes:
+      0:
+        pid: 3
+        start: &#39;1&#39;
+        command: &#39;new&#39;
+      1:
+        pid: 6
+        start: &#39;200&#39;
+        command: &#39;reused&#39;
+  operator: &#39;deepStrictEqual&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file://&lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs:102:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+ok 6 - formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+  ---
+  duration_ms: 0.6207
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps only entries owned by the uid and lists a symlink without following it
+ok 7 - tempEntries keeps only entries owned by the uid and lists a symlink without following it
+  ---
+  duration_ms: 0.5902
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+ok 8 - projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+  ---
+  duration_ms: 1.0774
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+ok 9 - listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+  ---
+  duration_ms: 0.388601
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+not ok 10 - snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+  ---
+  duration_ms: 16.037302
+  type: &#39;test&#39;
+  location: &#39;&lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs:194:1&#39;
+  failureType: &#39;testCodeFailure&#39;
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   &#39;repo: before.log&#39;,
+    +   &#39;footprint: 1 new (temp 0, repo 1, ports 0, processes 0)&#39;
+    -   &#39;footprint: nothing new&#39;
+      ]
+    
+  code: &#39;ERR_ASSERTION&#39;
+  name: &#39;AssertionError&#39;
+  expected:
+    0: &#39;footprint: nothing new&#39;
+  actual:
+    0: &#39;repo: before.log&#39;
+    1: &#39;footprint: 1 new (temp 0, repo 1, ports 0, processes 0)&#39;
+  operator: &#39;deepStrictEqual&#39;
+  stack: |-
+    TestContext.&lt;anonymous&gt; (file://&lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs:208:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a snap file kept inside the project or the temp folder is never new
+ok 11 - a snap file kept inside the project or the temp folder is never new
+  ---
+  duration_ms: 20.151103
+  type: &#39;test&#39;
+  ...
+# Subtest: diff caps each list at 50 and escapes names straight from the temp folder
+ok 12 - diff caps each list at 50 and escapes names straight from the temp folder
+  ---
+  duration_ms: 14.958502
+  type: &#39;test&#39;
+  ...
+# Subtest: only the user&#39;s temp entries are listed by the CLI
+ok 13 - only the user&#39;s temp entries are listed by the CLI
+  ---
+  duration_ms: 12.775802
+  type: &#39;test&#39;
+  ...
+# Subtest: where ports and processes are not supported it says so and keeps going
+ok 14 - where ports and processes are not supported it says so and keeps going
+  ---
+  duration_ms: 11.801202
+  type: &#39;test&#39;
+  ...
+# Subtest: usage and read errors exit 2; --help explains snap and diff
+ok 15 - usage and read errors exit 2; --help explains snap and diff
+  ---
+  duration_ms: 36.686606</pre><p class="trunc">… truncated after 200 lines (file is 20 KB)</p></details><details class="proof"><summary>green-snap-diff.txt <small>22 KB</small></summary><pre>$ node --test plugins/jbit/tests/footprint.check.mjs   # after revert (round 8 re-verify of check 1, 2026-12-24); run as: cd &lt;scratchpad&gt;/run &amp;&amp; TMPDIR=&lt;scratchpad&gt;/tmp timeout 60 node --test &lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs
+TAP version 13
+# Subtest: escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+  ---
+  duration_ms: 1.3971
+  type: &#39;test&#39;
+  ...
+# Subtest: cap keeps up to n items and then says how many more of the kind
+ok 2 - cap keeps up to n items and then says how many more of the kind
+  ---
+  duration_ms: 0.3889
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+ok 3 - parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+  ---
+  duration_ms: 0.2198
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+ok 4 - parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+  ---
+  duration_ms: 0.2468
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+ok 5 - diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+  ---
+  duration_ms: 0.1841
+  type: &#39;test&#39;
+  ...
+# Subtest: formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+ok 6 - formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+  ---
+  duration_ms: 0.5666
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps only entries owned by the uid and lists a symlink without following it
+ok 7 - tempEntries keeps only entries owned by the uid and lists a symlink without following it
+  ---
+  duration_ms: 0.6073
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+ok 8 - projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+  ---
+  duration_ms: 1.6416
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+ok 9 - listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+  ---
+  duration_ms: 0.3587
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+ok 10 - snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+  ---
+  duration_ms: 25.262901
+  type: &#39;test&#39;
+  ...
+# Subtest: a snap file kept inside the project or the temp folder is never new
+ok 11 - a snap file kept inside the project or the temp folder is never new
+  ---
+  duration_ms: 21.238602
+  type: &#39;test&#39;
+  ...
+# Subtest: diff caps each list at 50 and escapes names straight from the temp folder
+ok 12 - diff caps each list at 50 and escapes names straight from the temp folder
+  ---
+  duration_ms: 13.880401
+  type: &#39;test&#39;
+  ...
+# Subtest: only the user&#39;s temp entries are listed by the CLI
+ok 13 - only the user&#39;s temp entries are listed by the CLI
+  ---
+  duration_ms: 14.011
+  type: &#39;test&#39;
+  ...
+# Subtest: where ports and processes are not supported it says so and keeps going
+ok 14 - where ports and processes are not supported it says so and keeps going
+  ---
+  duration_ms: 12.164201
+  type: &#39;test&#39;
+  ...
+# Subtest: usage and read errors exit 2; --help explains snap and diff
+ok 15 - usage and read errors exit 2; --help explains snap and diff
+  ---
+  duration_ms: 40.635603
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp never lists a listening port 0
+ok 16 - parseProcNetTcp never lists a listening port 0
+  ---
+  duration_ms: 0.1158
+  type: &#39;test&#39;
+  ...
+# Subtest: parsePorcelainZ skips the source path of a copy (C) entry, as it does for a rename
+ok 17 - parsePorcelainZ skips the source path of a copy (C) entry, as it does for a rename
+  ---
+  duration_ms: 0.151
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps every entry when the uid is unknown
+ok 18 - tempEntries keeps every entry when the uid is unknown
+  ---
+  duration_ms: 0.1783
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses carries on past a process that exits mid-scan (a /proc/&lt;pid&gt; with no status)
+ok 19 - projectProcesses carries on past a process that exits mid-scan (a /proc/&lt;pid&gt; with no status)
+  ---
+  duration_ms: 0.1823
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts is null on Linux with no /proc/net/tcp or tcp6, and diff says ports are not supported
+ok 20 - listeningPorts is null on Linux with no /proc/net/tcp or tcp6, and diff says ports are not supported
+  ---
+  duration_ms: 14.724401
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff on a project that is not a git work tree: exit 0 with the not-a-git-work-tree note
+ok 21 - snap then diff on a project that is not a git work tree: exit 0 with the not-a-git-work-tree note
+  ---
+  duration_ms: 5.5613
+  type: &#39;test&#39;
+  ...
+# Subtest: parsePorcelainZ skips a record too short to hold a status and a path, and still reads the next one
+ok 22 - parsePorcelainZ skips a record too short to hold a status and a path, and still reads the next one
+  ---
+  duration_ms: 0.1396
+  type: &#39;test&#39;
+  ...
+# Subtest: the snap file is recorded as a repo path only when it is inside the repo
+ok 23 - the snap file is recorded as a repo path only when it is inside the repo
+  ---
+  duration_ms: 16.858801
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses skips a process whose stat is gone (it exited between reading its cwd and its stat)
+ok 24 - projectProcesses skips a process whose stat is gone (it exited between reading its cwd and its stat)
+  ---
+  duration_ms: 0.2852
+  type: &#39;test&#39;
+  ...
+# Subtest: diff refuses a snap file for the right project with a malformed field: exit 2, one line
+ok 25 - diff refuses a snap file for the right project with a malformed field: exit 2, one line
+  ---
+  duration_ms: 11.100001
+  type: &#39;test&#39;
+  ...
+# Subtest: repoPaths is null for a folder outside a git work tree, and the sorted untracked and ignored paths inside one
+ok 26 - repoPaths is null for a folder outside a git work tree, and the sorted untracked and ignored paths inside one
+  ---
+  duration_ms: 10.791
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp skips a port field too long to be a number (parseInt gives Infinity)
+ok 27 - parseProcNetTcp skips a port field too long to be a number (parseInt gives Infinity)
+  ---
+  duration_ms: 0.1247
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofCwd ignores a name before any pid line, or after a pid that is not a number
+ok 28 - parseLsofCwd ignores a name before any pid line, or after a pid that is not a number
+  ---
+  duration_ms: 0.158
+  type: &#39;test&#39;
+  ...
+# Subtest: inside treats every absolute path as inside the root folder
+ok 29 - inside treats every absolute path as inside the root folder
+  ---
+  duration_ms: 0.0574
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots reads missing lists as empty, sorts names by code unit and processes by pid then start
+ok 30 - diffSnapshots reads missing lists as empty, sorts names by code unit and processes by pid then start
+  ---
+  duration_ms: 0.1217
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries skips an entry gone before its lstat; the CLI says so in one line when the temp folder is unreadable
+ok 31 - tempEntries skips an entry gone before its lstat; the CLI says so in one line when the temp folder is unreadable
+  ---
+  duration_ms: 6.849001
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses: null with no proc root; the command falls back from cmdline to comm to ?; only numeric names are pids
+ok 32 - projectProcesses: null with no proc root; the command falls back from cmdline to comm to ?; only numeric names are pids
+  ---
+  duration_ms: 0.4161
+  type: &#39;test&#39;
+  ...
+# Subtest: snapshot leaves out footprint&#39;s parent chain only when asked, and the chain stops at pid 0
+ok 33 - snapshot leaves out footprint&#39;s parent chain only when asked, and the chain stops at pid 0
+  ---
+  duration_ms: 14.675501
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 22 KB)</p></details></td></tr><tr><td data-label="Check">It lists only the current user&#39;s temp entries and processes, writes every name with control characters escaped, and caps each list at 50 with a count of the rest (proof: test, fail-first)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="gap-probe.txt">gap-probe.txt</a> (reds, round 11: :326 <code>&#39;-a&#39;</code> removed, :326 <code>&#39;-u&#39;, String(uid)</code> removed, :276 <code>&#39;-u&#39;, String(uid)</code> removed, each failing <code>on macOS, another user&#39;s listening port and process working in the project, and a process only holding a project file open, are never listed</code> on an assertion; :57 <code>\p{Co}</code> and <code>\p{Cn}</code> removed, each failing <code>escapeName escapes control characters…</code> on an assertion (<code>&#39;pua&#39;</code> vs <code>&#39;pua\\u{e000}&#39;</code>, <code>&#39;unassigned͸&#39;</code> vs <code>&#39;unassigned\\u{378}&#39;</code>); all exit 1, no hang, each reverted cmp identical) · <a href="green-user-escape-cap.txt">green-user-escape-cap.txt</a>: 69/69 green, status as before · round 10&#39;s sweep of 75 guards (11 user filter, 52 escape, 12 cap) in the same files: 61 killed, 10 equivalent, 1 out of scope (:276 <code>&#39;-a&#39;</code>, ports), and its 3 gaps (:326 <code>&#39;-a&#39;</code>, :57 <code>\p{Co}</code>, :57 <code>\p{Cn}</code>) now killed in round 11. <a href="red-user-escape-cap.txt">red-user-escape-cap.txt</a> keeps round 10&#39;s red at :326 <code>-u</code></td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>gap-probe.txt <small>16 KB</small></summary><pre>$ node &lt;scratch&gt;/mutate.mjs &lt;scratch&gt; &lt;repo&gt;   # round 10, check 2: every guard removed one at a time (round 9&#39;s 47 plus 28 more: the lsof -a ANDs, :276 and :326 -u, the default uid, the (c &gt;= 0x7f &amp;&amp; c &lt;= 0x9f) and dc80–dcff halves, each UNSAFE class, decodeName&#39;s :83, :87, :88, :89 and :239, the cap boundary, the count and CAP itself), then the probes below
+
+| # | Kind | Guard (footprint.mjs) | Result |
+|---|---|---|---|
+| 0 | user | :108 ` \|\| Number(f[7]) !== uid` → `` | killed (3 test(s)) |
+| 1 | user | :242 `uid === undefined \|\| ` → `` | killed (2 test(s)) |
+| 2 | user | :242 ` \|\| st.uid === uid` → `` | killed (9 test(s)) |
+| 3 | user | :313 `!m \|\| ` → `` | killed (1 test(s)) |
+| 4 | user | :313 ` \|\| Number(m[1]) !== uid` → `` | killed (2 test(s)) |
+| 5 | user | :276 `&#39;-a&#39;, &#39;-u&#39;, String(uid), ` → `` | killed (1 test(s)) |
+| 6 | user | :276 `&#39;-u&#39;, String(uid), ` → `` | killed (1 test(s)) |
+| 7 | user | :276 `&#39;-sTCP:LISTEN&#39;, &#39;-a&#39;, ` → `&#39;-sTCP:LISTEN&#39;, ` | survived, out of scope (ports); see probe below |
+| 8 | user | :326 `&#39;-u&#39;, String(uid), ` → `` | killed (1 test(s)) |
+| 9 | user | :326 `&#39;-w&#39;, &#39;-a&#39;, ` → `&#39;-w&#39;, ` | **gap**: survives; see probe below |
+| 10 | user | :353 `uid = process.getuid?.(),` → `uid = undefined,` | killed (1 test(s)) |
+| 11 | escape | :184 `temp: ${escapeName(x)}` → `temp: ${x}` | killed (2 test(s)) |
+| 12 | escape | :185 `repo: ${escapeName(x)}` → `repo: ${x}` | killed (1 test(s)) |
+| 13 | escape | :186 `port: ${escapeName(x)}` → `port: ${x}` | survived, equivalent (see green file) |
+| 14 | escape | :187 `process: ${escapeName(p.pid)}` → `process: ${p.pid}` | survived, equivalent (see green file) |
+| 15 | escape | :187 `${escapeName(String(p.command).slice(0, MAX_COMMAND))}` → `${String(p.command).slice(0, MAX_COMMAND)}` | killed (1 test(s)) |
+| 16 | escape | :191 `lines.push(escapeName(note))` → `lines.push(note)` | survived, equivalent (see green file) |
+| 17 | escape | :212 `escapeName(r.error.code ?? r.error.message)` → `(r.error.code ?? r.error.message)` | survived, equivalent (see green file) |
+| 18 | escape | :214 `return escapeName(said` → `return (said` | killed (1 test(s)) |
+| 19 | escape | :233 `${escapeName(dir)}` → `${dir}` | killed (1 test(s)) |
+| 20 | escape | :233 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | survived, equivalent (see green file) |
+| 21 | escape | :386 `${escapeName(file)}` → `${file}` | killed (1 test(s)) |
+| 22 | escape | :386 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | killed (1 test(s)) |
+| 23 | escape | :390 `${escapeName(file)}` → `${file}` | killed (1 test(s)) |
+| 24 | escape | :404 `${escapeName(a)}` → `${a}` | killed (1 test(s)) |
+| 25 | escape | :413 `${escapeName(dir)}` → `${dir}` | killed (1 test(s)) |
+| 26 | escape | :413 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | survived, equivalent (see green file) |
+| 27 | escape | :417 `${escapeName(cwd)}` → `${cwd}` | killed (1 test(s)) |
+| 28 | escape | :431 `${escapeName(cmd)}` → `${cmd}` | killed (1 test(s)) |
+| 29 | escape | :433 `extra.map(escapeName).join` → `extra.join` | killed (1 test(s)) |
+| 30 | escape | :438 `${escapeName(snapFile)}` → `${snapFile}` | killed (1 test(s)) |
+| 31 | escape | :438 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | survived, equivalent (see green file) |
+| 32 | escape | :443 `${escapeName(before.project)}` → `${before.project}` | killed (1 test(s)) |
+| 33 | escape | :443 `${escapeName(project)}` → `${project}` | killed (1 test(s)) |
+| 34 | escape | :64 `if (ch === &#39;\\&#39;) out += &#39;\\\\&#39;` → `if (false) out += &#39;&#39;` | killed (1 test(s)) |
+| 35 | escape | :65 `else if (ch === &#39;\n&#39;)` → `else if (false)` | killed (13 test(s)) |
+| 36 | escape | :66 `else if (ch === &#39;\r&#39;)` → `else if (false)` | killed (2 test(s)) |
+| 37 | escape | :67 `else if (ch === &#39;\t&#39;)` → `else if (false)` | killed (1 test(s)) |
+| 38 | escape | :68 `c &lt; 0x20 \|\| ` → `` | killed (15 test(s)) |
+| 39 | escape | :68 ` \|\| (c &gt;= 0x7f &amp;&amp; c &lt;= 0x9f)` → `` | killed (2 test(s)) |
+| 40 | escape | :68 `c &gt;= 0x7f &amp;&amp; ` → `` | killed (29 test(s)) |
+| 41 | escape | :68 ` &amp;&amp; c &lt;= 0x9f` → `` | killed (5 test(s)) |
+| 42 | escape | :69 `c &gt;= 0xdc80 &amp;&amp; c &lt;= 0xdcff` → `false` | killed (3 test(s)) |
+| 43 | escape | :69 `c &gt;= 0xdc80 &amp;&amp; ` → `` | killed (29 test(s)) |
+| 44 | escape | :69 ` &amp;&amp; c &lt;= 0xdcff` → `` | killed (3 test(s)) |
+| 45 | escape | :70 `else if (UNSAFE.test(ch))` → `else if (false)` | killed (2 test(s)) |
+| 46 | escape | :57 `\p{Cf}` → `` | killed (2 test(s)) |
+| 47 | escape | :57 `\p{Zl}` → `` | killed (1 test(s)) |
+| 48 | escape | :57 `\p{Zp}` → `` | killed (1 test(s)) |
+| 49 | escape | :57 `\p{Co}` → `` | **gap**: survives; see probe below |
+| 50 | escape | :57 `\p{Cn}` → `` | **gap**: survives; see probe below |
+| 51 | escape | :57 `\p{Cs}` → `` | killed (1 test(s)) |
+| 52 | escape | :83 `try { return strictUtf8.decode(buf) } catch {}` → `` | survived, equivalent (see green file) |
+| 53 | escape | :87 `b &lt; 0x80 ? 1 : ` → `b &lt; 0 ? 1 : ` | killed (3 test(s)) |
+| 54 | escape | :87 `b &gt;= 0xc2 &amp;&amp; b &lt;= 0xdf ? 2` → `false ? 2` | killed (1 test(s)) |
+| 55 | escape | :87 `b &gt;= 0xe0 &amp;&amp; b &lt;= 0xef ? 3` → `false ? 3` | killed (1 test(s)) |
+| 56 | escape | :87 `b &gt;= 0xf0 &amp;&amp; b &lt;= 0xf4 ? 4` → `false ? 4` | killed (1 test(s)) |
+| 57 | escape | :88 `len &amp;&amp; i + len &lt;= buf.length` → `len` | survived, equivalent (see green file) |
+| 58 | escape | :88 `len &amp;&amp; ` → `` | killed (suite hangs, timeout 124) |
+| 59 | escape | :89 `try { s += strictUtf8.decode(buf.subarray(i, i + len)); i += len; continue } catch {}` → `` | killed (3 test(s)) |
+| 60 | escape | :91 `s += String.fromCharCode(0xdc00 + b)` → `s += &#39;\ufffd&#39;` | killed (3 test(s)) |
+| 61 | escape | :239 `Buffer.from(name).equals(raw) ? ` → `false ? ` | killed (4 test(s)) |
+| 62 | escape | :239 `base.endsWith(sep) ? base : ` → `false ? base : ` | survived, equivalent (see green file) |
+| 63 | cap | :99 `if (list.length &lt;= n) return list.slice()` → `` | killed (11 test(s)) |
+| 64 | cap | :99 `list.length &lt;= n` → `list.length &lt; n` | killed (2 test(s)) |
+| 65 | cap | :100 ``… and ${list.length - n} more ${kind}`` → ``…`` | killed (3 test(s)) |
+| 66 | cap | :100 `${list.length - n}` → `${list.length}` | killed (3 test(s)) |
+| 67 | cap | :184 `), n, KINDS.temp)` → `), Infinity, KINDS.temp)` | killed (2 test(s)) |
+| 68 | cap | :185 `), n, KINDS.repo)` → `), Infinity, KINDS.repo)` | killed (1 test(s)) |
+| 69 | cap | :186 `), n, KINDS.ports)` → `), Infinity, KINDS.ports)` | killed (1 test(s)) |
+| 70 | cap | :187 `), n, KINDS.processes)` → `), Infinity, KINDS.processes)` | killed (1 test(s)) |
+| 71 | cap | :184 `KINDS.temp)` → `KINDS.repo)` | killed (2 test(s)) |
+| 72 | cap | :187 `.slice(0, MAX_COMMAND)` → `` | killed (1 test(s)) |
+| 73 | cap | :182 `n = CAP,` → `n = Infinity,` | killed (2 test(s)) |
+| 74 | cap | :18 `CAP = 50` → `CAP = 51` | killed (3 test(s)) |
+
+Summary: 75 guards tried for check 2 (11 user filter, 52 escape, 12 cap): 61 killed, 10 equivalent (:186, :187 pid, :191, :212, :233 code, :413 code, :438 code, :83, :88 bound, :239 endsWith), 1 out of scope (:276 &#39;-a&#39;, the macOS ports lsof AND), 3 gaps (:326 &#39;-a&#39;, the AND joining the processes lsof&#39;s -d cwd and -u filters; :57 \p{Co} and :57 \p{Cn}, private-use and unassigned characters printed raw). The round-9 gap :326 &#39;-u&#39;, String(uid) is now killed by &#39;on macOS, another user&#39;s listening port and process working in the project are never listed&#39; (the red run); :276 &#39;-u&#39; too.
+
+$ node &lt;scratch&gt;/probe/probe.mjs footprint.mjs &lt;scratch&gt;/probe/project &lt;scratch&gt;/probe/elsewhere   # gap probe :326 &#39;-a&#39;, macOS processes branch driven with the real lsof and ps (lsof -F output is the same on Linux); the child&#39;s cwd is outside the project, it only holds project/open.txt open
+== unmutated
+child pid 807716 (cwd &lt;scratch&gt;/probe/elsewhere, fd 3 open on project/open.txt)
+[]
+== :326 `&#39;-w&#39;, &#39;-a&#39;, ` -&gt; `&#39;-w&#39;, `
+--- &lt;scratch&gt;/footprint.orig.mjs	2026-12-24 15:56:46.962318541 -0600
++++ plugins/jbit/skills/verify/scripts/footprint.mjs	2026-12-24 16:01:51.694797712 -0600
+@@ -323,7 +323,7 @@
+     return out.sort((a, b) =&gt; a.pid - b.pid)
+   }
+   if (platform === &#39;darwin&#39;) {
+-    const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-a&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-u&#39;, String(uid), &#39;-Fpn&#39;])
++    const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-u&#39;, String(uid), &#39;-Fpn&#39;])
+     if (lsof === null) return null
+     const found = parseLsofCwd(lsof).filter(p =&gt; !skip.has(p.pid) &amp;&amp; inside(p.cwd, project))
+     if (found.length === 0) return []
+child pid 807730 (cwd &lt;scratch&gt;/probe/elsewhere, fd 3 open on project/open.txt)
+[{&quot;pid&quot;:807730,&quot;start&quot;:&quot;Thu Dec 24 16:01:50 2026&quot;,&quot;command&quot;:&quot;sleep 30&quot;}]
+REVERTED: cmp identical
+STATUS SAME
+
+$ node &lt;scratch&gt;/probe/unsafe.mjs footprint.mjs   # probe :57 \p{Co} and \p{Cn}: a temp entry named with a private-use (U+E000) and an unassigned (U+0378) character
+== unmutated
+&quot;temp: pua\\u{e000}&quot;
+&quot;temp: unassigned\\u{378}&quot;
+&quot;footprint: 2 new (temp 2, repo 0, ports 0, processes 0)&quot;
+== :57 `\p{Co}` removed
+-const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
++const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Cn}\p{Cs}]$/u
+&quot;temp: pua&quot;
+&quot;temp: unassigned\\u{378}&quot;
+&quot;footprint: 2 new (temp 2, repo 0, ports 0, processes 0)&quot;
+REVERTED: cmp identical
+== :57 `\p{Cn}` removed
+-const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
++const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}]$/u
+&quot;temp: pua\\u{e000}&quot;
+&quot;temp: unassigned͸&quot;
+&quot;footprint: 2 new (temp 2, repo 0, ports 0, processes 0)&quot;
+REVERTED: cmp identical
+STATUS SAME
+
+$ node &lt;scratch&gt;/probe/ports.mjs footprint.mjs   # probe :276 &#39;-a&#39; (ports, check 1&#39;s list), macOS branch driven with the real lsof
+== unmutated
+[3774,45201]
+== :276 `&#39;-sTCP:LISTEN&#39;, &#39;-a&#39;, ` -&gt; `&#39;-sTCP:LISTEN&#39;, `
+[3774,45201]
+REVERTED: cmp identical
+STATUS SAME
+
+================================================================
+Round 11 (2026-12-24): the three round-10 gaps re-probed after the fake lsof learned -a and the U+E000 / U+0378 escapeName asserts
+================================================================
+Under test: plugins/jbit/skills/verify/scripts/footprint.mjs sha256 055c18501daf4d0d84559d2df34bcaf9778070130c1ba867b01824ecee24b8a9
+            plugins/jbit/tests/footprint.check.mjs       sha256 6fb5111a2cf14abe413013df3eaf84640fc9e6191f528182e3527d07a189b9cc
+Planted in the code only, one at a time: each backed up to a fresh mktemp -d folder, mutated with perl, suite run under timeout 120,
+restored from the backup and checked with cmp, folder removed. Runner per mutant:
+  B=$(mktemp -d); cp footprint.mjs $B/orig; perl -0pi -e &lt;subst&gt; footprint.mjs
+  timeout 120 node --test plugins/jbit/tests/footprint.check.mjs; cp $B/orig footprint.mjs; cmp $B/orig footprint.mjs; rm -rf $B
+
+Review of the new fake (fakeMac): -u &lt;uid&gt; picks &lt;f&gt; for the test uid, &lt;f&gt;-other for another uid, both with no -u; with no -a
+the cwd query also adds cwd-open (every file the user holds open, as lsof ORs -d cwd with -u). The new assertion&#39;s process 5002
+has its cwd in /elsewhere and only holds $project/open.txt open, so it is listed only if -a is dropped: not trivially passing.
+Limits of the model, not affecting this check: with no -a and a -u, real lsof would also OR in other users&#39; cwd rows (the fake
+omits them, so it is milder than real lsof, still enough to fail); the -a flag is detected anywhere in argv; &#39;cwd&#39; is put twice
+in the test (the first put is overwritten, harmless).
+
+== :326 &#39;-a&#39; removed (cwd lsof)
+&lt;     const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-a&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-u&#39;, String(uid), &#39;-Fpn&#39;])
+---
+&gt;     const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-u&#39;, String(uid), &#39;-Fpn&#39;])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user&#39;s listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: &#39;ERR_ASSERTION&#39;
+      1   name: &#39;AssertionError&#39;
+REVERTED: cmp identical
+== :326 &#39;-u&#39;, String(uid) removed (cwd lsof)
+&lt;     const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-a&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-u&#39;, String(uid), &#39;-Fpn&#39;])
+---
+&gt;     const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-a&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-Fpn&#39;])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user&#39;s listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: &#39;ERR_ASSERTION&#39;
+      1   name: &#39;AssertionError&#39;
+REVERTED: cmp identical
+== :276 &#39;-u&#39;, String(uid) removed (ports lsof)
+&lt;     const out = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-nP&#39;, &#39;-iTCP&#39;, &#39;-sTCP:LISTEN&#39;, &#39;-a&#39;, &#39;-u&#39;, String(uid), &#39;-Fn&#39;])
+---
+&gt;     const out = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-nP&#39;, &#39;-iTCP&#39;, &#39;-sTCP:LISTEN&#39;, &#39;-a&#39;, &#39;-Fn&#39;])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user&#39;s listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: &#39;ERR_ASSERTION&#39;
+      1   name: &#39;AssertionError&#39;
+REVERTED: cmp identical
+== :57 \p{Co} removed
+&lt; const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
+---
+&gt; const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Cn}\p{Cs}]$/u
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+      1   code: &#39;ERR_ASSERTION&#39;
+      1   name: &#39;AssertionError&#39;
+  expected: &#39;pua\\u{e000}&#39;
+  actual: &#39;pua&#39;
+REVERTED: cmp identical
+== :57 \p{Cn} removed</pre><p class="trunc">… truncated, 78 more lines</p></details><details class="proof"><summary>green-user-escape-cap.txt <small>52 KB</small></summary><pre>$ node --test plugins/jbit/tests/footprint.check.mjs   # after revert (round 10 re-verify of check 2, 2026-12-24); run as: cd &lt;scratch&gt;/run &amp;&amp; TMPDIR=&lt;scratch&gt;/tmp timeout 120 node --test &lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs
+TAP version 13
+# Subtest: escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+  ---
+  duration_ms: 1.3055
+  type: &#39;test&#39;
+  ...
+# Subtest: cap keeps up to n items and then says how many more of the kind
+ok 2 - cap keeps up to n items and then says how many more of the kind
+  ---
+  duration_ms: 0.3698
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+ok 3 - parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+  ---
+  duration_ms: 0.2171
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+ok 4 - parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+  ---
+  duration_ms: 0.2299
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+ok 5 - diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+  ---
+  duration_ms: 0.1763
+  type: &#39;test&#39;
+  ...
+# Subtest: formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+ok 6 - formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+  ---
+  duration_ms: 0.5307
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps only entries owned by the uid and lists a symlink without following it
+ok 7 - tempEntries keeps only entries owned by the uid and lists a symlink without following it
+  ---
+  duration_ms: 0.4086
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+ok 8 - projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+  ---
+  duration_ms: 2.0247
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+ok 9 - listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+  ---
+  duration_ms: 0.3689
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+ok 10 - snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+  ---
+  duration_ms: 22.9669
+  type: &#39;test&#39;
+  ...
+# Subtest: a snap file kept inside the project or the temp folder is never new
+ok 11 - a snap file kept inside the project or the temp folder is never new
+  ---
+  duration_ms: 21.3243
+  type: &#39;test&#39;
+  ...
+# Subtest: diff caps each list at 50 and escapes names straight from the temp folder
+ok 12 - diff caps each list at 50 and escapes names straight from the temp folder
+  ---
+  duration_ms: 13.706
+  type: &#39;test&#39;
+  ...
+# Subtest: only the user&#39;s temp entries are listed by the CLI
+ok 13 - only the user&#39;s temp entries are listed by the CLI
+  ---
+  duration_ms: 12.22
+  type: &#39;test&#39;
+  ...
+# Subtest: where ports and processes are not supported it says so and keeps going
+ok 14 - where ports and processes are not supported it says so and keeps going
+  ---
+  duration_ms: 11.8504
+  type: &#39;test&#39;
+  ...
+# Subtest: usage and read errors exit 2; --help explains snap and diff
+ok 15 - usage and read errors exit 2; --help explains snap and diff
+  ---
+  duration_ms: 37.364201
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp never lists a listening port 0
+ok 16 - parseProcNetTcp never lists a listening port 0
+  ---
+  duration_ms: 0.1105
+  type: &#39;test&#39;
+  ...
+# Subtest: parsePorcelainZ skips the source path of a copy (C) entry, as it does for a rename
+ok 17 - parsePorcelainZ skips the source path of a copy (C) entry, as it does for a rename
+  ---
+  duration_ms: 0.1334
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps every entry when the uid is unknown
+ok 18 - tempEntries keeps every entry when the uid is unknown
+  ---
+  duration_ms: 0.1349
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses carries on past a process that exits mid-scan (a /proc/&lt;pid&gt; with no status)
+ok 19 - projectProcesses carries on past a process that exits mid-scan (a /proc/&lt;pid&gt; with no status)
+  ---
+  duration_ms: 0.1717
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts is null on Linux with no /proc/net/tcp or tcp6, and diff says ports are not supported
+ok 20 - listeningPorts is null on Linux with no /proc/net/tcp or tcp6, and diff says ports are not supported
+  ---
+  duration_ms: 11.5643
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff on a project that is not a git work tree: exit 0 with the not-a-git-work-tree note
+ok 21 - snap then diff on a project that is not a git work tree: exit 0 with the not-a-git-work-tree note
+  ---
+  duration_ms: 4.4229
+  type: &#39;test&#39;
+  ...
+# Subtest: parsePorcelainZ skips a record too short to hold a status and a path, and still reads the next one
+ok 22 - parsePorcelainZ skips a record too short to hold a status and a path, and still reads the next one
+  ---
+  duration_ms: 0.0966
+  type: &#39;test&#39;
+  ...
+# Subtest: the snap file is recorded as a repo path only when it is inside the repo
+ok 23 - the snap file is recorded as a repo path only when it is inside the repo
+  ---
+  duration_ms: 17.0429
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses skips a process whose stat is gone (it exited between reading its cwd and its stat)
+ok 24 - projectProcesses skips a process whose stat is gone (it exited between reading its cwd and its stat)
+  ---
+  duration_ms: 0.2553
+  type: &#39;test&#39;
+  ...
+# Subtest: diff refuses a snap file for the right project with a malformed field: exit 2, one line
+ok 25 - diff refuses a snap file for the right project with a malformed field: exit 2, one line
+  ---
+  duration_ms: 10.5405
+  type: &#39;test&#39;
+  ...
+# Subtest: repoPaths is null for a folder outside a git work tree, and the sorted untracked and ignored paths inside one
+ok 26 - repoPaths is null for a folder outside a git work tree, and the sorted untracked and ignored paths inside one
+  ---
+  duration_ms: 9.9711
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp skips a port field too long to be a number (parseInt gives Infinity)
+ok 27 - parseProcNetTcp skips a port field too long to be a number (parseInt gives Infinity)
+  ---
+  duration_ms: 0.1349
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofCwd ignores a name before any pid line, or after a pid that is not a number
+ok 28 - parseLsofCwd ignores a name before any pid line, or after a pid that is not a number
+  ---
+  duration_ms: 0.1648
+  type: &#39;test&#39;
+  ...
+# Subtest: inside treats every absolute path as inside the root folder
+ok 29 - inside treats every absolute path as inside the root folder
+  ---
+  duration_ms: 0.0614
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots reads missing lists as empty, sorts names by code unit and processes by pid then start
+ok 30 - diffSnapshots reads missing lists as empty, sorts names by code unit and processes by pid then start
+  ---
+  duration_ms: 0.1182
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries skips an entry gone before its lstat; the CLI says so in one line when the temp folder is unreadable
+ok 31 - tempEntries skips an entry gone before its lstat; the CLI says so in one line when the temp folder is unreadable
+  ---
+  duration_ms: 6.4504
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses: null with no proc root; the command falls back from cmdline to comm to ?; only numeric names are pids
+ok 32 - projectProcesses: null with no proc root; the command falls back from cmdline to comm to ?; only numeric names are pids
+  ---
+  duration_ms: 0.3858
+  type: &#39;test&#39;
+  ...
+# Subtest: snapshot leaves out footprint&#39;s parent chain only when asked, and the chain stops at pid 0
+ok 33 - snapshot leaves out footprint&#39;s parent chain only when asked, and the chain stops at pid 0
+  ---
+  duration_ms: 15.9413
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 52 KB)</p></details><details class="proof"><summary>red-user-escape-cap.txt <small>19 KB</small></summary><pre>$ node --test plugins/jbit/tests/footprint.check.mjs   # round 10 red, check 2: the macOS processes user filter &#39;-u&#39;, String(uid) removed at :326; run as: cd &lt;scratch&gt;/run &amp;&amp; TMPDIR=&lt;scratch&gt;/tmp timeout 120 node --test &lt;repo&gt;/plugins/jbit/tests/footprint.check.mjs
+$ diff -u &lt;scratch&gt;/footprint.orig.mjs plugins/jbit/skills/verify/scripts/footprint.mjs
+--- &lt;scratch&gt;/footprint.orig.mjs	2026-12-24 15:56:46.962318541 -0600
++++ plugins/jbit/skills/verify/scripts/footprint.mjs	2026-12-24 16:02:43.951790443 -0600
+@@ -323,7 +323,7 @@
+     return out.sort((a, b) =&gt; a.pid - b.pid)
+   }
+   if (platform === &#39;darwin&#39;) {
+-    const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-a&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-u&#39;, String(uid), &#39;-Fpn&#39;])
++    const lsof = listing(&#39;lsof&#39;, [&#39;-w&#39;, &#39;-a&#39;, &#39;-d&#39;, &#39;cwd&#39;, &#39;-Fpn&#39;])
+     if (lsof === null) return null
+     const found = parseLsofCwd(lsof).filter(p =&gt; !skip.has(p.pid) &amp;&amp; inside(p.cwd, project))
+     if (found.length === 0) return []
+TAP version 13
+# Subtest: escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+  ---
+  duration_ms: 1.469801
+  type: &#39;test&#39;
+  ...
+# Subtest: cap keeps up to n items and then says how many more of the kind
+ok 2 - cap keeps up to n items and then says how many more of the kind
+  ---
+  duration_ms: 0.4439
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+ok 3 - parseProcNetTcp keeps listening (0A) rows of the given uid only, as sorted unique ports
+  ---
+  duration_ms: 0.2362
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+ok 4 - parseLsofListen, parseLsofCwd, parseProcStat and parsePorcelainZ read their formats
+  ---
+  duration_ms: 0.264
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+ok 5 - diffSnapshots lists only what is new, sorted, never the snap file, and a reused pid with a new start time as new
+  ---
+  duration_ms: 0.2055
+  type: &#39;test&#39;
+  ...
+# Subtest: formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+ok 6 - formatDiff writes one escaped line per item, caps each list at 50 with the rest counted, and a summary
+  ---
+  duration_ms: 0.5592
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps only entries owned by the uid and lists a symlink without following it
+ok 7 - tempEntries keeps only entries owned by the uid and lists a symlink without following it
+  ---
+  duration_ms: 0.4432
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+ok 8 - projectProcesses keeps the uid&#39;s processes working inside the project, minus footprint and its parent chain
+  ---
+  duration_ms: 2.1308
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+ok 9 - listeningPorts reads tcp and tcp6 under the proc root for the uid, and is null where unsupported
+  ---
+  duration_ms: 0.4
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+ok 10 - snap then diff: exit 0 with nothing new, exit 1 listing exactly what appeared after the snap, the snap file never
+  ---
+  duration_ms: 28.030704
+  type: &#39;test&#39;
+  ...
+# Subtest: a snap file kept inside the project or the temp folder is never new
+ok 11 - a snap file kept inside the project or the temp folder is never new
+  ---
+  duration_ms: 19.025003
+  type: &#39;test&#39;
+  ...
+# Subtest: diff caps each list at 50 and escapes names straight from the temp folder
+ok 12 - diff caps each list at 50 and escapes names straight from the temp folder
+  ---
+  duration_ms: 15.166302
+  type: &#39;test&#39;
+  ...
+# Subtest: only the user&#39;s temp entries are listed by the CLI
+ok 13 - only the user&#39;s temp entries are listed by the CLI
+  ---
+  duration_ms: 13.309701
+  type: &#39;test&#39;
+  ...
+# Subtest: where ports and processes are not supported it says so and keeps going
+ok 14 - where ports and processes are not supported it says so and keeps going
+  ---
+  duration_ms: 12.921802
+  type: &#39;test&#39;
+  ...
+# Subtest: usage and read errors exit 2; --help explains snap and diff
+ok 15 - usage and read errors exit 2; --help explains snap and diff
+  ---
+  duration_ms: 38.704703
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp never lists a listening port 0
+ok 16 - parseProcNetTcp never lists a listening port 0
+  ---
+  duration_ms: 0.1909
+  type: &#39;test&#39;
+  ...
+# Subtest: parsePorcelainZ skips the source path of a copy (C) entry, as it does for a rename
+ok 17 - parsePorcelainZ skips the source path of a copy (C) entry, as it does for a rename
+  ---
+  duration_ms: 0.1727
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries keeps every entry when the uid is unknown
+ok 18 - tempEntries keeps every entry when the uid is unknown
+  ---
+  duration_ms: 0.1953
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses carries on past a process that exits mid-scan (a /proc/&lt;pid&gt; with no status)
+ok 19 - projectProcesses carries on past a process that exits mid-scan (a /proc/&lt;pid&gt; with no status)
+  ---
+  duration_ms: 0.184
+  type: &#39;test&#39;
+  ...
+# Subtest: listeningPorts is null on Linux with no /proc/net/tcp or tcp6, and diff says ports are not supported
+ok 20 - listeningPorts is null on Linux with no /proc/net/tcp or tcp6, and diff says ports are not supported
+  ---
+  duration_ms: 13.7499
+  type: &#39;test&#39;
+  ...
+# Subtest: snap then diff on a project that is not a git work tree: exit 0 with the not-a-git-work-tree note
+ok 21 - snap then diff on a project that is not a git work tree: exit 0 with the not-a-git-work-tree note
+  ---
+  duration_ms: 4.8503
+  type: &#39;test&#39;
+  ...
+# Subtest: parsePorcelainZ skips a record too short to hold a status and a path, and still reads the next one
+ok 22 - parsePorcelainZ skips a record too short to hold a status and a path, and still reads the next one
+  ---
+  duration_ms: 0.122
+  type: &#39;test&#39;
+  ...
+# Subtest: the snap file is recorded as a repo path only when it is inside the repo
+ok 23 - the snap file is recorded as a repo path only when it is inside the repo
+  ---
+  duration_ms: 14.9501
+  type: &#39;test&#39;
+  ...
+# Subtest: projectProcesses skips a process whose stat is gone (it exited between reading its cwd and its stat)
+ok 24 - projectProcesses skips a process whose stat is gone (it exited between reading its cwd and its stat)
+  ---
+  duration_ms: 0.3195
+  type: &#39;test&#39;
+  ...
+# Subtest: diff refuses a snap file for the right project with a malformed field: exit 2, one line
+ok 25 - diff refuses a snap file for the right project with a malformed field: exit 2, one line
+  ---
+  duration_ms: 10.6106
+  type: &#39;test&#39;
+  ...
+# Subtest: repoPaths is null for a folder outside a git work tree, and the sorted untracked and ignored paths inside one
+ok 26 - repoPaths is null for a folder outside a git work tree, and the sorted untracked and ignored paths inside one
+  ---
+  duration_ms: 12.7685
+  type: &#39;test&#39;
+  ...
+# Subtest: parseProcNetTcp skips a port field too long to be a number (parseInt gives Infinity)
+ok 27 - parseProcNetTcp skips a port field too long to be a number (parseInt gives Infinity)
+  ---
+  duration_ms: 0.1724
+  type: &#39;test&#39;
+  ...
+# Subtest: parseLsofCwd ignores a name before any pid line, or after a pid that is not a number
+ok 28 - parseLsofCwd ignores a name before any pid line, or after a pid that is not a number
+  ---
+  duration_ms: 0.2031
+  type: &#39;test&#39;
+  ...
+# Subtest: inside treats every absolute path as inside the root folder
+ok 29 - inside treats every absolute path as inside the root folder
+  ---
+  duration_ms: 0.0635
+  type: &#39;test&#39;
+  ...
+# Subtest: diffSnapshots reads missing lists as empty, sorts names by code unit and processes by pid then start
+ok 30 - diffSnapshots reads missing lists as empty, sorts names by code unit and processes by pid then start
+  ---
+  duration_ms: 0.1276
+  type: &#39;test&#39;
+  ...
+# Subtest: tempEntries skips an entry gone before its lstat; the CLI says so in one line when the temp folder is unreadable
+ok 31 - tempEntries skips an entry gone before its lstat; the CLI says so in one line when the temp folder is unreadable
+  ---
+  duration_ms: 8.3256
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated, 282 more lines</p></details></td></tr><tr><td data-label="Check"><code>experiments/fail-first/run.mjs</code>, run against a stub <code>claude</code> that starts a long-lived child, removes its <code>ff-*</code> workspace and leaves no process from the run, on success and on timeout (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="fail-first-run-test.txt">fail-first-run-test.txt</a>: 4/4, including <code>escaped grandchild holding stdout: run settles, workspace removed, grandchild killed</code> and <code>after a run ends, its pid is no longer tracked as live</code>; with the stray kill, the dead-group pid reset, or the timeout kill planted out, a test fails each time (reverted, cmp identical); the stdout destroy after the close wait survives, untested</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>fail-first-run-test.txt <small>1020 B</small></summary><pre>$ node --test experiments/fail-first/run.test.mjs   # re-run 2026-12-24 after round 7 of checks 1-2
+TAP version 13
+# Subtest: success: workspace removed, grandchild killed, result kept
+ok 1 - success: workspace removed, grandchild killed, result kept
+  ---
+  duration_ms: 106.771706
+  type: &#39;test&#39;
+  ...
+# Subtest: timeout: workspace removed, stub and grandchild killed
+ok 2 - timeout: workspace removed, stub and grandchild killed
+  ---
+  duration_ms: 1103.774664
+  type: &#39;test&#39;
+  ...
+# Subtest: escaped grandchild holding stdout: run settles, workspace removed, grandchild killed
+ok 3 - escaped grandchild holding stdout: run settles, workspace removed, grandchild killed
+  ---
+  duration_ms: 120.995107
+  type: &#39;test&#39;
+  ...
+# Subtest: after a run ends, its pid is no longer tracked as live
+ok 4 - after a run ends, its pid is no longer tracked as live
+  ---
+  duration_ms: 100.669806
+  type: &#39;test&#39;
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1460.549486
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">A host test file stopped with SIGTERM or SIGINT mid-run leaves no <code>jbit-*</code> folder in the temp folder (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="test-temp.txt">test-temp.txt</a>: 7/7, including real host test file under SIGTERM (143), SIGINT (130) and a process-group SIGINT</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>test-temp.txt <small>767 B</small></summary><pre>$ node --test hosts/test-temp.test.mjs
+ok 1 - a real host test file stopped with SIGTERM mid-run exits 143 and leaves no jbit-* folder
+ok 2 - a real host test file stopped with SIGINT mid-run exits 130 and leaves no jbit-* folder
+ok 3 - a host test file run by node --test, its process group sent SIGINT (a Ctrl-C), leaves no jbit-* folder
+ok 4 - a fixture using the helper, stopped with SIGTERM, removes every folder, kills its tracked child and exits 143
+ok 5 - a fixture using the helper, stopped with SIGINT, removes every folder, kills its tracked child and exits 130
+ok 6 - another signal listener keeps the exit: the helper cleans up and leaves the exit code to it
+ok 7 - a fixture that ends normally still removes its folders on exit
+# pass 7
+# fail 0
+exit 0
+</pre></details></td></tr><tr><td data-label="Check">An eval scaffold run in a non-empty folder or inside a git work tree refuses with one line and writes nothing (proof: test)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="scaffold-guard.txt">scaffold-guard.txt</a>: 6/6; with guard.sh&#39;s non-empty check planted out, <code>every scaffold refuses in a non-empty folder</code> fails, reverted (cmp identical) and green again</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>scaffold-guard.txt <small>2 KB</small></summary><pre>$ node --test plugins/jbit/tests/scaffold.check.mjs   # guard.sh non-empty check planted out
+--- &lt;scratchpad&gt;/guard.orig	2026-12-24 12:36:11.031474528 -0600
++++ plugins/jbit/evals/fixtures/guard.sh	2026-12-24 12:36:11.065936128 -0600
+@@ -7,7 +7,7 @@
+ jbit_scaffold_guard() {
+   local here
+   here=$(pwd -P)
+-  if [ -n &quot;$(ls -A . 2&gt;/dev/null)&quot; ]; then
++  if false; then
+     echo &quot;scaffold: refusing to run in $here: the folder is not empty; run it in a new empty folder&quot; &gt;&amp;2
+     exit 1
+   fi
+ok 1 - there are scaffolds to check
+ok 2 - every scaffold calls the guard before its first write
+not ok 3 - every scaffold refuses in a non-empty folder and leaves it byte-identical
+ok 4 - every scaffold refuses inside a git work tree, even in an empty subfolder, and writes nothing
+ok 5 - the guard passes in an empty folder outside any repo, and every scaffold then builds its project
+ok 6 - the harness&#39;s own folder passes: empty &lt;run&gt;/home/cwd under a decoy repo at HOME
+# pass 5
+# fail 1
+exit 1
+reverted
+$ node --test plugins/jbit/tests/scaffold.check.mjs   # reverted
+ok 1 - there are scaffolds to check
+ok 2 - every scaffold calls the guard before its first write
+ok 3 - every scaffold refuses in a non-empty folder and leaves it byte-identical
+ok 4 - every scaffold refuses inside a git work tree, even in an empty subfolder, and writes nothing
+ok 5 - the guard passes in an empty folder outside any repo, and every scaffold then builds its project
+ok 6 - the harness&#39;s own folder passes: empty &lt;run&gt;/home/cwd under a decoy repo at HOME
+# pass 6
+# fail 0
+exit 0
+</pre></details></td></tr><tr><td data-label="Check"><code>footprint.mjs</code> run around the full plugin, checks and hosts suites shows nothing new (proof: command run saved to evidence, because a suite can&#39;t watch itself run)</td><td class="result" data-label="Result"><span class="badge pass"><span aria-hidden="true">✓</span> pass</span></td><td data-label="Evidence"><a href="footprint-suites.txt">footprint-suites.txt</a>: snap (temp 23, repo 193, ports 2, processes 2), the three suites, then diff: <code>footprint: nothing new</code>, exit 0. Run before any evidence file was written or any mutant planted</td></tr><tr class="attach"><td colspan="3"><details class="proof"><summary>footprint-suites.txt <small>814 B</small></summary><pre>$ node plugins/jbit/skills/verify/scripts/footprint.mjs snap &lt;scratchpad&gt;/fp.snap
+footprint: snap saved (temp 23, repo 193, ports 2, processes 2)
+exit 0
+$ claude plugin test plugins/jbit
+exit 0
+(pass) with a Progress line in `## Now`, closing a stage with an unticked check is refused, and with all ticked it passes [29.18ms]
+
+ 656 pass
+ 0 fail
+Ran 656 tests across 1 file. [19.83s]
+$ node --test plugins/jbit/tests/*.check.mjs
+exit 0
+1..242
+# tests 242
+# suites 0
+# pass 242
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11713.735766
+$ node --test &#39;hosts/**/*.test.mjs&#39;
+exit 0
+1..374
+# tests 374
+# suites 0
+# pass 374
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53710.749698
+$ node plugins/jbit/skills/verify/scripts/footprint.mjs diff &lt;scratchpad&gt;/fp.snap
+footprint: nothing new
+exit 0
+</pre></details></td></tr></tbody></table></div>
+<p class="line"><span class="label">Project checks:</span> <code>claude plugin test plugins/jbit</code> 656/656, round 8 (<a href="plugin-tests.txt">plugin-tests.txt</a>) · checks 263/263, baseline 190 plus 73 new (round 8) (<a href="checks-tests.txt">checks-tests.txt</a>) · hosts 374/374, baseline 367 plus 7 new (<a href="hosts-tests.txt">hosts-tests.txt</a>) · fail-first run 4/4 (<a href="fail-first-run-test.txt">fail-first-run-test.txt</a>) · docs check 76/76 (<a href="docs-check.txt">docs-check.txt</a>) · <code>hosts/build.mjs --check</code> codex, copilot, grok, antigravity up to date, round 8 (<a href="build-check.txt">build-check.txt</a>) · <code>claude plugin validate .</code> pass (<a href="validate.txt">validate.txt</a>)</p><details class="proof"><summary>plugin-tests.txt <small>64 KB</small></summary><pre>$ claude plugin test plugins/jbit   # re-run 2026-12-24 after round 8 of checks 1-2
+Testing the mod in /home/jonah/src/repos/jbit/plugins/jbit
+roadmap timings (ms): {&quot;plan&quot;:{&quot;ms&quot;:0.4,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;heading&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;headings&quot;:{&quot;ms&quot;:0.6,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;needs&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:214,&quot;ok&quot;:true}}
+project rule timings (ms): {&quot;entries&quot;:{&quot;ms&quot;:0.3,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;blanks&quot;:{&quot;ms&quot;:0.2,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;quotes&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;lines&quot;:{&quot;ms&quot;:5,&quot;budget&quot;:214,&quot;ok&quot;:true},&quot;risky&quot;:{&quot;ms&quot;:0.1,&quot;budget&quot;:214,&quot;ok&quot;:true}}
+
+tests/jbit.test.ts:
+(pass) finds keys on added lines, with file, line and kind [1.34ms]
+(pass) recognizes each common format [0.34ms]
+(pass) ignores removed lines, context and allow-marked lines [0.15ms]
+(pass) flags credential files by name but not .env.example [0.17ms]
+(pass) scans whole new files [0.17ms]
+(pass) ordinary code passes [0.27ms]
+(pass) an unmasked credential header in evidence is flagged at any depth, by kind [0.54ms]
+(pass) a masked, empty or allow-marked header in evidence passes, and the rule stays out of other files [0.56ms]
+(pass) in evidence, a header passes when masking and placeholders leave no credential-like run [0.56ms]
+(pass) in evidence, a header still holding a credential-like value is flagged, in every form [0.43ms]
+(pass) the evidence rule covers any case and archived plans; a rename into an archive adds no lines [0.32ms]
+(pass) the evidence scan stays linear on long lines [134.24ms]
+(pass) format edges: GitLab token kinds, npm, PyPI and SendGrid boundaries [0.76ms]
+(pass) format edges: where a JWT and a bearer token may start [0.29ms]
+(pass) reads a plan with a Now section and a stage checklist [0.63ms]
+(pass) a Fixes section after the stages adds no stages and closes none (jbit:fix) [0.39ms]
+(pass) reads an older plan with bold stage names and no Now section [0.17ms]
+(pass) reads the autopilot mode, and a pause with its reason [0.27ms]
+(pass) finds the stage line when the Mode line sits above it [0.26ms]
+(pass) a Progress line anywhere in `## Now`, whatever it says, changes nothing else the parser reads [9.97ms]
+(pass) a Progress line in markdown dress (bold, italic, a list bullet) is set aside like a plain one [7.67ms]
+(pass) the `## Now` text kept for context holds the Progress line, as a plain line cut to its note [0.36ms]
+(pass) a Progress line reading like a check or a stage is not one, even when it is the only such line [0.29ms]
+(pass) autopilot prompts the next stage once the turn has ended [36.93ms]
+(pass) autopilot compacts first when the context is past 65% [26.52ms]
+(pass) a compaction that is refused still lets the run go on [30.20ms]
+(pass) autopilot stands aside when a turn starts before it acts [26.56ms]
+(pass) a pause stops the prompting and notifies the person once [27.51ms]
+(pass) autopilot gives up after three turns that leave the plan unchanged [32.33ms]
+(pass) without a mode line the plan is left to the person [25.69ms]
+(pass) the guard denies a commit that stages a key, and lets a clean one through [31.94ms]
+(pass) follows cd and -C to the directory each git call acts on [0.36ms]
+(pass) reads what a commit takes beyond the index [0.37ms]
+(pass) a heredoc commit message is not read as commands [0.37ms]
+(pass) reads what git add stages [0.33ms]
+(pass) names outward-facing commands, and leaves local ones alone [0.75ms]
+(pass) a read-only curl or wget GET passes the outward check; a body, upload, method, credentials, config or fed output does not [9.99ms]
+(pass) a pipe feeds the command after it, and only that one [0.37ms]
+(pass) under autopilot, a research read goes through and a send is held with a pointer to WebFetch [27.48ms]
+(pass) sees a stage ticked in the plan part of a diff [0.23ms]
+(pass) matches the plan file whatever its case, as a case-insensitive filesystem does [0.23ms]
+(pass) a commit that names paths is scanned in the working tree [23.95ms]
+(pass) the guard scans the repo the command commits in [29.67ms]
+(pass) &quot;add&quot; in a commit message no longer drags in unstaged files [26.71ms]
+(pass) a commit that adds an unmasked evidence header is denied by kind, never by value [24.29ms]
+(pass) an untracked evidence file added from a subdirectory is judged by its repo path, with a masking hint [25.58ms]
+(pass) a git add on the same line is scanned for what it will stage [23.87ms]
+(pass) a Mode line already in the plan when the session starts does not drive it [26.47ms]
+(pass) autopilot waits while background builders are running [29.61ms]
+(pass) while autopilot drives, outward-facing commands are held for the person [27.77ms]
+(pass) a risky stage is held until the person approves it [31.65ms]
+(pass) the approval rule: an approval word opening the reply, then its end or punctuation, or /jbit:approve [0.40ms]
+(pass) a held stage lets a research note through, as it does the plan; other files, escapes and agents stay held [57.36ms]
+(pass) a research note is docs/research/&lt;topic&gt;.md under the repo root, resolved before it is matched [0.85ms]
+(pass) a status question leaves a held stage held [39.60ms]
+(pass) the user&#39;s &quot;yes&quot; (composer) releases a held stage [30.82ms]
+(pass) the user&#39;s &quot;Go.&quot; (composer) releases a held stage [34.38ms]
+(pass) the user&#39;s &quot;approve&quot; (composer) releases a held stage [32.85ms]
+(pass) the user&#39;s &quot;proceed — build it&quot; (bridge) releases a held stage [35.21ms]
+(pass) the user&#39;s &quot;yes, use the session cookie&quot; (sdk) releases a held stage [34.14ms]
+(pass) the user&#39;s &quot;/jbit:approve&quot; (composer) releases a held stage [32.89ms]
+(pass) the user&#39;s &quot;APPROVED.&quot; (composer) releases a held stage [33.61ms]
+(pass) the user&#39;s &quot;Build it!&quot; (composer) releases a held stage [31.30ms]
+(pass) a paused risky stage is not pre-cleared by a non-approval message, and is by an approval [35.42ms]
+(pass) only the user&#39;s own prompt releases a hold: not a plugin&#39;s prompt, the jbit:approve skill, a file or an agent&#39;s report [38.55ms]
+(pass) a paused risky stage stays held while autopilot is armed: no edits outside the plan, no agents, until approval [47.79ms]
+(pass) a pause that holds nothing adds no release reply to its notice [28.62ms]
+(pass) an unarmed session with a paused risky plan is not held [26.14ms]
+(pass) an approval clears a risky stage in an unarmed session too, so arming through jbit:autopilot then builds it [27.87ms]
+(pass) without an approval, arming an unarmed risky stage through jbit:autopilot holds it [29.37ms]
+(pass) the held notice, the deny and the working rules each give the exact reply that releases the stage [31.12ms]
+(pass) closing a stage whose checks were never ticked is refused [29.37ms]
+(pass) a Fix: commit that also ticks a stage is gated like any stage close (jbit:fix) [25.16ms]
+(pass) a new Goal starts the per-stage records afresh [26.62ms]
+(pass) the status band is redrawn when a turn ends, so a stage closed mid-turn shows at once [22.25ms]
+(pass) the report sits beside the plan, under docs/ for a plan at the root [0.22ms]
+(pass) counts the first table&#39;s rows past header and separator, an escaped pipe splitting nothing [0.24ms]
+(pass) counts rows in a CRLF report and in a table without leading pipes [0.18ms]
+(pass) closing a stage with no evidence report is refused, naming the path and jbit:verify [34.75ms]
+(pass) a report in the working tree with a row per check lets the stage close [27.39ms]
+(pass) a report added in the same commit counts [32.31ms]
+(pass) a report a git add on the same line takes counts [27.67ms]
+(pass) a report with fewer rows than the stage has checks is refused [28.44ms]
+(pass) a report linking a screenshot that is not in the working tree is refused, naming the file [27.65ms]
+(pass) a missing screenshot is refused when the report comes in the same commit [29.45ms]
+(pass) a report whose linked screenshots all exist lets the stage close [26.93ms]
+(pass) links to other file types and to URLs are not checked [28.56ms]
+(pass) an image link into another stage folder is refused as outside the stage folder [24.19ms]
+(pass) an absolute image link is refused as outside the stage folder [27.46ms]
+(pass) a link that climbs out and back into the stage folder is the same file [24.40ms]
+(pass) a screenshot in a subfolder of the stage folder that exists lets the stage close [26.40ms]
+(pass) an upper-case image extension is checked too [23.72ms]
+(pass) an image link with a fragment or query checks the file it names [31.75ms]
+(pass) a missing screenshot is named without its fragment, and a URL-encoded name is decoded [29.03ms]
+(pass) a Windows absolute image link is refused as outside the stage folder, not skipped as a URL scheme [27.59ms]
+(pass) image links inside inline code or a fenced code block are not checked [26.88ms]
+(pass) a code fence does not hide image links after it closes [24.82ms]
+(pass) reference-style definitions and HTML img tags are checked [25.19ms]
+(pass) an inline link whose target has spaces or balanced brackets is checked [26.76ms]
+(pass) text and URL links before the screenshots do not push them past the link cap [29.51ms]
+(pass) an exists check on a screenshot that throws synchronously counts as missing [0.34ms]
+(pass) the fail-first marker is read from the proof, outside code spans [0.52ms]
+(pass) a check cell with a long whitespace run is judged fast [33.23ms]
+(pass) a check the plan marks fail-first whose report row drops the marker is refused, naming the counts [26.07ms]
+(pass) a plan check that only quotes `fail-first` in code asks for no marked row [32.80ms]
+(pass) a check the plan marks fail-first passes when its row carries the marker and a red file [29.08ms]
+(pass) one red file backs one fail-first row: a second row linking only it is refused [25.43ms]
+(pass) a second fail-first row linking a credited red file and its own passes [26.59ms]
+(pass) a red file passes only when its last non-empty line is a non-zero exit [0.45ms]
+(pass) a fail-first row linking no red file is refused, naming the check and how to fix it [24.63ms]
+(pass) a fail-first row linking a red file that is not there is refused as missing [22.68ms]
+(pass) a red file that cannot be read counts as missing [24.72ms]
+(pass) a red file is refused when its last line is exit 0 [26.42ms]
+(pass) a red file is refused when it has no exit line [26.23ms]
+(pass) a red file is refused when its exit is only mid-file [28.55ms]
+(pass) a red file is refused when an exit 0 follows the non-zero one [25.49ms]
+(pass) a red file ending in a non-zero exit lets the stage close [28.29ms]
+(pass) a red file in a subfolder, with trailing blank lines after its exit, lets the stage close [27.65ms]
+(pass) a red file the commit adds counts [28.98ms]
+(pass) a red file the commit adds is judged by its last line too [26.14ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-1/red-link-opens.txt [29.97ms]
+(pass) a red file linked outside the stage folder does not count: ../../red-link-opens.txt [27.24ms]
+(pass) a red file linked outside the stage folder does not count: /repo/docs/evidence/stage-2/red-link-opens.txt [27.74ms]
+(pass) a red file linked outside the stage folder does not count: C:\red-link-opens.txt [27.30ms]
+(pass) a red file linked outside the stage folder does not count: ../stage-2-old/red-link-opens.txt [30.62ms]
+(pass) a red file linked outside the stage folder does not count: ../../../../red-link-opens.txt [26.09ms]
+(pass) a link that climbs out and back into the stage folder names the same red file [29.73ms]
+(pass) URLs and files not named red-*.txt are not red files [26.51ms]
+(pass) a red link inside a code span does not count [29.20ms]
+(pass) a red link elsewhere in the report, outside the row, does not count for it [27.59ms]
+(pass) rows without the fail-first marker are judged as before, even quoting `fail-first` [25.22ms]
+(pass) a plain row with a missing screenshot is still refused by the image check, not the fail-first one [24.99ms]
+(pass) each unproven fail-first row is named with its own problem, and a good one is not [27.34ms]
+(pass) one good red link among several lets the row pass [30.19ms]
+(pass) unprovenFailFirst counts a read that throws as missing, and reads each red file once [0.45ms]
+(pass) re-run rows from earlier stages, past the row per check, still let the stage close [33.07ms]
+(pass) a re-run row does not stand in for a missing check row [27.38ms]
+(pass) a row with an escaped pipe counts once against the checks [28.51ms]
+(pass) with no checks known for the stage, a report with one row is enough [26.03ms]
+(pass) a secret in the commit is named before missing evidence [23.31ms]
+(pass) a commit that closes no stage needs no report [25.01ms]
+(pass) in a repo with no plan, a diff that looks like a stage closing needs no report [23.32ms]
+(pass) a guard that cannot read the repo still steps aside [26.28ms]
+(pass) a report that cannot be read counts as missing, not as a pass [28.11ms]
+(pass) every commit on a line is scanned for secrets before any stage gate runs [28.37ms]
+(pass) a tagged check is read like an untagged one, its tag kept in its text [0.30ms]
+(pass) a tag naming a risky area does not make the stage risky; only the risk line does [0.18ms]
+(pass) a tagged check with a leading number is still read as that stage, as an untagged one is [0.22ms]
+(pass) tagged report rows count toward the check rows, and a tagged re-run row still does not [0.17ms]
+(pass) a stage with tagged checks closes on a tagged report with a row per check [29.93ms]
+(pass) a tagged re-run row does not stand in for a missing tagged check row [26.86ms]
+(pass) an unticked tagged check is named, tag and all, when the stage closes [29.43ms]
+(pass) in a fresh session past the stage, the committed plan gives the count of checks the report must cover [26.27ms]
+(pass) in a fresh session past the stage, an unticked check in the committed plan is refused [26.83ms]
+(pass) when HEAD has no plan or its Now is another stage, one row is enough [30.67ms]
+(pass) a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once [31.77ms]
+(pass) a commit that closes nothing, one the gate refuses, and one without autopilot send no notice [32.51ms]
+(pass) a stage closed by the user stepping through, with no autopilot, sends no notice [26.94ms]
+(pass) the last stage closing sends &quot;All 3 stages done.&quot; once, even with the Mode line gone and the turn ending after [23.85ms]
+(pass) the end of the turn still says all stages are done when no commit told it [25.33ms]
+(pass) a new Goal tells its stages afresh: stage 1 of the next plan notifies after stage 1 of the last one did [27.76ms]
+(pass) a main-session commit that closes a stage with one left carries the progress-note reminder, once [31.62ms]
+(pass) the reminder keeps the result and the context the tool already had [29.57ms]
+(pass) the last stage closing carries no reminder: the final report covers it [27.91ms]
+(pass) a subagent&#39;s stage-closing commit gets the notice but no reminder [31.00ms]
+(pass) an unarmed session closing a stage gets no reminder [25.67ms]
+(pass) a denied stage-closing commit gets no reminder, and the one that lands later still does [31.28ms]
+(pass) a line that ticks the plan and commits, invisible to the pre-run diff, passing the gates at its commit, still gets the reminder and the notice [29.73ms]
+(pass) a tick-and-commit line whose commit failed, HEAD unchanged, adds nothing [28.48ms]
+(pass) a stage closed both before and after the run is told once, with one reminder [27.36ms]
+(pass) a repo with no HEAD before the line, a plan missing at the old HEAD, or git failing after adds nothing [31.04ms]
+(pass) names the plan outside git: as an argument, a redirection, a path from elsewhere, or inside a word; readers and git do not count [2.88ms]
+(pass) under autopilot, a line that writes the plan and commits is refused before it runs, naming the plan [35.15ms]
+(pass) under autopilot, a line that only commits, only edits the plan, stages it with git, or edits it after the commit still runs [41.02ms]
+(pass) without autopilot driving, a line that writes the plan and commits runs [28.21ms]
+(pass) changes the evidence: removing, moving, writing into it or a script naming it; git add, readers and mkdir do not count [1.22ms]
+(pass) changes the evidence, conservatively: whole-tree git resets, parents, globs, braces, variables, piped targets and every redirect [3.99ms]
+(pass) a line that changes the evidence and commits is refused before it runs, with or without autopilot [40.59ms]
+(pass) under autopilot, a line that changes the evidence and commits is refused too [29.88ms]
+(pass) staging the evidence with the commit, changing it in a separate command, or after the commit, still runs [33.76ms]
+(pass) a close found after the run whose commit lacks the evidence report is not told, gets no reminder, and is flagged to reopen [34.01ms]
+(pass) a close found after the run whose report is short of rows for its checks is flagged to reopen [31.17ms]
+(pass) a close found after the run whose fail-first row links no red file is flagged to reopen, and passes once one is there [28.71ms]
+(pass) a close found after the run whose fail-first row links a red file ending in a non-zero exit passes [27.26ms]
+(pass) a close found after the run whose red file is only in its commit passes, read from that commit [27.73ms]
+(pass) a close found after the run whose red file ends `exit 0` in its commit is flagged to reopen, naming the check [25.25ms]
+(pass) a close found after the run whose plan marks a check fail-first and whose report row drops the marker is flagged to reopen [25.40ms]
+(pass) a close found after the run with checks unticked in its commit is not told and is flagged to reopen; a later good close still is told [29.52ms]
+(pass) a subagent&#39;s close found after the run with unticked checks is flagged to reopen too, with no notice [31.48ms]
+(pass) an amend that adds the missing report to a flagged close is checked again: passing, it is told and reminded [30.97ms]
+(pass) a real close shape found after the run, its commit moving `## Now` to the next stage, is checked against what the session saw [32.08ms]
+(pass) a real close shape found after the run, with stage 2 check the session saw open, is flagged to reopen [30.08ms]
+(pass) a failing close of the last stage that drops the Mode line is never told &quot;All 3 stages done.&quot;, and says to put the Mode line back [30.97ms]
+(pass) reads the stage list: number, the name before the dash, and whether it is ticked [0.26ms]</pre><p class="trunc">… truncated after 200 lines (file is 64 KB)</p></details><details class="proof"><summary>checks-tests.txt <small>66 KB</small></summary><pre>$ node --test plugins/jbit/tests/*.check.mjs   # re-run 2026-12-24 after round 8 of checks 1-2
+TAP version 13
+# Subtest: lookup: the project&#39;s playwright-core comes before the cache
+ok 1 - lookup: the project&#39;s playwright-core comes before the cache
+  ---
+  duration_ms: 39.515616
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+ok 2 - core only: an app with only playwright imports the playwright-core hoisted to the workspace root (npm-style)
+  ---
+  duration_ms: 47.47562
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+ok 3 - core only: a project with only playwright, its playwright-core nested beside it, reports it via playwright
+  ---
+  duration_ms: 22.777009
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: with none in the project, a complete cache install is used, with its own browsers path
+ok 4 - lookup: with none in the project, a complete cache install is used, with its own browsers path
+  ---
+  duration_ms: 20.692009
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a cache without the headless shell is not used
+ok 5 - lookup: a cache without the headless shell is not used
+  ---
+  duration_ms: 20.051709
+  type: &#39;test&#39;
+  ...
+# Subtest: cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+ok 6 - cache location: JBIT_CAPTURE_CACHE, else XDG_CACHE_HOME or the platform cache folder
+  ---
+  duration_ms: 0.3369
+  type: &#39;test&#39;
+  ...
+# Subtest: no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+ok 7 - no Playwright anywhere: exits 3, says what install would download and that it needs a yes, downloads nothing
+  ---
+  duration_ms: 40.284317
+  type: &#39;test&#39;
+  ...
+# Subtest: install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+ok 8 - install: npm into &lt;cache&gt;/lib with the pinned version, then the shell-only Chromium into &lt;cache&gt;/browsers
+  ---
+  duration_ms: 68.848228
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries: the install-deps command is printed for the user, not run
+ok 9 - missing system libraries: the install-deps command is printed for the user, not run
+  ---
+  duration_ms: 22.13741
+  type: &#39;test&#39;
+  ...
+# Subtest: missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+ok 10 - missing system libraries with a cache: the cache&#39;s own cli, single-quoted, never the project&#39;s
+  ---
+  duration_ms: 21.465809
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+ok 11 - lookup: only the project&#39;s own node_modules counts, not a parent folder&#39;s or NODE_PATH
+  ---
+  duration_ms: 19.623513
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: @playwright/test alone, without playwright-core beside it, is not used
+ok 12 - lookup: @playwright/test alone, without playwright-core beside it, is not used
+  ---
+  duration_ms: 23.278614
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+ok 13 - lookup: a pnpm-style symlinked package under the project&#39;s node_modules counts
+  ---
+  duration_ms: 23.143315
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+ok 14 - lookup: pnpm workspace, the app&#39;s link into &lt;root&gt;/node_modules/.pnpm counts, reported by its real path
+  ---
+  duration_ms: 19.813513
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+ok 15 - lookup: npm/Yarn workspace (an array), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 21.033613
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+ok 16 - lookup: npm/Yarn workspace ({ packages: [...] }), Playwright only in &lt;root&gt;/node_modules counts
+  ---
+  duration_ms: 25.222417
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a .git file counts as the git top level, the same as a .git folder
+ok 17 - lookup: a .git file counts as the git top level, the same as a .git folder
+  ---
+  duration_ms: 38.332324
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a parent folder with no workspace marker does not count
+ok 18 - lookup: a parent folder with no workspace marker does not count
+  ---
+  duration_ms: 135.535887
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: lerna.json and nx.json are not workspace markers
+ok 19 - lookup: lerna.json and nx.json are not workspace markers
+  ---
+  duration_ms: 18.147411
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a workspace marker above the git top level does not count
+ok 20 - lookup: a workspace marker above the git top level does not count
+  ---
+  duration_ms: 18.531211
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a link into a store outside both node_modules folders does not count
+ok 21 - lookup: a link into a store outside both node_modules folders does not count
+  ---
+  duration_ms: 20.505213
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+ok 22 - lookup: in a workspace, NODE_PATH does not count, even pointing inside the root&#39;s node_modules
+  ---
+  duration_ms: 40.148625
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a pnpm-workspace.yaml folder is not a marker
+ok 23 - lookup: a pnpm-workspace.yaml folder is not a marker
+  ---
+  duration_ms: 18.302312
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: markers count only when the current user owns them
+ok 24 - lookup: markers count only when the current user owns them
+  ---
+  duration_ms: 3.611902
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a node_modules that is itself a link does not count (project or workspace root)
+ok 25 - lookup: a node_modules that is itself a link does not count (project or workspace root)
+  ---
+  duration_ms: 39.404425
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a sibling folder sharing the node_modules prefix does not count
+ok 26 - lookup: a sibling folder sharing the node_modules prefix does not count
+  ---
+  duration_ms: 18.973812
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a package whose main points outside it does not count
+ok 27 - lookup: a package whose main points outside it does not count
+  ---
+  duration_ms: 19.637112
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: a project reached through a link from outside the repo still finds the workspace
+ok 28 - lookup: a project reached through a link from outside the repo still finds the workspace
+  ---
+  duration_ms: 19.070212
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the project can be the workspace root itself
+ok 29 - lookup: the project can be the workspace root itself
+  ---
+  duration_ms: 18.635112
+  type: &#39;test&#39;
+  ...
+# Subtest: lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+ok 30 - lookup: the app&#39;s own Playwright wins over the workspace root&#39;s
+  ---
+  duration_ms: 20.325113
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+ok 31 - core only: pnpm workspace with only @playwright/test in the app imports the playwright-core in &lt;root&gt;/node_modules/.pnpm
+  ---
+  duration_ms: 41.651527
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+ok 32 - core only: playwright-core must resolve into a package of that name, not a stray playwright-core.js
+  ---
+  duration_ms: 20.170613
+  type: &#39;test&#39;
+  ...
+# Subtest: core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+ok 33 - core only: what Playwright loads is held inside the allowed folders (a planted bufferutil never runs)
+  ---
+  duration_ms: 94.00506
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 66 KB)</p></details><details class="proof"><summary>hosts-tests.txt <small>93 KB</small></summary><pre>$ node --test &#39;hosts/**/*.test.mjs&#39;   # re-run 2026-12-24 after round 7 of checks 1-2
+TAP version 13
+# Subtest: every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+ok 1 - every PreToolUse fixture names a tool this adapter maps, with the argument keys it reads
+  ---
+  duration_ms: 3.3531
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool maps each fixture tool call to the Claude call the core judges
+ok 2 - mapTool maps each fixture tool call to the Claude call the core judges
+  ---
+  duration_ms: 2.2492
+  type: &#39;test&#39;
+  ...
+# Subtest: mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+ok 3 - mapTool: unreadable input never means allow, and unknown tools carrying a path or command are denied
+  ---
+  duration_ms: 0.6252
+  type: &#39;test&#39;
+  ...
+# Subtest: every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+ok 4 - every tool in agy&#39;s live list is mapped, read-only or explicitly allowed; any other tool is denied
+  ---
+  duration_ms: 0.3991
+  type: &#39;test&#39;
+  ...
+# Subtest: update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+ok 5 - update_steps, met live and over-blocked in stage 2, is allowed with its live arguments (stage 3)
+  ---
+  duration_ms: 0.1674
+  type: &#39;test&#39;
+  ...
+# Subtest: sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+ok 6 - sed_file and notebook_edit are each an Edit of their target, so the path guards apply; an unreadable target is denied
+  ---
+  duration_ms: 284.63642
+  type: &#39;test&#39;
+  ...
+# Subtest: run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+ok 7 - run_command: a Cwd inside the config, the plugin data or any .gemini folder is denied, and so is an unreadable one
+  ---
+  duration_ms: 47.092803
+  type: &#39;test&#39;
+  ...
+# Subtest: multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+ok 8 - multi_replace_file_content: each chunk is an Edit of its own; an unreadable chunk list or content is denied
+  ---
+  duration_ms: 301.299921
+  type: &#39;test&#39;
+  ...
+# Subtest: protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+ok 9 - protectedPath and writesProtected: ~/.gemini/config, settings.json and plugin data are guarded; the rest of antigravity-cli is not
+  ---
+  duration_ms: 5.6775
+  type: &#39;test&#39;
+  ...
+# Subtest: agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+ok 10 - agy subcommands that rewrite its config are denied; list, validate and a nested prompt are not
+  ---
+  duration_ms: 0.4683
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+ok 11 - PreToolUse: writes to ~/.gemini/config, settings.json and the state dir are denied through every edit tool and the shell, with or without a plan
+  ---
+  duration_ms: 947.849665
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+ok 12 - capture: the installed capture script runs from the plugin folder under ~/.gemini/config; every bypass keeps the refusal
+  ---
+  duration_ms: 141.40761
+  type: &#39;test&#39;
+  ...
+# Subtest: capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+ok 13 - capture in a compound command: allowed beside other commands; a real write into ~/.gemini/config in the same list stays denied (stage 3 e2e/03)
+  ---
+  duration_ms: 858.484959
+  type: &#39;test&#39;
+  ...
+# Subtest: report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+ok 14 - report: the installed report script runs from the plugin folder for both subcommands, alone or in a list; every bypass keeps the refusal
+  ---
+  duration_ms: 1756.629768
+  type: &#39;test&#39;
+  ...
+# Subtest: the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+ok 15 - the guard reads a path in lexical normal form: `/./`, `//`, `..` and a trailing `/.` still name the config (stage 3 review, fix-now 1)
+  ---
+  duration_ms: 835.84111
+  type: &#39;test&#39;
+  ...
+# Subtest: capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+ok 16 - capture: only `node` or a Node where Node is installed runs it; a file named node in the project or elsewhere does not (stage 3 review, fix-now 2)
+  ---
+  duration_ms: 1584.499587
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+ok 17 - PreInvocation injects \#\# Now on invocationNum 0 only, in the shape agy reads
+  ---
+  duration_ms: 1294.275779
+  type: &#39;test&#39;
+  ...
+# Subtest: PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+ok 18 - PreInvocation: the approving prompt&#39;s own injected rules no longer say held (`/jbit:approve`, `yes`; stage 3 refusals/11b)
+  ---
+  duration_ms: 1031.985282
+  type: &#39;test&#39;
+  ...
+# Subtest: SessionStart, PostInvocation and PostToolUse answer {}
+ok 19 - SessionStart, PostInvocation and PostToolUse answer {}
+  ---
+  duration_ms: 168.759863
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse on the fixtures: an explicit allow with no plan to gate them
+ok 20 - PreToolUse on the fixtures: an explicit allow with no plan to gate them
+  ---
+  duration_ms: 494.115083
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+ok 21 - PreToolUse: a commit with a secret staged is denied by kind, never by value; a clean one is allowed
+  ---
+  duration_ms: 349.102329
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+ok 22 - PreToolUse: the commit gate (unticked check, missing report, missing screenshot, evidence wiped on the commit line)
+  ---
+  duration_ms: 584.303916
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+ok 23 - PreToolUse: in a held stage, write_file, edit_file and invoke_subagent are denied; the plan and a research note are not
+  ---
+  duration_ms: 902.191
+  type: &#39;test&#39;
+  ...
+# Subtest: PreToolUse: an outward command under autopilot is denied
+ok 24 - PreToolUse: an outward command under autopilot is denied
+  ---
+  duration_ms: 203.373003
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+ok 25 - subagent: its parent is read from its transcript, so the parent&#39;s hold and approval reach its calls
+  ---
+  duration_ms: 675.266811
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: an outward command is denied when the parent drives autopilot, as in the parent
+ok 26 - subagent: an outward command is denied when the parent drives autopilot, as in the parent
+  ---
+  duration_ms: 505.630808
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+ok 27 - subagent: only agy&#39;s own message header names the parent; a forged `sender=` elsewhere is never trusted
+  ---
+  duration_ms: 203.407903
+  type: &#39;test&#39;
+  ...
+# Subtest: subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+ok 28 - subagent: with no parent found, it fails closed under autopilot&#39;s strictest rules
+  ---
+  duration_ms: 552.367809
+  type: &#39;test&#39;
+  ...
+# Subtest: a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+ok 29 - a crash, garbage stdin, a missing tool, no project, no data folder, an unknown event and a mismatched event all deny with a reason
+  ---
+  duration_ms: 631.974311
+  type: &#39;test&#39;
+  ...
+# Subtest: the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+ok 30 - the watchdog denies a PreToolUse that hangs, with exit 0, under the hooks.json timeout
+  ---
+  duration_ms: 314.597205
+  type: &#39;test&#39;
+  ...
+# Subtest: on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+ok 31 - on a Node without TypeScript stripping, a guarded call is denied naming the Node it needs, and the prompt is told
+  ---
+  duration_ms: 78.253001
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+ok 32 - Stop continues under armed autopilot with a reason carrying the plan, and not otherwise
+  ---
+  duration_ms: 507.754009
+  type: &#39;test&#39;
+  ...
+# Subtest: Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+ok 33 - Stop continues at most 8 times per prompt (under agy&#39;s 10); a new prompt resets it, a later call of the same prompt doesn&#39;t
+  ---
+  duration_ms: 1835.21763
+  type: &#39;test&#39;
+  ...</pre><p class="trunc">… truncated after 200 lines (file is 93 KB)</p></details><details class="proof"><summary>docs-check.txt <small>160 B</small></summary><pre>$ node --test plugins/jbit/tests/docs.check.mjs
+1..76
+# tests 76
+# suites 0
+# pass 76
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 129.9894
+exit 0
+</pre></details><details class="proof"><summary>build-check.txt <small>306 B</small></summary><pre>$ node hosts/build.mjs codex --check
+codex: up to date (33 files)
+exit 0
+$ node hosts/build.mjs copilot --check
+copilot: up to date (30 files)
+exit 0
+$ node hosts/build.mjs grok --check
+grok: up to date (33 files)
+exit 0
+$ node hosts/build.mjs antigravity --check
+antigravity: up to date (33 files)
+exit 0
+</pre></details><details class="proof"><summary>validate.txt <small>2 KB</small></summary><pre>$ claude plugin validate .
+Validating marketplace manifest: /home/jonah/src/repos/jbit/.claude-plugin/marketplace.json
+
+Validating hooks: /home/jonah/src/repos/jbit/plugins/jbit/hooks/hooks.json
+
+  ❯ ./register.ts hooks: prompt.compose, session.compact, turn.start, prompt.submit, turn.complete, tool.call{tool=Skill}, tool.call, tool.call{tool=Agent}, tool.call{tool=Agent}, tool.call{tool=Bash}
+  ❯ ./register.ts gating hook with .catch: session.compact
+  ❯ ./register.ts gating hook with .catch: prompt.submit
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Skill}
+  ❯ ./register.ts gating hook with .catch: tool.call
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Agent}
+  ❯ ./register.ts gating hook with .catch: tool.call{tool=Bash}
+  ❯ ./register.ts calls: $.agent.list (via backgroundBusy), $.clock.after, $.clock.now (via clockNow), $.fs.exists, $.fs.read (via carriedPlan, evidenceDenial, landedFailure, loadProjectRules, milestoneDenial, pendingChanges, readPlan, roadmapText), $.fs.stat (via loadProjectRules, roadmapText), $.process.run (via git), $.prompt.submit (via carryOn), $.session.compact (via carryOn), $.session.cwd, $.session.usage (via carryOn), $.settings.read, $.state.get, $.state.set, $.store.delete, $.store.get (via storedMine, userModels), $.store.set, $.ui.notify, $.ui.status, $.ui.toast
+  ❯ ./register.ts state writes: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+  ❯ ./register.ts state reads: jbit.announced, jbit.armed, jbit.checkCounts, jbit.cleared, jbit.failFirstCounts, jbit.firstAgents, jbit.firstChecks, jbit.goal, jbit.mainRoot, jbit.modelsChosen, jbit.modelsDefault, jbit.modelsDefaultConfirmed, jbit.modelsHonoured, jbit.modelsMine, jbit.modelsNamed, jbit.modelsPending, jbit.noPlanSeen, jbit.openChecks, jbit.projectRules, jbit.reopen, jbit.seenChecks, jbit.seenMode, jbit.unattended, jbit.worktreeNotice
+
+✔ Validation passed
+exit 0
+</pre></details>
+<p class="line"><span class="label">Audit:</span> no package manifest at the root and nothing shipped depends on third-party packages (Node built-ins only); no audit applies.</p>
+<p class="line"><span class="label">Cleanup:</span> nothing left (the verifier&#39;s mktemp scratch folder, holding the backups, mutant runner, probe and test temp folder, was removed; no <code>jbit-footprint-*</code> folder in /tmp)</p>
+<p class="line"><span class="label">Notes:</span> </p>
+<ul><li>Equivalent mutants (no input changes any output, so not counted as gaps) are listed with their reason in each green file: check 1&#39;s eight (:207 <code>r.error</code>, :213 <code>r.stderr ?? &#39;&#39;</code>, :223 ×3, :260 <code>r.error</code>, :265 <code>new Set</code>, :288), check 2&#39;s ten (:186, :187 pid, :191, :212, :233, :413 and :438 <code>e.code ?? e.message</code>, :83 fast path, :88 <code>&amp;&amp; i + len &lt;= buf.length</code>, :239 <code>base.endsWith(sep)</code> made false). The builder&#39;s other claimed no-effect guards were tried and are killed, not equivalent.</li><li>Two guard runs hung and left their test&#39;s temp folder (<code>jbit-footprint-*</code>, <code>ff-test-*</code>) behind; the verifier removed both. Not a product leak: a hung test never reaches its <code>after()</code>.</li><li>The macOS (<code>lsof</code>/<code>ps</code>) branches can&#39;t run natively on this Linux machine; the tests drive them with fake <code>lsof</code> and <code>ps</code> on PATH.</li><li>Created <code>docs/evidence/.gitignore</code> (image lines; no screenshots in this stage).</li></ul>
+<h2>History</h2>
+<ul><li>2026-12-24 · checks 1–2 failed: guards :297 <code>top &amp;&amp;</code>, :207, :87 <code>port &gt; 0</code>, :134 (check 1) and :192, :248 (check 2) survived. Fixed: tests added in footprint.check.mjs; re-verify killed all six. Check 2 now passes.</li><li>2026-12-24 · check 1 failed again on re-verify: guards :131, :297 <code>inside(...)</code>, :253 and :324 survive with inputs that change the output. Not fixed yet.</li><li>2026-12-24 · check 1 failed a third time: round 2&#39;s four gaps are killed, but guards not tried before survive with inputs that change the output: :321 <code>data &amp;&amp;</code>, :321 <code>typeof data.project</code>, :323 <code>p &amp;&amp;</code>, :200 <code>out === null</code>. Not fixed yet.</li><li>2026-12-24 · check 1 re-verified a fourth time: round 3&#39;s gaps are killed by the new tests; 99 guards tried, 8 survivors all equivalent, no gap. Check 1 now passes.</li><li>2026-12-24 · after the review fixes, checks 1 and 2 failed re-verify: the new code&#39;s guards leave 5 gaps (check 1: :207, :212, :214, :224, :265) and 6 gaps (check 2: :87 ×5, :239), inputs in the green files. Not fixed yet.</li><li>2026-12-24 · checks 1 and 2 re-verified a sixth time: the builder&#39;s new tests kill all eleven listed gaps, fresh reds exit 1, but a new gap each: check 1 :329 (<code>found.length === 0</code>, hidden by the fake ps), check 2 :443 (the wrong-project error&#39;s escape). Not fixed yet.</li><li>2026-12-24 · round 7: the builder&#39;s tests kill both round-6 gaps (:329, :443 <code>escapeName(before.project)</code>); check 1 passes (16 spot-checked guards, no gap). Check 2 fails on a new gap: :443 <code>escapeName(project)</code>, the second escape on the same line. Not fixed yet.</li><li>2026-12-24 · round 8: checks 1 and 2 re-verified after the <code>escapeName(project)</code> test; that gap is killed and check 1 passes (fresh red, 5 guards killed). Check 2 fails on two new gaps: :214 (git&#39;s stderr escape in failure(), untested) and :185 (repo list cap, untested). Not fixed yet.</li><li>2026-12-24 · round 9: check 2 re-verified after the tests for :214 and the repo cap; both are killed (fresh red at :214, exit 1; 68/68 green), but the first try of the macOS user filters finds a new gap: :326 <code>&#39;-u&#39;, String(uid)</code> in the processes lsof call survives (the fake lsof ignores <code>-u</code>). Not fixed yet.</li><li>2026-12-24 · round 10: check 2 re-verified after the fake lsof honours <code>-u</code> and the macOS other-user test; round 9&#39;s :326 <code>-u</code> gap is killed (fresh red there, exit 1; 69/69 green), but 28 guards not tried before add three gaps: :326 <code>&#39;-a&#39;</code> (the lsof AND of <code>-d cwd</code> and <code>-u</code>; the fake ignores <code>-a</code>) and :57 <code>\p{Co}</code>, <code>\p{Cn}</code> (private-use and unassigned characters untested). Not fixed yet.</li><li>2026-12-24 · round 11: check 2 re-verified after the fake lsof honours <code>-a</code> (with no <code>-a</code> the cwd query also lists the user&#39;s open files) and escapeName asserts for U+E000 and U+0378; round 10&#39;s three gaps are killed, :326 and :276 <code>-u</code> too (5 mutants, each an assertion failure, exit 1, cmp identical; 69/69 green). Check 2 now passes.</li></ul>
+</main>
+</body>
+</html>

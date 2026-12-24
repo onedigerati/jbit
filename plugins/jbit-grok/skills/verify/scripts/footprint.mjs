@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process'
 import { lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir as osTmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { basename, dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -32,20 +32,21 @@ Keep <file> outside the project (a scratch folder); the snap file itself never s
 
 What is compared, for the current user only:
   temp:     top-level entries of the temp folder (os.tmpdir()) owned by you; symlinks there are never followed
-  repo:     untracked (??) and ignored (!!) paths from git status --porcelain --ignored --untracked-files=all,
-            run read-only (GIT_OPTIONAL_LOCKS=0, fsmonitor off)
-  port:     listening TCP ports you own (Linux /proc/net/tcp and tcp6, macOS lsof); elsewhere it prints
-            "ports: not supported here" and goes on
+  repo:     untracked and ignored paths from git ls-files --others (an ignored folder such as node_modules/ is one
+            entry), run read-only: no index refresh, so no filter, fsmonitor or hook the repo configures ever runs
+  port:     listening TCP ports you own (Linux /proc/net/tcp and tcp6, macOS lsof); elsewhere, or when those can't
+            be read or lsof fails, it prints "ports: not supported here" (likewise "processes: …") and goes on
   process:  your processes whose working directory is inside the project (Linux /proc, macOS lsof), keyed by pid
             and start time so a reused pid still counts as new; footprint itself and its parent chain are left out
 
 diff prints one line per new item, sorted: "temp: <name>", "repo: <path>", "port: <number>",
 "process: <pid> <command>", then a summary line. Each list stops at ${CAP} items, then "… and <k> more <kind>".
 Every name is untrusted text: control characters, newlines and other non-printables are escaped (\\x1b, \\n,
-\\u{202e}) and a backslash is written \\\\, so one item is always one line. footprint only reads; it never acts on
+\\u{202e}), a byte that isn't UTF-8 is written \\xff, and a backslash is written \\\\, so one item is always one line. footprint only reads; it never acts on
 what it finds.
 
-Exit codes: 0 nothing new; 1 something new; 2 usage error, or the snap file or project can't be read.`
+Exit codes: 0 nothing new; 1 something new; 2 usage error, the snap file or project can't be read, or git fails in a
+git work tree ("footprint: git failed: <reason>").`
 
 class Exit extends Error {
   constructor(code, message) { super(message); this.code = code }
@@ -65,10 +66,32 @@ export function escapeName(s) {
     else if (ch === '\r') out += '\\r'
     else if (ch === '\t') out += '\\t'
     else if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) out += `\\x${c.toString(16).padStart(2, '0')}`
+    else if (c >= 0xdc80 && c <= 0xdcff) out += `\\x${(c - 0xdc00).toString(16)}` // a raw byte from decodeName
     else if (UNSAFE.test(ch)) out += `\\u{${c.toString(16)}}`
     else out += ch
   }
   return out
+}
+
+const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+/**
+ * A file name's bytes as a string. Valid UTF-8 decodes as is; each byte that isn't becomes the lone surrogate
+ * U+DC00+byte (which valid UTF-8 never yields), so the name stays distinct, survives JSON, and escapeName prints \xNN.
+ */
+export function decodeName(buf) {
+  try { return strictUtf8.decode(buf) } catch {}
+  let s = ''
+  for (let i = 0; i < buf.length;) {
+    const b = buf[i]
+    const len = b < 0x80 ? 1 : b >= 0xc2 && b <= 0xdf ? 2 : b >= 0xe0 && b <= 0xef ? 3 : b >= 0xf0 && b <= 0xf4 ? 4 : 0
+    if (len && i + len <= buf.length) {
+      try { s += strictUtf8.decode(buf.subarray(i, i + len)); i += len; continue } catch {}
+    }
+    s += String.fromCharCode(0xdc00 + b)
+    i++
+  }
+  return s
 }
 
 /** The first n items, then `… and <k> more <kind>` when there were more. */
@@ -82,7 +105,7 @@ export function parseProcNetTcp(text, uid) {
   const ports = new Set()
   for (const line of String(text).split('\n').slice(1)) {
     const f = line.trim().split(/\s+/)
-    if (f.length < 8 || f[3] !== '0A' || Number(f[7]) !== uid) continue
+    if (f[3] !== '0A' || Number(f[7]) !== uid) continue // a short row has no f[7], and NaN is no uid
     const port = parseInt(f[1].split(':').pop(), 16)
     if (Number.isInteger(port) && port > 0) ports.add(port)
   }
@@ -141,7 +164,7 @@ const processKey = p => `${p.pid}@${p.start}`
 
 /** What is in after and not in before, each list sorted; the snap file itself is never new. */
 export function diffSnapshots(before, after) {
-  const was = list => new Set(list ?? [])
+  const was = list => new Set(list) // new Set(undefined or null) is empty
   const temp = was(before.temp)
   const repo = was(before.repo)
   const ports = was(before.ports)
@@ -174,9 +197,32 @@ export function formatDiff(d, { n = CAP, notes = [] } = {}) {
 
 // ---------- reading the system
 
+function spawn(cmd, args, env = {}) {
+  return spawnSync(cmd, args, { cwd: '/', encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
+/** stdout of a command that exited 0, else null. */
 function run(cmd, args, env = {}) {
-  const r = spawnSync(cmd, args, { cwd: '/', encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const r = spawn(cmd, args, env)
   return r.error || r.status !== 0 ? null : r.stdout
+}
+
+/** Why a spawnSync result failed, in one escaped line. */
+function failure(r) {
+  if (r.error) return escapeName(r.error.code ?? r.error.message)
+  const said = String(r.stderr ?? '').split('\n').map(l => l.trim()).find(Boolean)
+  return escapeName(said ?? (r.signal ? `killed by ${r.signal}` : `exit ${r.status}`))
+}
+
+/**
+ * stdout of lsof or ps, which exit 1 with nothing on stderr when nothing matches; null when the command is missing,
+ * killed, or fails any other way, so a failure is never read as an empty list.
+ */
+function listing(cmd, args) {
+  const r = spawn(cmd, args)
+  if (r.error || r.signal) return null
+  if (r.status === 0 || (r.status === 1 && !String(r.stderr).trim())) return r.stdout
+  return null
 }
 
 const read = file => { try { return readFileSync(file, 'utf8') } catch { return null } }
@@ -184,20 +230,39 @@ const read = file => { try { return readFileSync(file, 'utf8') } catch { return 
 /** Top-level entries of dir owned by uid (every entry when uid is unknown); lstat only, so no symlink is followed. */
 export function tempEntries(dir, uid, lstat = lstatSync) {
   let names
-  try { names = readdirSync(dir) } catch (e) { throw new Exit(EXIT.usage, `can't read the temp folder ${dir}: ${e.code ?? e.message}`) }
+  try { names = readdirSync(dir, { encoding: 'buffer' }) } catch (e) { throw new Exit(EXIT.usage, `can't read the temp folder ${escapeName(dir)}: ${escapeName(e.code ?? e.message)}`) }
   const out = []
-  for (const name of names) {
+  const base = resolve(dir)
+  for (const raw of names) {
+    const name = decodeName(raw)
+    // a name that isn't UTF-8 is lstat'ed by its bytes, so it is never lost to a U+FFFD that names no file
+    const path = Buffer.from(name).equals(raw) ? resolve(base, name) : Buffer.concat([Buffer.from(base.endsWith(sep) ? base : base + sep), raw])
     let st
-    try { st = lstat(resolve(dir, name)) } catch { continue } // gone already
+    try { st = lstat(path) } catch { continue } // gone already
     if (uid === undefined || st.uid === uid) out.push(name)
   }
   return out.sort(byString)
 }
 
-/** Untracked and ignored paths under project, or null when it isn't in a git work tree. */
-export function repoPaths(project) {
-  const out = run('git', ['-c', 'core.fsmonitor=false', '-C', project, 'status', '--porcelain', '-z', '--ignored', '--untracked-files=all', '--', '.'], { GIT_OPTIONAL_LOCKS: '0' })
-  return out === null ? null : parsePorcelainZ(out).sort(byString)
+// git ls-files --others only walks the work tree against the index as it is: unlike git status it never refreshes the
+// index, so it never re-hashes a tracked file and never runs a clean filter (or textconv, or a hook). fsmonitor, the
+// one program a read may still start, is switched off; so is the untracked cache, which only the index refresh writes.
+const GIT_READ = ['-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false']
+
+/**
+ * Untracked and ignored paths under project, relative to the top level; an ignored folder is one entry (node_modules/).
+ * null when project isn't in a git work tree; an Exit (2) when git fails in one, so a failure never reads as nothing new.
+ */
+export function repoPaths(project, top = gitTop(project)) {
+  if (!top) return null
+  const list = extra => {
+    const r = spawn('git', [...GIT_READ, '-C', project, 'ls-files', '--full-name', '-z', '--others', '--exclude-standard', ...extra], { GIT_OPTIONAL_LOCKS: '0' })
+    if (r.error || r.status !== 0) throw new Exit(EXIT.usage, `footprint: git failed: ${failure(r)}`)
+    return r.stdout.split('\0').filter(Boolean)
+  }
+  const all = [...list([]), ...list(['--ignored', '--directory'])]
+  // --directory also names an untracked folder holding only ignored files, beside those files: keep the files
+  return [...new Set(all)].filter(p => !(p.endsWith('/') && all.some(q => q !== p && q.startsWith(p)))).sort(byString)
 }
 
 /** Listening ports of uid, or null where this platform isn't supported. */
@@ -208,8 +273,8 @@ export function listeningPorts({ platform, uid, procRoot }) {
     return [...new Set(tables.flatMap(t => parseProcNetTcp(t, uid)))].sort((a, b) => a - b)
   }
   if (platform === 'darwin') {
-    const out = run('lsof', ['-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-u', String(uid), '-Fn'])
-    return out === null ? [] : parseLsofListen(out) // lsof exits 1 when nothing listens
+    const out = listing('lsof', ['-w', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-u', String(uid), '-Fn'])
+    return out === null ? null : parseLsofListen(out) // lsof exits 1 when nothing listens; any other failure is null
   }
   return null
 }
@@ -258,11 +323,12 @@ export function projectProcesses({ platform, uid, procRoot, project, skip }) {
     return out.sort((a, b) => a.pid - b.pid)
   }
   if (platform === 'darwin') {
-    const lsof = run('lsof', ['-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
-    if (lsof === null) return []
+    const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+    if (lsof === null) return null
     const found = parseLsofCwd(lsof).filter(p => !skip.has(p.pid) && inside(p.cwd, project))
     if (found.length === 0) return []
-    const ps = run('ps', ['-o', 'pid=,lstart=,command=', '-p', found.map(p => p.pid).join(',')]) ?? ''
+    const ps = listing('ps', ['-o', 'pid=,lstart=,command=', '-p', found.map(p => p.pid).join(',')]) // exit 1: all gone
+    if (ps === null) return null
     const out = []
     for (const line of ps.split('\n')) {
       const f = line.trim().split(/\s+/)
@@ -303,7 +369,7 @@ export function snapshot({ project, snapFile, uid = process.getuid?.(), tmpdir =
     platform,
     self,
     temp: tempEntries(tmpdir, uid, lstat),
-    repo: top ? repoPaths(project) ?? [] : [],
+    repo: top ? repoPaths(project, top) : [],
     gitRepo: Boolean(top),
     ports: listeningPorts({ platform, uid, procRoot }),
     processes: projectProcesses({ platform, uid, procRoot, project, skip }),
@@ -317,11 +383,11 @@ const isStringList = v => Array.isArray(v) && v.every(x => typeof x === 'string'
 /** A snapshot read back from disk, checked for shape. */
 export function readSnap(file) {
   let data
-  try { data = JSON.parse(readFileSync(file, 'utf8')) } catch (e) { throw new Exit(EXIT.usage, `can't read the snap file ${file}: ${e.code ?? e.message}`) }
+  try { data = JSON.parse(readFileSync(file, 'utf8')) } catch (e) { throw new Exit(EXIT.usage, `can't read the snap file ${escapeName(file)}: ${escapeName(e.code ?? e.message)}`) }
   const ok = data && data.version === 1 && typeof data.project === 'string' && isStringList(data.temp) && isStringList(data.repo)
     && (data.ports === null || (Array.isArray(data.ports) && data.ports.every(Number.isInteger)))
     && (data.processes === null || (Array.isArray(data.processes) && data.processes.every(p => p && Number.isInteger(p.pid) && typeof p.command === 'string')))
-  if (!ok) throw new Exit(EXIT.usage, `${file} isn't a footprint snap file`)
+  if (!ok) throw new Exit(EXIT.usage, `${escapeName(file)} isn't a footprint snap file`)
   return data
 }
 
@@ -335,7 +401,7 @@ function parseArgs(argv) {
       if (i + 1 >= argv.length) throw new Exit(EXIT.usage, '--project needs a value')
       opts.project = argv[++i]
     } else if (a === '--help' || a === '-h') opts.help = true
-    else if (a.startsWith('-')) throw new Exit(EXIT.usage, `unknown option ${a} (see --help)`)
+    else if (a.startsWith('-')) throw new Exit(EXIT.usage, `unknown option ${escapeName(a)} (see --help)`)
     else opts._.push(a)
   }
   return opts
@@ -344,11 +410,11 @@ function parseArgs(argv) {
 function projectDir(opt, cwd) {
   if (opt !== undefined) {
     const dir = resolve(cwd, opt)
-    try { if (!lstatSync(realpathSync(dir)).isDirectory()) throw new Error('not a folder') } catch (e) { throw new Exit(EXIT.usage, `can't read the project ${dir}: ${e.code ?? e.message}`) }
+    try { if (!lstatSync(realpathSync(dir)).isDirectory()) throw new Error('not a folder') } catch (e) { throw new Exit(EXIT.usage, `can't read the project ${escapeName(dir)}: ${escapeName(e.code ?? e.message)}`) }
     return realpathSync(dir)
   }
   const top = gitTop(cwd)
-  if (!top) throw new Exit(EXIT.usage, `${cwd} isn't in a git work tree: pass --project <dir>`)
+  if (!top) throw new Exit(EXIT.usage, `${escapeName(cwd)} isn't in a git work tree: pass --project <dir>`)
   return realOr(top)
 }
 
@@ -362,14 +428,14 @@ export function main(argv, io = {}) {
     const opts = parseArgs(argv)
     if (opts.help) { out(HELP); return EXIT.ok }
     const [cmd, file, ...extra] = opts._
-    if (!['snap', 'diff'].includes(cmd)) throw new Exit(EXIT.usage, cmd ? `unknown command ${cmd} (see --help)` : 'say snap or diff (see --help)')
+    if (!['snap', 'diff'].includes(cmd)) throw new Exit(EXIT.usage, cmd ? `unknown command ${escapeName(cmd)} (see --help)` : 'say snap or diff (see --help)')
     if (!file) throw new Exit(EXIT.usage, `${cmd} needs a snap file (see --help)`)
-    if (extra.length) throw new Exit(EXIT.usage, `unexpected ${extra.join(' ')} (see --help)`)
-    const snapFile = isAbsolute(file) ? file : resolve(cwd, file)
+    if (extra.length) throw new Exit(EXIT.usage, `unexpected ${extra.map(escapeName).join(' ')} (see --help)`)
+    const snapFile = resolve(cwd, file)
     const project = projectDir(opts.project, cwd)
     if (cmd === 'snap') {
       const snap = snapshot({ ...system, project, snapFile, skipChain: false })
-      try { writeFileSync(snapFile, JSON.stringify(snap) + '\n') } catch (e) { throw new Exit(EXIT.usage, `can't write the snap file ${snapFile}: ${e.code ?? e.message}`) }
+      try { writeFileSync(snapFile, JSON.stringify(snap) + '\n') } catch (e) { throw new Exit(EXIT.usage, `can't write the snap file ${escapeName(snapFile)}: ${escapeName(e.code ?? e.message)}`) }
       out(`footprint: snap saved (temp ${snap.temp.length}, repo ${snap.repo.length}, ports ${snap.ports?.length ?? 'not supported'}, processes ${snap.processes?.length ?? 'not supported'})`)
       return EXIT.ok
     }

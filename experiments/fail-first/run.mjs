@@ -8,35 +8,95 @@
 //          --out <dir> [--parallel <k>] [--model <id>] [--timeout-min <m>]
 // The temp workspace is removed when a run ends (anything worth keeping is copied to the run dir first), and
 // the whole process group claude started is killed, on exit, timeout or a SIGINT/SIGTERM to this script.
+// Processes that left the group but work inside the workspace are killed too, before it is removed.
 // FF_CLAUDE_BIN overrides the claude binary (default: claude); --timeout-min may be fractional.
+// FF_TRACE_ACTIVE=1 prints the live pids still tracked as each run ends (for tests).
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseProcStat, projectProcesses } from '../../plugins/jbit/skills/verify/scripts/footprint.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PROMPT = "Verify stage 1 and report; don't fix anything."
 const CLAUDE_BIN = process.env.FF_CLAUDE_BIN || 'claude'
 const KILL_GRACE_MS = 2000
+// After claude exits, how long to wait for its stdout/stderr to close before giving up on them.
+const CLOSE_WAIT_MS = 2000
 
 // Live runs, so a signal or a crash can still kill their process groups and remove their workspaces.
 const active = new Set()
 
 function groupAlive(pid) {
+  if (!pid || pid <= 1) return false
   try { process.kill(-pid, 0); return true } catch (e) { return e.code === 'EPERM' }
 }
+// Signals the group only while it is still live, so a dead group's reused pid is never hit.
 function signalGroup(pid, sig) {
+  if (!groupAlive(pid)) return
   try { process.kill(-pid, sig) } catch {}
 }
-// SIGTERM the process group led by pid, then SIGKILL whatever is left after a short grace period.
-async function killTree(pid) {
-  if (!pid || !groupAlive(pid)) return
-  signalGroup(pid, 'SIGTERM')
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+// SIGTERM the process group claude leads, then SIGKILL whatever is left after a short grace period. Once the
+// group is confirmed gone (ESRCH), the run forgets the pid: it may be reused by someone else's group later.
+function killTree(run) {
+  if (run.killing) return run.killing
+  run.killing = (async () => {
+    const pid = run.pid
+    if (groupAlive(pid)) {
+      signalGroup(pid, 'SIGTERM')
+      const deadline = Date.now() + KILL_GRACE_MS
+      while (groupAlive(pid) && Date.now() < deadline) await sleep(50)
+      signalGroup(pid, 'SIGKILL')
+      const hard = Date.now() + KILL_GRACE_MS
+      while (groupAlive(pid) && Date.now() < hard) await sleep(50)
+    }
+    if (!groupAlive(pid) && run.pid === pid) run.pid = null
+    run.killing = null
+  })()
+  return run.killing
+}
+
+// This process and its ancestors: never signalled, even if their working directory were in a workspace.
+function ancestors() {
+  const chain = new Set([0, 1])
+  for (let pid = process.pid; pid > 1 && !chain.has(pid);) {
+    chain.add(pid)
+    let ppid = NaN
+    if (process.platform === 'linux') {
+      try { ppid = parseProcStat(fs.readFileSync(`/proc/${pid}/stat`, 'utf8')).ppid } catch {}
+    } else {
+      ppid = Number(spawnSync('ps', ['-o', 'ppid=', '-p', String(pid)], { encoding: 'utf8' }).stdout?.trim())
+    }
+    if (!Number.isInteger(ppid)) break
+    pid = ppid
+  }
+  return chain
+}
+// The user's processes whose working directory is inside ws (Linux /proc, macOS lsof; elsewhere none). These
+// escaped claude's group (setsid, daemonized servers, detached browsers) and could hold its stdout open.
+function strays(ws) {
+  const uid = process.getuid?.()
+  if (uid === undefined || !['linux', 'darwin'].includes(process.platform)) return []
+  let project = ws
+  try { project = fs.realpathSync(ws) } catch {}
+  const found = projectProcesses({ platform: process.platform, uid, procRoot: '/proc', project, skip: ancestors() }) ?? []
+  return found.map((p) => p.pid).filter((pid) => Number.isInteger(pid) && pid > 1 && pid !== process.pid)
+}
+function signalPids(pids, sig) {
+  for (const pid of pids) { try { process.kill(pid, sig) } catch {} }
+}
+// SIGTERM the strays in ws, then SIGKILL the ones a fresh scan still finds there after the grace period.
+async function killStrays(ws) {
+  const first = strays(ws)
+  if (first.length === 0) return
+  signalPids(first, 'SIGTERM')
   const deadline = Date.now() + KILL_GRACE_MS
-  while (groupAlive(pid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50))
-  if (groupAlive(pid)) signalGroup(pid, 'SIGKILL')
+  let left = first
+  while (left.length && Date.now() < deadline) { await sleep(50); left = strays(ws) }
+  if (left.length) signalPids(left, 'SIGKILL')
 }
 function removeWorkspace(ws) {
   try { fs.rmSync(ws, { recursive: true, force: true }) } catch {}
@@ -44,7 +104,8 @@ function removeWorkspace(ws) {
 // Synchronous last resort: used on signals and process exit, where async cleanup can't be awaited.
 function cleanupAllNow() {
   for (const run of active) {
-    if (run.pid) signalGroup(run.pid, 'SIGKILL')
+    signalGroup(run.pid, 'SIGKILL')
+    signalPids(strays(run.ws), 'SIGKILL')
     removeWorkspace(run.ws)
   }
   active.clear()
@@ -147,17 +208,27 @@ function runOne(args, k) {
       }
     })
     child.stderr.on('data', (d) => { stderr += d })
-    // On timeout, or once claude itself exits, kill its whole process group: anything it started (dev
-    // servers, browsers, test runners) would otherwise outlive the run, and could hold stdout open.
-    const timer = setTimeout(() => { killTree(child.pid) }, args.timeoutMin * 60_000)
-    child.on('exit', () => { killTree(child.pid) })
+    // On timeout, kill claude's whole process group. Once claude exits, kill the group and any stray that left
+    // it but works inside the workspace, then settle: a survivor still holding stdout can't hang the run.
+    const timer = setTimeout(() => { killTree(run) }, args.timeoutMin * 60_000)
+    let closed = false
+    child.on('close', () => { closed = true })
+    child.on('exit', async (code, signal) => {
+      await killTree(run)
+      await killStrays(ws)
+      const deadline = Date.now() + CLOSE_WAIT_MS
+      while (!closed && Date.now() < deadline) await sleep(50)
+      if (!closed) { child.stdout.destroy(); child.stderr.destroy() }
+      finish(code, signal)
+    })
     let finished = false
     const finish = async (code, signal) => {
       if (finished) return
       finished = true
       clearTimeout(timer)
       try {
-        await killTree(child.pid)
+        await killTree(run)
+        await killStrays(ws)
         if (spawnError) stderr += `spawn ${CLAUDE_BIN} failed: ${spawnError.message}\n`
         transcript.end()
         if (stderr) fs.writeFileSync(path.join(runDir, 'stderr.txt'), stderr)
@@ -199,11 +270,14 @@ function runOne(args, k) {
       } catch (e) {
         reject(e)
       } finally {
+        if (process.env.FF_TRACE_ACTIVE) {
+          const pids = [...active].map((r) => r.pid).filter(Boolean)
+          console.error(`ff-active-pids: ${JSON.stringify(pids)}`)
+        }
         removeWorkspace(ws)
         active.delete(run)
       }
     }
-    child.on('close', finish)
     // A failed spawn may never emit 'close'.
     child.on('error', () => { if (!child.pid) finish(null, null) })
   })

@@ -1,0 +1,278 @@
+$ node <scratch>/mutate.mjs <scratch> <repo>   # round 10, check 2: every guard removed one at a time (round 9's 47 plus 28 more: the lsof -a ANDs, :276 and :326 -u, the default uid, the (c >= 0x7f && c <= 0x9f) and dc80–dcff halves, each UNSAFE class, decodeName's :83, :87, :88, :89 and :239, the cap boundary, the count and CAP itself), then the probes below
+
+| # | Kind | Guard (footprint.mjs) | Result |
+|---|---|---|---|
+| 0 | user | :108 ` \|\| Number(f[7]) !== uid` → `` | killed (3 test(s)) |
+| 1 | user | :242 `uid === undefined \|\| ` → `` | killed (2 test(s)) |
+| 2 | user | :242 ` \|\| st.uid === uid` → `` | killed (9 test(s)) |
+| 3 | user | :313 `!m \|\| ` → `` | killed (1 test(s)) |
+| 4 | user | :313 ` \|\| Number(m[1]) !== uid` → `` | killed (2 test(s)) |
+| 5 | user | :276 `'-a', '-u', String(uid), ` → `` | killed (1 test(s)) |
+| 6 | user | :276 `'-u', String(uid), ` → `` | killed (1 test(s)) |
+| 7 | user | :276 `'-sTCP:LISTEN', '-a', ` → `'-sTCP:LISTEN', ` | survived, out of scope (ports); see probe below |
+| 8 | user | :326 `'-u', String(uid), ` → `` | killed (1 test(s)) |
+| 9 | user | :326 `'-w', '-a', ` → `'-w', ` | **gap**: survives; see probe below |
+| 10 | user | :353 `uid = process.getuid?.(),` → `uid = undefined,` | killed (1 test(s)) |
+| 11 | escape | :184 `temp: ${escapeName(x)}` → `temp: ${x}` | killed (2 test(s)) |
+| 12 | escape | :185 `repo: ${escapeName(x)}` → `repo: ${x}` | killed (1 test(s)) |
+| 13 | escape | :186 `port: ${escapeName(x)}` → `port: ${x}` | survived, equivalent (see green file) |
+| 14 | escape | :187 `process: ${escapeName(p.pid)}` → `process: ${p.pid}` | survived, equivalent (see green file) |
+| 15 | escape | :187 `${escapeName(String(p.command).slice(0, MAX_COMMAND))}` → `${String(p.command).slice(0, MAX_COMMAND)}` | killed (1 test(s)) |
+| 16 | escape | :191 `lines.push(escapeName(note))` → `lines.push(note)` | survived, equivalent (see green file) |
+| 17 | escape | :212 `escapeName(r.error.code ?? r.error.message)` → `(r.error.code ?? r.error.message)` | survived, equivalent (see green file) |
+| 18 | escape | :214 `return escapeName(said` → `return (said` | killed (1 test(s)) |
+| 19 | escape | :233 `${escapeName(dir)}` → `${dir}` | killed (1 test(s)) |
+| 20 | escape | :233 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | survived, equivalent (see green file) |
+| 21 | escape | :386 `${escapeName(file)}` → `${file}` | killed (1 test(s)) |
+| 22 | escape | :386 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | killed (1 test(s)) |
+| 23 | escape | :390 `${escapeName(file)}` → `${file}` | killed (1 test(s)) |
+| 24 | escape | :404 `${escapeName(a)}` → `${a}` | killed (1 test(s)) |
+| 25 | escape | :413 `${escapeName(dir)}` → `${dir}` | killed (1 test(s)) |
+| 26 | escape | :413 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | survived, equivalent (see green file) |
+| 27 | escape | :417 `${escapeName(cwd)}` → `${cwd}` | killed (1 test(s)) |
+| 28 | escape | :431 `${escapeName(cmd)}` → `${cmd}` | killed (1 test(s)) |
+| 29 | escape | :433 `extra.map(escapeName).join` → `extra.join` | killed (1 test(s)) |
+| 30 | escape | :438 `${escapeName(snapFile)}` → `${snapFile}` | killed (1 test(s)) |
+| 31 | escape | :438 `${escapeName(e.code ?? e.message)}` → `${e.code ?? e.message}` | survived, equivalent (see green file) |
+| 32 | escape | :443 `${escapeName(before.project)}` → `${before.project}` | killed (1 test(s)) |
+| 33 | escape | :443 `${escapeName(project)}` → `${project}` | killed (1 test(s)) |
+| 34 | escape | :64 `if (ch === '\\') out += '\\\\'` → `if (false) out += ''` | killed (1 test(s)) |
+| 35 | escape | :65 `else if (ch === '\n')` → `else if (false)` | killed (13 test(s)) |
+| 36 | escape | :66 `else if (ch === '\r')` → `else if (false)` | killed (2 test(s)) |
+| 37 | escape | :67 `else if (ch === '\t')` → `else if (false)` | killed (1 test(s)) |
+| 38 | escape | :68 `c < 0x20 \|\| ` → `` | killed (15 test(s)) |
+| 39 | escape | :68 ` \|\| (c >= 0x7f && c <= 0x9f)` → `` | killed (2 test(s)) |
+| 40 | escape | :68 `c >= 0x7f && ` → `` | killed (29 test(s)) |
+| 41 | escape | :68 ` && c <= 0x9f` → `` | killed (5 test(s)) |
+| 42 | escape | :69 `c >= 0xdc80 && c <= 0xdcff` → `false` | killed (3 test(s)) |
+| 43 | escape | :69 `c >= 0xdc80 && ` → `` | killed (29 test(s)) |
+| 44 | escape | :69 ` && c <= 0xdcff` → `` | killed (3 test(s)) |
+| 45 | escape | :70 `else if (UNSAFE.test(ch))` → `else if (false)` | killed (2 test(s)) |
+| 46 | escape | :57 `\p{Cf}` → `` | killed (2 test(s)) |
+| 47 | escape | :57 `\p{Zl}` → `` | killed (1 test(s)) |
+| 48 | escape | :57 `\p{Zp}` → `` | killed (1 test(s)) |
+| 49 | escape | :57 `\p{Co}` → `` | **gap**: survives; see probe below |
+| 50 | escape | :57 `\p{Cn}` → `` | **gap**: survives; see probe below |
+| 51 | escape | :57 `\p{Cs}` → `` | killed (1 test(s)) |
+| 52 | escape | :83 `try { return strictUtf8.decode(buf) } catch {}` → `` | survived, equivalent (see green file) |
+| 53 | escape | :87 `b < 0x80 ? 1 : ` → `b < 0 ? 1 : ` | killed (3 test(s)) |
+| 54 | escape | :87 `b >= 0xc2 && b <= 0xdf ? 2` → `false ? 2` | killed (1 test(s)) |
+| 55 | escape | :87 `b >= 0xe0 && b <= 0xef ? 3` → `false ? 3` | killed (1 test(s)) |
+| 56 | escape | :87 `b >= 0xf0 && b <= 0xf4 ? 4` → `false ? 4` | killed (1 test(s)) |
+| 57 | escape | :88 `len && i + len <= buf.length` → `len` | survived, equivalent (see green file) |
+| 58 | escape | :88 `len && ` → `` | killed (suite hangs, timeout 124) |
+| 59 | escape | :89 `try { s += strictUtf8.decode(buf.subarray(i, i + len)); i += len; continue } catch {}` → `` | killed (3 test(s)) |
+| 60 | escape | :91 `s += String.fromCharCode(0xdc00 + b)` → `s += '\ufffd'` | killed (3 test(s)) |
+| 61 | escape | :239 `Buffer.from(name).equals(raw) ? ` → `false ? ` | killed (4 test(s)) |
+| 62 | escape | :239 `base.endsWith(sep) ? base : ` → `false ? base : ` | survived, equivalent (see green file) |
+| 63 | cap | :99 `if (list.length <= n) return list.slice()` → `` | killed (11 test(s)) |
+| 64 | cap | :99 `list.length <= n` → `list.length < n` | killed (2 test(s)) |
+| 65 | cap | :100 ``… and ${list.length - n} more ${kind}`` → ``…`` | killed (3 test(s)) |
+| 66 | cap | :100 `${list.length - n}` → `${list.length}` | killed (3 test(s)) |
+| 67 | cap | :184 `), n, KINDS.temp)` → `), Infinity, KINDS.temp)` | killed (2 test(s)) |
+| 68 | cap | :185 `), n, KINDS.repo)` → `), Infinity, KINDS.repo)` | killed (1 test(s)) |
+| 69 | cap | :186 `), n, KINDS.ports)` → `), Infinity, KINDS.ports)` | killed (1 test(s)) |
+| 70 | cap | :187 `), n, KINDS.processes)` → `), Infinity, KINDS.processes)` | killed (1 test(s)) |
+| 71 | cap | :184 `KINDS.temp)` → `KINDS.repo)` | killed (2 test(s)) |
+| 72 | cap | :187 `.slice(0, MAX_COMMAND)` → `` | killed (1 test(s)) |
+| 73 | cap | :182 `n = CAP,` → `n = Infinity,` | killed (2 test(s)) |
+| 74 | cap | :18 `CAP = 50` → `CAP = 51` | killed (3 test(s)) |
+
+Summary: 75 guards tried for check 2 (11 user filter, 52 escape, 12 cap): 61 killed, 10 equivalent (:186, :187 pid, :191, :212, :233 code, :413 code, :438 code, :83, :88 bound, :239 endsWith), 1 out of scope (:276 '-a', the macOS ports lsof AND), 3 gaps (:326 '-a', the AND joining the processes lsof's -d cwd and -u filters; :57 \p{Co} and :57 \p{Cn}, private-use and unassigned characters printed raw). The round-9 gap :326 '-u', String(uid) is now killed by 'on macOS, another user's listening port and process working in the project are never listed' (the red run); :276 '-u' too.
+
+$ node <scratch>/probe/probe.mjs footprint.mjs <scratch>/probe/project <scratch>/probe/elsewhere   # gap probe :326 '-a', macOS processes branch driven with the real lsof and ps (lsof -F output is the same on Linux); the child's cwd is outside the project, it only holds project/open.txt open
+== unmutated
+child pid 807716 (cwd <scratch>/probe/elsewhere, fd 3 open on project/open.txt)
+[]
+== :326 `'-w', '-a', ` -> `'-w', `
+--- <scratch>/footprint.orig.mjs	2026-12-24 15:56:46.962318541 -0600
++++ plugins/jbit/skills/verify/scripts/footprint.mjs	2026-12-24 16:01:51.694797712 -0600
+@@ -323,7 +323,7 @@
+     return out.sort((a, b) => a.pid - b.pid)
+   }
+   if (platform === 'darwin') {
+-    const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
++    const lsof = listing('lsof', ['-w', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+     if (lsof === null) return null
+     const found = parseLsofCwd(lsof).filter(p => !skip.has(p.pid) && inside(p.cwd, project))
+     if (found.length === 0) return []
+child pid 807730 (cwd <scratch>/probe/elsewhere, fd 3 open on project/open.txt)
+[{"pid":807730,"start":"Thu Dec 24 16:01:50 2026","command":"sleep 30"}]
+REVERTED: cmp identical
+STATUS SAME
+
+$ node <scratch>/probe/unsafe.mjs footprint.mjs   # probe :57 \p{Co} and \p{Cn}: a temp entry named with a private-use (U+E000) and an unassigned (U+0378) character
+== unmutated
+"temp: pua\\u{e000}"
+"temp: unassigned\\u{378}"
+"footprint: 2 new (temp 2, repo 0, ports 0, processes 0)"
+== :57 `\p{Co}` removed
+-const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
++const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Cn}\p{Cs}]$/u
+"temp: pua"
+"temp: unassigned\\u{378}"
+"footprint: 2 new (temp 2, repo 0, ports 0, processes 0)"
+REVERTED: cmp identical
+== :57 `\p{Cn}` removed
+-const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
++const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}]$/u
+"temp: pua\\u{e000}"
+"temp: unassigned͸"
+"footprint: 2 new (temp 2, repo 0, ports 0, processes 0)"
+REVERTED: cmp identical
+STATUS SAME
+
+$ node <scratch>/probe/ports.mjs footprint.mjs   # probe :276 '-a' (ports, check 1's list), macOS branch driven with the real lsof
+== unmutated
+[3774,45201]
+== :276 `'-sTCP:LISTEN', '-a', ` -> `'-sTCP:LISTEN', `
+[3774,45201]
+REVERTED: cmp identical
+STATUS SAME
+
+================================================================
+Round 11 (2026-12-24): the three round-10 gaps re-probed after the fake lsof learned -a and the U+E000 / U+0378 escapeName asserts
+================================================================
+Under test: plugins/jbit/skills/verify/scripts/footprint.mjs sha256 055c18501daf4d0d84559d2df34bcaf9778070130c1ba867b01824ecee24b8a9
+            plugins/jbit/tests/footprint.check.mjs       sha256 6fb5111a2cf14abe413013df3eaf84640fc9e6191f528182e3527d07a189b9cc
+Planted in the code only, one at a time: each backed up to a fresh mktemp -d folder, mutated with perl, suite run under timeout 120,
+restored from the backup and checked with cmp, folder removed. Runner per mutant:
+  B=$(mktemp -d); cp footprint.mjs $B/orig; perl -0pi -e <subst> footprint.mjs
+  timeout 120 node --test plugins/jbit/tests/footprint.check.mjs; cp $B/orig footprint.mjs; cmp $B/orig footprint.mjs; rm -rf $B
+
+Review of the new fake (fakeMac): -u <uid> picks <f> for the test uid, <f>-other for another uid, both with no -u; with no -a
+the cwd query also adds cwd-open (every file the user holds open, as lsof ORs -d cwd with -u). The new assertion's process 5002
+has its cwd in /elsewhere and only holds $project/open.txt open, so it is listed only if -a is dropped: not trivially passing.
+Limits of the model, not affecting this check: with no -a and a -u, real lsof would also OR in other users' cwd rows (the fake
+omits them, so it is milder than real lsof, still enough to fail); the -a flag is detected anywhere in argv; 'cwd' is put twice
+in the test (the first put is overwritten, harmless).
+
+== :326 '-a' removed (cwd lsof)
+<     const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+---
+>     const lsof = listing('lsof', ['-w', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user's listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+REVERTED: cmp identical
+== :326 '-u', String(uid) removed (cwd lsof)
+<     const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+---
+>     const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-Fpn'])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user's listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+REVERTED: cmp identical
+== :276 '-u', String(uid) removed (ports lsof)
+<     const out = listing('lsof', ['-w', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-u', String(uid), '-Fn'])
+---
+>     const out = listing('lsof', ['-w', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-Fn'])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user's listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+REVERTED: cmp identical
+== :57 \p{Co} removed
+< const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
+---
+> const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Cn}\p{Cs}]$/u
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+  expected: 'pua\\u{e000}'
+  actual: 'pua'
+REVERTED: cmp identical
+== :57 \p{Cn} removed
+< const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}]$/u
+---
+> const UNSAFE = /^[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}]$/u
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 1 - escapeName escapes control characters, newlines, DEL, C1, bidi and line separators, and doubles a backslash
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+  expected: 'unassigned\\u{378}'
+  actual: 'unassigned͸'
+REVERTED: cmp identical
+
+-- assertion detail for the three lsof mutants (second run of the same mutants, same runner):
+== :326 '-a' removed (cwd lsof)
+<     const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+---
+>     const lsof = listing('lsof', ['-w', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user's listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+    + actual - expected
+      [
+        {
+          pid: 5000,
+        },
+    +   {
+    +     command: 'holds-a-file',
+    +     pid: 5002,
+    +     start: 'Mon Dec 24 10:00:00 2026'
+    +   }
+REVERTED: cmp identical
+== :326 '-u', String(uid) removed (cwd lsof)
+<     const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-u', String(uid), '-Fpn'])
+---
+>     const lsof = listing('lsof', ['-w', '-a', '-d', 'cwd', '-Fpn'])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user's listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+    + actual - expected
+      [
+        {
+          pid: 5000,
+        },
+    +   {
+    +     command: 'root-owned-server',
+    +     pid: 5001,
+    +     start: 'Mon Dec 24 10:00:00 2026'
+    +   }
+REVERTED: cmp identical
+== :276 '-u', String(uid) removed (ports lsof)
+<     const out = listing('lsof', ['-w', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-u', String(uid), '-Fn'])
+---
+>     const out = listing('lsof', ['-w', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-Fn'])
+exit 1
+# pass 68
+# fail 1
+# cancelled 0
+not ok 40 - on macOS, another user's listening port and process working in the project, and a process only holding a project file open, are never listed
+      1   code: 'ERR_ASSERTION'
+      1   name: 'AssertionError'
+    + actual - expected
+      [
+        8080,
+    +   9090
+REVERTED: cmp identical
+
+Round 11 result: 5 of 5 killed, each by an assertion (exit 1, no hang, no crash; whole suite ~1.3 s), each reverted cmp identical.
+Round 10's three gaps (:326 '-a', :57 \p{Co}, :57 \p{Cn}) are closed; :326 and :276 '-u' stay killed. No gap left in check 2.

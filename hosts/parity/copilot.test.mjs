@@ -3,10 +3,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { makeTemp, removeTemp } from '../test-temp.mjs'
 import { makeRepo } from './fixture.mjs'
 import { runScenario } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
@@ -35,7 +35,7 @@ const adapter = {
   async open(scenario) {
     const repo = makeRepo(scenario.fixture)
     const project = realpathSync(repo.dir)
-    const data = mkdtempSync(join(tmpdir(), 'jbit-parity-data-'))
+    const data = makeTemp('jbit-parity-data-')
     const sessionId = `parity-${Math.random().toString(36).slice(2)}`
     let calls = 0
     // the last block's reason: Copilot sends it back as the next prompt, which is how a continuation reaches the hook
@@ -84,7 +84,7 @@ const adapter = {
       },
       async close() {
         repo.remove()
-        rmSync(data, { recursive: true, force: true })
+        removeTemp(data)
       },
     }
   },

@@ -3,21 +3,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync, execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, symlinkSync, realpathSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync, mkdirSync, symlinkSync, realpathSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { makeTemp } from '../test-temp.mjs'
 import { parsePatch } from '../core/patch.mjs'
 import { mapTool, resolveInProject } from './map.mjs'
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), 'hook.mjs')
-const temps = []
-process.on('exit', () => temps.forEach(d => rmSync(d, { recursive: true, force: true })))
-const temp = (tag = 'jbit-copilot-') => {
-  const d = realpathSync(mkdtempSync(join(tmpdir(), tag)))
-  temps.push(d)
-  return d
-}
+// makeTemp removes it on exit and on SIGINT/SIGTERM
+const temp = (tag = 'jbit-copilot-') => makeTemp(tag)
 
 const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...GIT_ENV }, encoding: 'utf8' })

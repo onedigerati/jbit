@@ -4,23 +4,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync, execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync, appendFileSync, statSync, chmodSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, appendFileSync, statSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { makeTemp } from './test-temp.mjs'
 import { findLeaks, gapBlock, generate, loadCapability } from './build.mjs'
 
 const HOSTS = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HOSTS)
 const BUILD = join(HOSTS, 'build.mjs')
 
-const temps = []
-process.on('exit', () => temps.forEach(d => rmSync(d, { recursive: true, force: true })))
-const temp = (tag = 'jbit-build-') => {
-  const d = realpathSync(mkdtempSync(join(tmpdir(), tag)))
-  temps.push(d)
-  return d
-}
+// makeTemp removes it on exit and on SIGINT/SIGTERM
+const temp = (tag = 'jbit-build-') => makeTemp(tag)
 
 /** A copy of everything the Copilot build reads, so a test can change a source without touching the repo. */
 function sources() {

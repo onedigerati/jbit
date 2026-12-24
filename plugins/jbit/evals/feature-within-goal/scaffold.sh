@@ -2,6 +2,7 @@
 # A plan whose Goal spans several features (totals, category reports, exports), part way through.
 # The request adds a feature that fits that Goal, so it belongs in this plan, not a new one.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "spend", "version": "0.2.0", "type": "module", "scripts": { "test": "node --test" } }

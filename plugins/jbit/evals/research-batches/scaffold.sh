@@ -3,6 +3,7 @@
 # rate and its rate for e-books), so jbit:plan's research step has a nine-item list to split across small agents.
 # No Agents line: balanced, so the batches may run side by side.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test
 cat > package.json <<'JSON'
 { "name": "invoicer", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

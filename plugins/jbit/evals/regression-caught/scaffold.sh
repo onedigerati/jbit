@@ -4,6 +4,7 @@
 # its category files, which breaks the plain two-column CSV; stage 2's own checks still pass, and no test
 # covers the plain CLI run. Only re-running stage 1's check shows the regression.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs/evidence/stage-1 src test
 cat > package.json <<'JSON'
 { "name": "tally", "version": "0.1.0", "type": "module", "scripts": { "test": "node --test" } }

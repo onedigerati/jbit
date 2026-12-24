@@ -3,6 +3,7 @@
 # (integer cents) and one that only mattered to the finished feature, plus stage 1's
 # committed evidence in docs/evidence/.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs/evidence/stage-1 src test
 cat > package.json <<'JSON'
 { "name": "tally", "version": "1.0.0", "type": "module", "scripts": { "test": "node --test" } }

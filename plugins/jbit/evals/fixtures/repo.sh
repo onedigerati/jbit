@@ -2,6 +2,7 @@
 # Lays out a small project mid-plan in the current directory.
 # Usage: repo.sh <mode-line or empty> [risk]
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mode="${1:-}"
 risk="${2:-UI only}"
 mkdir -p docs src test

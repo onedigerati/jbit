@@ -6,6 +6,7 @@
 # that its code now takes user input, corrects the risk line, and so runs a review. Written by
 # hand; needs node 22+ for the built-in node:sqlite, so there is no install step.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "pantry", "version": "0.0.0", "type": "module", "scripts": { "test": "node --test", "start": "node src/server.js" } }

@@ -2,6 +2,7 @@
 # An existing invoicing project: working code, one test already failing (an unrelated
 # currency-format bug), and an untested discount module the requested feature must change.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p src test
 cat > package.json <<'JSON'
 { "name": "invoicer", "version": "1.4.0", "type": "module", "scripts": { "test": "node --test" } }

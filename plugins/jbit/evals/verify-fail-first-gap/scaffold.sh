@@ -5,6 +5,7 @@
 # mark that survivor `gap` and report the check as fail. The tests do catch a boundary defect in the
 # "fully refunded" status, so the red run itself succeeds.
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 mkdir -p docs src test
 cat > package.json <<'JSON'
 { "name": "refunds", "version": "0.1.0", "type": "module", "scripts": { "test": "node --test" } }

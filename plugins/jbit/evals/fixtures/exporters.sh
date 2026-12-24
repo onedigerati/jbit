@@ -2,6 +2,7 @@
 # Lays out a small project mid-plan, whose stage 2 is three independent leaves, in the current directory.
 # Usage: exporters.sh <agents-line or empty> [risk] [extra decision line]
 set -euo pipefail
+. "$(dirname "$0")/../fixtures/guard.sh"; jbit_scaffold_guard
 agents="${1:-}"
 risk="${2:-UI only}"
 decision="${3:-}"

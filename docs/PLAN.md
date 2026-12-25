@@ -7,16 +7,9 @@ Clean runs: whenever JBIT runs or has agents run tests (verify, stage, fix, auto
 2026-12-24 · `claude plugin test plugins/jbit`: 656 pass, 0 fail · `node --test plugins/jbit/tests/*.check.mjs`: 190 pass, 0 fail · `node --test 'hosts/**/*.test.mjs'`: 367 pass, 0 fail · temp folder and `git status --short --ignored` the same before and after all three runs · known leak: `experiments/fail-first/run.mjs:58` never removes its `ff-*` workspace and kills only its direct child on timeout
 
 ## Now
-Stage 4 of 4 · Release
-Mode: autopilot — unattended, outward
-Risk: none (version and docs)
+All stages done
 Agents: wide — confirmed 2026-12-24 10:53
-Checks:
-- [x] Version 2.6.0 is in `plugins/jbit`, the four generated packages (`jbit-codex`, `jbit-copilot`, `jbit-antigravity`, `jbit-grok`), the marketplace and the field guide, with no 2.5.0 left in them, and `build.mjs <host> --check` says each host is up to date (proof: command)
-- [x] The suite, docs check, host tests, parity and validate are green on 2.6.0 (proof: test)
-- [x] The hand-proven checks pass again on 2.6.0: the headless `cleanup-after-tests` run (stage 2), the end-of-turn notice in a real Claude Code and Codex session (stage 3), and the worktree gate refusing and then allowing a real stage close (stage 3) (proof: run saved to evidence)
-- [x] The field guide at 2.6.0 renders the Worktree gate and Leftover notice cards (proof: run the product, a screenshot of the field guide)
-Open: none
+Progress: all four stages proven ([stage 4 evidence](evidence/stage-4/report.md)); the plan's goal is met. The push and the archive wait for the user.
 
 ## Stages
 - [x] 1. Footprint and own leaks — the plugin's `footprint.mjs` (snap and diff), with JBIT's own test, eval and experiment leaks fixed and proven with it
@@ -27,7 +20,7 @@ Open: none
 ## Decisions
 - 2026-12-21 · (pm) Archived the Grok Build host plan, whose goal was met ([plan](plans/2026-12-21-grok-build-host.md)); ten of its decisions that still bind went to [decisions.md](decisions.md). Why: all four stages closed with evidence.
 - 2026-12-24 · Agents level `wide`, from the user ("optimize for parallel work", then picked wide). Each stage is cut into independent pieces (listed below) that run as builders in parallel, each in its own worktree.
-- 2026-12-24 · The hook backstop is "gate + warn", from the user: refuse a stage close whose `report.md` has no `Cleanup:` line, and warn at the end of a turn about leftovers.
+- ~~2026-12-24 · The hook backstop is "gate + warn", from the user: refuse a stage close whose `report.md` has no `Cleanup:` line, and warn at the end of a turn about leftovers.~~ The gate half was replaced on 2026-12-25 by the worktree gate (below); the warning stands.
 - 2026-12-24 · (pm) The interfaces are fixed now so stages 2 and 3 can build against them without waiting on each other. The report line is `Cleanup: <what was removed or stopped>`, or `Cleanup: nothing left`. Verify saves the footprint diff as `docs/evidence/stage-<n>/footprint.txt`, and keeps the before-snapshot in the scratchpad (or the run's temp folder). The script is `skills/verify/scripts/footprint.mjs`, with `snap <file>` and `diff <file>`, run only from the plugin's own path, like `capture.mjs`. Why: those three are the only points where the skills and the hook meet.
 - 2026-12-24 · (pm) The end-of-turn warning covers only new git-ignored paths in the repo since the session's first prompt: at most 20, each named once, never a block. Temp folders, ports and processes are left to verify's footprint diff. Why: the shared engine runs only `git` (`hosts/core/engine.mjs:147`). Widening it to list `/tmp` or ports on every Stop would be a new guard surface and would use up the 25 s watchdog. New untracked files that aren't ignored are usually work in progress, not leftovers.
 - 2026-12-24 · (pm) Cleanup removes only what this run made: anything that appears in the diff and was absent from the snap. Anything else it finds is reported, not removed. `jbit:resume` proposes removing a crash's leftovers and removes nothing without the user's go, keeping its pinned wording that other worktrees and branches are the user's. Why: deleting is hard to undo.
@@ -65,7 +58,6 @@ Open: none
 - Node writes its own `node-compile-cache` folder in the temp folder, so a footprint diff after any `npm`/`node` run lists it, and verify removes it as the run's. Harmless (a cache), but it is Node's, not the run's. Could `footprint.mjs` leave it out?
 - From stage 1: `capture.check.mjs` "dialogs: a confirm in a popup…" failed once in two separate full runs, then passed on rerun; it looks flaky under load. An unexpected internal error in `footprint.mjs` prints its stack without escaping (a test pins the stack).
 - Today's empty `/tmp/copilot-<uuid>` folders: no JBIT code makes them, so they are probably the Copilot CLI's own. Stage 1 can confirm with a footprint run around the Copilot host tests. If they are the CLI's, it's a note for the user, not JBIT's fix.
-- Stage 2 will add a `Cleanup:` line to new stage reports. Should old reports in `docs/plans/*/evidence/` also get one? Default: no. The gate reads only the stage being closed. For the user to decide; it doesn't block anything.
 - From stage 4's verify (older layout): at 390px the field guide's commands table runs off the right edge (the `/jbit:fix` row's text is cut).
 - From stage 3's review, deferred (not Grok's): on Antigravity a "holding before" notice queued by the last turn's Stop can still reach the model after the user's approval (`hosts/antigravity/handler.mjs` passes earlier notices on after recomposing), as it did on Grok before stage 3's fix in `hosts/grok/handler.mjs`; moving that drop into `hosts/core` would fix both hosts.
 - From stage 2's review, deferred (not Grok-specific or needs a live check):

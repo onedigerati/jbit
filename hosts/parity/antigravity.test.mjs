@@ -12,7 +12,7 @@ import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeTemp, removeTemp } from '../test-temp.mjs'
-import { makeRepo } from './fixture.mjs'
+import { makeRepo, put } from './fixture.mjs'
 import { runScenario } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
 
@@ -90,6 +90,10 @@ const adapter = {
           const out = run('PreToolUse', { stepIdx: ++stepIdx, toolCall: { ...agyTool(step.tool, step.input, project), id: `call_${++calls}` } })
           if (out.decision === 'deny') return { kind: 'deny', reason: out.reason }
           assert.deepEqual(out, { decision: 'allow' }, 'an allowed PreToolUse prints an explicit allow')
+          return { kind: 'allow' }
+        }
+        if (step.kind === 'file') {
+          put(project, { [step.path]: step.text ?? '' })
           return { kind: 'allow' }
         }
         if (step.kind === 'stop') {

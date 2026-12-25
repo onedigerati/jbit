@@ -7,7 +7,7 @@ import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeTemp, removeTemp } from '../test-temp.mjs'
-import { makeRepo } from './fixture.mjs'
+import { makeRepo, put } from './fixture.mjs'
 import { runScenario } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
 
@@ -71,6 +71,10 @@ const adapter = {
           // an allowed call's added context arrives after it runs
           const post = run('postToolUse', { toolCallId, toolName, toolArgs, toolResult: { resultType: 'success', textResultForLlm: '' } })
           return post.additionalContext ? { kind: 'context', text: post.additionalContext } : { kind: 'allow' }
+        }
+        if (step.kind === 'file') {
+          put(project, { [step.path]: step.text ?? '' })
+          return { kind: 'allow' }
         }
         if (step.kind === 'stop') {
           const out = run('agentStop', { transcriptPath: join(data, 'transcript.jsonl'), stopReason: 'end_turn', stop_hook_active: false })

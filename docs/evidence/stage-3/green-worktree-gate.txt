@@ -1,0 +1,165 @@
+$ claude plugin test plugins/jbit   (after revert)
+$ cmp /tmp/claude-1000/-home-jonah-src-repos-jbit/bab34709-0b94-4c4b-a7b2-ad8c528871ae/scratchpad/v1/register.orig.ts plugins/jbit/hooks/register.ts
+cmp: identical
+$ git status --short -- . ":!docs/evidence"   (before planting)
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/core/ignored.test.mjs
+ M hosts/parity/antigravity.test.mjs
+ M hosts/parity/claude.test.ts
+ M hosts/parity/codex.test.mjs
+ M hosts/parity/copilot.test.mjs
+ M hosts/parity/fixture.mjs
+ M hosts/parity/grok.test.mjs
+ M hosts/parity/runner.mjs
+ M hosts/parity/scenarios.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/scripts/hooks/register.ts
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/scripts/hooks/register.ts
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/scripts/hooks/register.ts
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/scripts/hooks/register.ts
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/hooks/register.ts
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+ M plugins/jbit/tests/jbit.test.ts
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+(pass) without worktree.baseRef set, the first worktree Agent call tells the user once where the worktree starts [30.59ms]
+(pass) with worktree.baseRef fresh, the first worktree Agent call tells the user [25.09ms]
+(pass) with worktree.baseRef head, a worktree Agent call says nothing [26.45ms]
+(pass) an Agent call without worktree isolation says nothing about worktrees [27.06ms]
+(pass) a subagent's own worktree Agent call says nothing about worktrees [27.98ms]
+(pass) a denied worktree Agent call gives no notice, and the next one that goes through does [33.61ms]
+(pass) when the settings cannot be read, a worktree Agent call goes through without a notice [29.55ms]
+(pass) a subagent reading a Mode line that changed in its worktree doesn't arm the main session [33.98ms]
+(pass) a subagent reading its worktree's ticked checks leaves the main session's open checks: closing that stage is still refused [36.74ms]
+(pass) attended, a subagent's Edit and Agent calls are held by the main session's risky stage, whatever its worktree's plan says [38.90ms]
+(pass) under an unattended outward run, a subagent whose worktree plan has an older Goal can push [34.88ms]
+(pass) a lean main plan whose worktree copy says wide: the subagent's own Agent call is still denied [25.97ms]
+(pass) a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command [33.15ms]
+(pass) a worktree elsewhere on a worktree-agent-* branch is a builder; one elsewhere on another branch, or only beside .claude/worktrees/, is not [34.98ms]
+(pass) a worktree-agent-* branch merged into HEAD is refused with git branch -d; an unmerged one, or another merged branch, passes [29.25ms]
+(pass) a stage close goes through when only unmerged worktree-agent-* branches are left [28.89ms]
+(pass) a stage close goes through with no builder worktree or merged builder branch left [33.64ms]
+(pass) a merged builder branch with its worktree still there names the worktree first, then the branch [28.83ms]
+(pass) the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out [35.55ms]
+(pass) a worktree under the main worktree's .claude/worktrees/ counts when the commit runs in another worktree [33.20ms]
+(pass) a prunable builder worktree is named with git worktree prune, a locked one with unlock then remove [26.83ms]
+(pass) a stage close goes through outside a git work tree, or where git names no top level or no worktree [33.76ms]
+(pass) the gate runs after the evidence gates: a close missing its report is refused for the report, not the worktrees [30.68ms]
+(pass) the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder [0.60ms]
+ 716 pass
+ 0 fail
+Ran 716 tests across 1 file. [21.09s]
+exit 0
+$ git status --short -- . ":!docs/evidence"   (after revert)
+ M docs/PLAN.md
+ M docs/field-guide.html
+ M hosts/core/ignored.test.mjs
+ M hosts/parity/antigravity.test.mjs
+ M hosts/parity/claude.test.ts
+ M hosts/parity/codex.test.mjs
+ M hosts/parity/copilot.test.mjs
+ M hosts/parity/fixture.mjs
+ M hosts/parity/grok.test.mjs
+ M hosts/parity/runner.mjs
+ M hosts/parity/scenarios.mjs
+ M plugins/jbit-antigravity/GENERATED.json
+ M plugins/jbit-antigravity/scripts/hooks/register.ts
+ M plugins/jbit-antigravity/skills/stage/SKILL.md
+ M plugins/jbit-codex/GENERATED.json
+ M plugins/jbit-codex/scripts/hooks/register.ts
+ M plugins/jbit-codex/skills/stage/SKILL.md
+ M plugins/jbit-copilot/GENERATED.json
+ M plugins/jbit-copilot/scripts/hooks/register.ts
+ M plugins/jbit-copilot/skills/stage/SKILL.md
+ M plugins/jbit-grok/GENERATED.json
+ M plugins/jbit-grok/scripts/hooks/register.ts
+ M plugins/jbit-grok/skills/stage/SKILL.md
+ M plugins/jbit/README.md
+ M plugins/jbit/hooks/register.ts
+ M plugins/jbit/skills/stage/SKILL.md
+ M plugins/jbit/tests/docs.check.mjs
+ M plugins/jbit/tests/jbit.test.ts
+?? CLAUDE.md
+?? plugins/jbit/evals-ablation/
+status: matches before
+
+## Guards: each removed (or narrowed) one at a time in plugins/jbit/hooks/register.ts, then `claude plugin test plugins/jbit`, reverted with cp from the copy, cmp and git status checked after each (harness: scratchpad guards.mjs, removed after)
+guard #0 plugins/jbit/hooks/register.ts:3026 leftoverWorktrees: `if (!top) return undefined` — killed by 1 test(s): a stage close goes through outside a git work tree, or where git names no top level or no worktree | exit 1 | revert cmp ok | status as before
+guard #1 plugins/jbit/hooks/register.ts:3029 leftoverWorktrees: catch returns undefined (rethrow instead) — killed by 1 test(s): the gate answers no leftovers, never a rejection, when git fails or throws at any read | exit 1 | revert cmp ok | status as before
+guard #2 plugins/jbit/hooks/register.ts:3036 leftoverWorktrees: `if (!field)` record end resets tree — killed by 1 test(s): the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder | exit 1 | revert cmp ok | status as before
+guard #3 plugins/jbit/hooks/register.ts:3044 leftoverWorktrees: `else if (!tree) continue` — killed by 1 test(s): the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder | exit 1 | revert cmp ok | status as before
+guard #4 plugins/jbit/hooks/register.ts:3045 leftoverWorktrees: `label === 'branch'` — killed by 3 test(s): a worktree elsewhere on a worktree-agent-* branch is a builder; one elsewhere on another branch, or only beside .claude/worktrees/, is not | exit 1 | revert cmp ok | status as before
+guard #5 plugins/jbit/hooks/register.ts:3046 leftoverWorktrees: `label === 'prunable'` — killed by 1 test(s): a prunable builder worktree is named with git worktree prune, a locked one with unlock then remove | exit 1 | revert cmp ok | status as before
+guard #6 plugins/jbit/hooks/register.ts:3047 leftoverWorktrees: `label === 'locked'` — killed by 2 test(s): a prunable builder worktree is named with git worktree prune, a locked one with unlock then remove | exit 1 | revert cmp ok | status as before
+guard #7 plugins/jbit/hooks/register.ts:3041 leftoverWorktrees: `label === 'worktree'` (narrowed: space<0 label) — killed by 1 test(s): a prunable builder worktree is named with git worktree prune, a locked one with unlock then remove | exit 1 | revert cmp ok | status as before
+guard #8 plugins/jbit/hooks/register.ts:3042 leftoverWorktrees: `space < 0` value — survived | exit 0 | revert cmp ok | status as before
+guard #9 plugins/jbit/hooks/register.ts:3050 leftoverWorktrees: `if (!main) return undefined` — killed by 1 test(s): a stage close goes through outside a git work tree, or where git names no top level or no worktree | exit 1 | revert cmp ok | status as before
+guard #10 plugins/jbit/hooks/register.ts:3051 leftoverWorktrees: trailing-slash strip on main path — killed by 1 test(s): the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder | exit 1 | revert cmp ok | status as before
+guard #11 plugins/jbit/hooks/register.ts:3052 leftoverWorktrees: kept `i === 0` — killed by 1 test(s): the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out | exit 1 | revert cmp ok | status as before
+guard #12 plugins/jbit/hooks/register.ts:3052 leftoverWorktrees: kept `t.path === top` — killed by 2 test(s): the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out | exit 1 | revert cmp ok | status as before
+guard #13 plugins/jbit/hooks/register.ts:3053 leftoverWorktrees: builders `!kept.includes(t)` — killed by 2 test(s): the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out | exit 1 | revert cmp ok | status as before
+guard #14 plugins/jbit/hooks/register.ts:3053 leftoverWorktrees: builders `t.path.startsWith(under)` — killed by 8 test(s): a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command | exit 1 | revert cmp ok | status as before
+guard #15 plugins/jbit/hooks/register.ts:3053 leftoverWorktrees: builders `t.branch?.startsWith(AGENT_BRANCH)` — killed by 1 test(s): a worktree elsewhere on a worktree-agent-* branch is a builder; one elsewhere on another branch, or only beside .claude/worktrees/, is not | exit 1 | revert cmp ok | status as before
+guard #16 plugins/jbit/hooks/register.ts:3051 leftoverWorktrees: builders narrowed `under` to `.claude/worktrees` (no slash) — killed by 1 test(s): a worktree elsewhere on a worktree-agent-* branch is a builder; one elsewhere on another branch, or only beside .claude/worktrees/, is not | exit 1 | revert cmp ok | status as before
+guard #17 plugins/jbit/hooks/register.ts:3056 leftoverWorktrees: `if (t.prunable)` — killed by 1 test(s): a prunable builder worktree is named with git worktree prune, a locked one with unlock then remove | exit 1 | revert cmp ok | status as before
+guard #18 plugins/jbit/hooks/register.ts:3057 leftoverWorktrees: `t.locked ?` — killed by 2 test(s): a prunable builder worktree is named with git worktree prune, a locked one with unlock then remove | exit 1 | revert cmp ok | status as before
+guard #19 plugins/jbit/hooks/register.ts:3063 leftoverWorktrees: branches `r.startsWith(AGENT_BRANCH)` — killed by 2 test(s): a worktree-agent-* branch merged into HEAD is refused with git branch -d; an unmerged one, or another merged branch, passes | exit 1 | revert cmp ok | status as before
+guard #20 plugins/jbit/hooks/register.ts:3063 leftoverWorktrees: branches `!checkedOut.has(r)` — killed by 2 test(s): the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out | exit 1 | revert cmp ok | status as before
+guard #21 plugins/jbit/hooks/register.ts:3062 leftoverWorktrees: branches CR strip — killed by 1 test(s): a CRLF top level and CRLF branch lines are read as git means them | exit 1 | revert cmp ok | status as before
+guard #22 plugins/jbit/hooks/register.ts:3025 leftoverWorktrees: top CRLF strip — killed by 1 test(s): a CRLF top level and CRLF branch lines are read as git means them | exit 1 | revert cmp ok | status as before
+guard #23 plugins/jbit/hooks/register.ts:3064 leftoverWorktrees: branches `.sort()` — killed by 1 test(s): a merged builder branch with its worktree still there names the worktree first, then the branch | exit 1 | revert cmp ok | status as before
+guard #24 plugins/jbit/hooks/register.ts:3028 leftoverWorktrees: for-each-ref `--merged HEAD` — killed by 3 test(s): a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command | exit 1 | revert cmp ok | status as before
+guard #25 plugins/jbit/hooks/register.ts:3009 GIT_READ: `--no-optional-locks` — killed by 10 test(s): a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command | exit 1 | revert cmp ok | status as before
+guard #26 plugins/jbit/hooks/register.ts:3009 GIT_READ: `core.fsmonitor=false` — killed by 10 test(s): a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command | exit 1 | revert cmp ok | status as before
+guard #27 plugins/jbit/hooks/register.ts:3013 shellName: `$`/backtick escape — killed by 1 test(s): names in a denial show control characters and bidi escaped, quotes and $ and ` escaped, and a long name cut | exit 1 | revert cmp ok | status as before
+guard #28 plugins/jbit/hooks/register.ts:3013 shellName: narrowed to `$` only — killed by 1 test(s): names in a denial show control characters and bidi escaped, quotes and $ and ` escaped, and a long name cut | exit 1 | revert cmp ok | status as before
+guard #29 plugins/jbit/hooks/register.ts:3072 worktreeDenial: `!left` part — killed by 11 test(s): a stage-closing commit that lands under autopilot sends one notice naming the stage and the next, once | exit 1 | revert cmp ok | status as before
+guard #30 plugins/jbit/hooks/register.ts:3072 worktreeDenial: `.length` part — killed by 2 test(s): a stage close goes through when only unmerged worktree-agent-* branches are left | exit 1 | revert cmp ok | status as before
+guard #31 plugins/jbit/hooks/register.ts:3080 worktreeLine: `n > WORKTREES_SHOWN` — killed by 1 test(s): a denial names at most 20 leftovers and counts the rest; exactly 20 counts none | exit 1 | revert cmp ok | status as before
+guard #32 plugins/jbit/hooks/register.ts:3080 worktreeLine: narrowed `n >= WORKTREES_SHOWN` — killed by 1 test(s): a denial names at most 20 leftovers and counts the rest; exactly 20 counts none | exit 1 | revert cmp ok | status as before
+guard #33 plugins/jbit/hooks/register.ts:3079 worktreeLine: slice to WORKTREES_SHOWN — killed by 1 test(s): a denial names at most 20 leftovers and counts the rest; exactly 20 counts none | exit 1 | revert cmp ok | status as before
+guard #34 plugins/jbit/hooks/register.ts:3081 worktreeLine: `n === 1` singular — killed by 3 test(s): a merged builder branch with its worktree still there names the worktree first, then the branch | exit 1 | revert cmp ok | status as before
+guard #35 plugins/jbit/hooks/register.ts:3545 call site: `if (left) return { deny: left }` — killed by 10 test(s): a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command | exit 1 | revert cmp ok | status as before
+guard #36 plugins/jbit/hooks/register.ts:3545 call site: narrowed to the first pending only (left && pending === pendings[0]) — survived | exit 0 | revert cmp ok | status as before
+
+## Verdicts on the survivors
+guard #8 plugins/jbit/hooks/register.ts:3042 (`space < 0 ? '' :` on value) — survived: equivalent. Without it a field with no space gets itself as its value; value is read only for `worktree` and `branch` fields, and git always writes those with a value (`worktree <path>`, `branch <ref>`); the bare fields git writes (`bare`, `detached`, `locked`, `prunable`) never read value. No git output changes the result.
+guard #36 plugins/jbit/hooks/register.ts:3545 (call site, narrowed to the line's first commit: `if (left && pending === pendings[0])`) — survived: gap, a line whose second commit closes the stage from another folder, `git commit -m "wip" && cd services/api && git commit -m "Stage 2"`, with a builder worktree left. Shown with a probe test run in a scratch copy of plugins/jbit (not the repo's test file):
+$ claude plugin test <scratch copy of plugins/jbit>   (jbit.test.ts + the probe below)
+test('PROBE: a line whose second commit closes the stage is refused for the worktrees too', async ($, on) => {
+  engine(on, { text: shareMode('- [x] link opens read-only', '- [x] controls work on touch'), files: { [REPORT]: reportWith(2) } })
+  const trees = [wt('/repo', { branch: 'main' }), wt('/repo/.claude/worktrees/agent-a1')].join('')
+  const answer = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
+  on('process.run', (_, e) => {
+    const argv = e.argv.join(' ')
+    if (argv === GATE_TOP) return answer('/repo\n')
+    if (argv.startsWith(`${GATE_GIT} worktree list`)) return answer(trees)
+    if (argv.startsWith(`${GATE_GIT} for-each-ref`)) return answer('')
+    if (argv.includes('--cached')) return answer(e.init?.cwd === '/repo' ? diffOf('src/a.ts', '-a', '+b') : closeStage2)
+    return answer('')
+  })
+  on('tool.call', () => ({ result: { text: 'ran' } }))
+  await $.turn.complete(ended('t1'))
+  const deny = (await $.tool.call({ tool: 'Bash', command: 'git commit -m "wip" && cd services/api && git commit -m "Stage 2"' })).deny
+  expect(deny).toBe(LEFT(1, 'git worktree remove "/repo/.claude/worktrees/agent-a1"'))
+})
+original register.ts: (pass) PROBE … — 717 pass, 0 fail, exit 0
+narrowed call site:   (fail) PROBE … AssertionError: expect(received).toBe() Expected: "JBIT blocked this commit: it closes stage 2, but 1 builder worktree … git worktree remove \"/repo/.claude/worktrees/agent-a1\". Then close the stage again." Received: undefined — 716 pass, 1 fail, exit 1
+No test in plugins/jbit/tests/jbit.test.ts kills it: the gate's call site inside the per-commit loop is unpinned for any commit but the first.
+
+$ cmp /tmp/claude-1000/-home-jonah-src-repos-jbit/bab34709-0b94-4c4b-a7b2-ad8c528871ae/scratchpad/v1/register.orig.ts plugins/jbit/hooks/register.ts
+cmp: identical
+$ sha256sum plugins/jbit/hooks/register.ts
+74852a18662c462b772574c16b04ee067c0795cbba7c4827e7e6bd7a98e4b5e7  plugins/jbit/hooks/register.ts
+$ git status --short -- . ":!docs/evidence"
+status: matches before

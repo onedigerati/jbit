@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path'
 
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] }).toString()
 
-const put = (dir, files) => {
+/** Writes `files` ({path: text|null}, null = delete) into `dir`, folders made as needed. */
+export const put = (dir, files) => {
   for (const [p, text] of Object.entries(files ?? {})) {
     const at = join(dir, p)
     if (text === null) rmSync(at, { force: true })
@@ -18,7 +19,7 @@ const put = (dir, files) => {
   }
 }
 
-/** A temp git repo holding `fixture.committed` as HEAD and `fixture.staged` added to the index: { dir, remove() }. */
+/** A temp git repo holding `fixture.committed` as HEAD, `fixture.branches`, `fixture.staged` added to the index and `fixture.worktrees`: { dir, remove() }. */
 export function makeRepo(fixture) {
   const dir = makeTemp('jbit-parity-')
   git(dir, 'init', '-q', '-b', 'main')
@@ -28,7 +29,14 @@ export function makeRepo(fixture) {
   put(dir, fixture.committed)
   git(dir, 'add', '-A')
   git(dir, 'commit', '-q', '-m', 'fixture')
+  // a merged branch sits at HEAD, an unmerged one a commit past it
+  for (const [name, how] of Object.entries(fixture.branches ?? {})) {
+    const at = how === 'merged' ? 'HEAD' : git(dir, 'commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', name).trim()
+    git(dir, 'branch', name, at)
+  }
   put(dir, fixture.staged)
   if (Object.keys(fixture.staged ?? {}).length) git(dir, 'add', '-A')
+  // after the staging, so `git add -A` never takes a worktree in as an embedded repo; each lives inside `dir`, removed with it
+  for (const w of fixture.worktrees ?? []) git(dir, 'worktree', 'add', '-q', ...(w.branch ? ['-b', w.branch] : ['--detach']), w.path)
   return { dir, remove: () => removeTemp(dir) }
 }

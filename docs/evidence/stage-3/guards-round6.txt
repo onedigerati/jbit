@@ -1,0 +1,200 @@
+Stage 3 check 1 — guards round 6 (independent verifier, 2026-12-25). Copy of register.ts taken first: sha256 78448f4ad6e296cf.
+Baseline: claude plugin test plugins/jbit -> 718 pass, 0 fail. Each plant applied alone, suite run, file restored from the copy, cmp run.
+
+== plant 1 pendings[0] narrowing @ plugins/jbit/hooks/register.ts:3545
+   replace: 'if (left) return { deny: left }'
+   with:    'if (left && pending === pendings[0]) return { deny: left }'
+   exit 1; 717 pass / 1 fail
+   (fail) the gate reads every commit on a line: a stage close as the second commit, in another folder, is refused [37.47ms]
+   assertion: AssertionError: expect(received).toBe()
+   restored; cmp: identical
+== plant 2 old glob on refs read @ plugins/jbit/hooks/register.ts:3029
+   replace: "'--format=%(refname)', 'refs/heads/'], top)"
+   with:    "'--format=%(refname)', 'refs/heads/worktree-agent-*'], top)"
+   exit 1; 716 pass / 2 fail
+   (fail) a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command [34.95ms]
+   (fail) a merged builder branch with a slash in its name is named; a merged branch of another name is not [36.96ms]
+   assertion: AssertionError: expect(received).toEqual()
+   assertion: AssertionError: expect(received).toBe()
+   restored; cmp: identical
+== plant 3 drop startsWith(AGENT_BRANCH) on merged refs @ plugins/jbit/hooks/register.ts:3063
+   replace: '.filter(r => r.startsWith(AGENT_BRANCH) && !checkedOut.has(r))'
+   with:    '.filter(r => !checkedOut.has(r))'
+   exit 1; 703 pass / 15 fail
+   (fail) a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command [36.23ms]
+   (fail) a worktree elsewhere on a worktree-agent-* branch is a builder; one elsewhere on another branch, or only beside .claude/worktrees/, is not [31.45ms]
+   (fail) a worktree-agent-* branch merged into HEAD is refused with git branch -d; an unmerged one, or another merged branch, passes [35.75ms]
+   (fail) a stage close goes through when only unmerged worktree-agent-* branches are left [27.36ms]
+   (fail) a stage close goes through with no builder worktree or merged builder branch left [31.76ms]
+   (fail) a merged builder branch with its worktree still there names the worktree first, then the branch [34.78ms]
+   (fail) the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out [35.62ms]
+   (fail) a worktree under the main worktree's .claude/worktrees/ counts when the commit runs in another worktree [32.65ms]
+   (fail) a prunable builder worktree is named with git worktree remove, which clears it, a locked one with unlock then remove [26.47ms]
+   (fail) a denial names at most 20 leftovers and counts the rest; exactly 20 counts none [34.57ms]
+   (fail) a CRLF top level and CRLF branch lines are read as git means them [0.34ms]
+   (fail) the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder [0.48ms]
+   (fail) a close committed from a subfolder asks git for the top level there, then lists from the top level [25.47ms]
+   (fail) a merged builder branch with a slash in its name is named; a merged branch of another name is not [31.83ms]
+   (fail) the gate reads every commit on a line: a stage close as the second commit, in another folder, is refused [35.16ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toBe()
+   restored; cmp: identical
+== plant 4 drop !checkedOut.has(r) @ plugins/jbit/hooks/register.ts:3063
+   replace: '.filter(r => r.startsWith(AGENT_BRANCH) && !checkedOut.has(r))'
+   with:    '.filter(r => r.startsWith(AGENT_BRANCH))'
+   exit 1; 716 pass / 2 fail
+   (fail) the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out [26.68ms]
+   (fail) a CRLF top level and CRLF branch lines are read as git means them [0.34ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toEqual()
+   restored; cmp: identical
+== plant 5a locked branch: no unlock @ plugins/jbit/hooks/register.ts:3057
+   replace: 'return t.locked ? `git worktree unlock ${path} && git worktree remove ${path}` : `git worktree remove ${path}`'
+   with:    'return `git worktree remove ${path}`'
+   exit 1; 716 pass / 2 fail
+   (fail) a prunable builder worktree is named with git worktree remove, which clears it, a locked one with unlock then remove [32.95ms]
+   (fail) the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder [0.69ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toEqual()
+   restored; cmp: identical
+== plant 5b locked parse dropped @ plugins/jbit/hooks/register.ts:3047
+   replace: "else if (label === 'locked') tree.locked = true"
+   with:    "else if (label === 'lockedX') tree.locked = true"
+   exit 1; 716 pass / 2 fail
+   (fail) a prunable builder worktree is named with git worktree remove, which clears it, a locked one with unlock then remove [33.78ms]
+   (fail) the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder [0.44ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toEqual()
+   restored; cmp: identical
+== plant 5c builders: drop path-under part @ plugins/jbit/hooks/register.ts:3053
+   replace: '(t.path.startsWith(under) || !!t.branch?.startsWith(AGENT_BRANCH))'
+   with:    '(!!t.branch?.startsWith(AGENT_BRANCH))'
+   exit 1; 709 pass / 9 fail
+   (fail) a stage close is refused while a builder worktree under .claude/worktrees/ is still there, in one line with its removing command [37.11ms]
+   (fail) the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out [27.96ms]
+   (fail) a worktree under the main worktree's .claude/worktrees/ counts when the commit runs in another worktree [35.62ms]
+   (fail) a prunable builder worktree is named with git worktree remove, which clears it, a locked one with unlock then remove [29.11ms]
+   (fail) a denial names at most 20 leftovers and counts the rest; exactly 20 counts none [33.59ms]
+   (fail) names in a denial show control characters and bidi escaped, quotes and $ and ` escaped, and a long name cut [34.84ms]
+   (fail) the worktree listing is read record by record: a field outside a record is skipped, a lock with a reason counts, a main worktree at / still has its folder [0.45ms]
+   (fail) a close committed from a subfolder asks git for the top level there, then lists from the top level [32.98ms]
+   (fail) the gate reads every commit on a line: a stage close as the second commit, in another folder, is refused [37.74ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toBe()
+   restored; cmp: identical
+== plant 5d builders: drop agent-branch part @ plugins/jbit/hooks/register.ts:3053
+   replace: '(t.path.startsWith(under) || !!t.branch?.startsWith(AGENT_BRANCH))'
+   with:    '(t.path.startsWith(under))'
+   exit 1; 717 pass / 1 fail
+   (fail) a worktree elsewhere on a worktree-agent-* branch is a builder; one elsewhere on another branch, or only beside .claude/worktrees/, is not [30.01ms]
+   assertion: AssertionError: expect(received).toBe()
+   restored; cmp: identical
+== plant 5e builders: drop !kept.includes(t) @ plugins/jbit/hooks/register.ts:3053
+   replace: 'trees.filter(t => !kept.includes(t) && ('
+   with:    'trees.filter(t => ('
+   exit 1; 716 pass / 2 fail
+   (fail) the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out [31.62ms]
+   (fail) a CRLF top level and CRLF branch lines are read as git means them [0.50ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toEqual()
+   restored; cmp: identical
+== plant 5f kept: drop t.path === top @ plugins/jbit/hooks/register.ts:3052
+   replace: 'trees.filter((t, i) => i === 0 || t.path === top)'
+   with:    'trees.filter((t, i) => i === 0)'
+   exit 1; 716 pass / 2 fail
+   (fail) the worktree the commit runs in, and the main worktree, are never named, nor the branches they have checked out [25.09ms]
+   (fail) a CRLF top level and CRLF branch lines are read as git means them [0.40ms]
+   assertion: AssertionError: expect(received).toBe()
+   assertion: AssertionError: expect(received).toEqual()
+   restored; cmp: identical
+== plant 5g denial: !left?.length -> !left @ plugins/jbit/hooks/register.ts:3072
+   replace: 'if (!left?.length) return undefined\n  return worktreeLine'
+   with:    'if (!left) return undefined\n  return worktreeLine'
+   exit 1; 716 pass / 2 fail
+   (fail) a stage close goes through when only unmerged worktree-agent-* branches are left [26.78ms]
+   (fail) a stage close goes through with no builder worktree or merged builder branch left [36.46ms]
+   assertion: AssertionError: expect(received).toBeUndefined()
+   assertion: AssertionError: expect(received).toBeUndefined()
+   restored; cmp: identical
+== plant 5h no main worktree guard @ plugins/jbit/hooks/register.ts:3050
+   replace: 'if (!main) return undefined\n'
+   with:    ''
+   exit 1; 716 pass / 2 fail
+   (fail) a stage close and a milestone tick in one commit each need their evidence [35.24ms]
+   (fail) a stage close goes through outside a git work tree, or where git names no top level or no worktree [37.08ms]
+   assertion: AssertionError: expect(received).toContain()
+   restored; cmp: identical
+    ("5i empty top guard", "'], dir)).replace(/\r?\n$/, '')
+                           ^
+SyntaxError: unterminated string literal (detected at line 17)
+== plant 5i empty top guard @ plugins/jbit/hooks/register.ts:3025
+   replace: "dir)).replace(/\\r?\\n$/, '')\n    if (!top) return undefined\n"
+   with:    "dir)).replace(/\\r?\\n$/, '')\n"
+   exit 1; 717 pass / 1 fail
+   (fail) a stage close goes through outside a git work tree, or where git names no top level or no worktree [32.63ms]
+   assertion: AssertionError: expect(received).toBeUndefined()
+   restored; cmp: identical
+
+All 13 plants killed (suite red with assertion failures). Final cmp of plugins/jbit/hooks/register.ts against the copy: identical
+
+=== Real git (mktemp -d repo, removed after)
++ git --version
+git version 2.53.0
++ git init -q -b main r
++ cd r
++ git -c user.name=v -c user.email=v@x commit -q --allow-empty -m init
++ git worktree add -q -b worktree-agent-p .claude/worktrees/agent-p
++ rm -rf .claude/worktrees/agent-p
++ git worktree list --porcelain
+worktree /tmp/tmp.gDsKWbP97j/r
+HEAD eb8a4fd3766db768bafb785048eb3151dfe3f314
+branch refs/heads/main
+
+worktree /tmp/tmp.gDsKWbP97j/r/.claude/worktrees/agent-p
+HEAD eb8a4fd3766db768bafb785048eb3151dfe3f314
+branch refs/heads/worktree-agent-p
+prunable gitdir file points to non-existent location
+
++ git worktree remove .claude/worktrees/agent-p
++ echo 'remove exit 0'
+remove exit 0
++ git worktree list --porcelain
+worktree /tmp/tmp.gDsKWbP97j/r
+HEAD eb8a4fd3766db768bafb785048eb3151dfe3f314
+branch refs/heads/main
+
++ test -e .claude/worktrees/agent-p
++ echo 'folder agent-p absent, worktree entry gone'
+folder agent-p absent, worktree entry gone
++ git worktree add -q -b worktree-agent-q .claude/worktrees/agent-q
++ git worktree remove .claude/worktrees/agent-q
++ echo 'remove exit 0'
+remove exit 0
++ test -e .claude/worktrees/agent-q
++ echo 'folder agent-q deleted'
+folder agent-q deleted
++ git branch worktree-agent-x/y
++ git branch other-merged
++ git -c user.name=v -c user.email=v@x commit -q --allow-empty -m two
++ git checkout -q -b worktree-agent-unmerged
++ git -c user.name=v -c user.email=v@x commit -q --allow-empty -m u
++ git checkout -q main
++ echo '--- for-each-ref --merged HEAD refs/heads/'
+--- for-each-ref --merged HEAD refs/heads/
++ git for-each-ref --merged HEAD '--format=%(refname)' refs/heads/
+refs/heads/main
+refs/heads/other-merged
+refs/heads/worktree-agent-p
+refs/heads/worktree-agent-q
+refs/heads/worktree-agent-x/y
++ echo '--- old glob refs/heads/worktree-agent-*'
+--- old glob refs/heads/worktree-agent-*
++ git for-each-ref --merged HEAD '--format=%(refname)' 'refs/heads/worktree-agent-*'
+refs/heads/worktree-agent-p
+refs/heads/worktree-agent-q
++ set +x
+temp repo /tmp/tmp.gDsKWbP97j removed
+
+Result: git worktree remove <path> clears a prunable worktree (exit 0, entry gone from the list, folder absent) and removes a live one's folder; for-each-ref --merged HEAD refs/heads/ lists refs/heads/worktree-agent-x/y, which the old 'refs/heads/worktree-agent-*' glob misses; the unmerged worktree-agent-unmerged branch is in neither.

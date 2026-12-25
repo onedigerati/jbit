@@ -6,7 +6,7 @@ import { expect, mock, test, type Engine } from 'claude-code/testing'
 import { ROOT, memoryRepo, runScenario } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
 
-type Step = { kind: string; text?: string; fromUser?: boolean; tool?: string; input?: Record<string, string> }
+type Step = { kind: string; text?: string; fromUser?: boolean; tool?: string; input?: Record<string, string>; path?: string }
 
 /** A Claude session over the scenario's fixture: an adapter session for runner.mjs. */
 function claudeSession($: Engine, on: On, scenario: { fixture: { committed: Record<string, string>; staged?: Record<string, string | null> } }) {
@@ -21,6 +21,7 @@ function claudeSession($: Engine, on: On, scenario: { fixture: { committed: Reco
   const file = (path: string): string | undefined => Object.entries(repo.worktree).find(([p]) => ends(path, p))?.[1] as string | undefined
   const isDir = (path: string) => path === ROOT || Object.keys(repo.worktree).some(p => dirs(p).some(d => ends(path, d)))
   const carryOn: string[] = []
+  const notices: string[] = []
   let context: string[] = []
   let turn = 0
 
@@ -51,7 +52,10 @@ function claudeSession($: Engine, on: On, scenario: { fixture: { committed: Reco
     return { text: e.text }
   })
   on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'You are Claude Code.', scope: 'shared' as const }] }))
-  on('ui.notify', () => ({ value: { isSent: true, channel: 'terminal_bell' } as never }))
+  on('ui.notify', (_, e) => {
+    notices.push(e.text)
+    return { value: { isSent: true, channel: 'terminal_bell' } as never }
+  })
   on('ui.toast', () => ({ value: undefined }))
   on('ui.status', () => ({ value: undefined }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
@@ -91,13 +95,20 @@ function claudeSession($: Engine, on: On, scenario: { fixture: { committed: Reco
         const r = await $.tool.call(toolCall(step) as never)
         return r.deny ? { kind: 'deny', reason: r.deny } : { kind: 'allow' }
       }
+      if (step.kind === 'file') {
+        repo.worktree[step.path!] = step.text ?? ''
+        return { kind: 'allow' }
+      }
       if (step.kind === 'stop') {
         const before = carryOn.length
+        const told = notices.length
         turn += 1
         await $.turn.complete({ turnId: `t${turn}`, answer: 'done', durationMs: 1, isAborted: false, reason: 'answer' })
         await clock.advance(2000)
         const sent = carryOn.slice(before)
-        return sent.length ? { kind: 'block', reason: sent.join('\n') } : { kind: 'allow' }
+        // Claude shows the person what the turn end notifies
+        const notice = notices.slice(told).join('\n') || undefined
+        return sent.length ? { kind: 'block', reason: sent.join('\n'), notice } : { kind: 'allow', notice }
       }
       throw new Error(`unknown step ${step.kind}`)
     },
@@ -106,7 +117,7 @@ function claudeSession($: Engine, on: On, scenario: { fixture: { committed: Reco
 
 for (const scenario of SCENARIOS) {
   test(`parity · claude · ${scenario.name}`, async ($, on) => {
-    const result = await runScenario({ name: 'claude', open: async () => claudeSession($, on, scenario) }, scenario)
+    const result = await runScenario({ name: 'claude', noticeAt: 'stop', open: async () => claudeSession($, on, scenario) }, scenario)
     expect(result.problems).toEqual([])
   })
 }

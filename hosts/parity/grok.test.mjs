@@ -16,7 +16,7 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeTemp, removeTemp } from '../test-temp.mjs'
-import { makeRepo } from './fixture.mjs'
+import { makeRepo, put } from './fixture.mjs'
 import { runScenario } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
 
@@ -108,6 +108,10 @@ const adapter = {
           const t = grokTool(step.tool, step.input, project)
           const { pre } = call(t.fixture, t.name, t.input, t.resolvedPath)
           return pre.decision === 'deny' ? { kind: 'deny', reason: pre.reason } : { kind: 'allow' }
+        }
+        if (step.kind === 'file') {
+          put(project, { [step.path]: step.text ?? '' })
+          return { kind: 'allow' }
         }
         if (step.kind === 'stop') {
           const out = run('Stop', 'Stop', { reason: 'end_turn', stopHookActive: stopActive, stop_hook_active: stopActive })

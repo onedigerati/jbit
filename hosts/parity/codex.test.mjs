@@ -7,7 +7,7 @@ import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeTemp, removeTemp } from '../test-temp.mjs'
-import { makeRepo } from './fixture.mjs'
+import { makeRepo, put } from './fixture.mjs'
 import { runScenarios } from './runner.mjs'
 import { SCENARIOS } from './scenarios.mjs'
 
@@ -66,6 +66,10 @@ const adapter = {
           const h = out.hookSpecificOutput
           if (h?.permissionDecision === 'deny') return { kind: 'deny', reason: h.permissionDecisionReason }
           assert.deepEqual(out, {}, 'an allowed PreToolUse prints nothing')
+          return { kind: 'allow' }
+        }
+        if (step.kind === 'file') {
+          put(project, { [step.path]: step.text ?? '' })
           return { kind: 'allow' }
         }
         if (step.kind === 'stop') {

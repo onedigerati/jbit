@@ -7,25 +7,22 @@ Clean runs: whenever JBIT runs or has agents run tests (verify, stage, fix, auto
 2026-12-24 · `claude plugin test plugins/jbit`: 656 pass, 0 fail · `node --test plugins/jbit/tests/*.check.mjs`: 190 pass, 0 fail · `node --test 'hosts/**/*.test.mjs'`: 367 pass, 0 fail · temp folder and `git status --short --ignored` the same before and after all three runs · known leak: `experiments/fail-first/run.mjs:58` never removes its `ff-*` workspace and kills only its direct child on timeout
 
 ## Now
-Stage 3 of 4 · Hook backstop
+Stage 4 of 4 · Release
 Mode: autopilot — unattended, outward
-Progress: all six checks verified; closing the stage
-Risk: user input (git-ignored file names are untrusted text the hook puts in front of the agent)
+Risk: none (version and docs)
 Agents: wide — confirmed 2026-12-24 10:53
 Checks:
-- [x] A commit that closes a stage is refused while a builder worktree (under `.claude/worktrees/` or on a `worktree-agent-*` branch) or a `worktree-agent-*` branch already merged into HEAD is still there, in one line naming each (at most 20 with a count of the rest, control characters escaped) and the command that removes it; it goes through once they are gone, when only unmerged `worktree-agent-*` branches are left, outside a git work tree, or when git exits with an error (proof: test, fail-first)
-- [x] The session's first prompt records the repo's git-ignored paths; at the end of each turn the hook names the ignored paths new since then, at most 20 with a count of the rest, each named once a session, control characters escaped, never blocking; it says nothing when nothing is new, outside a git work tree, or when git fails (proof: test, fail-first)
-- [x] The listing runs only `git ls-files` through the engine, never a clean filter, fsmonitor or optional lock, and finishes within the engine's timeout on a repo with 10,000 ignored files (proof: test)
-- [x] All five hosts give the same gate and notice through the shared core: the parity scenarios pass, `reportWith` writes a `Cleanup:` line, and `build.mjs --check` says each host is up to date (proof: test)
-- [x] The README and field guide describe the gate and the notice (proof: docs check)
-- [x] A session on the real plugin that leaves a new ignored file gets the notice at the end of its turn, naming the file: as a notification to the person on Claude Code, in the next prompt's context on Codex and Grok (proof: run saved to evidence)
+- [x] Version 2.6.0 is in `plugins/jbit`, the four generated packages (`jbit-codex`, `jbit-copilot`, `jbit-antigravity`, `jbit-grok`), the marketplace and the field guide, with no 2.5.0 left in them, and `build.mjs <host> --check` says each host is up to date (proof: command)
+- [x] The suite, docs check, host tests, parity and validate are green on 2.6.0 (proof: test)
+- [x] The hand-proven checks pass again on 2.6.0: the headless `cleanup-after-tests` run (stage 2), the end-of-turn notice in a real Claude Code and Codex session (stage 3), and the worktree gate refusing and then allowing a real stage close (stage 3) (proof: run saved to evidence)
+- [x] The field guide at 2.6.0 renders the Worktree gate and Leftover notice cards (proof: run the product, a screenshot of the field guide)
 Open: none
 
 ## Stages
 - [x] 1. Footprint and own leaks — the plugin's `footprint.mjs` (snap and diff), with JBIT's own test, eval and experiment leaks fixed and proven with it
 - [x] 2. Cleanup in the skills — the cleanup rule and footprint step in verify, stage, autopilot and fix, with a temp-folder fallback on other hosts; resume finds crash leftovers; docs, host builds and a live eval
 - [x] 3. Hook backstop — the stage-close gate on leftover builder worktrees and merged builder branches, and an end-of-turn notice about new ignored files, on all five hosts through the shared core
-- [ ] 4. Release — the next minor version on five hosts, changelog and docs; re-run the hand-proven checks; the push waits for the user
+- [x] 4. Release — the next minor version on five hosts, changelog and docs; re-run the hand-proven checks; the push waits for the user
 
 ## Decisions
 - 2026-12-21 · (pm) Archived the Grok Build host plan, whose goal was met ([plan](plans/2026-12-21-grok-build-host.md)); ten of its decisions that still bind went to [decisions.md](decisions.md). Why: all four stages closed with evidence.
@@ -48,6 +45,7 @@ Open: none
 - 2026-12-25 · The stage-close gate checks leftover builder worktrees instead of the report's `Cleanup:` line; the end-of-turn notice stays. From the user ("1", after autopilot paused on check 1's Markdown parser). Why: the gate then reads git's state, not the agent's own claim, and needs no Markdown parsing. The `Cleanup:` line stays in verify's report, unenforced. This changes the 2026-12-24 "gate + warn" decision's gate half.
 - 2026-12-25 · (pm) Stage 3 check changed: "A commit that closes a stage is refused when that stage's `report.md` has no `Cleanup:` line, in one line saying what to add, and goes through with `Cleanup: nothing left` or `Cleanup: <what>`; a stage close found after the fact (`landedFailure`) names the missing line the same way (proof: test, fail-first)" → "A commit that closes a stage is refused while a builder worktree (under `.claude/worktrees/` or on a `worktree-agent-*` branch) or a `worktree-agent-*` branch already merged into HEAD is still there, in one line naming each (at most 20 with a count of the rest, control characters escaped) and the command that removes it; it goes through once they are gone, when only unmerged `worktree-agent-*` branches are left, outside a git work tree, or when git fails (proof: test, fail-first)" — the user re-scoped the gate to worktrees. Unmerged builder branches pass because they may hold work nobody has looked at, and removing them needs `git branch -D` (resume's rule: that's the user's call). There is no after-the-fact (`landedFailure`) part: worktrees are today's state, not the commit's. A git failure lets the commit through, as the commit guard already does on Claude Code.
 - 2026-12-25 · (pm) Stage 3 check changed: "…outside a git work tree, or when git fails (proof: test, fail-first)" → "…outside a git work tree, or when git exits with an error (proof: test, fail-first)" (the rest of check 1 unchanged). Why: on Codex, Copilot, Grok and Antigravity the shared core refuses any hook call whose git times out (`hosts/core/engine.mjs:160`), for every commit-guard read alike; changing that is outside this plan. A timeout lets the commit through on Claude Code only.
+- 2026-12-25 · (pm) Stage 4's checks: version 2.6.0 everywhere, the suites green, the hand-proven checks re-run on 2.6.0, and a field guide screenshot. No changelog file: the repo keeps none (releases are described by the `## Shipped` line, the commit and the README), so none is started. No push: the Goal leaves it to the user, though the run is armed outward. Why: the Goal's wording is the user's, and a push is hard to undo.
 - 2026-12-25 · (pm) Builder's calls on the gate, kept: a locked worktree is named with `git worktree unlock "<p>" && git worktree remove "<p>"`; `$` and backticks are escaped in quoted names, so a pasted command expands nothing; `.claude/worktrees/` is measured under the main worktree. Why: each follows from "the command that removes it" and the escaping the check asks for.
 - 2026-12-24 · (pm) Parallel pieces per stage. Stage 1: (a) `footprint.mjs` and its check tests; (b) `run.mjs` cleanup, killing the process group, with a stub-`claude` test; (c) host test temp folders removed on signals, and the eval scaffold guard. Stage 2: (a) verify and fix; (b) stage and autopilot; (c) resume, README and field guide; (d) the `cleanup-after-tests` eval case. The host rebuild and docs-check pins run after the merge. Stage 3: (a) the gate in `evidenceDenial` and `landedFailure`, with unit tests; (b) the first-prompt snapshot and Stop notice; (c) parity scenarios and the `reportWith` fixture. Why: these touch separate files.
 
@@ -80,6 +78,7 @@ Open: none
   - The shared core's state is read-modify-write with no lock (`hosts/core/engine.mjs`), so parallel tool batches can lose notices on any host. Grok's once-per-prompt context is claimed atomically; the rest isn't.
   - Whether Grok delivers a scheduled (cron) prompt as a plain `UserPromptSubmit`, which the hook would read as the user's own command. Needs a live check; stage 3 can test it if the budget allows.
   - On every host a held stage doesn't stop shell writes to project files (`echo x > src/login.ts`), and a nested `grok -p` starts its own session with no hold.
+- Stage 4's interactive Claude Code run left a folder-trust entry for the deleted `/tmp/tmp.69AGarwL7V` in `~/.claude.json`. It's harmless; running sessions rewrite that file, so removing it is the user's.
 - After stage 3's live runs, end the throwaway Grok sign-in (`grok logout` with the throwaway `HOME`, or revoke the session on cursor.com) and delete `scratchpad/grok` and `/tmp/grok-file-lock-<uid>/`. Deleting files alone doesn't end the session on the server. PM, at the plan's end (stage 1 security review).
 - From stage 1's review ([review](plans/2026-12-13-field-guide-pages/evidence/stage-1/review.md)), deferred, for the user:
   - The guide loads Google Fonts, so each visitor's IP and User-Agent go to Google; self-hosting the fonts would end it.
